@@ -55,7 +55,7 @@ pub use said::{Dates, Said};
 use scope::Edit;
 pub use skipped::Skipped;
 pub use subscribed::subscribed;
-pub use task::{Task, Wish, changed_task, new_task, task};
+pub use task::{Task, Wish, changed_task, first_order, new_task, task};
 use time::When;
 pub use time::{parse_duration, resolve as instant};
 use tree::{Item, Node, Prop};

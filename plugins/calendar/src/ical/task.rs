@@ -15,6 +15,11 @@ const TASK: &str = "VTODO";
 const STARTS: &str = "DTSTART";
 const DUE: &str = "DUE";
 const DONE_AT: &str = "COMPLETED";
+const ORDER: &str = "X-APPLE-SORT-ORDER";
+const RELATED: &str = "RELATED-TO";
+const PRIORITY: &str = "PRIORITY";
+const HIGH: std::ops::RangeInclusive<u8> = 1..=4;
+const APPLE_EPOCH: i64 = 978_307_200;
 const DAY: i64 = 86_400;
 const FAR: i64 = 40 * 366 * DAY;
 const LOOKED_AHEAD: usize = 2;
@@ -34,6 +39,9 @@ pub struct Task {
     pub due: Option<Due>,
     pub rules: Vec<RecurrenceRule>,
     pub done_at: Option<i64>,
+    pub is_starred: bool,
+    pub order: i64,
+    pub parent: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -45,6 +53,11 @@ pub struct Wish {
     pub due: Option<Option<Due>>,
     pub rules: Option<Vec<RecurrenceRule>>,
     pub is_done: Option<bool>,
+    pub is_starred: Option<bool>,
+    #[serde(skip)]
+    pub order: Option<i64>,
+    #[serde(skip)]
+    pub parent: Option<Option<String>>,
 }
 
 fn present<'de, D: serde::Deserializer<'de>>(from: D) -> Result<Option<Option<Due>>, D::Error> {
@@ -96,6 +109,32 @@ fn done_at(node: &Node) -> Option<i64> {
     is_done(node).then(|| said.unwrap_or_default())
 }
 
+fn is_starred(node: &Node) -> bool {
+    let said = node.get(PRIORITY).map(|prop| prop.value.trim().parse());
+    matches!(said, Some(Ok(priority)) if HIGH.contains(&priority))
+}
+
+fn order_of(node: &Node) -> i64 {
+    let said = node
+        .get(ORDER)
+        .and_then(|prop| prop.value.trim().parse().ok());
+    let made = || {
+        let at = parse_utc(node.get("CREATED")?.value.trim())?;
+        Some(at - APPLE_EPOCH)
+    };
+    said.or_else(made).unwrap_or_default()
+}
+
+fn is_parent_link(prop: &Prop) -> bool {
+    let kind = prop.param("RELTYPE");
+    prop.name == RELATED && kind.is_none_or(|kind| kind.eq_ignore_ascii_case("PARENT"))
+}
+
+fn parent_of(node: &Node) -> Option<String> {
+    let link = node.props().find(|prop| is_parent_link(prop))?;
+    Some(link.value.clone()).filter(|uid| !uid.is_empty())
+}
+
 fn read(node: &Node) -> Task {
     Task {
         title: node.text("SUMMARY").unwrap_or_default(),
@@ -106,6 +145,9 @@ fn read(node: &Node) -> Task {
             .and_then(|_| current_rules(node).ok())
             .unwrap_or_default(),
         done_at: done_at(node),
+        is_starred: is_starred(node),
+        order: order_of(node),
+        parent: parent_of(node),
     }
 }
 
@@ -219,6 +261,7 @@ fn write(node: &mut Node, wish: &Wish) -> Result<()> {
             .for_each(|name| node.remove(name)),
         None => {}
     }
+    write_place(node, wish);
     if let Some(rules) = &wish.rules {
         check_rules(rules)?;
         node.remove("RRULE");
@@ -227,6 +270,27 @@ fn write(node: &mut Node, wish: &Wish) -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn write_place(node: &mut Node, wish: &Wish) {
+    match wish.is_starred {
+        Some(true) => node.replace(Prop::new(PRIORITY, &[], "1")),
+        Some(false) if is_starred(node) => node.remove(PRIORITY),
+        _ => {}
+    }
+    if let Some(order) = wish.order {
+        node.replace(Prop::new(ORDER, &[], &order.to_string()));
+    }
+    if let Some(parent) = &wish.parent {
+        node.retain_props(|prop| !is_parent_link(prop));
+        if let Some(parent) = parent {
+            node.push(Prop::new(RELATED, &[], parent));
+        }
+    }
+}
+
+pub fn first_order(now: i64) -> i64 {
+    APPLE_EPOCH - now
 }
 
 pub fn new_task(uid: &str, wish: &Wish, now: i64) -> Result<String> {

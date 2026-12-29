@@ -63,6 +63,10 @@ pub fn calendars() -> Result<Vec<Calendar>> {
     seen(open()?)
 }
 
+pub fn everything() -> Result<Vec<Calendar>> {
+    seen(all()?)
+}
+
 fn require_name(details: &Details) -> Result<()> {
     if details.name.trim().is_empty() {
         return Err(Error::invalid("a name is needed"));
@@ -71,10 +75,18 @@ fn require_name(details: &Details) -> Result<()> {
 }
 
 pub fn create(details: Details) -> Result<Calendar> {
+    made_with(details, Vec::new())
+}
+
+pub fn create_list(details: Details) -> Result<Calendar> {
+    made_with(details, vec![TASK.to_owned()])
+}
+
+fn made_with(details: Details, components: Vec<String>) -> Result<Calendar> {
     require_name(&details)?;
     let name = Uuid::random().to_string();
     let patch = store::Patch::from(details);
-    let made = store::create(&name, patch.into_details(), Vec::new())?;
+    let made = store::create(&name, patch.into_details(), components)?;
     view(Access::own(made))
 }
 
@@ -227,10 +239,13 @@ pub fn count(calendar: &str) -> Result<u32> {
     u32::try_from(store::count(&access)?).map_err(Error::internal)
 }
 
-pub fn open() -> Result<Vec<Access>> {
+pub fn all() -> Result<Vec<Access>> {
     let own = store::own()?.into_iter().map(Access::own);
-    let all = own.chain(store::shared()?);
-    Ok(all.filter(types::takes_events).collect())
+    Ok(own.chain(store::shared()?).collect())
+}
+
+pub fn open() -> Result<Vec<Access>> {
+    Ok(all()?.into_iter().filter(types::takes_events).collect())
 }
 
 pub fn worded(calendars: &[&str], terms: &[String], limit: u32) -> Result<Vec<Key>> {

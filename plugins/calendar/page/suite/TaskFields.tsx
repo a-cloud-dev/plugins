@@ -10,7 +10,7 @@ import type { Signal } from '@/theme/signal'
 import { EditorRepeat, type Repeated } from './EditorRepeat.tsx'
 import { clockOf, minutesIn } from './minutes.ts'
 
-type Props = { task: Task; calendars: readonly CalendarInfo[]; signals: ReadonlyMap<string, Signal>; actions: TaskActions; onChoose: (key: string | null) => void; onDraft: (isUnsaved: boolean) => void }
+type Props = { task: Task; lists: readonly CalendarInfo[]; signals: ReadonlyMap<string, Signal>; actions: TaskActions; onChoose: (key: string | null) => void; onDraft: (isUnsaved: boolean) => void }
 
 const LONGEST_TITLE = 500
 
@@ -67,13 +67,13 @@ function useWords(task: Task, { actions, onDraft }: Pick<Props, 'actions' | 'onD
   return { title, text, type: (change: Partial<Words>) => setTyped({ ...typed, ...change }), commit }
 }
 
-export function TaskFields({ task, calendars, signals, actions, onChoose, onDraft }: Props) {
+export function TaskFields({ task, lists, signals, actions, onChoose, onDraft }: Props) {
   const { t } = useEnv()
   const words = useWords(task, { actions, onDraft })
-  const writable = calendars.filter((calendar) => calendar.rights.mayWriteAll)
+  const writable = lists.filter((list) => list.rights.mayWriteAll)
   const move = (home: string) => {
     if (home === task.calendarId) return
-    actions.change(task, {}, home)
+    actions.place(task, { list: home, parent: null, before: null }, writable.find((list) => list.id === home)?.name ?? '')
     onChoose(keyOf({ ...task, calendarId: home }))
   }
   return (
@@ -82,7 +82,7 @@ export function TaskFields({ task, calendars, signals, actions, onChoose, onDraf
       <Due task={task} actions={actions} />
       <Repeats task={task} actions={actions} />
       <TextField multiline label={t('cal.description')} placeholder={t('cal.description.add')} value={words.text} onChange={(text) => words.type({ text })} onCommit={(text) => words.commit({ text })} />
-      <Select label={t('cal.calendar')} value={task.calendarId} options={writable.map(({ id, name }) => ({ value: id, label: name, signal: signals.get(id) ?? 'blue' }))} onChange={move} />
+      <Select label={t('cal.tasks.list')} value={task.calendarId} options={writable.map(({ id, name }) => ({ value: id, label: name, signal: signals.get(id) ?? 'blue' }))} onChange={move} />
       <Row align="end" gap={2}>
         <Button
           onPress={() => {

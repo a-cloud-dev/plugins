@@ -1,13 +1,15 @@
 import { AppHeader, Button, Hotkey, IconButton, Menu, Spacer, useT } from '@a-cloud/ui'
+import { useEnv } from '@/state/env'
 import { VIEWS } from '../shown.ts'
 import { PHONE_CHOICES, type ShownView } from './views.ts'
 
 type Commands = { today: () => void; previous: () => void; next: () => void; undo: () => void; redo: () => void; reload: () => void; edit: () => void; view: (view: string) => void }
 type Sizes = { larger: (() => void) | null; smaller: (() => void) | null }
-type Props = { title: string; view: ShownView; isNarrow: boolean; canUndo: boolean; canRedo: boolean; commands: Omit<Commands, 'edit'>; sizes: Sizes | null }
+type Props = { title: string; view: ShownView; isNarrow: boolean; isTasksOpen: boolean; onTasks: () => void; canUndo: boolean; canRedo: boolean; commands: Omit<Commands, 'edit'>; sizes: Sizes | null }
 
-export function Head({ title, view, isNarrow, canUndo, canRedo, commands, sizes }: Props) {
+export function Head({ title, view, isNarrow, isTasksOpen, onTasks, canUndo, canRedo, commands, sizes }: Props) {
   const t = useT()
+  const env = useEnv()
   const views: readonly string[] = isNarrow ? PHONE_CHOICES : VIEWS
   const choose = (id: string) => (id === 'larger' ? sizes?.larger?.() : id === 'smaller' ? sizes?.smaller?.() : commands.view(id))
   const hours = sizes ? [{ id: 'larger', label: t('cal.hours.larger'), separator: true, disabled: sizes.larger === null }, { id: 'smaller', label: t('cal.hours.smaller'), disabled: sizes.smaller === null }] : []
@@ -19,6 +21,7 @@ export function Head({ title, view, isNarrow, canUndo, canRedo, commands, sizes 
       <Spacer />
       <IconButton icon="undo" label={t('cal.undo')} disabled={!canUndo} onPress={commands.undo} />
       <IconButton icon="redo" label={t('cal.redo')} disabled={!canRedo} onPress={commands.redo} />
+      <IconButton icon="checklist" label={env.t('cal.tasks.beside')} pressed={isTasksOpen} onPress={onTasks} />
       <Menu label={t(`cal.view.${view}`)} items={[...views.map((id) => ({ id, label: t(`cal.view.${id}`), checked: id === view })), ...hours]} onChoose={choose} />
     </AppHeader>
   )

@@ -194,7 +194,7 @@ fn told_apart(names: impl Iterator<Item = String>) -> Vec<String> {
 
 fn chosen(asked: &Asked) -> Result<Vec<Calendar>> {
     let Some(id) = &asked.calendar else {
-        let mut own = calendars::held()?;
+        let mut own = provider::everything()?;
         own.retain(|found| found.role == Role::Owner);
         return Ok(own);
     };

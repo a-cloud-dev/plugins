@@ -1,12 +1,15 @@
-import type { Task, TaskWish } from '@/host/api'
+import type { Task, TaskSpot, TaskWish } from '@/host/api'
+import type { CalendarInfo } from '../engine/model'
 import { keyOf } from './taskTimes'
+import { placed, subtasksOf } from './taskTree'
 
-export type TaskState = { tasks: readonly Task[]; loading: 'loading' | 'ready' | 'failed' }
+export type TaskState = { tasks: readonly Task[]; lists: readonly CalendarInfo[]; loading: 'loading' | 'ready' | 'failed' }
 
 export type TaskPort = {
   list: () => Promise<Task[]>
   add: (task: Task, wish: TaskWish) => Promise<Task>
   change: (task: Task, wish: TaskWish, moveTo: string | null) => Promise<Task>
+  place: (task: Task, spot: TaskSpot) => Promise<Task>
   remove: (task: Task) => Promise<unknown>
 }
 
@@ -26,8 +29,9 @@ export class TaskStore {
   constructor(
     private readonly port: TaskPort,
     known: readonly Task[] | null = null,
+    lists: readonly CalendarInfo[] = [],
   ) {
-    this.state = { tasks: known ?? [], loading: known ? 'ready' : 'loading' }
+    this.state = { tasks: known ?? [], lists, loading: known ? 'ready' : 'loading' }
   }
 
   getState = (): TaskState => this.state
@@ -47,6 +51,10 @@ export class TaskStore {
     const isKnown = tasks.some((one) => keyOf(one) === key)
     const left = task === null ? tasks.filter((one) => keyOf(one) !== key) : isKnown ? tasks.map((one) => (keyOf(one) === key ? task : one)) : [...tasks, task]
     this.set({ tasks: left })
+  }
+
+  setLists(lists: readonly CalendarInfo[]): void {
+    this.set({ lists })
   }
 
   load = async (): Promise<void> => {
@@ -99,8 +107,15 @@ export class TaskStore {
     return this.send(() => this.port.change(task, wish, moveTo), (answer) => this.answers.set(keyOf(answer), answer), takeBack)
   }
 
+  place(task: Task, spot: TaskSpot): Promise<Task> {
+    const before = this.state.tasks
+    this.set({ tasks: placed(before, task, spot) })
+    return this.send(() => this.port.place(task, spot), (answer) => this.answers.set(keyOf(answer), answer), () => this.set({ tasks: before }))
+  }
+
   remove(task: Task): Promise<unknown> {
-    this.put(keyOf(task), null)
-    return this.send(() => this.port.remove(task), () => this.answers.delete(keyOf(task)), () => this.put(keyOf(task), task))
+    const gone = [task, ...subtasksOf(this.state.tasks, task)]
+    gone.forEach((one) => this.put(keyOf(one), null))
+    return this.send(() => this.port.remove(task), () => gone.forEach((one) => this.answers.delete(keyOf(one))), () => gone.forEach((one) => this.put(keyOf(one), one)))
   }
 }

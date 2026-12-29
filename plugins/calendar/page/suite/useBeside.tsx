@@ -56,6 +56,9 @@ export type Beside = {
   search: (text: string) => void
   typed: (text: string) => void
   showTask: (key: string) => void
+  tasks: Pick<Parameters<typeof Tasks>[0], 'typed' | 'chosen' | 'onType' | 'onChoose' | 'onDraft'>
+  close: () => void
+  isTasksOpen: boolean
 }
 
 type PanelProps = Pick<Params, 'env' | 'model' | 'day' | 'editor' | 'taskActions' | 'tell' | 'onExport' | 'onPick'> & {
@@ -68,7 +71,7 @@ type PanelProps = Pick<Params, 'env' | 'model' | 'day' | 'editor' | 'taskActions
   onClose: () => void
 }
 
-function Panel({ what, env, model: { calendars, signals }, day, editor, taskActions, tell, onExport, onPick, found, isBySide, hits, tasks, onTask, onClose }: PanelProps) {
+function Panel({ what, env, model: { calendars, signals, lists }, day, editor, taskActions, tell, onExport, onPick, found, isBySide, hits, tasks, onTask, onClose }: PanelProps) {
   const { displayZone, locale, prefs, now, t } = env
   const home = homeFor(calendars, '')
   const create = () => {
@@ -78,7 +81,7 @@ function Panel({ what, env, model: { calendars, signals }, day, editor, taskActi
   }
   const parse = (text: string) => parseQuick(text, zoneTable(displayZone).instantToLocal(now), locale, true)
   if (what === 'findTime') return <FindTime found={found} isBySide={isBySide} onCreate={create} onClose={onClose} />
-  if (what === 'tasks') return <Tasks {...tasks} calendars={calendars} signals={signals} home={home} actions={taskActions} parse={parse} onClose={onClose} />
+  if (what === 'tasks') return <Tasks {...tasks} lists={lists} signals={signals} home={home} actions={taskActions} parse={parse} onClose={onClose} />
   if (what === 'spent') return <TimeSpent calendars={calendars} signals={signals} day={day} onClose={onClose} />
   if (what === 'settings') return <Settings onChange={(change) => void prefs.update(change).catch(() => tell(t('cal.toast.failed')))} onExport={onExport} onClose={onClose} />
   if (what === 'trash') return <Trash tell={tell} onClose={onClose} />
@@ -150,5 +153,8 @@ export function useBeside({ env, model, range, day, editor, taskActions, tell, g
     search,
     typed: (text) => (what === 'search' ? search(text) : setAsked(text)),
     showTask: (key) => show('tasks', key),
+    tasks,
+    close,
+    isTasksOpen: what === 'tasks',
   }
 }

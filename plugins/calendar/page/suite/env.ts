@@ -18,7 +18,7 @@ import { useMinute } from './clock.ts'
 import type { Drawn } from './kept.ts'
 import { linkTo } from './link.ts'
 
-export type CalendarProps = { me: Me; calendars: CalendarInfo[]; settings: CalendarSettings; drawn: Drawn; tasks: Task[]; asked: Asked; exported: boolean; seen: number }
+export type CalendarProps = { me: Me; calendars: CalendarInfo[]; settings: CalendarSettings; drawn: Drawn; tasks: Task[]; lists: CalendarInfo[]; asked: Asked; exported: boolean; seen: number }
 type Act = NoticeOptions['action']
 export type Told = { at: number; message: string; action?: Act; second?: Act }
 
@@ -26,7 +26,7 @@ const NOBODY = new Map<string, never>()
 
 export type SuiteState = { env: CalendarEnv; isUnsaved: boolean; told: Told | null; tell: (message: string, action?: Act, second?: Act) => void }
 
-export function useSuiteState({ me, calendars, settings: first, drawn, tasks }: CalendarProps): SuiteState {
+export function useSuiteState({ me, calendars, settings: first, drawn, tasks, lists }: CalendarProps): SuiteState {
   const call = useCall()
   const locale = useLocale().startsWith('de') ? 'de' : 'en'
   const now = useMinute()
@@ -38,7 +38,7 @@ export function useSuiteState({ me, calendars, settings: first, drawn, tasks }: 
     linkTo(call, setUnsaved)
     const tell = (message: string, action?: Act, second?: Act) => setTold((before) => ({ at: (before?.at ?? 0) + 1, message, action, second }))
     sayWith((message, options) => tell(message, options?.action))
-    return { store: new CalendarStore(drawn.range.events, calendars, serverPort), tasks: new TaskStore(taskPort, tasks), tell }
+    return { store: new CalendarStore(drawn.range.events, calendars, serverPort), tasks: new TaskStore(taskPort, tasks, lists), tell }
   })
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const update = async (change: Partial<CalendarSettings>) => {

@@ -16,6 +16,7 @@ pub struct Calendar {
     pub settings: Settings,
     pub drawn: Drawn,
     pub tasks: Vec<Task>,
+    pub lists: Vec<CalendarView>,
     pub asked: Asked,
     pub exported: bool,
     pub seen: i64,
@@ -65,6 +66,7 @@ fn calendar(asked: &Asked) -> Result<Calendar> {
     Ok(Calendar {
         me: people::myself()?,
         calendars: calendars::list()?,
+        lists: calendars::lists()?,
         drawn: range::drawn_first(&settings.default_view, now / 1_000_000)?,
         tasks: tasks::list()?,
         settings,
@@ -102,7 +104,7 @@ mod pages {
     use crate::provider::{self, Watched};
     use crate::settings::{self, Settings};
     use crate::sharing::{self, Wanted as Share};
-    use crate::tasks::{self, Asked as Task};
+    use crate::tasks::{self, Asked as Task, Spot};
     use crate::transfer::{self, Asked as Exported};
     use crate::writing::{self, Written};
 
@@ -316,6 +318,21 @@ mod pages {
     #[post("/tasks")]
     fn create_task(wanted: Json<Task>) -> Result<Answer> {
         data(&tasks::create(&wanted)?)
+    }
+
+    #[get("/tasks/lists", read_only)]
+    fn list_task_lists() -> Result<Answer> {
+        data(&calendars::lists()?)
+    }
+
+    #[put("/tasks/place")]
+    fn place_task(wanted: Json<Spot>) -> Result<Answer> {
+        data(&tasks::place(&wanted)?)
+    }
+
+    #[post("/tasks/lists")]
+    fn create_task_list(wanted: Json<Wanted>) -> Result<Answer> {
+        data(&calendars::create_list(&wanted)?)
     }
 
     #[put("/tasks")]

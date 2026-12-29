@@ -1,10 +1,11 @@
-import type { Task, TaskWish } from '@/host/api'
+import type { Task, TaskSpot, TaskWish } from '@/host/api'
 import type { ScheduleChange, ScheduleSpan } from '@/schedule/types'
 import { notify, notifyError } from '@/host/notices'
 import { trashApi } from '../data/trash'
 import { canEdit } from '../engine/model'
 import type { CalendarEnv } from './env'
 import { dueWords } from './taskWords'
+import { spotOfNow, subtasksOf } from './taskTree'
 import { dueAt, keyOf } from './taskTimes'
 import { uuid } from './uuid'
 
@@ -12,35 +13,54 @@ export function createTaskActions(env: CalendarEnv) {
   const { t, tasks, store, displayZone } = env
   const failed = () => notifyError(t('cal.toast.failed'))
   const failedOnce = (again: () => void) => () => notify(t('cal.toast.failed'), { tone: 'error', action: { label: t('cal.load.retry'), run: again } })
-  const mayEdit = (task: Task): boolean => store.getState().calendars.some((calendar) => calendar.id === task.calendarId && canEdit(calendar))
+  const mayEdit = (task: Task): boolean => [...store.getState().calendars, ...tasks.getState().lists].some((calendar) => calendar.id === task.calendarId && canEdit(calendar))
 
   const change = (task: Task, wish: TaskWish, moveTo: string | null = null): void => void tasks.change(task, wish, moveTo).catch(failedOnce(() => change(task, wish, moveTo)))
 
-  const add = (calendarId: string, wish: TaskWish): void => {
-    const task: Task = { calendarId, uid: uuid(), title: wish.title ?? '', text: wish.text ?? '', due: wish.due ?? null, rules: wish.rules ?? [], doneAt: null }
-    void tasks.add(task, wish).catch(failedOnce(() => add(calendarId, wish)))
+  const add = (calendarId: string, wish: TaskWish, parent: string | null = null): void => {
+    const held = tasks.getState().tasks.filter((task) => task.calendarId === calendarId && task.parent === parent)
+    const orders = held.map((task) => task.order)
+    const next = parent === null ? Math.min(...orders) - 1 : Math.max(...orders) + 1
+    const order = orders.length === 0 ? -Math.floor(env.now / 1000) : next
+    const task: Task = { calendarId, uid: uuid(), title: wish.title ?? '', text: wish.text ?? '', due: wish.due ?? null, rules: wish.rules ?? [], doneAt: null, isStarred: false, order, parent }
+    void tasks.add(task, wish).catch(failedOnce(() => add(calendarId, wish, parent)))
     notify(wish.due ? t('cal.announce.created', { title: task.title, when: dueWords(wish.due, env) }) : t('cal.tasks.added', { title: task.title }))
   }
 
+  const reopen = (task: Task) => change(task, task.rules.length > 0 ? { isDone: false, due: task.due, rules: task.rules } : { isDone: false })
+
   const finish = (task: Task) => {
-    const undo = { label: t('cal.undo'), run: () => change(task, task.rules.length > 0 ? { isDone: false, due: task.due, rules: task.rules } : { isDone: false }) }
+    const below = subtasksOf(tasks.getState().tasks, task).filter((one) => one.doneAt === null)
+    const undo = { label: t('cal.undo'), run: () => [task, ...below].forEach(reopen) }
     tasks.change(task, { isDone: true }).then((after) => {
       notify(after.doneAt === null && after.due ? t('cal.tasks.next', { when: dueWords(after.due, env) }) : t('cal.tasks.finished'), { action: undo })
     }, failed)
   }
 
-  const restore = async (task: Task) => {
+  const restore = async (gone: readonly Task[]) => {
     const { thrown } = await trashApi.page(null)
-    const found = thrown.find((one) => one.task !== null && keyOf(one.task) === keyOf(task))
-    if (!found) throw new Error('the task is gone')
-    await trashApi.restore(found.id)
+    for (const task of gone) {
+      const found = thrown.find((one) => one.task !== null && keyOf(one.task) === keyOf(task))
+      if (!found) throw new Error('the task is gone')
+      await trashApi.restore(found.id)
+    }
     await tasks.load()
   }
 
   const remove = (task: Task) => {
-    const undo = { label: t('cal.undo'), run: () => void restore(task).catch(failed) }
+    const gone = [task, ...subtasksOf(tasks.getState().tasks, task)]
+    const undo = { label: t('cal.undo'), run: () => void restore(gone).catch(failed) }
     tasks.remove(task).then(() => notify(t('cal.tasks.deleted'), { action: undo }), failed)
   }
+
+  const place = (task: Task, spot: TaskSpot, listName: string | null = null): void => {
+    const back = spotOfNow(tasks.getState().tasks, task)
+    tasks.place(task, spot).then((after) => {
+      if (listName !== null) notify(t('cal.tasks.moved', { list: listName }), { action: { label: t('cal.undo'), run: () => place(after, back) } })
+    }, failed)
+  }
+
+  const star = (task: Task) => change(task, { isStarred: !task.isStarred })
 
   const toggle = (task: Task) => {
     if (!mayEdit(task)) return
@@ -58,7 +78,7 @@ export function createTaskActions(env: CalendarEnv) {
     }
   }
 
-  return { add, change, remove, toggle, drop, mayEdit }
+  return { add, change, place, star, remove, toggle, drop, mayEdit }
 }
 
 export type TaskActions = ReturnType<typeof createTaskActions>
