@@ -1,0 +1,6 @@
+/target
+/node_modules
+/surface/assets/tex
+/engine/built
+/samples/thesis
+/samples/**/*.png
