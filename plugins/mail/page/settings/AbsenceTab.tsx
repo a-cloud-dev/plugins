@@ -1,6 +1,6 @@
 import { Button, Checkbox, DateField, Form, Section, Switch, Text, TextField, useState, useT } from '@a-cloud/ui'
 import { put } from '../generated.ts'
-import { asDay, joined } from '../shared/moments.ts'
+import { asDay, startOf } from '../shared/moments.ts'
 import type { TabProps } from './tab.ts'
 
 const DAY = 86_400_000
@@ -16,8 +16,8 @@ export function AbsenceTab({ view, teller, here }: TabProps) {
   const [last, setLast] = useState(dayOf(absence.end, DAY))
   const [known, setKnown] = useState(absence.known)
   const save = (enabled: boolean) => {
-    const start = joined(first, '00:00')
-    const final = joined(last, '00:00')
+    const start = startOf(first)
+    const final = startOf(last)
     const end = final ? new Date(final.getFullYear(), final.getMonth(), final.getDate() + 1) : null
     return teller.run('put', put('/absence'), { enabled, subject, text, known, start: start?.toISOString() ?? null, end: end?.toISOString() ?? null }, here, t('saved'))
   }

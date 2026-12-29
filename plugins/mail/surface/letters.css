@@ -1,4 +1,3 @@
-body { overflow: hidden; }
 .closed { display: grid; grid-template-columns: 32px minmax(90px, 160px) minmax(0, 1fr) auto; gap: 0 16px; align-items: center; width: 100%; min-height: 52px; text-align: start; border-top: 1px solid var(--border); }
 .closed:hover { background: var(--sidebar); }
 .name { font-weight: 600; }

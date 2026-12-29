@@ -1,14 +1,12 @@
-import { Button, Dialog, Hotkey, Menu, useState, useT } from '@a-cloud/ui'
+import { Button, Dialog, Hotkey, MomentPicker, useState, useT } from '@a-cloud/ui'
 import type { Teller } from '../shared/act.ts'
-import { soon } from '../shared/format.ts'
 import { departures } from '../shared/moments.ts'
 import { isAddress } from '../shared/people.ts'
 import type { Compose } from '../state/useCompose.ts'
 import { useWindows } from '../state/windows.ts'
 import { forgotFile, type Writing } from '../state/writing.ts'
-import { MomentDialog } from './MomentDialog.tsx'
 
-type Asking = '' | 'subject' | 'file' | 'moment'
+type Asking = '' | 'subject' | 'file'
 export type Go = { asking: Asking; ask: (asking: Asking) => void; go: (at: Date | null, checked?: boolean) => void; later: Date | null; isRefused: boolean }
 
 export function useGo(compose: Compose, writing: Writing | null): Go {
@@ -32,9 +30,7 @@ export function useGo(compose: Compose, writing: Writing | null): Go {
 
 export function Later({ sending }: { sending: Go }) {
   const t = useT()
-  const moments = departures(t)
-  const items: Parameters<typeof Menu>[0]['items'] = [...moments.map(({ id, label, at }) => ({ id, label: `${label} · ${soon(t, at.toISOString())}` })), { id: 'other', label: t('when.other'), separator: true }]
-  return <Menu label={t('send.later')} icon="clock" items={items} onChoose={(id) => (id === 'other' ? sending.ask('moment') : sending.go(moments.find((one) => one.id === id)?.at ?? null))} />
+  return <MomentPicker label={t('send.later')} icon="clock" choices={departures(t)} onChoose={(at) => sending.go(new Date(at))} />
 }
 
 export function SendKey({ sending, teller }: { sending: Go; teller: Teller }) {
@@ -48,7 +44,6 @@ export function Questions({ sending }: { sending: Go }) {
   const { asking, ask, go, later } = sending
   return (
     <>
-      {asking === 'moment' ? <MomentDialog title={t('send.later')} done={t('send.plan')} onChoose={(at) => go(at)} onClose={() => ask('')} /> : null}
       {asking === 'subject' || asking === 'file' ? (
         <Dialog title={t(`ask.${asking}`)} description={t(`ask.${asking}.why`)} open confirm={{ label: t('ask.send') }} onConfirm={() => go(later, true)} onClose={() => ask('')} />
       ) : null}

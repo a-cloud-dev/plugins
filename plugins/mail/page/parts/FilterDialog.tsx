@@ -2,7 +2,7 @@ import { Button, Checkbox, Dialog, Form, MultiSelectField, Row, Select, Stack, T
 import { post, put, type PostPath } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import { many, type Texts } from '../shared/format.ts'
-import type { Actions, Conditions, FilterRow, Frame } from '../shared/types.ts'
+import type { Actions, Conditions, FilterRow, Frame, LabelRow } from '../shared/types.ts'
 
 type Props = { frame: Frame; filter?: FilterRow; start: Conditions; teller: Teller; onDone: () => void; onClose: () => void }
 
@@ -48,6 +48,7 @@ export function FilterDialog({ frame, filter, start, teller, onDone, onClose }: 
   const [conditions, setConditions] = useState<Conditions>(filter?.conditions ?? start)
   const [actions, setActions] = useState<Actions>(filter?.actions ?? IDLE)
   const [older, setOlder] = useState(false)
+  const [made, setMade] = useState<LabelRow[]>([])
   const change = (changes: Partial<Conditions>) => setConditions({ ...conditions, ...changes })
   const goals = [
     { value: '', label: t('filter.stay') },
@@ -58,6 +59,12 @@ export function FilterDialog({ frame, filter, start, teller, onDone, onClose }: 
   ]
   const isEmpty = !conditions.files && !conditions.larger && [conditions.from, conditions.to, conditions.subject, conditions.words, conditions.without].every((text) => text.trim() === '')
   const isIdle = goalOf(actions) === '' && actions.labels.length === 0 && actions.forward === '' && SIMPLE.every((name) => !actions[name])
+  const create = async (name: string) => {
+    const label = await teller.ask<LabelRow>('post', post('/labels'), { name, colour: 'blue', hidden: false })
+    if (label === null) return
+    setMade((held) => [...held, label])
+    setActions((held) => ({ ...held, labels: [...held.labels, label.keyword] }))
+  }
   const save = async () => {
     if (isEmpty || isIdle) return
     const input = { conditions, actions, enabled: filter?.enabled ?? true }
@@ -73,7 +80,7 @@ export function FilterDialog({ frame, filter, start, teller, onDone, onClose }: 
         <Terms conditions={conditions} onChange={change} />
         <Text>{t('filter.then')}</Text>
         <Select label={t('filter.goal')} value={goalOf(actions)} options={goals} onChange={(goal) => setActions(aimed(actions, goal))} />
-        <MultiSelectField label={t('nav.labels')} values={actions.labels} options={frame.labels.map((label) => ({ value: label.keyword, label: label.name }))} onChange={(labels) => setActions({ ...actions, labels })} />
+        <MultiSelectField label={t('nav.labels')} values={actions.labels} options={[...frame.labels, ...made].map((label) => ({ value: label.keyword, label: label.name }))} onChange={(labels) => setActions({ ...actions, labels })} onCreate={(name) => void create(name)} />
         {frame.forwards.length > 0 ? <Select label={t('filter.forward')} value={actions.forward} options={[{ value: '', label: t('filter.forward.none') }, ...frame.forwards.map((one) => ({ value: one, label: one }))]} onChange={(forward) => setActions({ ...actions, forward })} /> : null}
         <Stack gap={1}>
           {SIMPLE.map((name) => (
