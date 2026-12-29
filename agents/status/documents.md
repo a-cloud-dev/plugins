@@ -125,6 +125,8 @@ From its public documentation. The documentation counts nothing, so the order is
 4. **Larger scans.** Limits today: 30 MB per file, 500 pages, 16 MiB and 50 million dots per photo. A usual photo is read at any size below that. A large *progressive* photo is not: one with 12 million dots needs 1.5 G of computing and 56 MiB, so that page is named as not read.
 5. **One bad file and the permanent part.** Ten failures switch the permanent part off, and the count goes back only after ten quiet minutes. I therefore try unknown pictures in a separate step first. A failure inside such a step should never count.
 
+6. **Files that belong to the server part.** The owner wants the languages of the recognition as a setting of the administrator. One language model is about 1.5 MB, and the server part has 892 KB left, so models cannot be built in. The guide shows no way for the server part to read a file of its own package; only pages and templates have that. Smallest general form: a folder in the package whose files the server part may read in pieces, such as `acloud::package::read("models/fra", from, many)`. It works without internet, and the package stays below 50 MB.
+
 ## Needs from the kit
 
 1. **The test stand-in for files should refuse an answer of 1 MiB or more**, as a.cloud does. Tests were green while the real reading failed.
