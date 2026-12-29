@@ -1,22 +1,49 @@
 # LaTeX: status
 
-Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **All five steps are handed over. The 20 templates and a.cloud 0.8.3 are done, see the next section but one. The engine script from nothing is still running.**
+Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Handed over for the merge.** All five steps, the 20 templates, the engine script from nothing, `main` with the SDK of a.cloud 0.8.3, people who are gone, and the first load. Newest section first.
 
 ## To decide by the lead
 
-1. **Size: 49.7 MB for the whole package**, under your limit of 50 MB, with more fonts than before. Room came from files that were there twice: the old copies of Times, Helvetica, Courier and Palatino are the same designs as the TeX Gyre fonts that are in anyway. I set all 228 characters of the 16 fonts both ways and compared the pages.
-   **To decide: what about the rest?** What is still missing after the 20 templates does not fit into 50 MB:
-   - *Chinese*: 0.3 MB of packages, but 13 MB for three Fandol fonts (two upright weights and a heading font), as they pack to 3.9 to 4.6 MB each.
-   - *Popular font families* such as EB Garamond, Lato, Source Sans, Roboto, Fira: 0.8 to 2.4 MB each for four faces in one format.
-   - *LuaLaTeX*: another program. Not built, so I have no size.
-
-   The platform would take 64 MiB. My proposal: stay at 50 MB for the first release, and bring these as data beside the app when the core can do it (see "Needs from the core"). Until then a font works when its file lies in the project, and the message says so.
+1. **Size** is decided: 50 MB for the first release. The package has 49.8 MB (49,755,274 bytes). Chinese, LuaLaTeX and more font families come later as data beside the app.
 2. **Name.** My proposal is the first.
    - **LaTeX**: says what it is, like "PDF" and "Wiki" in the suite.
    - **Typeset** / **Satz**
    - **Papers**
 3. `pplib` is out, see the answers of the evening. Nothing to decide unless you accept what Debian says.
 4. `.release-please-manifest.json` has no line for `latex`. It is outside what I may change.
+
+## Your answer to abbf22fe: ready for the merge
+
+**1. The engine from nothing: passed.** A new copy of the branch, an empty folder, all sources fetched again, one command: finished after 61 minutes without a hand on it, Biber and its Perl modules included, each with a checksum. The result typesets my four documents with pdfLaTeX and XeLaTeX. 222 of the 231 built files are the same as those I work with, byte for byte. The other nine are the programs and what holds them: they differ by a few bytes, `biber.wasm` also between two runs. So the build is repeatable in what it does, not in every byte. The two faults the empty folder showed (a tool not on the path, a folder nobody made) are mended. After that run I changed only the packing step, which now also writes a list of sizes and marks; I ran that step alone on the fresh result.
+
+**2. The first load at 10 Mbit/s.** Chromium, empty profile, 40 ms there and back, everything of a.cloud counted in. "First page" is when it can be read, "finished" is with sources and references.
+
+| | First page | Finished | Loaded in all |
+| --- | --- | --- | --- |
+| `article`, before | 27 s | 27 s | 18.0 MB |
+| `article`, now, first visit | **14.6 s** | 24.3 s | 18.5 MB |
+| `article`, now, second visit | **5.4 s** | 9.8 s | 1.3 MB |
+| Thesis, 118 pages, now, first visit | **17.5 s** | 33.0 s | 18.7 MB |
+| Thesis, now, second visit | **8.2 s** | 17.8 s | 1.7 MB |
+
+The text can be read and changed after 2 s in each case. One run each, on this machine; I have no number of the thesis from before.
+
+- **Shown:** a bar with "Loading, 3.7 of 6.9 MB", in the page and in the line below the text. The total grows when TeX asks for something that could not be foreseen, mostly fonts, and when Biber follows.
+- **Sooner:** the packages a document asks for, and those they ask for, are read from the sources and fetched together, not one after the other. The first page is shown after the first pass, while Biber is still on its way.
+- **Kept on the device.** This was the real find: a surface gets **no browser cache at all**, as its frame has no origin. Every visit loaded 17.5 MB again, on a phone even within one visit. Now what was loaded lies in `surface.store`, marked by its content, so that an update brings only what changed. **Whoever installs the app is therefore asked for "Keep data on the devices of people".** Without that right the app works as before and loads each time.
+
+![Loading, with how far it is](latex/loading.webp)
+![On a phone, German](latex/loading-phone.webp)
+
+**3. People who are gone.** `main` is taken in. Projects go to the person the administrator chose. If nobody is chosen: a project nobody else has goes with the person, all others stay for those who work in them. Stars, own settings, the place of the PDF and the notes who was told of a mention go; comments and the history stay, with "Somebody who left" as the name.
+   *Different from what you wrote:* "or to somebody who still works in it" is not possible for the app. The platform lets it hand over only to the chosen person or to one who may already share, and in this app only the owner may share. Such a project waits in the list of the administrators. When they name somebody, that person is the owner here too as soon as they open it. If the chosen person cannot get a project (a disabled account), the rows of a project nobody else has stay in the tables, seen by nobody.
+
+**4. An older year of TeX Live: only noted.** It would be quick to build and would promise what it does not hold. I tried `latexrelease` with ten templates that work today: with 2020 seven of them break, with 2022 four, as the packages of 2026 refuse the older LaTeX. Whoever needs it can write `\RequirePackage[2020-02-02]{latexrelease}` in the first line; latexcv comes out right that way. A true older year means its packages too, so data beside the app.
+
+**5. The listing** says what is not in it: Chinese, Japanese, Korean, LuaLaTeX, older years, and font families such as EB Garamond, Lato and Roboto. It also says that the first time takes about 13 MB.
+
+**Checked:** 44 PostgreSQL tests and 12 small ones, 89 web tests, clippy, formatting, `acloud-plugin check` and `package`, all with the SDK of `main`. The 20 templates once more in the running app after the change of the loading: the same 14 without an error.
+**Not checked:** Safari and Firefox with the kept files; a real phone; a real administrator list with a project that waits; an update from one released version to the next. `./build.sh test latex` refuses until you add `latex` there; I ran its steps by hand.
 
 ## 20 public templates
 
@@ -63,7 +90,7 @@ The list was fixed before the first try: well-known templates with a clear licen
 
 - **A mention added by changing a comment** tells the person, and only who is new in that comment. Who was told is remembered with the comment, so taking a name out and putting it back tells nobody twice. Seen in the app with two people, and tested.
 - **a.cloud 0.8.3.** The app runs against the program of the public image 0.8.3: first page, zip, files and PDF to and from Files, mentions, search, typesetting. The pin `sdk.commit` lies outside my folder, so I leave it to you. I tried the newest SDK (62e178d) in a copy: builds, 80 web tests, 12 small and 39 PostgreSQL tests and `check` pass. It warns that eight fields hold a person and do not say what becomes of them when that person is gone for good. The marks for that do not exist in the pinned SDK, so I can only add them, and the handing over of projects, after you raise it.
-- **The engine script from nothing:** the first run ended after the TeX programs at Biber: a tool was not on the path there. Mended, and running on. After it I start once more from an empty folder, as only that counts.
+- **The engine script from nothing:** done, see above.
 
 ## Step 5: Part of the suite
 
@@ -354,6 +381,8 @@ Fonts and packages above a size are left out (the build writes the list, `packag
 
 ## Needs from the core
 
+- **A cache for the assets of a surface.** What: files from `surface/assets/` are loaded once for each version, not at each visit. Why: the frame has no origin, and Chromium keeps nothing for such frames, although the answers say `immutable`. It concerns every app with an engine, so I expect Office as well; I did not measure it. Smallest form: the page around the surface fetches them and hands them in, or the kit does with `surface.store` what this app does now (`surface/tex/pantry.ts`).
+- **`surface.store` fails for large values.** In Chromium with a profile on disk, `get` of a value of 1 MiB answers `unavailable` ("Failed to read the 'result' property from 'IDBRequest': The request has not finished"), each time, though the guide allows 1 MiB. In a private window it works, so a test there does not show it. Smallest form: take each result in the `success` of its own request, not at the end of the transaction. Parts of 60,000 bytes work, and I keep to them until then; where between the two it begins I did not look for.
 - **Large data beside an app.** What: files of an app that are delivered apart from its package and can be added later by an administrator (for example more fonts, LuaLaTeX, languages). Why: the package limit of 64 MiB is nearly used up. Smallest form: a second package of the kind "data" which adds assets under a folder of an app.
 
 ## Needs from the kit
