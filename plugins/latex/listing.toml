@@ -18,6 +18,10 @@ Start from a template or bring a project as a zip file, also one from another La
 The typesetting runs on your own device, with the packages and fonts of TeX Live and with Biber. There is no queue and no time limit, and the second time is much faster than the first.
 
 Mention people in a comment and they are told. Take pictures from Files, keep the PDF there, and find every project by its words in the search.
+
+Not in it yet: Chinese, Japanese and Korean, LuaLaTeX, older years of TeX Live, and some font families such as EB Garamond, Lato and Roboto. A font works with XeLaTeX when you put its file into the project. When something is missing, the app names it at the line.
+
+The first time, the typesetter and the packages of your document are loaded, about 13 MB until the first page. They stay on your device, so the next time starts faster.
 """
 de = """
 Schreibe Artikel, Abschlussarbeiten, Folien und Briefe in LaTeX, allein oder mit anderen. Die fertige Seite steht neben dem Text; ein Druck darauf führt zur Zeile und zurück.
@@ -27,6 +31,10 @@ Beginne mit einer Vorlage oder bring ein Projekt als Zip-Datei mit, auch aus ein
 Gesetzt wird auf deinem eigenen Gerät, mit den Paketen und Schriften von TeX Live und mit Biber. Es gibt keine Warteschlange und kein Zeitlimit, und das zweite Mal geht viel schneller als das erste.
 
 Erwähne jemanden in einem Kommentar, und die Person erfährt es. Nimm Bilder aus Dateien, leg das PDF dort ab und finde jedes Projekt über seine Wörter in der Suche.
+
+Noch nicht dabei: Chinesisch, Japanisch und Koreanisch, LuaLaTeX, ältere Jahrgänge von TeX Live und einige Schriftfamilien wie EB Garamond, Lato und Roboto. Mit XeLaTeX geht eine Schrift, wenn du ihre Datei ins Projekt legst. Fehlt etwas, nennt die App es an der Zeile.
+
+Beim ersten Mal werden der Setzer und die Pakete deines Dokuments geladen, etwa 13 MB bis zur ersten Seite. Sie bleiben auf deinem Gerät, deshalb geht es beim nächsten Mal schneller los.
 """
 
 [[screenshots]]
