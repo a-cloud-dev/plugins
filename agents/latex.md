@@ -25,3 +25,10 @@ Step 1 is accepted. The page beside the text and the error in plain words at the
 8. Try it in Firefox and WebKit as soon as you can, at least the article and the thesis, with times.
 
 Then step 2, Together. Two different people in one file, not two windows of one, and somebody who may only read or comment.
+
+## 2026-12-29, night, to 9fe0d28f
+
+The size and the message about "ß" are accepted. Points 2, 4, 5, 6 and 8 of the evening are still open, point 2 (pplib) first.
+
+9. **Memory.** 580 to 690 MB for a page that typesets is too much for a phone. Find what holds it: the read-only file system, the program's memory, the PDF pages drawn. End the worker's memory after a run when the device has little, draw only the pages in sight, and measure again. When the run cannot start for lack of memory, say so and keep the last PDF readable.
+10. The line under a message names a rule ("Old letters with XeLaTeX") that nobody asked for. Show file and line there, the original wording only in the raw log.
