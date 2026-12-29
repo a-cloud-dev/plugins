@@ -9,7 +9,7 @@ const message = (id: string, more: Partial<MessageView> = {}): MessageView => ({
   id, room: 'quay', cursor: 1, person: 'ben', name: 'Ben', at: '2026-12-28T10:00:00Z', kind: 'encrypted', about: '', text: '', file: null, edited: false, mine: false, to_me: false, key: '', thread: null, replies: 0,
   quote: null, reactions: [], saved: false, pinned: false, level: '', poll: null, origin: null, sealed: '{"algorithm":"m.megolm.v1.aes-sha2","ciphertext":"AwgAEn"}', change: null, ...more,
 })
-const said = (content: object, trust: Opened['trust'] = 'vouched'): Opened => ({ type: 'm.room.message', content: { ...content }, trust })
+const said = (content: object, trust: Opened['trust'] = 'vouched'): Opened => ({ type: 'm.room.message', content: { ...content }, trust, turn: { session: 's', index: 0 } })
 
 test('opened messages read like any other, with the words they answer', () => {
   const opened = new Map([['one', said(wordsOf('The rope is in the boat', null))], ['two', said(wordsOf('Thanks', 'one'))]])
@@ -28,14 +28,15 @@ test('a changed message shows the new words, wherever the change was written', (
   expect(eventsOf(message('one', { change: changing('new') }), '!quay:cloud.example').map((event) => [event.event_id, event.sender])).toEqual([['$one', '@ben:cloud.example'], ['$new', '@ben:cloud.example']])
 })
 
-test('old words are never shown as the last ones', () => {
+test('a change that cannot be opened leaves the first words and says so', () => {
   const first = said(wordsOf('At nine', null))
   const read = (change: Opened | string) => readable([message('one', { change: changing('new') })], new Map([['one', first], ['new', change]]))
   for (const change of ['noKey', said(wordsOf('Another message', null)), said(changeOf('At ten', 'other'))]) {
-    const { messages, marks } = read(change)
-    expect(messages.map(({ kind, text }) => [kind, text])).toEqual([['encrypted', '']])
-    expect(marks.get('one')).toBe('lost')
+    const { messages, stale } = read(change)
+    expect(messages.map(({ kind, text, edited }) => [kind, text, edited])).toEqual([['text', 'At nine', false]])
+    expect([...stale]).toEqual(['one'])
   }
+  expect(read(said(changeOf('At ten', 'one'))).stale.size).toBe(0)
   expect(read(said(changeOf('At ten', 'one'), 'nobody')).marks.get('one')).toBe('nobody')
 })
 
@@ -60,7 +61,10 @@ test('what a message answers or changes counts only from inside the encryption',
   const outside = JSON.stringify({ ciphertext: 'AwgAEn', 'm.relates_to': { 'm.in_reply_to': { event_id: '$two' } } })
   const opened = new Map([['one', said(wordsOf('Yes', null))], ['two', said(wordsOf('Shall I pay?', null))], ['new', said({ msgtype: 'm.text', body: '* No', 'm.new_content': { body: 'No' } })]])
   expect(readable([message('two'), message('one', { sealed: outside })], opened).messages[1]?.quote).toBeNull()
-  expect(readable([message('one', { change: changing('new') })], opened).marks.get('one')).toBe('lost')
+  expect(readable([message('one', { change: changing('new') })], opened).stale.has('one')).toBe(true)
+  for (const event of eventsOf(message('one', { sealed: outside, change: changing('new') }), '!quay:cloud.example')) expect(event.content).not.toHaveProperty(['m.relates_to'])
+  const quote = { event: 'two', name: 'Ben', words: 'Shall I pay?' }
+  expect(readable([message('one', { quote })], new Map([['one', 'noKey']])).messages[0]?.quote).toBeNull()
 })
 
 test('the event is put together as the sender wrote it', () => {

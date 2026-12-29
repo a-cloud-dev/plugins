@@ -137,6 +137,7 @@ export const talk = {
   'home.more': 'Only the newest conversations are listed. Search finds the others.',
   'message.more': 'More for this message',
   'message.edited': '(edited)',
+  'message.stale': '(edited, not readable here)',
   'write.to': 'Message {room}',
   'write.send': 'Send',
   'write.again': 'Send again',

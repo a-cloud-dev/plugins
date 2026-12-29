@@ -120,10 +120,11 @@ export function deskOf(frame: Frame, area: Rail['area'], data: Talk | null, t: S
   const rail = notices || calls || part === 'room' ? { area, groups: [], shelves: frame.shelves, more: false, own: ownOf(frame) } : railOf(frame, area, t('you.said'), current)
   const told = notices && first(notices, 60_000)
   const { ringing, sealing } = frame
-  if (data === null) return { rail, open: null, resting: false, notices: told, calls: calls && first(calls, 60_000), ringing, sealing }
+  const asks = sealing !== null && frame.has_keys
+  if (data === null) return { rail, open: null, resting: false, notices: told, calls: calls && first(calls, 60_000), ringing, sealing, asks }
   const open = talkOf(data, t)
   const left = Math.min(MOST_MESSAGES, MOST_LETTERS - lengthOf(rail) - lengthOf(told) - lengthOf(open))
-  return { rail, open: { ...open, ...fitted(data.messages, data.older, left) }, resting: data.resting, notices: told, calls: null, ringing, sealing }
+  return { rail, open: { ...open, ...fitted(data.messages, data.older, left) }, resting: data.resting, notices: told, calls: null, ringing, sealing, asks }
 }
 
 function filesOf(messages: MessageView[]): Record<string, string> {
@@ -198,7 +199,7 @@ export function Area(props: Props) {
     undo: (said) => leaving.undo(String(said)),
     call: (said) => void answer(said as unknown as Called),
     say: (said) => act.say(String(said)),
-    closed: (said) => closes(String(said)),
+    closed: (said) => closes(said === null ? null : String(said).split(',').filter(Boolean)),
     written: (said) => props.onWritten?.(String(said ?? '')),
     lookup: () => props.onLookup?.(),
     go: (said) => act.go(String(said)),

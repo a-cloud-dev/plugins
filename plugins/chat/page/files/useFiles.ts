@@ -11,7 +11,9 @@ type Upload = { id: string; size: number }
 export function useFiles({ room, list }: Pick<Talk, 'room' | 'list'>, { folder, sort, down, skip }: FilesView, act: Act) {
   const t = useT()
   const visit = useVisit()
-  const isClosed = useClosed().has(room.id)
+  const { rooms, state } = useClosed()
+  const isKnown = state === 'known'
+  const isOpen = isKnown && !rooms.has(room.id)
   const at = `/c/${room.id}` as const
   const here = { list, panel: 'files', folder, sort, down: String(down), skip: skip || null }
   const show = (next: Asked) => void visit('get', pathOf(room.id, { ...here, skip: null, ...next }), undefined, { background: true })
@@ -23,7 +25,7 @@ export function useFiles({ room, list }: Pick<Talk, 'room' | 'list'>, { folder, 
     if (Object.keys(errors).length > 0) act.say(t('file.waits'))
   }
   const add = async (picked: readonly Upload[]) => {
-    if (isClosed) return act.say(t('lock.closed'))
+    if (!isOpen) return act.say(t(isKnown ? 'lock.closed' : 'files.inside'))
     const files = picked.filter((file) => file.size <= MOST_BYTES)
     if (files.length < picked.length) act.say(t('problem.tooLarge'))
     if (files.length === 0) return
@@ -33,5 +35,5 @@ export function useFiles({ room, list }: Pick<Talk, 'room' | 'list'>, { folder, 
     if (folder !== null && events.length > 0) await act.run(post(`${at}/filed`), { events, folder })
   }
   const move = (id: string, into: number | null) => void act.run(post(`${at}/filed`), { events: [id], folder: into })
-  return { show, save, add, move }
+  return { show, save, add, move, isOpen, state }
 }

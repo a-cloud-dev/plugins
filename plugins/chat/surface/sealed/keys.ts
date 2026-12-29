@@ -3,7 +3,7 @@ import type { Shelf } from './shelf.ts'
 export type Letter = { id: string; kind: string; method: string; path: string; body: unknown }
 export type Standing = { person: string; hasIdentity: boolean; identity: string | null; isOther: boolean; devices: { id: string; isVouched: boolean }[] }
 export type Pairing = { id: string; stage: 'waiting' | 'asked' | 'compare' | 'confirmed' | 'done' | 'ended'; isMine: boolean; signs: { sign: string; name: string }[] }
-export type Opened = { type: string; content: Record<string, unknown>; trust: 'vouched' | 'restored' | 'nobody' | 'repeated' }
+export type Opened = { type: string; content: Record<string, unknown>; trust: 'vouched' | 'restored' | 'nobody' | 'repeated'; turn: { session: string; index: number } }
 export type Made = { key: string; notes: Record<string, unknown>; backup: unknown }
 
 export type Keys = {

@@ -60,27 +60,26 @@ function Broken() {
 }
 
 function Doubted() {
-  const { t, sealed: { state: { doubt }, desk, hall } } = useLink()
+  const { t, sealed: { state: { doubt }, desk, hall, holds } } = useLink()
   if (doubt === null || hall === null) return null
   const { why, before, now } = doubt
   const told = (key: string) => t(`sealed.doubt.${why}${key}`).replaceAll('{before}', before || t('sealed.doubt.nobody')).replaceAll('{now}', now?.name ?? '')
-  const goesOn = now ? <Press label={told('.yes')} onPress={async () => desk?.means(hall, now)} /> : null
+  const goesOn = now ? <Press label={told('.yes')} onPress={() => holds().then(() => desk?.means(hall, now))} /> : null
   return <Note isAlert title={told('')} does={goesOn}>{told('.about')}</Note>
 }
 
-function Unsure({ children }: { children: ReactNode }) {
-  const { t, data, sealed: { waves } } = useLink()
-  if (data.kind !== 'direct') return <><p className="hint">{t('sealed.unsure.line')}</p>{children}</>
+function Unsure() {
+  const { t, sealed: { waves } } = useLink()
   return <Note title={t('sealed.unsure')} does={<Press label={t('sealed.unsure.yes')} onPress={async () => waves()} />}>{t('sealed.unsure.about')}</Note>
 }
 
 export function Before({ children }: { children: ReactNode }) {
-  const { t, data, sealed: { state, desk, hall, verdict } } = useLink()
+  const { t, data, sealed: { state, desk, hall, holds, verdict } } = useLink()
   const name = useName()
   const named = (key: string) => t(key).replaceAll('{name}', name)
   if (data.encrypted && hall === null) return <Note isAlert title={t('sealed.broken')}>{t('sealed.unloaded')}</Note>
   if (!data.encrypted && verdict === 'closed') return <Note isAlert title={t('sealed.betrayed.title')}>{t('sealed.betrayed.about')}</Note>
-  if (hall === null) return verdict === 'unsure' ? <Unsure>{children}</Unsure> : children
+  if (hall === null) return verdict === 'unsure' ? <Unsure /> : children
   if (state.stage === 'opening') return <Note>{t('sealed.opening')}</Note>
   if (state.stage === 'broken') return <Broken />
   if (state.stage === 'stranger') return <NewDevice />
@@ -88,7 +87,7 @@ export function Before({ children }: { children: ReactNode }) {
   if (state.doubt) return <Doubted />
   const others = state.people.filter((one) => one.person !== hall.me)
   const other = others.find((one) => one.isOther)
-  if (other) return <Note isAlert title={named('sealed.other.title')} does={<Press label={t('sealed.other.yes')} onPress={async () => desk?.accepts(other, hall)} />}>{named('sealed.other.about')}</Note>
+  if (other) return <Note isAlert title={named('sealed.other.title')} does={<Press label={t('sealed.other.yes')} onPress={() => holds().then(() => desk?.accepts(other, hall))} />}>{named('sealed.other.about')}</Note>
   if (others.some((one) => !one.hasIdentity)) return <><KeyBanner /><Note title={named('sealed.absent.title')}>{named('sealed.absent.about')}</Note></>
   if (!data.canBegin) return <Note>{t('sealed.opening')}</Note>
   return <><KeyBanner />{children}</>

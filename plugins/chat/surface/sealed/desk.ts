@@ -152,9 +152,9 @@ export class SealedDesk {
     await this.begin()
   }
 
-  async beforeSignOut(sentence: string): Promise<void> {
+  async beforeSignOut(told: { saved: string; unsaved: string }): Promise<void> {
     const { stage, isSaved } = this.state
-    if (stage === 'ready' || stage === 'stranger') await this.around.store.beforeSignOut(stage === 'ready' && !isSaved ? sentence : null)
+    if (stage === 'ready' || stage === 'stranger') await this.around.store.beforeSignOut(stage === 'ready' && !isSaved ? told.unsaved : told.saved)
   }
 
   async isKnown(): Promise<boolean> {

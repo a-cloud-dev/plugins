@@ -48,6 +48,8 @@ export const rooms = {
   'files.folder': 'Folder',
   'files.name': 'Name',
   'files.none': 'No files here yet',
+  'files.inside': 'You can add files in the chat itself.',
+  'files.toChat': 'Open chat',
   'files.show': 'Show in the conversation',
   'files.size': 'Size',
   'files.when': 'When',

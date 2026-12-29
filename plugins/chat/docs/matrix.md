@@ -79,12 +79,12 @@ If the address changes later, chats, keys and devices go on under the old name. 
 - whoever reads the database, the files, the logs or a backup of the server;
 - an administrator who uses what the interface offers, the closed account of the other person included;
 - a server that changes a message: it does not open;
-- a server that shows a message a second time: a line says so, on every device that has read the first one;
+- a server that shows a message a second time, also written with other bytes, or gives it another time or sender: a line says so. A message is known by the session and the number inside it, on every device that has read the first one, for the last 200 sessions of a chat;
 - a server that adds a device to a person: it gets no keys, and what it writes is marked;
-- a server that puts somebody else or a third person into a chat: this browser remembers with whom the chat is, sends nothing and asks. It also asks when a new person carries the name of somebody you already write with;
+- a server that puts somebody else or a third person into a chat: this browser remembers with whom the chat is, sends nothing and asks. In a new chat it is the one you chose, whoever the server answers with. It also asks when a new person carries the name of somebody you already write with;
 - a server that swaps a whole person's keys after the first contact: we ask before the next message goes out, also when this browser has lost its own keys in between;
 - a server that says this device has ended or shows no identity for you: the keys go, what is known about chats and people stays, nothing waiting is sent, and no new identity is made without a yes;
-- a server that says an encrypted chat is an open one, or a group or a channel: this browser remembers it and writes no text, draft or file there;
+- a server that says an encrypted chat is an open one, or a group or a channel: this browser remembers it and writes no text, draft or file there. The Files tab offers no field for files before it knows which chats are closed, and every file is checked before it is uploaded;
 - another person who signs in in the same browser.
 
 **Not protected:**
@@ -92,9 +92,9 @@ If the address changes later, chats, keys and devices go on under the old name. 
 - **The first contact.** The keys of a person are believed the first time they are seen. People cannot yet compare signs with each other, only with their own devices.
 - **A device in foreign hands.** Whoever sits at the unlocked browser reads everything. The store is sealed on the disk with a key that this browser also holds.
 - **The recovery key.** Whoever has it and the sign-in, or a copy of the database, reads all messages so far.
-- **Restored messages.** The backup is sealed with a key the server knows the public half of, and its entries are not signed. Whoever writes into the database can add a message that opens as if restored. A line above restored messages says that the writer cannot be proven. The library has no signed backup yet.
-- **What stands around a message.** Order, time, names of people, whether something is missing or an older change is shown as the last one: that is the word of the server. Which message is answered or changed comes from inside the encryption.
-- **What this browser has forgotten.** Signing out, or a browser that empties its store, also forgets with whom the chats were and whose keys were seen. After that every person is a first contact again.
+- **Restored messages.** The backup is sealed with a key the server knows the public half of, and its entries are not signed. Whoever writes into the database can add a message that opens as if restored. A line above restored messages, and above such results of the search, says that the writer cannot be proven. The library has no signed backup yet.
+- **What stands around a message.** Order, time, names of people, whether something is missing or an older change is shown as the last one: that is the word of the server. That a message answers or changes another one comes only from inside the encryption; what the server writes beside it is thrown away. But the numbers of the messages were given by the server, so it can still say which message carries the number. A change that cannot be opened leaves the first words with "edited, not readable here".
+- **What this browser has forgotten.** Signing out, or a browser that empties its store, also forgets with whom the chats were and whose keys were seen. After that every person is a first contact again. Before signing out one sentence says so; a server that ends the sign-in or removes the app does it without a word. *Better, not built:* keep this memory on the server, sealed under a key made from the backup key. The library offers nothing for it, and we do not write our own.
 - **A new chat in place of the old one.** Two chats with the same person, one open and one encrypted, are normal here. If the encrypted one is hidden, only its missing lock tells.
 - **The past, if one key is lost.** A key of a room opens up to 100 messages. With the recovery key saved, all keys of rooms lie sealed on the server.
 - **What the other person does** with what they read.
@@ -116,8 +116,8 @@ If the address changes later, chats, keys and devices go on under the old name. 
 
 ### What we are not sure of
 
-- If the store cannot be read (`unavailable`, `ended`), Chat cannot tell whether a chat was encrypted. A chat of two that the server calls open stays closed until the person presses "Write anyway", once per visit; groups and channels work, with a line above the field. In a private window that press is all there is.
-- The page outside the drawn chat (forwarding, the Files tab) learns from it which chats are closed. Loaded directly on a phone at the Files tab, it does not know yet.
+- If the store cannot be read (`unavailable`, `ended`), Chat cannot tell whether a chat was encrypted. Every chat, whatever kind the server names, then stays closed until the person presses "Write anyway" in it, once per chat and visit. In a private window that press is all there is. Nobody is asked who has no keys of encrypted chats on this server, or while the switch is off: both are the word of the server. So a server that lies can leave out this question, but only where the store cannot be read as well.
+- The page outside the drawn chat (forwarding, the Files tab) learns from it which chats are closed. Loaded directly on a phone at the Files tab, it does not know yet, takes no file and points to the chat.
 - A file is tied to the next encrypted message its sender sends. If a program sends a file at the same moment, the message shows the name without the file. Nothing gets out, but a file can be lost.
 - An older version of Chat that is brought back does not know that a chat was encrypted in this browser. The server still takes only sealed messages there.
 - Sizes are not hidden: a known file can be recognised by its length.

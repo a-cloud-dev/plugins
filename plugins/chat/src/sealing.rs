@@ -63,6 +63,10 @@ pub fn keeper(caller: &Caller) -> Result<Option<String>> {
     Ok(permitted()?.map(|home| home.user(&caller.id)))
 }
 
+pub fn has_keys(caller: &Caller) -> Result<bool> {
+    Ok(permitted()?.is_some() && programs::has_identity(&caller.id)?)
+}
+
 pub fn permitted() -> Result<Option<Home>> {
     if Options::load()?.sealed_chats {
         naming::settled()

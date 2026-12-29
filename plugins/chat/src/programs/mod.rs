@@ -16,6 +16,7 @@ use crate::matrix;
 use crate::matrix::wire::{Answered, Ask, Refusal, Reply};
 
 pub use keeping::{bring, forget, tidy, untie};
+pub use keys::has_identity;
 pub use leaving::{drop_device, drop_identity, news};
 
 pub struct Desk {

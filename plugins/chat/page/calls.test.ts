@@ -31,36 +31,52 @@ test('no path with words leaves an encrypted chat without its keys', async () =>
 test('a chat that was encrypted takes no open words, whatever the server calls it now', async () => {
   const store = onDevice()
   await new Gate(new Memory(store)).saw('r1')
-  for (const isPair of [true, false]) {
-    const { sent, call } = overWire()
-    const guarded = guardedCall(call, new Gate(new Memory(store)), () => isPair, t)
-    for (const does of DOES) expect((await guarded(`/c/r1/${does}`, { text: 'words' })).ok).toBe(false)
-    expect((await guarded('/c/r2/spread', { events: [], to: 'r1' })).ok).toBe(false)
-    expect((await guarded('/c/r2/forward', { events: [], to: ['r3', 'r1'] })).ok).toBe(false)
-    expect(sent).toEqual([])
-    expect((await guarded('/c/r2/say', { text: 'words' })).ok).toBe(true)
-  }
+  const { sent, call } = overWire()
+  const guarded = guardedCall(call, new Gate(new Memory(store)), t)
+  for (const does of DOES) expect((await guarded(`/c/r1/${does}`, { text: 'words' })).ok).toBe(false)
+  expect((await guarded('/c/r2/spread', { events: [], to: 'r1' })).ok).toBe(false)
+  expect((await guarded('/c/r2/forward', { events: [], to: ['r3', 'r1'] })).ok).toBe(false)
+  expect(sent).toEqual([])
+  expect((await guarded('/c/r2/say', { text: 'words' })).ok).toBe(true)
 })
 
 test('a store that cannot be read is no proof of an open chat', async () => {
   const store = Object.assign(onDevice(), { why: 'unavailable' })
   const gate = new Gate(new Memory(store))
-  expect(await gate.lets('r1', true)).toBe(false)
-  expect(await gate.lets('r1', false)).toBe(true)
-  gate.waves()
-  expect(await gate.lets('r1', true)).toBe(true)
+  expect(await gate.lets('r1')).toBe(false)
+  gate.waves('r1')
+  expect([await gate.lets('r1'), await gate.lets('r2')]).toEqual([true, false])
+})
+
+test('who never had an encrypted chat is never asked about one', async () => {
+  const told: unknown[] = []
+  const gate = new Gate(new Memory(Object.assign(onDevice(), { why: 'unavailable' })), (rooms) => told.push(rooms), false)
+  await gate.reads()
+  expect([await gate.lets('r1'), gate.verdict('r1')]).toEqual([true, 'open'])
+  expect(told.at(-1)).toEqual([])
+})
+
+test('the page hears which chats are closed only when that is known', async () => {
+  const told: unknown[] = []
+  const store = Object.assign(onDevice(), { why: 'unavailable' })
+  const gate = new Gate(new Memory(store), (rooms) => told.push(rooms))
+  await gate.reads()
+  expect(told).toEqual([null])
+  store.why = ''
+  await gate.saw('r1')
+  expect(told.at(-1)).toEqual(['r1'])
 })
 
 test('what was seen as encrypted stays closed, also if the store fails then or later', async () => {
   const store = Object.assign(onDevice(), { why: 'unavailable' })
   const gate = new Gate(new Memory(store))
   await gate.saw('r1')
-  gate.waves()
-  expect(await gate.lets('r1', true)).toBe(false)
+  gate.waves('r1')
+  expect(await gate.lets('r1')).toBe(false)
   store.why = ''
   await gate.reads()
   store.why = 'ended'
-  expect([await gate.lets('r1', false), await gate.lets('r2', true)]).toEqual([false, true])
+  expect([await gate.lets('r1'), await gate.lets('r2')]).toEqual([false, true])
   store.why = ''
   expect(await new Memory(store).sealedRooms()).toEqual(['r1'])
 })

@@ -1,4 +1,4 @@
-import { Button, CommandPicker, Crumbs, DropArea, Empty, FileField, Row, Table, useState, useT } from '@a-cloud/ui'
+import { Button, CommandPicker, Crumbs, DropArea, Empty, FileField, Row, Table, Text, useNarrow, useState, useT } from '@a-cloud/ui'
 import type { Talk } from '../generated.ts'
 import type { Wished } from '../room/Wishes.tsx'
 import type { Act } from '../shared/act.ts'
@@ -26,8 +26,11 @@ export function Files({ data, files, act, onWish, onKey }: Props) {
   const does = useFiles(data, files, act)
   const { room, head, list } = data
   const { folder, folders } = files
-  const canAdd = head.can_send && head.can_begin
-  const inside = folders.find((one) => one.id === folder)
+  const isNarrow = useNarrow()
+  const mayAdd = head.can_send && head.can_begin
+  const canAdd = mayAdd && does.isOpen
+  const isUntold = mayAdd && (does.state === 'unsure' || (does.state === 'asking' && isNarrow))
+  const shelf = folders.find((one) => one.id === folder)
   const at = (more: Record<string, string | null> = {}) => pathOf(room.id, { list, ...more })
   const press = (id: string) => {
     if (id.startsWith('folder:')) return does.show({ folder: id.slice(7) })
@@ -45,21 +48,22 @@ export function Files({ data, files, act, onWish, onKey }: Props) {
     setRound((before) => before + 1)
     void does.add(picked)
   }
-  const field = canAdd ? <FileField key={round} label="" multiple onChange={add} /> : null
+  const inside = isUntold ? <Row gap={2} wrap><Text tone="muted">{t('files.inside')}</Text><Button onPress={() => act.go(pathOf(room.id))}>{t('files.toChat')}</Button></Row> : null
+  const field = canAdd ? <FileField key={round} label="" multiple onChange={add} /> : inside
   return (
     <>
       <Inset>
-        {inside ? <Crumbs label={t('folder.all')} items={[{ label: t('folder.all'), to: at({ panel: 'files' }) }, { label: inside.name }]} /> : null}
+        {shelf ? <Crumbs label={t('folder.all')} items={[{ label: t('folder.all'), to: at({ panel: 'files' }) }, { label: shelf.name }]} /> : null}
         {canAdd ? <DropArea label={t('files.drop')} onDrop={add} /> : null}
         {files.messages.length + foldersOf(files).length === 0 ? (
-          <Empty icon="file" title={t(inside ? 'folder.empty' : 'files.none')}>{field}</Empty>
+          <Empty icon="file" title={t(shelf ? 'folder.empty' : 'files.none')}>{field}</Empty>
         ) : (
           <>
-            {canAdd ? <Row gap={2}>{field}{inside ? null : <Button onPress={() => onKey('folder', '')}>{t('folder.new')}</Button>}</Row> : null}
+            {mayAdd ? <Row gap={2} wrap>{field}{shelf ? null : <Button onPress={() => onKey('folder', '')}>{t('folder.new')}</Button>}</Row> : null}
             <Table
               label={t('tabs.files')}
               columns={columnsOf(t)}
-              rows={rowsOf(files, canAdd, t)}
+              rows={rowsOf(files, mayAdd, t)}
               sort={{ column: files.sort, descending: files.down }}
               page={pageOf(files)}
               onSort={({ column, descending }) => does.show({ sort: column, down: String(descending) })}

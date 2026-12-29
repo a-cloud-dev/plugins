@@ -11,7 +11,10 @@ export async function openedIn(keys: Keys, store: SurfaceStore, room: string, ev
     if (opened === 'overtaken') throw new Refused(opened)
     found.set(event.event_id, opened)
   }
-  const readable = events.filter((one) => typeof found.get(one.event_id) === 'object')
+  const readable = events.flatMap((event) => {
+    const opened = found.get(event.event_id)
+    return typeof opened === 'object' ? [{ event, opened }] : []
+  })
   for (const event of await repeatedIn(store, room, readable)) {
     const opened = found.get(event)
     if (typeof opened === 'object' && opened.trust !== 'nobody') found.set(event, { ...opened, trust: 'repeated' })

@@ -6,7 +6,7 @@ import type { Frame, MemberView, RoomHead, RoomLine } from './generated.ts'
 const status = { emoji: '', words: '', until: null, presence: 'available' }
 const member = (person: string, name: string): MemberView => JSON.parse(JSON.stringify({ person, name, membership: 'join', power: 0, status }))
 const room: RoomLine = { id: 'r', name: 'Festival', topic: 'Lights and boats', kind: 'group', listed: false, encrypted: false, invited: false, unread: 0, mentions: 0, starred: false, muted: false, shelf: null, draft: false, team: null, general: false, posts: false, entering: false, hidden: false, level: '', mates: [{ name: 'Ben', presence: 'busy' }], said: '', by: '', at: null }
-const frame: Frame = { me: '1', name: 'Ada', rooms: [room], status, more_rooms: false, shelves: [], due: 0, news: 0, teams: [], ringing: null, calendar: false, sealing: null }
+const frame: Frame = { me: '1', name: 'Ada', rooms: [room], status, more_rooms: false, shelves: [], due: 0, news: 0, teams: [], ringing: null, calendar: false, sealing: null, has_keys: false }
 const PLAN = 'https://example.org/plan'
 const head: RoomHead = { id: 'r', topic: 'Lights and boats', can_send: true, can_begin: true, led: false, can_invite: false, can_manage: false, notify: 'all', draft: '', drawn: '2026-01-01T00:00:00Z', lookout: false, members: [member('1', 'Ada'), member('2', 'Ben'), member('3', 'Cleo')], bookmarks: [{ id: 1, title: 'Plan', address: PLAN }], wishes: [], read_up_to: null, latest: null, flagged: null, tags: [], sealed: null }
 const files = { folder: null, folders: [], messages: [], sort: 'when', down: true, skip: 0, total: 0 }

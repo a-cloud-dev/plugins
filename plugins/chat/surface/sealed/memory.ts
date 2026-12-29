@@ -1,6 +1,6 @@
 import { keep, kept, type SurfaceStore } from './shelf.ts'
 
-export type Partner = { person: string; name: string }
+export type Partner = { person: string; name: string; isChosen?: boolean }
 type Known = { identity: string; name: string }
 type Own = { identity: string; isSaved: boolean }
 

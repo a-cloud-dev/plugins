@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { pathOf } from '../../page/shared/rooms.ts'
-import { draftAt, FIRST_MS, reasonOf } from '../sealed/calls.ts'
+import { bindsNew } from '../sealed/begun.ts'
+import { draftAt, FIRST_MS, reasonOf, refusedBy } from '../sealed/calls.ts'
+import { homeOf } from '../sealed/content.ts'
+import { Memory } from '../sealed/memory.ts'
 import { keep } from '../sealed/shelf.ts'
 import { useLink } from './context.ts'
 import { newKey } from './link.ts'
@@ -8,7 +11,7 @@ import { newKey } from './link.ts'
 export type Letter = { text: string; files: (() => Promise<string>)[]; level: string }
 
 export function useBeginning(words: string) {
-  const { begins, data, call, tell, t, sealed: { store } } = useLink()
+  const { begins, data, call, tell, t, sealed: { store, gate, me } } = useLink()
   const isSealed = begins?.sealed === true
   const [isBusy, setBusy] = useState(false)
   const [held, hold] = useState<(Letter & { to: string; after: number }) | null>(null)
@@ -37,17 +40,23 @@ export function useBeginning(words: string) {
     return { room: ok ? (value?.go?.split('/')[2] ?? '') : '', reason }
   }
   const tried = (work: Promise<unknown>) => work.then(() => ({ ok: true, reason: '' }), (error: unknown) => ({ ok: false, reason: reasonOf(error, t) }))
+  const waits = async (room: string, text: string) => {
+    const [id = ''] = begins?.people ?? []
+    await bindsNew(new Memory(store), room, { person: `@${id}:${homeOf(me)}`, name: begins?.names[0] ?? '' })
+    await keep(store, draftAt(room), { text, goesUntil: Date.now() + FIRST_MS })
+  }
+  const opens = async (room: string, { text, files, level }: Letter) => {
+    if (!(await gate.lets(room))) return { ok: false, reason: t(refusedBy(gate, room)) }
+    const carried = await Promise.all(files.map((brings) => brings())).catch(() => null)
+    if (carried === null) return { ok: false, reason: t('write.uploadFailed') }
+    return call(`/c/${room}/say`, { text, thread: null, quote: null, everywhere: false, level, key: keyOf(JSON.stringify([room, text, carried])) }, carried)
+  }
   const deliver = async ({ text, files, level }: Letter) => {
     if (isSealed && (files.length > 0 || text.startsWith('/'))) return tell('say', t(files.length > 0 ? 'sealed.noFiles' : 'sealed.noCommand'))
     setBusy(true)
-    const carried = await Promise.all(files.map((brings) => brings())).catch(() => null)
-    if (carried === null) {
-      setBusy(false)
-      return tell('say', t('write.uploadFailed'))
-    }
     const kept = isSealed ? await tried(store.keys(draftAt(''))) : { ok: true, reason: '' }
     const { room, reason } = kept.ok ? await roomOf() : { room: '', reason: kept.reason }
-    const said = room === '' ? { ok: false, reason } : isSealed ? await tried(keep(store, draftAt(room), { text, goesUntil: Date.now() + FIRST_MS })) : await call(`/c/${room}/say`, { text, thread: null, quote: null, everywhere: false, level, key: keyOf(JSON.stringify([room, text, carried])) }, carried)
+    const said = room === '' ? { ok: false, reason } : isSealed ? await tried(waits(room, text)) : await opens(room, { text, files, level })
     if (said.ok) {
       tell('written', '')
       return tell('go', pathOf(room))

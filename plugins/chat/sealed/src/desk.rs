@@ -18,6 +18,7 @@ use crate::policy;
 use crate::recovery::{self, BackedUpKeys, Made, Notes, Opened};
 use crate::shelf::Shelf;
 use crate::standing;
+use crate::turn;
 
 #[derive(Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -146,9 +147,9 @@ impl Desk {
         serde_json::to_value(sealed.content).map_err(EngineError::of)
     }
 
-    pub async fn opens(&self, id: &str, event: &Value) -> Result<Value, EngineError> {
+    pub async fn opens(&self, id: &str, sent: &Value) -> Result<Value, EngineError> {
         let id = room(id)?;
-        let event = Raw::new(event).map_err(EngineError::of)?.cast_unchecked();
+        let event = Raw::new(sent).map_err(EngineError::of)?.cast_unchecked();
         let opened = self
             .engine
             .step(async |machine| {
@@ -163,7 +164,10 @@ impl Desk {
         let plain = opened.event.deserialize_as_unchecked::<Value>();
         let plain = plain.map_err(EngineError::of)?;
         let trust = policy::trust(&opened.encryption_info);
-        Ok(json!({ "type": plain["type"], "content": plain["content"], "trust": trust }))
+        let turn = turn::of(&opened.encryption_info, sent);
+        let turn = turn.ok_or_else(|| EngineError::Library("no message index".to_owned()))?;
+        let [kind, content] = [&plain["type"], &plain["content"]];
+        Ok(json!({ "type": kind, "content": content, "trust": trust, "turn": turn }))
     }
 
     pub async fn hears(&self, news: Value) -> Result<Value, EngineError> {

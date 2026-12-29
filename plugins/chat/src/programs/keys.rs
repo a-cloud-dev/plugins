@@ -74,6 +74,14 @@ fn all_rings(me: &str, people: &[String]) -> Result<Vec<Ring>> {
     Ok(found.into_values().collect())
 }
 
+pub fn has_identity(person: &str) -> Result<bool> {
+    let found: Option<(bool,)> =
+        acloud::db::statement(r#"SELECT true FROM "signet" WHERE "person" = $1 LIMIT 1"#)
+            .bind(person.to_owned())
+            .one()?;
+    Ok(found.is_some())
+}
+
 impl Desk {
     fn place(&self) -> (String, String) {
         (self.caller.id.clone(), self.device.clone())

@@ -235,7 +235,10 @@ fn who_lost_everything_can_begin_anew_and_others_see_it() {
     let user = "@ada:cloud.example.com";
     let key = |id: &str| json!({"master_key": {"user_id": user, "usage": ["master"], "keys": {format!("ed25519:{id}"): id}}});
     let line = "POST keys/device_signing/upload";
+    let has_keys = |office: &mut Office| office.props("/people")["frame"]["has_keys"].clone();
+    assert_eq!(has_keys(&mut office), false);
     assert_eq!(asks(&mut office, DEVICE, line, &key("one"))["status"], 200);
+    assert_eq!(has_keys(&mut office), true);
     assert_eq!(asks(&mut office, DEVICE, line, &key("two"))["status"], 401);
 
     assert_eq!(office.post("/sealed/anew", json!({})), Answer::Done);

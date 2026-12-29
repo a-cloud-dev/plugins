@@ -13,7 +13,8 @@ export async function doubtIn(memory: Memory, hall: Hall): Promise<Doubt | null>
   const [now, known] = [otherIn(hall), await memory.partner(hall.room)]
   const before = known?.name ?? ''
   if (now === null) return { why: hall.people.length > 2 ? 'many' : 'alone', before, now }
-  if (known) return known.person === now.person ? null : { why: before === now.name ? 'same' : 'other', before, now }
+  if (known && known.person !== now.person) return { why: before === now.name ? 'same' : 'other', before, now }
+  if (known && !known.isChosen) return null
   return (await memory.namesake(now)) ? { why: 'namesake', before: now.name, now } : null
 }
 

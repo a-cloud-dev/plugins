@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, test } from 'vitest'
 import { SealedDesk } from '../surface/sealed/desk.ts'
 import type { Event, Hall } from '../surface/sealed/state.ts'
+import { bindsNew, bindsSeen } from '../surface/sealed/begun.ts'
+import { Finder } from '../surface/sealed/finding.ts'
 import { onDevice } from './testing/device.ts'
 import { Home } from './testing/home.ts'
 
@@ -126,5 +128,65 @@ describe.skipIf(!isBuilt)('a server that lies', () => {
     const twice = await ben.desk.opens('!quay:x.org', [event('$event1'), event('$copy')])
     const trusts = [...once, ...twice].map(([id, one]) => [id, typeof one === 'object' ? one.trust : one])
     expect(trusts).toEqual([['$event1', 'vouched'], ['$event1', 'vouched'], ['$copy', 'repeated']])
+  })
+
+  test('a repeat is known by what it is, not by how its bytes are written', async () => {
+    const { home, ben } = await begun()
+    const content = home.sent[0]?.content ?? {}
+    const bytes = atob(content.ciphertext)
+    const framed = btoa(`${bytes.slice(0, 1)}\x78\x00${bytes.slice(1)}`).replace(/=+$/, '')
+    const event = (id: string, more: Partial<Event> = {}): Event => ({ type: 'm.room.encrypted', event_id: id, sender: ADA, origin_server_ts: 1, room_id: '!quay:x.org', content, ...more })
+    await ben.desk.enters({ ...hall(ADA, BEN), me: BEN })
+    await ben.desk.refresh()
+    const trustOf = async (one: Event) => {
+      const opened = (await ben.desk.opens('!quay:x.org', [one])).get(one.event_id)
+      return typeof opened === 'object' ? opened.trust : opened
+    }
+    expect(await trustOf(event('$event1'))).toBe('vouched')
+    expect(await trustOf(event('$framed', { content: { ...content, ciphertext: framed } }))).toBe('repeated')
+    expect(await trustOf(event('$event1', { origin_server_ts: 2 }))).toBe('repeated')
+    expect(await trustOf(event('$event1'))).toBe('vouched')
+  })
+
+  test('the first message of a new chat goes to the one who was chosen or to nobody', async () => {
+    const { home, ada } = await begun()
+    await bindsNew(ada.desk.memory, 'pier', { person: BEN, name: 'ben' })
+    const swapped: Hall = { ...hall(ADA, MAL), room: '!pier:x.org' }
+    await ada.desk.enters(swapped)
+    expect(ada.desk.state.doubt).toMatchObject({ why: 'other', before: 'ben', now: { person: MAL } })
+    await expect(ada.desk.says(swapped, words, 'two')).rejects.toThrow('otherPerson')
+    expect(home.sent).toHaveLength(1)
+    await expect(bindsNew(ada.desk.memory, 'quay', { person: MAL, name: 'mal' })).rejects.toThrow('otherPerson')
+    expect(await ada.desk.memory.sealedRooms()).toContain('pier')
+  })
+
+  test('a namesake that was chosen for a new chat is asked about all the same', async () => {
+    const { ada } = await begun()
+    await bindsNew(ada.desk.memory, 'pier', { person: MAL, name: 'ben' })
+    const twin: Hall = { me: ADA, room: '!pier:x.org', people: [{ person: ADA, name: 'ada' }, { person: MAL, name: 'ben' }] }
+    await ada.desk.enters(twin)
+    expect(ada.desk.state.doubt?.why).toBe('namesake')
+    await ada.desk.means(twin, { person: MAL, name: 'ben' })
+    expect(ada.desk.state.doubt).toBeNull()
+  })
+
+  test('who was in a chat when it was first shown is remembered before its keys are there', async () => {
+    const { ada } = await begun()
+    await bindsSeen(ada.desk.memory, { ...hall(ADA, BEN), room: '!pier:x.org' })
+    await bindsSeen(ada.desk.memory, { ...hall(ADA, MAL), room: '!pier:x.org' })
+    expect(await ada.desk.memory.partner('!pier:x.org')).toMatchObject({ person: BEN })
+  })
+
+  test('found words carry the same mark as in the chat', async () => {
+    const { home, ben } = await begun()
+    const sealed = JSON.stringify(home.sent[0]?.content)
+    const row = (id: string, cursor: number) => ({ id, cursor, person: 'ada', at: '2026-12-28T10:00:00Z', change: null, sealed })
+    const all = [row('event1', 1), row('copy', 2)]
+    const ask = async (path: string) => ({ ok: true, reason: '', value: { messages: path === '/sealed/changed' ? [] : all, before: null } })
+    const mine = { ...hall(ADA, BEN), me: BEN }
+    await ben.desk.enters(mine)
+    await ben.desk.refresh()
+    const finder = await Finder.open({ store: ben.store, desk: ben.desk, ask, hall: mine, room: 'quay' })
+    expect((await finder.finds('nine')).map(({ id, mark }) => [id, mark])).toEqual([['copy', 'repeated'], ['event1', null]])
   })
 })

@@ -4,7 +4,9 @@ import type { MessageView, SealedRoom } from '../../page/generated.ts'
 import type { DeskData, Link, TalkData } from '../talk/link.ts'
 import { guardedCall, sealedCall, type Draft } from './calls.ts'
 import { eventsOf, readable, type Mark } from './content.ts'
+import { bindsSeen } from './begun.ts'
 import { SealedDesk } from './desk.ts'
+import type { Gate } from './gate.ts'
 import { START, type Event, type Hall, type State } from './state.ts'
 import type { Opened } from './keys.ts'
 import type { Partner } from './memory.ts'
@@ -20,7 +22,7 @@ const SOMETIMES_MS = 20_000
 const QUIET_MS = 4_000
 const NONE: State = { ...START, stage: 'broken', why: 'library' }
 
-export type Sealed = { state: State; desk: SealedDesk | null; store: SurfaceStore; hall: Hall | null; marks: ReadonlyMap<string, Mark>; opens: ReadonlyMap<string, string>; draft: Draft | null; verdict: Verdict | 'asking'; waves: () => void }
+export type Sealed = { state: State; desk: SealedDesk | null; store: SurfaceStore; hall: Hall | null; marks: ReadonlyMap<string, Mark>; opens: ReadonlyMap<string, string>; stale: ReadonlySet<string>; draft: Draft | null; holds: () => Promise<void>; me: string; gate: Gate; verdict: Verdict | 'asking'; waves: () => void }
 
 const openedAll = new Map<string, Opened | string>()
 
@@ -83,9 +85,9 @@ const keepersIn = (people: string): Partner[] => {
   return all.map(({ id, name }) => ({ person: id, name }))
 }
 
-type Asked = { upload: Link['upload']; surface: SurfaceArea<DeskData>; call: Link['call']; me: string | null; data: TalkData | null; isRoom: boolean; t: Link['t']; tell: Link['tell'] }
+type Asked = { upload: Link['upload']; surface: SurfaceArea<DeskData>; call: Link['call']; me: string | null; doesAsk: boolean; data: TalkData | null; isRoom: boolean; t: Link['t']; tell: Link['tell'] }
 
-export function useSealed({ surface, call, upload, me, data, isRoom, t, tell }: Asked): { data: TalkData | null; call: Link['call']; upload: Link['upload']; sealed: Sealed } {
+export function useSealed({ surface, call, upload, me, doesAsk, data, isRoom, t, tell }: Asked): { data: TalkData | null; call: Link['call']; upload: Link['upload']; sealed: Sealed } {
   const { store, desk, state } = useDesk(surface, call, data?.sealed?.me ?? me)
   const room = data?.encrypted === true ? data.sealed : null
   const people = JSON.stringify(room?.people ?? [])
@@ -106,34 +108,38 @@ export function useSealed({ surface, call, upload, me, data, isRoom, t, tell }: 
     return () => clearTimeout(timer)
   }, [isRoom, desk])
   useEffect(() => {
+    if (isOn && desk && hall) bindsSeen(desk.memory, hall).catch(() => undefined)
+  }, [isOn, desk, hall])
+  useEffect(() => {
     if (isOn && desk && hall && state.stage === 'ready') desk.enters(hall).catch(() => undefined)
   }, [isOn, desk, hall, state.stage === 'ready'])
   useEffect(() => {
     if (isOn && state.device !== '') tell('station', state.device)
   }, [isOn, state.device])
   useEffect(() => {
-    desk?.beforeSignOut(t('sealed.beforeSignOut')).catch(() => undefined)
+    desk?.beforeSignOut({ saved: t('sealed.signOut.saved'), unsaved: t('sealed.signOut.unsaved') }).catch(() => undefined)
   }, [desk, state.stage, state.isSaved, state.device])
   useFresh(desk, state, isOn)
-  const { gate, verdict, waves } = useGate(store, data, tell)
+  const { gate, verdict, waves } = useGate(store, data, tell, doesAsk)
   const isSure = state.stage === 'ready' && state.doubt === null && state.asked === hall?.room
   const before = useDraft(store, data, isSure && state.people.every((one) => one.person === hall?.me || (one.hasIdentity && !one.isOther)))
   const count = useOpened(desk, state, isOn ? hall : null, data?.messages ?? [])
   const read = useMemo(() => (data && room ? readable(data.messages, openedAll) : null), [data, count])
   const canWrite = room?.can_write === true && isSure && before !== null
-  const isShut = data !== null && !data.encrypted && (verdict === 'closed' || (verdict === 'unsure' && data.kind === 'direct'))
+  const isShut = data !== null && !data.encrypted && (verdict === 'closed' || verdict === 'unsure')
   const shown = useMemo(() => {
     if (data && room && read) return { ...data, messages: withArrivals(read.messages, state.arrivals, room), canSend: canWrite, canBegin: canWrite, draft: before?.draft?.text ?? '' }
     return data && (isShut || data.encrypted) ? { ...data, canSend: false, canBegin: false } : data
   }, [data, read, canWrite, state.arrivals, before, isShut])
   const marks = read?.marks ?? new Map<string, Mark>()
   const opens = read?.opens ?? new Map<string, string>()
-  const sealed = { state, desk, store, hall, marks, opens, draft: before?.draft ?? null, verdict, waves }
+  const stale = read?.stale ?? new Set<string>()
+  const holds = before?.holds ?? (async () => undefined)
+  const sealed = { state, desk, store, hall, marks, opens, stale, draft: before?.draft ?? null, holds, me: data?.sealed?.me ?? me ?? '', gate, verdict, waves }
   if (data?.encrypted) return { data: shown, call: sealedCall({ call, desk, store, data, hall, t }), upload, sealed }
-  const isPair = (one: string): boolean => one !== data?.room || data.kind === 'direct'
   const guardedUpload: Link['upload'] = async (name, file) => {
-    if (data && !(await gate.lets(data.room, isPair(data.room)))) throw new Error('closed')
+    if (data && !(await gate.lets(data.room))) throw new Error('closed')
     return upload(name, file)
   }
-  return { data: shown, call: guardedCall(call, gate, isPair, t), upload: guardedUpload, sealed }
+  return { data: shown, call: guardedCall(call, gate, t), upload: guardedUpload, sealed }
 }

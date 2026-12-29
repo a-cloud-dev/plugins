@@ -22,13 +22,15 @@ export const reasonOf = (error: unknown, t: (key: string) => string): string => 
   return told === key ? t('sealed.why.library') : told
 }
 
+export const refusedBy = (gate: Gate, room: string): string => (gate.verdict(room) === 'closed' ? 'sealed.betrayed.title' : 'sealed.unsure.there')
+
 const roomsIn = (to: unknown): string[] => (typeof to === 'string' ? [to] : Array.isArray(to) ? to.filter((one) => typeof one === 'string') : [])
 
-export function guardedCall(call: Link['call'], gate: Gate, isPair: (room: string) => boolean, t: Link['t']): Link['call'] {
+export function guardedCall(call: Link['call'], gate: Gate, t: Link['t']): Link['call'] {
   return async (path, input: Input, files) => {
     const [, here] = WORDS.exec(path) ?? []
     if (here === undefined) return call(path, input, files)
-    for (const room of [here, ...roomsIn(input.to)]) if (!(await gate.lets(room, isPair(room)))) return answered(false, t('sealed.betrayed.title'))
+    for (const room of [here, ...roomsIn(input.to)]) if (!(await gate.lets(room))) return answered(false, t(refusedBy(gate, room)))
     return call(path, input, files)
   }
 }

@@ -1,21 +1,24 @@
 import { useEffect, useState } from '@a-cloud/ui'
 
-let rooms: ReadonlySet<string> = new Set()
-const heard = new Set<(rooms: ReadonlySet<string>) => void>()
+type Closed = { rooms: ReadonlySet<string>; state: 'asking' | 'unsure' | 'known' }
 
-export function closes(told: string): void {
-  const next = new Set([...rooms, ...told.split(',').filter(Boolean)])
-  if (next.size === rooms.size) return
-  rooms = next
-  for (const tell of heard) tell(rooms)
+let known: Closed = { rooms: new Set(), state: 'asking' }
+const heard = new Set<(closed: Closed) => void>()
+
+export function closes(told: readonly string[] | null): void {
+  const rooms = new Set([...known.rooms, ...(told ?? [])])
+  const state = told !== null ? 'known' : known.state === 'known' ? 'known' : 'unsure'
+  if (rooms.size === known.rooms.size && state === known.state) return
+  known = { rooms, state }
+  for (const tell of heard) tell(known)
 }
 
-export function useClosed(): ReadonlySet<string> {
-  const [known, setKnown] = useState(rooms)
+export function useClosed(): Closed {
+  const [closed, setClosed] = useState(known)
   useEffect(() => {
-    setKnown(rooms)
-    heard.add(setKnown)
-    return () => void heard.delete(setKnown)
+    setClosed(known)
+    heard.add(setClosed)
+    return () => void heard.delete(setClosed)
   }, [])
-  return known
+  return closed
 }
