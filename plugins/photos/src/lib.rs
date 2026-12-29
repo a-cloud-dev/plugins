@@ -1,17 +1,20 @@
 mod content;
 mod days;
 mod following;
+mod glance;
 mod indexing;
 mod kinds;
 mod marks;
 mod movie;
 mod reading;
+mod sight;
 mod sources;
 mod tables;
 mod timeline;
 mod walking;
 
 pub use marks::Picture;
+pub use sight::Named;
 pub use sources::Place;
 pub use tables::{Photo, Sight, Source, Walk, Within};
 pub use timeline::{Cell, Lens, Timeline, Work};
@@ -20,9 +23,10 @@ const WORK: &str = "work";
 
 #[acloud::pages]
 mod screens {
-    use acloud::pages::{Answer, done, redirect};
+    use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
 
+    use crate::sight::{self, InSight};
     use crate::timeline::{self, Lens};
     use crate::{WORK, marks, parts, sources};
 
@@ -36,6 +40,19 @@ mod screens {
         start: i64,
         most: i64,
         lens: Lens,
+        whole: Vec<i64>,
+    }
+
+    #[data]
+    struct Range {
+        lens: Lens,
+        from: i64,
+        to: i64,
+    }
+
+    #[data]
+    struct Chosen {
+        ids: Vec<i64>,
     }
 
     #[data]
@@ -61,18 +78,35 @@ mod screens {
 
     #[get("/photos/{id}", read_only)]
     fn photo(id: i64) -> Result<Answer> {
-        marks::screen(id)
+        data(&marks::details(id)?)
     }
 
     #[post("/sight")]
     fn sight(sight: Json<Sight>) -> Result<Answer> {
+        let Sight {
+            start,
+            most,
+            lens,
+            whole,
+        } = sight.0;
         sources::forget_lost()?;
-        timeline::look(sight.start, sight.most)?;
-        Ok(redirect(match sight.lens {
+        sight::look(&InSight { start, most, whole })?;
+        Ok(redirect(match lens {
             Lens::All => "/",
             Lens::Favourites => "/favourites",
             Lens::Archive => "/archive",
         }))
+    }
+
+    #[post("/range", read_only)]
+    fn range(range: Json<Range>) -> Result<Answer> {
+        let Range { lens, from, to } = range.0;
+        data(&timeline::range(lens, from, to)?)
+    }
+
+    #[post("/named", read_only)]
+    fn named(chosen: Json<Chosen>) -> Result<Answer> {
+        data(&sight::named(&chosen.ids, &sources::reach()?.lost)?)
     }
 
     #[post("/folders")]
@@ -112,6 +146,7 @@ mod parts {
 
     use crate::{WORK, indexing, walking};
 
+    const ROUNDS_BETWEEN_NEWS: u32 = 10;
     const PAUSE: Duration = Duration::from_secs(5);
 
     #[step]
@@ -125,23 +160,49 @@ mod parts {
     }
 
     #[step]
-    fn read(id: i64) -> Result<()> {
+    fn read(id: i64) -> Result<bool> {
         indexing::read(id)
     }
 
-    async fn work(news: &News) -> Result<()> {
-        while !news.is_ending() && walk_on().await? {}
-        loop {
-            let ids = claim().await?;
-            if ids.is_empty() || news.is_ending() {
-                return Ok(());
-            }
-            for id in ids {
-                if let Err(error) = read(id).await {
-                    acloud::log::warn!("a picture could not be read: {error}");
-                }
-            }
+    #[step]
+    fn glance(id: i64) -> Result<()> {
+        indexing::glance(id)
+    }
+
+    #[step]
+    fn announce(ids: Vec<i64>) -> Result<()> {
+        indexing::tell(ids)
+    }
+
+    async fn look_at(id: i64) {
+        let seen = match read(id).await {
+            Ok(true) => glance(id).await,
+            Ok(false) => Ok(()),
+            Err(error) => Err(error),
+        };
+        if let Err(error) = seen {
+            acloud::log::warn!("a picture could not be read: {error}");
         }
+    }
+
+    async fn work(news: &News) -> Result<()> {
+        let mut untold = Vec::new();
+        for round in 0_u32.. {
+            let is_walking = walk_on().await?;
+            let ids = claim().await?;
+            let is_last = (ids.is_empty() && !is_walking) || news.is_ending();
+            if !untold.is_empty() && (is_last || round % ROUNDS_BETWEEN_NEWS == 1) {
+                announce(std::mem::take(&mut untold)).await?;
+            }
+            if is_last {
+                break;
+            }
+            for id in ids.clone() {
+                look_at(id).await;
+            }
+            untold.extend(ids);
+        }
+        Ok(())
     }
 
     #[worker]

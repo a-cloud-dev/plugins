@@ -20,6 +20,7 @@ pub fn started() -> acloud::Result<TestApp> {
 pub fn props(answer: Answer) -> Value {
     match answer {
         Answer::Page(screen) => from_str(&screen.props).unwrap_or_default(),
+        Answer::Data(sent) => from_str(&sent).unwrap_or_default(),
         other => panic!("not a page: {other:?}"),
     }
 }
@@ -27,7 +28,7 @@ pub fn props(answer: Answer) -> Value {
 pub fn see(app: &mut TestApp, address: &str) -> Value {
     let answer = app.visit(Method::Get, address, &json!({}));
     assert!(
-        matches!(answer, Answer::Page(_)),
+        matches!(answer, Answer::Page(_) | Answer::Data(_)),
         "{address}: {answer:?} {:?}",
         app.log()
     );

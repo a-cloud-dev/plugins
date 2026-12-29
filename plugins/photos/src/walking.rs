@@ -133,6 +133,9 @@ fn keep(source: &Source, walk: &Walk, entries: &[Entry]) -> Result<()> {
     .bind(source.person.clone())
     .bind(Json(files))
     .execute()?;
+    if walk.after.is_none() {
+        acloud::live::changed(sources::subject(&source.person))?;
+    }
     Ok(())
 }
 
@@ -140,10 +143,10 @@ fn put(person: &str, found: Vec<Found>) -> Result<()> {
     statement(
         r#"INSERT INTO "photo" ("person", "file", "version", "name", "media_type", "size", "state",
                 "tries", "due", "taken", "width", "height", "seconds", "camera", "lens", "exposure",
-                "favourite", "archived")
+                "glance", "favourite", "archived")
            SELECT $1, "f" ->> 'file', "f" ->> 'version', "f" ->> 'name', "f" ->> 'media_type',
                 cast("f" ->> 'size' AS bigint), 'new', 0, $2, cast("f" ->> 'taken' AS bigint),
-                0, 0, 0, '', '', '', false, false
+                0, 0, 0, '', '', '', '', false, false
            FROM jsonb_array_elements($3) AS "f"
            ON CONFLICT ("person", "file") DO UPDATE SET
                 "name" = excluded."name",
@@ -187,5 +190,6 @@ fn leave(source: &Source, walk: &Walk) -> Result<()> {
     statement(r#"UPDATE "source" SET "walked" = true WHERE "id" = $1"#)
         .bind(source.id)
         .execute()?;
-    sources::forget_strays(&source.person)
+    sources::forget_strays(&source.person)?;
+    acloud::live::changed(sources::subject(&source.person))
 }

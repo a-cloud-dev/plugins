@@ -3,7 +3,7 @@ use std::io::{Cursor, Read, Seek};
 use acloud::prelude::*;
 use exif::{Exif, In, Reader, Tag, Value};
 
-use crate::{days, kinds, movie};
+use crate::{days, glance, kinds, movie};
 
 const HEAD: u64 = 1024 * 1024;
 const LONGEST_NAME: usize = 120;
@@ -19,6 +19,7 @@ pub struct Facts {
     pub lens: String,
     pub exposure: String,
     pub place: Option<(f64, f64)>,
+    pub glance: Option<String>,
 }
 
 pub fn facts(media_type: &str, content: &mut (impl Read + Seek)) -> Result<Facts> {
@@ -27,7 +28,11 @@ pub fn facts(media_type: &str, content: &mut (impl Read + Seek)) -> Result<Facts
     }
     let mut head = Vec::new();
     content.by_ref().take(HEAD).read_to_end(&mut head)?;
-    of_picture(&head)
+    let mut facts = of_picture(&head)?;
+    if media_type == "image/jpeg" {
+        facts.glance = glance::from_head(&head);
+    }
+    Ok(facts)
 }
 
 fn unreadable(error: impl std::fmt::Display) -> Error {

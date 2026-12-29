@@ -4,7 +4,7 @@ use acloud::pages::Answer;
 use acloud::serde_json::json;
 use acloud::sharing::Grantee;
 
-use crate::kit::{BEACH, PLAIN, id_of, names, pick, see, started};
+use crate::kit::{BEACH, PLAIN, act, id_of, names, pick, see, started};
 
 #[test]
 fn nobody_sees_the_pictures_of_somebody_else() -> acloud::Result<()> {
@@ -96,5 +96,23 @@ fn whoever_leaves_takes_everything_along() -> acloud::Result<()> {
     let timeline = see(&mut app, "/");
     assert_eq!(timeline["total"], 0);
     assert_eq!(timeline["sources"], json!([]));
+    Ok(())
+}
+
+#[test]
+fn asking_for_the_whole_picture_of_somebody_else_gives_nothing() -> acloud::Result<()> {
+    let mut app = started()?;
+    let trip = app.stand_ins().add_folder(None, "Trip");
+    app.stand_ins().add_file(Some(&trip), "beach.jpg", BEACH);
+    pick(&mut app, &trip)?;
+    let beach = id_of(&see(&mut app, "/"), "beach.jpg");
+    let ask = json!({ "start": 0, "most": 50, "lens": "all", "whole": [beach, 999] });
+
+    act(&mut app, "/sight", &ask);
+    assert_eq!(see(&mut app, "/")["whole"], json!([beach]));
+
+    app.sign_in("2", "Bo");
+    act(&mut app, "/sight", &ask);
+    assert_eq!(see(&mut app, "/")["whole"], json!([]));
     Ok(())
 }

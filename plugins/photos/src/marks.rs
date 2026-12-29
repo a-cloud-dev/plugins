@@ -1,6 +1,5 @@
 use acloud::db::statement;
 use acloud::files;
-use acloud::pages::{Answer, Presentation, show};
 use acloud::prelude::*;
 
 use crate::sources;
@@ -8,7 +7,7 @@ use crate::tables::Photo;
 
 const MOST: usize = 5_000;
 
-#[acloud::view]
+#[data]
 pub struct Picture {
     pub id: i64,
     pub file: String,
@@ -39,9 +38,9 @@ pub fn own(id: i64) -> Result<Photo> {
     Ok(photo)
 }
 
-pub fn screen(id: i64) -> Result<Answer> {
+pub fn details(id: i64) -> Result<Picture> {
     let photo = own(id)?;
-    let answer = show(&Picture {
+    Ok(Picture {
         id: photo.id.get(),
         file: photo.file.clone(),
         name: photo.name,
@@ -59,11 +58,7 @@ pub fn screen(id: i64) -> Result<Answer> {
         favourite: photo.favourite,
         archived: photo.archived,
         readable: photo.state != "odd",
-    })?;
-    Ok(answer
-        .drive_file("small", &photo.file, Presentation::Thumbnail)
-        .drive_file("whole", &photo.file, Presentation::Inline)
-        .drive_file("original", &photo.file, Presentation::Download))
+    })
 }
 
 fn mark(sql: &'static str, ids: Vec<i64>, on: bool) -> Result<()> {
@@ -75,7 +70,7 @@ fn mark(sql: &'static str, ids: Vec<i64>, on: bool) -> Result<()> {
         .bind(me()?.id)
         .bind(Json(ids))
         .execute()?;
-    Ok(())
+    acloud::live::changed(sources::subject(&me()?.id))
 }
 
 pub fn favourite(ids: Vec<i64>, on: bool) -> Result<()> {

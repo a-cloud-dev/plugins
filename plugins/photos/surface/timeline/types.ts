@@ -1,0 +1,25 @@
+import type { SurfaceArea } from '@a-cloud/ui/surface'
+
+export type Cell = { id: number; file: string; version: string; name: string; media: string; seconds: number; taken: number; favourite: boolean; glance: string }
+
+export type Lens = 'all' | 'favourites' | 'archive'
+
+export type Words = Record<
+  'video' | 'undated' | 'choose' | 'chooseDay' | 'favourite' | 'unfavourite' | 'archive' | 'unarchive' | 'download' | 'details' | 'close' | 'before' | 'after' | 'cannot' | 'cannotHint' | 'months' | 'larger' | 'smaller' | 'preparing' | 'tooMany' | 'failed' | 'ready' | 'archiveName',
+  string
+>
+
+export type Shown = { lens: Lens; days: number[]; total: number; start: number; cells: Cell[]; whole: number[]; words: Words }
+
+export type Area = SurfaceArea<Shown>
+
+export const keyOf = ({ id, version }: Cell): string => `${id}.${version}`
+
+export const isVideo = ({ media }: Cell): boolean => media.startsWith('video/')
+
+export function make<Name extends keyof HTMLElementTagNameMap>(name: Name, className: string, ...inside: (Node | string)[]): HTMLElementTagNameMap[Name] {
+  const made = document.createElement(name)
+  made.className = className
+  made.append(...inside)
+  return made
+}

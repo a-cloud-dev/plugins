@@ -136,7 +136,7 @@ fn only_the_part_in_sight_is_sent() -> acloud::Result<()> {
     act(
         &mut app,
         "/sight",
-        &json!({ "start": 200, "most": 50, "lens": "all" }),
+        &json!({ "start": 200, "most": 50, "lens": "all", "whole": [] }),
     );
     let timeline = see(&mut app, "/");
 

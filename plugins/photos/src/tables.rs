@@ -54,6 +54,7 @@ pub struct Photo {
     pub exposure: String,
     pub latitude: Option<f64>,
     pub longitude: Option<f64>,
+    pub glance: String,
     pub favourite: bool,
     pub archived: bool,
 }
@@ -77,4 +78,5 @@ pub struct Sight {
     pub person: String,
     pub start: i64,
     pub most: i64,
+    pub whole: Json<Vec<i64>>,
 }

@@ -1,3 +1,4 @@
+use std::io::Read;
 use std::time::Duration;
 
 use acloud::db::statement;
@@ -5,7 +6,9 @@ use acloud::files;
 use acloud::prelude::*;
 
 use crate::content::Content;
+use crate::glance;
 use crate::reading::{self, Facts};
+use crate::sources;
 use crate::tables::Photo;
 use crate::walking;
 
@@ -30,20 +33,56 @@ pub fn claim() -> Result<Vec<i64>> {
     Ok(taken.into_iter().map(|(id,)| id).collect())
 }
 
-pub fn read(id: i64) -> Result<()> {
+pub fn tell(ids: Vec<i64>) -> Result<()> {
+    let people: Vec<(String,)> = statement(
+        r#"SELECT DISTINCT "person" FROM "photo"
+           WHERE "id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))"#,
+    )
+    .bind(Json(ids))
+    .rows()?;
+    let people: Vec<Subject> = people.iter().map(|(id,)| sources::subject(id)).collect();
+    acloud::live::changed_all(&people)
+}
+
+pub fn read(id: i64) -> Result<bool> {
     let Some(photo) = Photo::query().filter(Photo::ID.eq(id)).first()? else {
-        return Ok(());
+        return Ok(false);
     };
     if photo.state != "new" {
-        return Ok(());
+        return Ok(false);
     }
     let content = match files::open(&photo.file) {
         Ok(content) => content,
-        Err(error) if walking::is_gone(&error) => return forget(&photo.file),
-        Err(_) => return keep(&photo, None),
+        Err(error) if walking::is_gone(&error) => {
+            forget(&photo.file)?;
+            return Ok(false);
+        }
+        Err(_) => {
+            keep(&photo, None)?;
+            return Ok(false);
+        }
     };
     let facts = reading::facts(&photo.media_type, &mut Content::of(&content)).ok();
-    keep(&photo, facts)
+    let is_seen = facts.as_ref().is_none_or(|facts| facts.glance.is_some());
+    keep(&photo, facts)?;
+    Ok(!is_seen && glance::is_worth_a_look(&photo.media_type, photo.size))
+}
+
+pub fn glance(id: i64) -> Result<()> {
+    let Some(photo) = Photo::query().filter(Photo::ID.eq(id)).first()? else {
+        return Ok(());
+    };
+    let mut content = Vec::new();
+    Content::of(&files::open(&photo.file)?).read_to_end(&mut content)?;
+    let Some(glance) = glance::from_whole(&content) else {
+        return Ok(());
+    };
+    statement(r#"UPDATE "photo" SET "glance" = $1 WHERE "id" = $2 AND "version" = $3"#)
+        .bind(glance)
+        .bind(photo.id)
+        .bind(photo.version)
+        .execute()?;
+    Ok(())
 }
 
 fn keep(photo: &Photo, facts: Option<Facts>) -> Result<()> {
@@ -52,8 +91,8 @@ fn keep(photo: &Photo, facts: Option<Facts>) -> Result<()> {
     statement(
         r#"UPDATE "photo" SET "state" = $1, "taken" = coalesce($2, "taken"), "width" = $3,
                   "height" = $4, "seconds" = $5, "camera" = $6, "lens" = $7, "exposure" = $8,
-                  "latitude" = $9, "longitude" = $10
-           WHERE "id" = $11 AND "version" = $12"#,
+                  "latitude" = $9, "longitude" = $10, "glance" = $11
+           WHERE "id" = $12 AND "version" = $13"#,
     )
     .bind(state.to_owned())
     .bind(facts.taken)
@@ -65,6 +104,7 @@ fn keep(photo: &Photo, facts: Option<Facts>) -> Result<()> {
     .bind(facts.exposure)
     .bind(facts.place.map(|(latitude, _)| latitude))
     .bind(facts.place.map(|(_, longitude)| longitude))
+    .bind(facts.glance.unwrap_or_default())
     .bind(photo.id)
     .bind(photo.version.clone())
     .execute()?;

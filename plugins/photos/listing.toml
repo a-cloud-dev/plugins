@@ -1,0 +1,30 @@
+category = "productivity"
+icon = "assets/icon.svg"
+
+[names]
+en = "Photos"
+de = "Fotos"
+
+[summaries]
+en = "All your photos and videos by the day they were taken, right from your files."
+de = "Alle deine Fotos und Videos nach dem Tag der Aufnahme, direkt aus deinen Dateien."
+
+[descriptions]
+en = """
+Choose the folders with your photos, and Photos shows them on one timeline, however many there are. Jump to a month, open a picture, zoom in, play a video, mark favourites and put away what you do not want to see every day.
+
+The files stay in Files, where they are. What you change, move or delete there follows here at once. Only you see your timeline, and no picture, place or name leaves your cloud.
+"""
+de = """
+Wähle die Ordner mit deinen Fotos, und Fotos zeigt sie auf einer Zeitleiste, egal wie viele es sind. Spring zu einem Monat, öffne ein Bild, vergrößere es, spiel ein Video ab, markiere Favoriten und leg weg, was du nicht jeden Tag sehen willst.
+
+Die Dateien bleiben in Dateien, wo sie sind. Was du dort änderst, verschiebst oder löschst, folgt hier sofort. Nur du siehst deine Zeitleiste, und kein Bild, kein Ort und kein Name verlässt deine Cloud.
+"""
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-29"
+
+[changelog.entries]
+en = ["The timeline of all photos and videos in the folders you choose."]
+de = ["Die Zeitleiste aller Fotos und Videos in den Ordnern, die du wählst."]

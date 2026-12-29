@@ -11,6 +11,8 @@ crate-type = ["cdylib", "rlib"]
 acloud = { path = "../../.sdk/crates/acloud" }
 imagesize = "0.15.0"
 kamadak-exif = "0.6.1"
+thumbhash = "0.1.0"
+zune-jpeg = { version = "0.5.19", default-features = false, features = ["std", "scaled"] }
 
 [dev-dependencies]
 acloud = { path = "../../.sdk/crates/acloud", features = ["testing"] }

@@ -14,6 +14,10 @@ pub struct Place {
     pub walked: bool,
 }
 
+pub fn subject(person: &str) -> Subject {
+    Subject::new("timeline", person)
+}
+
 pub struct Reach {
     pub open: Vec<Place>,
     pub lost: Vec<i64>,

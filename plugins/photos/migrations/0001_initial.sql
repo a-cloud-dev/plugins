@@ -19,6 +19,7 @@ CREATE TABLE "photo" (
     "exposure" text NOT NULL,
     "latitude" double precision,
     "longitude" double precision,
+    "glance" text NOT NULL,
     "favourite" boolean NOT NULL,
     "archived" boolean NOT NULL,
     PRIMARY KEY ("tenant", "id"),
@@ -37,6 +38,7 @@ CREATE TABLE "sight" (
     "person" text NOT NULL,
     "start" bigint NOT NULL,
     "most" bigint NOT NULL,
+    "whole" jsonb NOT NULL,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "sight_person_key" UNIQUE ("tenant", "person")
 );

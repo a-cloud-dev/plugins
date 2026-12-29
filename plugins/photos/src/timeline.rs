@@ -3,10 +3,11 @@ use acloud::pages::{Answer, Presentation, show};
 use acloud::prelude::*;
 
 use crate::days::DAY;
+use crate::sight;
 use crate::sources::{self, Place, Reach};
 
 const MOST_DAYS: i64 = 5_000;
-const MOST_CELLS: i64 = 400;
+const MOST_CHOSEN: i64 = 5_000;
 
 macro_rules! seen {
     ($before:literal, $after:literal) => {
@@ -42,6 +43,7 @@ pub struct Cell {
     pub seconds: i32,
     pub taken: i64,
     pub favourite: bool,
+    pub glance: String,
 }
 
 #[data]
@@ -58,6 +60,7 @@ pub struct Timeline {
     pub total: i64,
     pub start: i64,
     pub cells: Vec<Cell>,
+    pub whole: Vec<i64>,
     pub sources: Vec<Place>,
     pub work: Work,
 }
@@ -98,11 +101,11 @@ fn days(lens: Lens, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
     }
 }
 
-type Row = (Id, String, String, String, String, i32, i64, bool);
+type Row = (Id, String, String, String, String, i32, i64, bool, String);
 
 fn cells(lens: Lens, lost: &[i64], (start, most): (i64, i64)) -> Result<Vec<Cell>> {
     let rows: Vec<Row> = statement(seen!(
-        r#"SELECT "id", "file", "version", "name", "media_type", "seconds", "taken", "favourite""#,
+        r#"SELECT "id", "file", "version", "name", "media_type", "seconds", "taken", "favourite", "glance""#,
         r#"AND "archived" = $3 AND ("favourite" OR NOT $4)
            ORDER BY "taken" DESC, "id" DESC OFFSET $5 LIMIT $6"#
     ))
@@ -116,7 +119,7 @@ fn cells(lens: Lens, lost: &[i64], (start, most): (i64, i64)) -> Result<Vec<Cell
     Ok(rows
         .into_iter()
         .map(
-            |(id, file, version, name, media, seconds, taken, favourite)| Cell {
+            |(id, file, version, name, media, seconds, taken, favourite, glance)| Cell {
                 id: id.get(),
                 file,
                 version,
@@ -125,9 +128,26 @@ fn cells(lens: Lens, lost: &[i64], (start, most): (i64, i64)) -> Result<Vec<Cell
                 seconds,
                 taken,
                 favourite,
+                glance,
             },
         )
         .collect())
+}
+
+pub fn range(lens: Lens, from: i64, to: i64) -> Result<Vec<i64>> {
+    let rows: Vec<(Id,)> = statement(seen!(
+        r#"SELECT "id""#,
+        r#"AND "archived" = $3 AND ("favourite" OR NOT $4)
+           ORDER BY "taken" DESC, "id" DESC OFFSET $5 LIMIT $6"#
+    ))
+    .bind(me()?.id)
+    .bind(Json(sources::reach()?.lost))
+    .bind(lens.archived())
+    .bind(lens.favourites())
+    .bind(from.max(0))
+    .bind((to - from).clamp(0, MOST_CHOSEN))
+    .rows()?;
+    Ok(rows.into_iter().map(|(id,)| id.get()).collect())
 }
 
 fn work(reach: &Reach) -> Result<Work> {
@@ -146,33 +166,18 @@ fn work(reach: &Reach) -> Result<Work> {
     })
 }
 
-fn sight() -> Result<(i64, i64)> {
-    let kept: Option<(i64, i64)> =
-        statement(r#"SELECT "start", "most" FROM "sight" WHERE "person" = $1"#)
-            .bind(me()?.id)
-            .one()?;
-    Ok(kept.unwrap_or((0, 120)))
-}
-
-pub fn look(start: i64, most: i64) -> Result<()> {
-    statement(
-        r#"INSERT INTO "sight" ("person", "start", "most") VALUES ($1, $2, $3)
-           ON CONFLICT ("person") DO UPDATE SET "start" = excluded."start", "most" = excluded."most""#,
-    )
-    .bind(me()?.id)
-    .bind(start.max(0))
-    .bind(most.clamp(1, MOST_CELLS))
-    .execute()?;
-    Ok(())
-}
-
 pub fn screen(lens: Lens) -> Result<Answer> {
     let reach = sources::reach()?;
     let days = days(lens, &reach.lost)?;
     let total = days.iter().map(|(_, count)| count).sum();
-    let (start, most) = sight()?;
-    let start = if start < total { start } else { 0 };
-    let cells = cells(lens, &reach.lost, (start, most))?;
+    let wanted = sight::kept()?;
+    let start = if wanted.start < total {
+        wanted.start
+    } else {
+        0
+    };
+    let cells = cells(lens, &reach.lost, (start, wanted.most))?;
+    let whole = sight::files_of(&wanted.whole, &reach.lost)?;
     let work = work(&reach)?;
     let answer = show(&Timeline {
         lens,
@@ -183,17 +188,15 @@ pub fn screen(lens: Lens) -> Result<Answer> {
         total,
         start,
         cells: cells.clone(),
+        whole: whole.iter().map(|(id, _)| *id).collect(),
         sources: reach.open,
         work,
     })?;
     let person = me()?.id;
     Ok(cells
         .iter()
-        .fold(answer, |answer, cell| {
+        .fold(sight::with_whole(answer, &whole), |answer, cell| {
             answer.drive_file(&cell.id.to_string(), &cell.file, Presentation::Thumbnail)
         })
-        .watch(
-            Subject::person(&person),
-            &["days", "total", "work", "sources"],
-        ))
+        .watch(sources::subject(&person), &[]))
 }
