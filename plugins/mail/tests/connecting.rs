@@ -40,17 +40,17 @@ pub fn enter(post: &mut Post, id: i64, input: Value) -> Answer {
     answer
 }
 
-fn heard(client: &mut Client) -> String {
+pub fn heard(client: &mut Client) -> String {
     String::from_utf8(client.received().unwrap()).unwrap()
 }
 
-fn greeted(server: &mut Server) -> Client {
+pub fn greeted(server: &mut Server) -> Client {
     let mut client = server.visitor().unwrap();
     client.send(HELLO).unwrap();
     client
 }
 
-fn signing_in(server: &mut Server) -> (Client, String) {
+pub fn signing_in(server: &mut Server) -> (Client, String) {
     let mut client = greeted(server);
     let command = heard(&mut client);
     assert!(command.ends_with(" AUTHENTICATE PLAIN\r\n"), "{command}");
@@ -59,13 +59,13 @@ fn signing_in(server: &mut Server) -> (Client, String) {
     (client, key)
 }
 
-fn state(post: &mut Post) -> (String, String) {
+pub fn state(post: &mut Post) -> (String, String) {
     let row = account(post);
     let word = |name: &str| row[name].as_str().unwrap_or_default().to_owned();
     (word("state"), word("trouble"))
 }
 
-fn is(state: &str, trouble: &str) -> (String, String) {
+pub fn is(state: &str, trouble: &str) -> (String, String) {
     (state.to_owned(), trouble.to_owned())
 }
 
@@ -172,13 +172,6 @@ fn a_busy_or_silent_server_is_not_a_wrong_password() {
     enter(&mut post, id, json!({"password": "right"}));
     let (mut client, _) = signing_in(&mut server);
     client.send("a1 NO [UNAVAILABLE] later\r\n").unwrap();
-    assert_eq!(state(&mut post), is("asking", "unreachable"));
-
-    enter(&mut post, id, json!({"password": "right"}));
-    let mut client = greeted(&mut server);
-    heard(&mut client);
-    client.send("a1 BAD what\r\n").unwrap();
-    assert_eq!(heard(&mut client), "");
     assert_eq!(state(&mut post), is("asking", "unreachable"));
 }
 
@@ -354,4 +347,20 @@ fn a_mailbox_that_was_switched_off_is_not_shown_and_not_asked() {
         post.page("/")["frame"]["mailboxes"][1]["address"],
         "ada@web.de"
     );
+}
+
+#[test]
+fn a_mailbox_gets_a_name_of_its_owner_only() {
+    let mut post = start();
+    let id = add(&mut post, "ada@web.de");
+    let path = format!("/mailboxes/{id}/name");
+    post.put(&path, json!({"name": "  Club \n mail "}));
+    assert_eq!(account(&mut post)["name"], "Club mail");
+    let long = post.put(&path, json!({"name": "a".repeat(61)}));
+    assert!(refused(long).contains("60"));
+    post.ben();
+    assert!(matches!(
+        post.put(&path, json!({"name": "Mine"})),
+        Answer::NotFound
+    ));
 }

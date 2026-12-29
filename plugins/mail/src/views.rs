@@ -36,6 +36,7 @@ pub struct Frame {
 pub struct MailboxRow {
     pub id: Option<Id>,
     pub address: String,
+    pub name: String,
     pub trouble: String,
     pub copied: bool,
     pub unread: u32,

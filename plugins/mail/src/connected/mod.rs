@@ -10,6 +10,7 @@ use acloud::blobs::Blob;
 use acloud::db::statement;
 use acloud::prelude::*;
 
+use crate::category;
 use crate::office;
 use crate::store::{self, Turn};
 use crate::tables::Connected;
@@ -54,6 +55,20 @@ pub fn is_connected(owner: &str) -> bool {
 pub fn of(owner: &str) -> Result<Option<Connected>> {
     let id = owner.strip_prefix(MARK).and_then(|id| id.parse().ok());
     id.map_or(Ok(None), |id: Id| Connected::find(id))
+}
+
+pub fn is_new_to(owner: &str) -> Result<bool> {
+    Ok(of(owner)?.is_some_and(|row| !row.acquainted))
+}
+
+pub fn acquaint(id: i64, round: i64) -> Result<bool> {
+    let row = hold(id, round)?;
+    if !row.acquainted {
+        statement("UPDATE connected SET acquainted = true WHERE id = $1")
+            .bind(id)
+            .execute()?;
+    }
+    category::settle(&owner(row.id))
 }
 
 pub fn open_to(person: &str, id: Id) -> Result<String> {

@@ -63,4 +63,6 @@ mod sorting;
 #[cfg(test)]
 mod spam;
 #[cfg(test)]
+mod waiting;
+#[cfg(test)]
 mod writing;

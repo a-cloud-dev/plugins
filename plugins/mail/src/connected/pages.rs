@@ -3,7 +3,7 @@ pub mod handlers {
     use acloud::pages::{Answer, data, done};
     use acloud::prelude::*;
 
-    use crate::connected::account::{self, AddressOf, KeyOf};
+    use crate::connected::account::{self, AddressOf, KeyOf, NameOf};
 
     #[post("/mailboxes")]
     fn connect(input: Json<AddressOf>) -> Result<Answer> {
@@ -13,6 +13,12 @@ pub mod handlers {
     #[post("/mailboxes/{id}/password")]
     fn enter(id: Id, input: Json<KeyOf>) -> Result<Answer> {
         account::enter(id, &input)?;
+        Ok(done())
+    }
+
+    #[put("/mailboxes/{id}/name")]
+    fn call(id: Id, input: Json<NameOf>) -> Result<Answer> {
+        account::name(id, &input.name)?;
         Ok(done())
     }
 

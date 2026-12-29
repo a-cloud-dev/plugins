@@ -14,6 +14,7 @@ const WINDOW: i64 = 300;
 #[derive(Clone)]
 pub struct Laid {
     pub far: String,
+    pub kind: String,
     pub shelf: i64,
 }
 
@@ -66,6 +67,7 @@ pub fn lay(id: i64, round: i64, folders: Vec<FarPlace>) -> Result<Vec<Laid>> {
         };
         laid.push(Laid {
             far: one.far,
+            kind: one.kind,
             shelf,
         });
     }

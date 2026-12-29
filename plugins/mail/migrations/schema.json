@@ -101,6 +101,14 @@
           "references": null
         },
         {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
           "name": "server",
           "type": "text",
           "nullable": false,
@@ -166,6 +174,14 @@
         },
         {
           "name": "copied",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "acquainted",
           "type": "bool",
           "nullable": false,
           "unique": false,

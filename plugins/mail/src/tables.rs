@@ -240,6 +240,7 @@ pub struct Connected {
     pub id: Id,
     pub person: String,
     pub address: String,
+    pub name: String,
     pub server: String,
     pub login: String,
     pub state: String,
@@ -250,6 +251,7 @@ pub struct Connected {
     pub due_at: Timestamp,
     pub fetched_at: Option<Timestamp>,
     pub copied: bool,
+    pub acquainted: bool,
     pub resting_since: Option<Timestamp>,
     pub made_at: Timestamp,
 }

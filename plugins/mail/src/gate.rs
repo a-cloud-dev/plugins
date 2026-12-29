@@ -299,6 +299,11 @@ pub mod ports {
     }
 
     #[step]
+    pub fn acquaint(id: i64, round: i64) -> Result<bool> {
+        connected::acquaint(id, round)
+    }
+
+    #[step]
     pub fn tidy(id: i64, round: i64) -> Result<bool> {
         connected::tidy(id, round)
     }

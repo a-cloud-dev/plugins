@@ -20,11 +20,17 @@ pub const PORT: u16 = 993;
 const MOST: usize = 10;
 const MOST_TRIES: i64 = 30;
 const LONGEST_LOGIN: usize = 320;
+const LONGEST_NAME: usize = 60;
 const LONGEST_PASSWORD: usize = 1000;
 
 #[data]
 pub struct AddressOf {
     pub address: String,
+}
+
+#[data]
+pub struct NameOf {
+    pub name: String,
 }
 
 #[data]
@@ -40,6 +46,7 @@ pub struct KeyOf {
 pub struct AccountRow {
     pub id: Id,
     pub address: String,
+    pub name: String,
     pub state: String,
     pub trouble: String,
     pub server: String,
@@ -58,6 +65,7 @@ pub fn rows(person: &str) -> Result<Vec<AccountRow>> {
             id: row.id,
             hint: providers::hint(&row.server),
             address: row.address,
+            name: row.name,
             state: row.state,
             trouble: row.trouble,
             server: row.server,
@@ -142,6 +150,7 @@ pub fn start(typed: &str) -> Result<Id> {
         person,
         login: providers::login(server, &address),
         address,
+        name: String::new(),
         server: server.to_owned(),
         state: state.to_owned(),
         trouble: String::new(),
@@ -150,6 +159,7 @@ pub fn start(typed: &str) -> Result<Id> {
         due_at: Timestamp::now(),
         fetched_at: None,
         copied: false,
+        acquainted: false,
         resting_since: None,
         made_at: Timestamp::now(),
     })?;
@@ -232,6 +242,22 @@ pub fn enter(id: Id, key: &KeyOf) -> Result<()> {
     .bind(login)
     .execute()?;
     crate::gate::call_the_fetchers()
+}
+
+pub fn name(id: Id, typed: &str) -> Result<()> {
+    let row = of(&person()?, id)?;
+    let name = typed.split_whitespace().collect::<Vec<&str>>().join(" ");
+    if name.chars().count() > LONGEST_NAME || name.contains(|sign: char| sign.is_control()) {
+        return Err(refuse(
+            "Take a name of up to 60 characters.",
+            "Nimm einen Namen mit bis zu 60 Zeichen.",
+        ));
+    }
+    statement("UPDATE connected SET name = $2 WHERE id = $1")
+        .bind(i64::from(row.id))
+        .bind(name)
+        .execute()?;
+    acloud::live::changed(crate::hooks::boxes(&row.person))
 }
 
 pub fn remove(id: Id) -> Result<()> {

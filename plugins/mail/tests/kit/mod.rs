@@ -41,6 +41,7 @@ fn raw(from: &str, subject: &str, words: &str, files: &[File<'_>]) -> Vec<u8> {
 fn mailbox(person: &str, address: &str) -> acloud::Result<acloud::Id> {
     let now = acloud::Timestamp::now();
     let made = Connected::insert(NewConnected {
+        name: String::new(),
         person: person.to_owned(),
         address: address.to_owned(),
         server: "imap.example.net".to_owned(),
@@ -52,6 +53,7 @@ fn mailbox(person: &str, address: &str) -> acloud::Result<acloud::Id> {
         due_at: now,
         fetched_at: None,
         copied: true,
+        acquainted: true,
         resting_since: None,
         made_at: now,
     })?;

@@ -9,7 +9,7 @@ use crate::store::{ARCHIVE, DRAFTS, INBOX, JUNK, OWN, SENT, TRASH};
 const MOST: usize = 400;
 const LONGEST_NAME: usize = 200;
 const LONGEST_FAR: usize = 1000;
-const ORDER: [&str; 7] = [INBOX, DRAFTS, SENT, OWN, ARCHIVE, JUNK, TRASH];
+const ORDER: [&str; 7] = [INBOX, SENT, DRAFTS, OWN, ARCHIVE, JUNK, TRASH];
 const LEFT_OUT: [&str; 3] = ["\\nonexistent", "\\flagged", "\\important"];
 const SAID: [(&str, &str); 6] = [
     ("\\drafts", DRAFTS),

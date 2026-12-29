@@ -30,6 +30,7 @@ fn mailboxes() -> Result<Vec<MailboxRow>> {
     let own = MailboxRow {
         id: None,
         address: String::new(),
+        name: String::new(),
         trouble: String::new(),
         copied: true,
         unread: store::waiting(&person)?,
@@ -39,6 +40,7 @@ fn mailboxes() -> Result<Vec<MailboxRow>> {
             unread: store::waiting(&connected::owner(row.id))?,
             id: Some(row.id),
             address: row.address,
+            name: row.name,
             trouble: row.trouble,
             copied: row.copied,
         })

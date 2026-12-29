@@ -117,8 +117,8 @@ fn folders_and_numbers_of_our_own_server_are_found() {
         .collect();
     let expected = [
         ("INBOX", "inbox"),
-        ("Drafts", "drafts"),
         ("Sent", "sent"),
+        ("Drafts", "drafts"),
         ("Entwürfe & mehr", "folder"),
         ("Archive", "archive"),
         ("Junk", "spam"),

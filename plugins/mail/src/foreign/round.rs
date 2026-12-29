@@ -9,6 +9,7 @@ use super::{Broken, Known, Opened, Reader};
 use crate::connected::{At, Brought, Counted, Laid, Outcome, Signs, Task, Window};
 use crate::gate::ports;
 use crate::smtp;
+use crate::store::SENT;
 use crate::wire::Port;
 use crate::wire::packed::text_of;
 
@@ -258,11 +259,15 @@ impl<F: Fn() -> bool> Round<'_, F> {
         let (id, round) = (self.task.id, self.task.round);
         let folders = self.reader.folders().await?;
         let laid = ports::lay(id, round, folders).await?;
+        let met = laid.iter().position(|one| one.kind == SENT).unwrap_or(0);
         let mut most = FIRST;
         loop {
             let mut is_whole = true;
-            for one in &laid {
+            for (place, one) in laid.iter().enumerate() {
                 is_whole &= self.look(one, most).await?;
+                if place == met {
+                    while ports::acquaint(id, round).await? {}
+                }
             }
             if is_whole {
                 break;
