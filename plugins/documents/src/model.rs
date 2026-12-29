@@ -7,6 +7,7 @@ use crate::shelf::Wanted;
 #[table(unique(person, folder))]
 pub struct Source {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub folder: String,
     pub name: String,
@@ -23,6 +24,7 @@ pub struct Place {
     pub id: Id,
     #[references(Source, on_delete = cascade)]
     pub source: Id,
+    #[person(goes)]
     pub person: String,
     #[index]
     pub folder: String,
@@ -79,6 +81,7 @@ pub struct Sheet {
 #[table(unique(person, paper), index(person, place))]
 pub struct Document {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     #[index]
     #[references(Paper, on_delete = cascade)]
@@ -108,6 +111,7 @@ pub struct Document {
 pub struct Rule {
     pub id: Id,
     #[index]
+    #[person(goes)]
     pub person: String,
     pub sender: Option<i64>,
     pub words: String,
@@ -119,6 +123,7 @@ pub struct Rule {
 #[table(unique(person, sort, folded))]
 pub struct Label {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub sort: String,
     pub name: String,
@@ -140,6 +145,7 @@ pub struct Tagged {
 #[table(unique(person, name))]
 pub struct View {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub name: String,
     pub wanted: Json<Wanted>,

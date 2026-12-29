@@ -1,76 +1,7 @@
 use super::Found;
 use super::lines::{Line, Token};
+use super::names::MONTHS;
 
-const MONTHS: [&[&str]; 12] = [
-    &[
-        "januar", "jan", "january", "janner", "janvier", "enero", "gennaio", "januari", "stycznia",
-        "ocak",
-    ],
-    &[
-        "februar", "feb", "february", "fevrier", "febrero", "febbraio", "februari", "lutego",
-        "subat",
-    ],
-    &[
-        "marz", "maerz", "mrz", "mar", "march", "mars", "marzo", "maart", "marca", "mart",
-    ],
-    &[
-        "april", "apr", "avril", "abril", "aprile", "kwietnia", "nisan",
-    ],
-    &[
-        "mai", "may", "mayo", "maggio", "mei", "maja", "mayıs", "mayis",
-    ],
-    &[
-        "juni", "jun", "june", "juin", "junio", "giugno", "czerwca", "haziran",
-    ],
-    &[
-        "juli", "jul", "july", "juillet", "julio", "luglio", "lipca", "temmuz",
-    ],
-    &[
-        "august", "aug", "aout", "agosto", "augustus", "sierpnia", "agustos",
-    ],
-    &[
-        "september",
-        "sep",
-        "sept",
-        "septembre",
-        "septiembre",
-        "settembre",
-        "wrzesnia",
-        "eylul",
-    ],
-    &[
-        "oktober",
-        "okt",
-        "october",
-        "oct",
-        "octobre",
-        "octubre",
-        "ottobre",
-        "pazdziernika",
-        "ekim",
-    ],
-    &[
-        "november",
-        "nov",
-        "novembre",
-        "noviembre",
-        "listopada",
-        "kasım",
-        "kasim",
-    ],
-    &[
-        "dezember",
-        "dez",
-        "december",
-        "dec",
-        "decembre",
-        "diciembre",
-        "dicembre",
-        "grudnia",
-        "aralık",
-        "aralik",
-    ],
-];
 const OWN: &[&str] = &[
     "datum",
     "date",

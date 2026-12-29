@@ -1,6 +1,64 @@
 # Documents: status
 
-Branch `app/documents`, folder `plugins/documents`. Written 2026-12-29. **The proof is accepted. Step 1 is finished and ready for review.**
+Branch `app/documents`, folder `plugins/documents`. Written 2026-12-29. **Step 1 is accepted. Step 2 is finished and ready for review.**
+
+## Step 2: order by itself
+
+What a person can do now: every document carries a proposed sender, kind, day, amount and number, read from its text on the server itself. A proposal has a tick beside it until it is confirmed: one field, a whole document, or several chosen ones. "To check" holds what is open; confirming there opens the next one. What the person corrects teaches the next letters. Rules say "from this sender, with these words: this tag, this kind".
+
+| | |
+|---|---|
+| ![The list](documents/list.webp) | ![Proposals, dark](documents/proposal-dark.webp) |
+| ![A rule](documents/rule.webp) | <img src="documents/phone-list.webp" width="260" alt="The list on a phone"> |
+
+### Measured
+
+**Letters written by somebody else.** 120 letters in nine languages with invented names, written by a separate agent that did not know my code. Each third was counted once before I looked at it. The honest number is the first column, the last 40 letters; the second is after I had looked at them and is therefore flattering. This is text only, without recognition.
+
+| Right, of those that have it | 40 letters, never seen | The same, after tuning |
+|---|---|---|
+| Day of the letter | **32 of 37** | 36 |
+| Sender | **30 of 39** | 33 |
+| Number | **24 of 33** | 29 |
+| Kind | **25 of 38** | 36 |
+| Amount | **13 of 22** | 21 |
+
+On the letters never seen, a wrong proposal instead of none: day 4, sender 4, number 5, kind 7, amount 2. So about a third of the kinds and more of the amounts still need a hand, and nothing of it is a fact before it is confirmed. No letters are left that I have not looked at; the next change needs new ones.
+
+**The 500 PDFs in a real a.cloud 0.8.3** (one plain layout of my own, so this shows the way through recognition, not cleverness):
+
+| | 332 with text | 160 scans |
+|---|---|---|
+| Day | 332 | 159, one not found |
+| Kind | 332 | 159 |
+| Amount, or rightly none | 332 | 158 |
+| Sender | 332 | 156 |
+| Number | 332 | 156 |
+
+- "Hard to read" stands at a field when recognition was less than 90 of 100 sure. It stood at both wrong numbers and one of the two wrong amounts, but also at 46 right numbers.
+- **How much the learning helps is not measured.** Tests show that it works: one correction is enough for the next letter of the same sender, and one corrected kind does not spread to other senders.
+- Opening the list takes about 0.85 s with 50 rows. The app's own queries are 15 ms of it; about 650 ms are 100 single questions whether this person may still see a file. That is need 2 below.
+
+### Your points
+
+- Phone: one button "Filter" with the number in use, sorting inside, the list right below. With a document open the desktop does the same, so nothing jumps.
+- "Keep as view" is a small button that shows only when something is filtered or searched.
+- The day of the letter is shown and sorted by; the day of the file only where none was read.
+- Names: "Finanzamt Lindenau, Mahnung DK0453813", the file name small below. The file keeps its name.
+- Crumbs: single signs that recognition is unsure of are no longer shown, the search keeps them. Some longer ones remain, such as `'\5 \5'`.
+- Size: the server part is 7,763,713 bytes, **625 KB are left**; step 2 took 267 KB. The package is 3.9 MB. The language model stays unpacked.
+- SDK 62e178d3 of `main` is merged in, every column with a person is marked `goes`: labels, rules, views and all that was learned go with the person.
+- The IBAN is not read as a field, so its check digits repair nothing yet.
+
+### How learning keeps to one person
+
+There is no store of learned words. For each guess the app compares the document with up to 500 confirmed documents of the same person that they can still see, as hashed words. If a file is taken away, what it taught is gone in the same moment. Tests: what one person taught never reaches another, a lost file teaches nothing and cannot be confirmed, the document of another person cannot be changed by its number.
+
+### Checked and not checked
+
+Checked: 55 tests against a real PostgreSQL, 13 page tests, clippy, `acloud-plugin check` and `package`; by hand in Chromium at 1440 and 390 px, light and dark, German and English.
+Not checked: Firefox and Safari, a real phone, real letters, scans in other languages than German and English, step 2 with 10,000 documents, the whole of step 2 by keyboard alone.
+Known: a kind is a name of the person. Whoever confirms in German and then switches to English still sees "Mahnung".
 
 ## Step 1: find everything
 
@@ -120,12 +178,12 @@ From its public documentation. The documentation counts nothing, so the order is
 ## Needs from the core
 
 1. **A pause inside long computing.** The permanent part gets a new computing budget only when it waits for something. One long piece of work from a library, such as unpacking a 600 dpi picture, cannot be cut from outside. Smallest general form: a function `acloud::service::breathe()` that counts as a wait, gives the budget back and keeps what arrived meanwhile. Until then such pages are named as "too large to read".
-2. **Which of these files may this person still see?** One call for up to some hundred numbers. Today it is one call per file, so counts and lists of senders rely on news that can be a minute late.
+2. **Which of these files may this person still see?** One call for up to some hundred numbers. Today it is one call per file: about 650 of the 850 ms that the list of 50 rows needs. Counts and lists of senders also rely on news that can be a minute late.
 3. **"This app may read all my PDFs"**, as planned.
 4. **Larger scans.** Limits today: 30 MB per file, 500 pages, 16 MiB and 50 million dots per photo. A usual photo is read at any size below that. A large *progressive* photo is not: one with 12 million dots needs 1.5 G of computing and 56 MiB, so that page is named as not read.
 5. **One bad file and the permanent part.** Ten failures switch the permanent part off, and the count goes back only after ten quiet minutes. I therefore try unknown pictures in a separate step first. A failure inside such a step should never count.
 
-6. **Files that belong to the server part.** The owner wants the languages of the recognition as a setting of the administrator. One language model is about 1.5 MB, and the server part has 892 KB left, so models cannot be built in. The guide shows no way for the server part to read a file of its own package; only pages and templates have that. Smallest general form: a folder in the package whose files the server part may read in pieces, such as `acloud::package::read("models/fra", from, many)`. It works without internet, and the package stays below 50 MB.
+6. **Files that belong to the server part.** The owner wants the languages of the recognition as a setting of the administrator. One language model is about 1.5 MB, and the server part has 625 KB left, so models cannot be built in. The guide shows no way for the server part to read a file of its own package; only pages and templates have that. Smallest general form: a folder in the package whose files the server part may read in pieces, such as `acloud::package::read("models/fra", from, many)`. It works without internet, and the package stays below 50 MB.
 
 ## Needs from the kit
 
@@ -139,4 +197,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-Step 2: proposals for sender, kind, date, amount and number, learning from corrections, and rules.
+Step 3: the inbox. Page on one side, fields on the other, quickly with the keyboard, and dropping files straight into a folder the person chooses.
