@@ -46,6 +46,8 @@ function Everything({ view, box, teller }: Pick<Props, 'view' | 'box' | 'teller'
 function EmptyPlace({ view, teller, box }: Pick<Props, 'view' | 'teller' | 'box'>) {
   const t = useT()
   const [asking, setAsking] = useState(false)
+  const sure = t(isFar(view.frame.person) ? 'empty.sure.far' : 'empty.sure')
+  const why = view.kept > 0 ? `${sure} ${many(t, 'kept', view.kept)}` : sure
   const empty = async () => {
     setAsking(false)
     for (let step = 0; step < STEPS; step += 1) {
@@ -57,7 +59,7 @@ function EmptyPlace({ view, teller, box }: Pick<Props, 'view' | 'teller' | 'box'
   return (
     <>
       <Button variant="outlined" onPress={() => setAsking(true)}>{t(`empty.now.${view.place}`)}</Button>
-      <Dialog title={t(`empty.now.${view.place}`)} description={t(isFar(view.frame.person) ? 'empty.sure.far' : 'empty.sure')} open={asking} onClose={() => setAsking(false)}>
+      <Dialog title={t(`empty.now.${view.place}`)} description={why} open={asking} onClose={() => setAsking(false)}>
         <Row gap={2} align="end">
           <Button variant="text" onPress={() => setAsking(false)}>{t('cancel')}</Button>
           <Button variant="danger" onPress={() => void empty()}>{t('message.delete')}</Button>

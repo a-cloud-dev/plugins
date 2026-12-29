@@ -1,16 +1,15 @@
-import { Button, Callout, NavAction, NavItem, NavSection, Page, Row, Text, Toast, useEffect, useRemember, useState, useT, type IconName } from '@a-cloud/ui'
+import { Button, NavAction, NavItem, NavSection, Page, Row, Text, Toast, useEffect, useRemember, useState, useT, type IconName } from '@a-cloud/ui'
 import { FolderDialog } from '../parts/FolderDialog.tsx'
 import { LabelDialog } from '../parts/LabelDialog.tsx'
-import { post, remove } from '../generated.ts'
 import { TOAST_SECONDS, type Teller } from './act.ts'
-import { addressTitle, boxTitle, count, fill, headline, many } from './format.ts'
+import { boxTitle, count } from './format.ts'
 import { boxOf, boxPath, isFar, placePath, setupPath } from './paths.ts'
 import type { Search } from '../state/useSearch.ts'
 import { isInbox } from '../state/deeds.ts'
 import { placeName, SPOTS } from './places.ts'
 import type { Frame as FrameData, LabelRow } from './types.ts'
-import { Troubles } from './Troubles.tsx'
-import { useGoing, useLost } from './visit.ts'
+import { Notices } from './Notices.tsx'
+import { useLost } from './visit.ts'
 
 export type Children = Parameters<typeof Page>[0]['children']
 type Props = { title: string; isOwn?: boolean; frame: FrameData; place: string; here: string; teller: Teller; onCompose?: () => void; search?: Search; children?: Children }
@@ -75,41 +74,6 @@ function Folders({ frame, place, onNew }: Pick<Props, 'frame' | 'place'> & { onN
           <NavItem key={folder.id} label={folder.name} count={folder.unread || undefined} icon={icon} to={placePath(`folder:${folder.id}`)} active={place === `folder:${folder.id}`} />
         ))}
     </NavSection>
-  )
-}
-
-function Notices({ frame, here, teller }: Pick<Props, 'frame' | 'here' | 'teller'>) {
-  const t = useT()
-  const visit = useGoing()
-  const far = frame.mailboxes.find(({ id }) => id !== null && isFar(frame.person) && id === boxOf(frame.person))
-  return (
-    <>
-      {far?.trouble === 'refused' ? (
-        <Callout tone="warning" title={fill(t('box.refused'), { address: addressTitle(far.address) })}>
-          <Row gap={2}>
-            <Button onPress={() => void visit('get', setupPath('accounts'))}>{t('box.enter')}</Button>
-          </Row>
-        </Callout>
-      ) : null}
-      {far && !far.copied && far.trouble === '' ? <Text tone="muted" size="small">{t('box.coming')}</Text> : null}
-      {far && frame.stuck > 0 ? (
-        <Callout tone="warning" title={fill(many(t, 'stuck', frame.stuck), { address: addressTitle(far.address) })}>
-          <Text>{t('stuck.why')}</Text>
-          <Row gap={2} wrap>
-            <Button onPress={() => void teller.run('post', post('/stuck'), {}, here)}>{t('stuck.again')}</Button>
-            <Button onPress={() => void teller.run('delete', remove('/stuck'), {}, here)}>{t('stuck.back')}</Button>
-          </Row>
-        </Callout>
-      ) : null}
-      {frame.away ? (
-        <Callout tone="info" title={t('away.on')}>
-          <Row gap={2}>
-            <Button onPress={() => void visit('get', setupPath('writing'))}>{t('away.change')}</Button>
-          </Row>
-        </Callout>
-      ) : null}
-      <Troubles troubles={frame.troubles} here={here} teller={teller} />
-    </>
   )
 }
 

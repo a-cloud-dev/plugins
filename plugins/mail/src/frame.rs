@@ -93,6 +93,7 @@ pub fn load(
         forwards: forwarding::confirmed(&me.id)?,
         troubles: outbox::settle(&me.id, &sight.outbox)?,
         stuck: wishes::stuck(&me.id)?,
+        on_the_way: wishes::on_the_way(&me.id)?,
         mailboxes: mailboxes()?,
         may_connect: connected::is_allowed()?,
     })

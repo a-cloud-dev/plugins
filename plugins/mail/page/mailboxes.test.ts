@@ -86,62 +86,14 @@ test('a draft written elsewhere under another address goes out from this one', a
   expect(texts(page)).toContain('From Ada Berg <ada@web.de>')
 })
 
-const trouble = { id: 7, mailbox: 5, from: 'ada@web.de', subject: 'Boat', people: ['lena@example.com'], reason: 'The password was not accepted.', details: '' }
-
-test('a mail that may have gone out leaves the choice to the person', async () => {
-  const page = await mail({ frame: { ...frame, troubles: [{ ...trouble, kind: 'unsure', reason: '' }] } })
-  expect(page.find('Callout').props.title).toBe('We do not know whether “Boat” went out from ada@web.de.')
-  expect(texts(page).join()).toContain('could arrive twice')
-  await page.press(page.find('Button', 'Send again'))
-  expect(paths(page.visits)).toContain('post /troubles/7/again')
-  await page.press(page.find('Button', 'Leave it'))
-  expect(paths(page.visits)).toContain('delete /troubles/7')
-})
-
-test('a mail the provider refused says why and can be sent again', async () => {
-  const page = await mail({ frame: { ...frame, troubles: [{ ...trouble, kind: 'unsent' }] } })
-  expect(page.find('Callout').props.title).toBe('“Boat” was not sent from ada@web.de. The password was not accepted.')
-  expect(buttons(page)).toEqual(expect.arrayContaining(['Send again', 'Hide']))
-  const own = await mail({ frame: { ...frame, troubles: [{ ...trouble, mailbox: null, from: '', kind: 'undelivered' }] } })
-  expect(own.find('Callout').props.title).toContain('was not delivered to lena@example.com')
-  expect(buttons(own)).not.toContain('Send again')
-})
-
-test('the words of the server are shown only on wish', async () => {
-  const page = await mail({ frame: { ...frame, troubles: [{ ...trouble, kind: 'unsent', details: '553 5.7.1 not owned by you' }] } })
-  expect(texts(page).join()).not.toContain('553')
-  await page.press(page.find('Button', 'Details'))
-  expect(texts(page)).toContain('553 5.7.1 not owned by you')
-  const none = await mail({ frame: { ...frame, troubles: [{ ...trouble, kind: 'unsent' }] } })
-  expect(buttons(none)).not.toContain('Details')
-})
-
-test('several notices of one kind are one line that unfolds', async () => {
-  const troubles = [1, 2, 3].map((id) => ({ ...trouble, id, kind: 'unsent', subject: `Boat ${id}` }))
-  const page = await mail({ frame: { ...frame, troubles: [...troubles, { ...trouble, id: 9, kind: 'unsure' }] } })
-  const titles = () => page.all('Callout').map((one) => String(one.props.title)).sort()
-  expect(titles()).toEqual(['3 messages were not sent.', 'We do not know whether “Boat” went out from ada@web.de.'])
-  await page.press(page.find('Button', 'Show them'))
-  expect(titles()).toHaveLength(5)
-  expect(titles().filter((title) => /“Boat \d” was not sent/.test(title))).toHaveLength(3)
-  await page.press(page.find('Button', 'Show fewer'))
-  expect(titles()).toHaveLength(2)
-})
-
-test('changes that do not reach the provider are told and tried again', async () => {
-  const page = await mail({ frame: { ...there, stuck: 3 } })
-  expect(page.find('Callout').props.title).toBe('3 changes have not reached ada@web.de yet.')
-  await page.press(page.find('Button', 'Try again'))
-  expect(paths(page.visits)).toContain('post /stuck?box=5')
-  await page.press(page.find('Button', 'Take back'))
-  expect(paths(page.visits)).toContain('delete /stuck?box=5')
-})
-
 test('the trash of a connected mailbox says what happens at the provider', async () => {
   const page = await mail({ frame: there, place: 'trash' })
   expect(texts(page).join()).toContain('disappear only here')
   await page.press(page.find('Button', 'Empty trash'))
-  expect(page.find('Dialog').props.description).toContain('at your provider too')
+  expect(page.find('Dialog').props.description).toBe('These messages are deleted for good, at your provider too. This cannot be undone.')
+  const kept = await mail({ frame: there, place: 'trash', kept: 3 })
+  await kept.press(kept.find('Button', 'Empty trash'))
+  expect(kept.find('Dialog').props.description).toMatch(/cannot be undone\. 3 messages that a filter put here go to the trash at your provider and stay there\.$/)
 })
 
 const labels = (page: Awaited<ReturnType<typeof mail>>) => page.all('Surface').map((one) => one.props.label)

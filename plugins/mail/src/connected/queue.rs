@@ -208,7 +208,8 @@ pub fn settle(id: i64, round: i64, outcome: &Outcome) -> Result<()> {
     if is_new {
         store::Box::open(&owner(row.id))?;
     }
-    match is_told || is_whole && !row.copied {
+    let is_carried = *outcome == Outcome::Carried;
+    match is_told || is_carried || is_whole && !row.copied {
         true => acloud::live::changed(crate::hooks::boxes(&row.person)),
         false => Ok(()),
     }

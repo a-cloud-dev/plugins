@@ -30,6 +30,14 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
+version = "next"
+date = "2026-12-29"
+
+[changelog.entries]
+en = ["You can connect mailboxes at other providers, for example web.de, GMX or Posteo, and read, search and write from them here. The administrator turns this on first.", "What you tidy up in a connected mailbox happens at your provider too: read, star, move, delete and empty.", "If something does not reach your provider, Mail tries again and tells you. You can also take it back.", "When an account is deleted, its mail goes to whom the administrator chose, or is deleted too. Connected mailboxes are always taken off, with their passwords.", "The settings have five tabs instead of nine, and more than one notice is a single card."]
+de = ["Du kannst Postfächer bei anderen Anbietern verbinden, etwa web.de, GMX oder Posteo, und hier damit lesen, suchen und schreiben. Die Administration schaltet das zuerst ein.", "Was du in einem verbundenen Postfach aufräumst, geschieht auch bei deinem Anbieter: gelesen, Stern, verschieben, löschen und leeren.", "Kommt etwas nicht bei deinem Anbieter an, versucht Mail es weiter und sagt es dir. Du kannst es auch zurücknehmen.", "Wird ein Konto gelöscht, gehen die E-Mails an die Person, die die Administration wählt, oder werden gelöscht. Verbundene Postfächer werden immer entfernt, samt Passwort.", "Die Einstellungen haben fünf statt neun Reiter, und mehrere Hinweise sind eine einzige Karte."]
+
+[[changelog]]
 version = "0.8.12"
 date = "2026-12-28"
 

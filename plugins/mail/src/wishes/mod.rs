@@ -13,7 +13,7 @@ use crate::store::numbers;
 use crate::undo::Undo;
 
 pub use carry::next;
-pub use delete::deleted;
+pub use delete::{deleted, kept};
 pub use end::{folder_was_read, forget_lost, resolve};
 pub use leave::{leave_it, try_again};
 pub use note::carried;
@@ -194,11 +194,20 @@ pub fn is_wanted(shelf: i64) -> Result<bool> {
     Ok(found.bind(shelf).one::<(i32,)>()?.is_some())
 }
 
-pub fn stuck(owner: &str) -> Result<i64> {
+fn open(owner: &str, is_stuck: bool) -> Result<i64> {
     let Some(mailbox) = mailbox(owner)? else {
         return Ok(0);
     };
-    let found = statement("SELECT count(*) FROM wish WHERE mailbox = $1 AND open AND tries >= $2");
-    let found = found.bind(mailbox).bind(PATIENT).one::<(i64,)>()?;
-    Ok(found.map_or(0, |(count,)| count))
+    let found =
+        statement("SELECT count(*) FROM wish WHERE mailbox = $1 AND open AND (tries >= $2) = $3");
+    let found = found.bind(mailbox).bind(PATIENT).bind(is_stuck);
+    Ok(found.one::<(i64,)>()?.map_or(0, |(count,)| count))
+}
+
+pub fn stuck(owner: &str) -> Result<i64> {
+    open(owner, true)
+}
+
+pub fn on_the_way(owner: &str) -> Result<i64> {
+    open(owner, false)
 }

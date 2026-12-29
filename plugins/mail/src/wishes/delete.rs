@@ -82,3 +82,23 @@ fn lying_elsewhere(mailbox: i64, gone: &str, trash: i64) -> Result<u64> {
         .bind(trash)
         .execute()
 }
+
+pub fn kept(owner: &str, kind: &str) -> Result<i64> {
+    let Some(mailbox) = mailbox(owner)? else {
+        return Ok(0);
+    };
+    let found = statement(
+        "SELECT count(DISTINCT p.letter) FROM slot p
+         JOIN far_letter l ON l.letter = p.letter AND l.print <> '' AND NOT l.gone
+         JOIN far_folder f ON f.id = l.folder AND f.mailbox = $1 AND NOT f.gone
+         WHERE p.folder = $2
+           AND NOT EXISTS (SELECT 1 FROM far_letter o JOIN far_folder g ON g.id = o.folder
+             WHERE o.letter = p.letter AND g.mailbox = $1 AND g.shelf = $2 AND o.print <> ''
+               AND NOT o.gone AND NOT g.gone)
+           AND NOT EXISTS (SELECT 1 FROM wish w WHERE w.mailbox = $1 AND w.letter = p.letter
+             AND w.kind = 'place' AND w.open AND w.value IN ($2, -2))",
+    );
+    let shelf: i64 = store::of_kind(owner, kind)?.id.into();
+    let found = found.bind(mailbox).bind(shelf).one::<(i64,)>()?;
+    Ok(found.map_or(0, |(count,)| count))
+}

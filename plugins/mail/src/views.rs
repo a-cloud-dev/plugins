@@ -29,6 +29,7 @@ pub struct Frame {
     pub forwards: Vec<String>,
     pub troubles: Vec<Trouble>,
     pub stuck: i64,
+    pub on_the_way: i64,
     pub mailboxes: Vec<MailboxRow>,
     pub may_connect: bool,
 }
@@ -62,6 +63,7 @@ pub struct Mail {
     pub list: Listing,
     pub open: Option<Conversation>,
     pub gone: bool,
+    pub kept: i64,
     pub compose: String,
 }
 

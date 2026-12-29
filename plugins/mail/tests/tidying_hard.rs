@@ -55,12 +55,26 @@ fn deleting_for_good_leaves_a_copy_in_another_folder() {
 
 #[test]
 fn what_only_a_filter_threw_away_is_not_destroyed_there() {
-    let (mut post, mut provider, _boat) = boat();
+    let (mut post, mut provider, boat) = boat();
     let filter = json!({"conditions": {"words": "Later"}, "actions": {"trash": true}});
     post.ask("/filters", filter);
     provider.program.append("INBOX", "()", &mail("Later"));
     provider.whole(&mut post);
     assert_eq!(post.subjects("/?in=trash"), ["Later"]);
+    assert_eq!(post.page("/?in=trash")["kept"], 1);
+    assert_eq!(post.page("/?in=spam")["kept"], 0);
+    post.deed("trash", &[&boat], "inbox", "");
+    let page = post.page("/?in=trash");
+    assert_eq!(
+        (&page["kept"], &page["frame"]["on_the_way"]),
+        (&json!(1), &json!(1))
+    );
+    provider.again(&mut post);
+    let page = post.page("/?in=trash");
+    assert_eq!(
+        (&page["kept"], &page["frame"]["on_the_way"]),
+        (&json!(1), &json!(0))
+    );
     post.ask("/empty", json!({"place": "trash"}));
     everywhere(&mut post, &mut provider);
     assert_eq!(there(&mut provider, "INBOX", "Later"), 0);

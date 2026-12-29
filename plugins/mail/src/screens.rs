@@ -23,6 +23,7 @@ mod handlers {
     use crate::search;
     use crate::searched;
     use crate::snooze;
+    use crate::store::{JUNK, TRASH};
     use crate::undo::{self, Undo};
     use crate::views::{Mail, Original};
     use crate::wishes;
@@ -95,10 +96,15 @@ mod handlers {
             list,
             gone: !query.open.is_empty() && open.is_none(),
             open,
+            kept: match place {
+                Place::Trash => wishes::kept(&me.id, TRASH)?,
+                Place::Spam => wishes::kept(&me.id, JUNK)?,
+                _ => 0,
+            },
             compose: query.compose.clone(),
         };
         let answer = handed::give(show(&view)?, &files);
-        frame::watched(answer, me, &["frame", "tabs", "list", "open"])
+        frame::watched(answer, me, &["frame", "tabs", "list", "open", "kept"])
     }
 
     #[get("/more")]
