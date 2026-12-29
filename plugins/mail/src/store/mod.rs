@@ -26,8 +26,8 @@ pub use change::{Chosen, Marks, Words, mark};
 pub use clear::clear;
 pub use expire::expire;
 pub use folders::{
-    ARCHIVE, Box, DRAFTS, INBOX, JUNK, SENT, TRASH, create, find, of_kind, remove as remove_folder,
-    rename, waiting,
+    ARCHIVE, Box, DRAFTS, INBOX, JUNK, OWN, SENT, TRASH, create, find, of_kind,
+    remove as remove_folder, rename, waiting,
 };
 pub use held::release;
 pub use hunt::{Hunt, Inside, hunt, look};

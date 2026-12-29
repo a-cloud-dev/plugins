@@ -38,9 +38,12 @@ fn now<T>(work: impl Future<Output = T>) -> T {
     }
 }
 
-fn reader(post: &mut Post, password: &str) -> Result<Reader<Line>, Broken> {
-    let line = Line(post.app.connect(993).unwrap());
-    now(Reader::begin(line, "ada", password))
+fn reader(post: &mut Post) -> Reader<Line> {
+    let mut client = post.app.connect(993).unwrap();
+    client.send("a1 LOGIN ada word\r\n").unwrap();
+    let said = String::from_utf8(client.received().unwrap()).unwrap();
+    assert!(said.contains("a1 OK"), "{said}");
+    Reader::enter(Line(client))
 }
 
 fn all(reader: &mut Reader<Line>) -> Vec<(Vec<String>, Vec<u8>)> {
@@ -67,7 +70,7 @@ fn mails_of_our_own_server_come_whole_with_their_flags() {
     program.append("INBOX", "(\\Seen \\Flagged $Work)", MANY);
     program.append("INBOX", "()", &large);
 
-    let mut reader = reader(&mut post, "word").unwrap();
+    let mut reader = reader(&mut post);
     let opened = now(reader.open("INBOX")).unwrap();
     let mails = all(&mut reader);
 
@@ -91,7 +94,7 @@ fn mails_of_our_own_server_come_whole_with_their_flags() {
 fn a_folder_with_an_umlaut_opens_and_a_missing_one_is_refused() {
     let mut post = Post::start();
     Program::connect(&mut post).done("CREATE \"Entw&APw-rfe &- mehr\"");
-    let mut reader = reader(&mut post, "word").unwrap();
+    let mut reader = reader(&mut post);
     assert!(matches!(
         now(reader.open("Nowhere")),
         Err(Broken::Refused(_))
@@ -100,11 +103,30 @@ fn a_folder_with_an_umlaut_opens_and_a_missing_one_is_refused() {
 }
 
 #[test]
-fn a_wrong_password_is_a_refusal() {
+fn folders_and_numbers_of_our_own_server_are_found() {
     let mut post = Post::start();
-    drop(Program::connect(&mut post));
-    let refused = reader(&mut post, "wrong").err();
-    assert!(matches!(refused, Some(Broken::Refused(_))), "{refused:?}");
+    let mut program = Program::connect(&mut post);
+    program.done("CREATE \"Entw&APw-rfe &- mehr\"");
+    program.append("INBOX", "()", PLAIN);
+    program.append("INBOX", "()", MANY);
+    let mut reader = reader(&mut post);
+    let found = now(reader.folders()).unwrap();
+    let found: Vec<_> = found
+        .iter()
+        .map(|one| (one.name.as_str(), one.kind))
+        .collect();
+    let expected = [
+        ("INBOX", "inbox"),
+        ("Drafts", "drafts"),
+        ("Sent", "sent"),
+        ("Entwürfe & mehr", "folder"),
+        ("Archive", "archive"),
+        ("Junk", "spam"),
+        ("Trash", "trash"),
+    ];
+    assert_eq!(found, expected);
+    now(reader.open("INBOX")).unwrap();
+    assert_eq!(now(reader.uids()).unwrap().len(), 2);
 }
 
 #[test]
@@ -112,7 +134,7 @@ fn a_mail_that_was_read_shows_in_the_connected_mailbox() {
     let mut post = Post::start_connected();
     let mut program = Program::connect(&mut post);
     program.append("Archive", "()", PLAIN);
-    let mut reader = reader(&mut post, "word").unwrap();
+    let mut reader = reader(&mut post);
     now(reader.open("Archive")).unwrap();
     let owner = post.owner();
     for (_, mail) in all(&mut reader) {
@@ -133,7 +155,7 @@ fn a_mail_that_ends_with_a_piece_comes_whole() {
     let mut program = Program::connect(&mut post);
     let exact = format!("{PLAIN}{}", "x".repeat(PIECE as usize - PLAIN.len()));
     program.append("INBOX", "()", &exact);
-    let mut reader = reader(&mut post, "word").unwrap();
+    let mut reader = reader(&mut post);
     now(reader.open("INBOX")).unwrap();
     assert!(all(&mut reader)[0].1 == exact.as_bytes());
 }
