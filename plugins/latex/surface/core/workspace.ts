@@ -154,7 +154,10 @@ export class Workspace {
 
   readonly heard = (transactions: readonly Transaction[]): void => {
     for (const transaction of transactions) {
-      if (transaction.docChanged && !transaction.annotation(theirs) && this.shown !== null) this.room.edit(this.shown, transaction.changes)
+      if (transaction.docChanged && !transaction.annotation(theirs) && this.shown !== null) {
+        this.room.edit(this.shown, transaction.changes)
+        this.talk.moved(this.shown, transaction.changes)
+      }
     }
     if (transactions.some(({ docChanged }) => docChanged)) this.changed()
     if (transactions.some(({ selection, docChanged }) => selection || docChanged)) this.tellPlace()
@@ -164,6 +167,7 @@ export class Workspace {
   private arrived(arrived: readonly Arrived[]): void {
     for (const { file, changes } of arrived) {
       if (!changes) continue
+      this.talk.moved(file, changes)
       const spec: TransactionSpec = { changes, annotations: [theirs.of(true), Transaction.addToHistory.of(false)] }
       if (this.shown === file) this.view?.dispatch(spec)
       else {
@@ -175,7 +179,10 @@ export class Workspace {
     this.bringMissing()
     this.show()
     this.tellSaving()
-    if (arrived.length > 0) this.changed()
+    if (arrived.length > 0) {
+      this.changed()
+      this.talk.mark()
+    }
   }
 
   write(id: string, changes: ChangeSet): void {
@@ -185,11 +192,6 @@ export class Workspace {
     if (state) this.states.set(id, state.update({ changes }).state)
     this.room.edit(id, changes)
     this.changed()
-  }
-
-  put(id: string, from: number, to: number, insert: string): void {
-    const doc = this.text(id)
-    if (doc) this.write(id, ChangeSet.of({ from, to, insert: Text.of(insert.replaceAll('\r\n', '\n').split('\n')) }, doc.length))
   }
 
   overwrite(id: string, words: string): void {

@@ -1,11 +1,12 @@
 import { Page, Surface, Tabs, Toast, useCall, useEffect, useNarrow, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { get, post, put, remove, type Desk as Props } from '../generated.ts'
 import { Bar, UNTOLD, type Told } from './Bar.tsx'
-import { toldIn, wishIn, type Wish } from './heard.ts'
+import { newsIn, toldIn, wishIn, type Wish } from './heard.ts'
 import { Settings } from './Settings.tsx'
 import { Sharing } from './Sharing.tsx'
 import { useTalk } from './talk.ts'
 
+type News = ReturnType<typeof newsIn>
 type Message = { type: string; data: unknown }
 
 const PANES = ['files', 'text', 'page', 'remarks'] as const
@@ -38,8 +39,9 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
   const [told, setTold] = useState<Told>(UNTOLD)
   const [open, setOpen] = useState<'share' | 'settings' | null>(null)
   const [turn, setTurn] = useState(0)
-  const [news, setNews] = useState<string | null>(left > 0 ? t(left === 1 ? 'left.one' : 'left.many').replace('{count}', String(left)) : null)
-  const change = useEntries(id, setNews)
+  const [news, setNews] = useState<News | null>(left > 0 ? { words: t(left === 1 ? 'left.one' : 'left.many').replace('{count}', String(left)), undo: false } : null)
+  const say = (words: string) => setNews({ words, undo: false })
+  const change = useEntries(id, say)
   const isNarrow = useNarrow()
   const [pane, setPane] = useState('text')
   const mayWrite = role === 'edit' || role === 'owner'
@@ -50,13 +52,13 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
   }
   const set = async (wanted: { title?: string; main?: string; program?: string }) => {
     const wrong = Object.values(await visit('put', put(`/projects/${id}`), wanted, FEW))[0]
-    if (wrong !== undefined) setNews(wrong)
+    if (wrong !== undefined) say(wrong)
   }
   const read = async (entry: string) => {
     const { data } = await call('get', get(`/projects/${id}/entries/${entry}`))
     if (typeof data === 'string') surface.send('text', { id: entry, body: data })
   }
-  const talk = useTalk(id, setNews, surface)
+  const talk = useTalk(id, say, surface)
   const hear = ({ type, data }: Message) => {
     if (type === 'bar') setTold(toldIn(data))
     if (type === 'save') void save()
@@ -69,7 +71,7 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     if (type === 'again') void visit('get', get(`/projects/${id}`)).then(() => setTurn((before) => before + 1))
     if (type === 'pane') setPane(String(data))
     if (type === 'home') void visit('get', get('/'))
-    if (type === 'news') setNews(String(data))
+    if (type === 'news') setNews(newsIn(data))
   }
   const run = (action: string) => (action === 'share' || action === 'settings' ? setOpen(action) : surface.send('run', action))
   const close = () => (setOpen(null), surface.focus())
@@ -81,7 +83,7 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
       <Surface key={`${id}.${turn}`} name="desk" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ id, title, main, program, language, role, me, entries: entries.map((entry) => ({ ...entry, id: String(entry.id) })), remarks: remarks.map((one) => ({ ...one, id: String(one.id), entry: String(one.entry), parent: one.parent == null ? null : String(one.parent) })) }} files={files} onMessage={hear} />
       <Sharing project={id} sharing={sharing} isOpen={open === 'share'} onClose={close} />
       {open === 'settings' ? <Settings main={main} program={program} texts={entries.flatMap(({ kind, path }) => (kind === 'text' ? [path] : []))} onClose={close} onSave={(wanted) => (close(), void set(wanted))} /> : null}
-      {news ? <Toast key={news} message={news} /> : null}
+      {news ? <Toast key={news.words} message={news.words} {...(news.undo ? { action: t('undo'), onAction: () => (surface.send('undo'), setNews(null)) } : {})} /> : null}
     </Page>
   )
 }

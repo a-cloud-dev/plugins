@@ -1,11 +1,13 @@
-import type { Text } from '@codemirror/state'
+import { ChangeSet, type Text } from '@codemirror/state'
 import type { Asked } from '../editor/choosing.ts'
 import { lookAt, markedAt, setRemarks } from '../editor/marked.ts'
+import type { Decided } from './deciding.ts'
+import { mayWrite } from './given.ts'
 import { placeOf, quoteOf, type Remark } from './remarks.ts'
+import { textOf } from './shared.ts'
 import { Store } from './store.ts'
 import type { Workspace } from './workspace.ts'
 
-export type Answer = 'done' | 'gone' | 'refused'
 type Talking = { chosen: string | null; draft: Remark | null }
 
 export const DRAFT = 'draft'
@@ -13,6 +15,8 @@ export const DRAFT = 'draft'
 export class Talk {
   readonly state = new Store<Talking>({ chosen: null, draft: null })
   private readonly work: Workspace
+  private readonly taken = new Map<string, { file: string; from: number }>()
+  private readonly told = new Set<string>()
   private readonly wanting = new Set<() => void>()
 
   constructor(work: Workspace) {
@@ -76,12 +80,51 @@ export class Talk {
     return this.ask({ do: 'delete', id })
   }
 
-  async accept(remark: Remark): Promise<Answer> {
-    if (!this.current(remark)) return 'gone'
-    if (!(await this.close(remark, 'accepted'))) return 'refused'
-    const place = this.current(remark)
-    if (place) this.work.put(remark.entry, place.from, place.to, remark.put)
-    return place ? 'done' : 'gone'
+  private decide({ id, entry }: Remark, isIn: boolean, find: () => ChangeSet | null): Promise<Decided> {
+    return this.work.room.decide({ id, isIn, file: entry, find })
+  }
+
+  async accept(remark: Remark): Promise<Decided> {
+    const how = await this.decide(remark, true, () => {
+      const doc = this.work.text(remark.entry)
+      const place = this.current(remark)
+      if (!doc || !place) return null
+      this.taken.set(remark.id, { file: remark.entry, from: place.from })
+      return ChangeSet.of({ from: place.from, to: place.to, insert: textOf(remark.put) }, doc.length)
+    })
+    this.told.add(remark.id)
+    if (how === 'done') await this.close(remark, 'accepted')
+    return how
+  }
+
+  async undo(remark: Remark): Promise<Decided> {
+    if (!this.work.room.decided(remark.id)) return (await this.close(remark, 'open')) ? 'done' : 'gone'
+    const how = await this.decide(remark, false, () => {
+      const doc = this.work.text(remark.entry)
+      const from = this.taken.get(remark.id)?.from
+      if (!doc || from === undefined || doc.sliceString(from, from + remark.put.length) !== remark.put) return null
+      return ChangeSet.of({ from, to: from + remark.put.length, insert: textOf(remark.quote) }, doc.length)
+    })
+    if (how !== 'done') return how
+    this.told.delete(remark.id)
+    await this.close(remark, 'open')
+    return how
+  }
+
+  moved(file: string, changes: ChangeSet): void {
+    for (const one of this.taken.values()) if (one.file === file && one.from <= changes.length) one.from = changes.mapPos(one.from, -1)
+  }
+
+  isOpen = ({ id, kind, state }: Remark): boolean => state === 'open' && !(kind === 'change' && this.work.room.decided(id))
+
+  private agree(): void {
+    const { remarks, role } = this.work.seen.get()
+    if (!mayWrite({ role })) return
+    for (const remark of remarks) {
+      if (remark.state !== 'open' || this.isOpen(remark) || this.told.has(remark.id)) continue
+      this.told.add(remark.id)
+      void this.close(remark, 'accepted')
+    }
   }
 
   private placeOf(remark: Remark, doc: Text): { from: number; to: number } | null {
@@ -114,11 +157,13 @@ export class Talk {
   }
 
   mark(): void {
+    this.agree()
     const { editor, seen } = this.work
     const { active, remarks } = seen.get()
     const { draft, chosen } = this.state.get()
     if (!editor || active === null) return
     const open = remarks.filter(({ entry, parent, state }) => entry === active && parent === null && state === 'open')
+      .filter(this.isOpen)
     editor.dispatch({ effects: [setRemarks.of(draft?.entry === active ? [...open, draft] : open), lookAt.of(chosen)] })
   }
 }

@@ -29,9 +29,15 @@ function Root({ around }: { around: Around }) {
 export default function draw(surface: SurfaceArea): void {
   const work = new Workspace(surface)
   const runner = new Runner(work)
-  const around: Around = { work, runner, tell: (words) => surface.send('news', words) }
+  let undo: (() => void) | undefined
+  const tell: Around['tell'] = (words, back) => {
+    undo = back
+    surface.send('news', { words, undo: back !== undefined })
+  }
+  const around: Around = { work, runner, tell }
   surface.onFocus(work.focus)
   surface.onMessage(({ type, data }) => {
+    if (type === 'undo') undo?.()
     if (type === 'text' && isRecord(data)) work.bring(text(data.id), text(data.body))
   })
   const root = document.createElement('div')

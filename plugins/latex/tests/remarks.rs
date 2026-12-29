@@ -74,7 +74,7 @@ fn a_suggestion_is_accepted_by_who_may_edit() {
     );
     assert_eq!(remarks(&mut desk, project), json!([]));
     assert_ne!(
-        desk.ada().put(&one, json!({"state": "accepted"})),
+        desk.ada().put(&one, json!({"state": "refused"})),
         Answer::Done
     );
 }
@@ -97,4 +97,25 @@ fn only_its_writer_changes_a_comment() {
         Answer::Done
     );
     assert_eq!(desk.delete(&one), Answer::Done);
+}
+
+#[test]
+fn a_saved_room_closes_what_it_carries() {
+    let mut desk = Desk::start();
+    let (project, main) = shared(&mut desk);
+    let path = format!("/projects/{project}/remarks");
+    let entry: i64 = main.parse().expect("an id");
+    let suggest = json!({"entry": entry, "put": "new", "from": 4, "to": 7, "quote": "old"});
+    desk.ben().post(&path, suggest);
+    let id = remarks(&mut desk, project)[0]["id"].to_string();
+    let files = json!({main: "The new quay is closed."});
+    desk.ada()
+        .decided(project, files.clone(), json!({id.clone(): true}));
+    assert_eq!(remarks(&mut desk, project), json!([]));
+    desk.decided(project, files, json!({id.clone(): false}));
+    assert_eq!(remarks(&mut desk, project)[0]["state"], "open");
+    let one = format!("{path}/{id}");
+    assert_eq!(desk.put(&one, json!({"state": "refused"})), Answer::Done);
+    assert_eq!(desk.put(&one, json!({"state": "open"})), Answer::Done);
+    assert_eq!(remarks(&mut desk, project)[0]["state"], "open");
 }

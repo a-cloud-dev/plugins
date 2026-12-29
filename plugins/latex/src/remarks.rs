@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use acloud::db::statement;
 use acloud::prelude::*;
 
@@ -148,13 +150,18 @@ pub fn change(held: &Held, id: Id, input: &StateInput) -> Result<()> {
         let is_own = remark.author == held.me && state == "refused";
         let need = match state.as_str() {
             "open" | "resolved" if remark.kind == "comment" => Role::Comment,
+            "open" if remark.author == held.me && remark.state == "refused" => Role::Comment,
+            "open" => Role::Edit,
             "accepted" | "refused" if remark.kind == "change" => Role::Edit,
             _ => return Err(Error::not_found()),
         };
         if held.role < need && !is_own {
             return Err(Error::denied());
         }
-        if remark.kind == "change" && remark.state != "open" {
+        if remark.kind == "change" && remark.state != "open" && state != "open" {
+            if remark.state == *state {
+                return Ok(());
+            }
             return Err(refuse(
                 "Somebody has already decided this",
                 "Das hat schon jemand entschieden",
@@ -165,6 +172,22 @@ pub fn change(held: &Held, id: Id, input: &StateInput) -> Result<()> {
     }
     remark.update()?;
     told(project)
+}
+
+pub fn agree(project: Id, decided: &BTreeMap<String, bool>) -> Result<()> {
+    let mut changed = 0;
+    for (id, is_in) in decided {
+        let Ok(id) = id.parse::<Id>() else { continue };
+        changed += statement(
+            "UPDATE remark SET state = CASE WHEN $3 THEN 'accepted' ELSE 'open' END
+             WHERE id = $1 AND project = $2 AND kind = 'change' AND (state = 'accepted') <> $3",
+        )
+        .bind(id)
+        .bind(project)
+        .bind(*is_in)
+        .execute()?;
+    }
+    if changed > 0 { told(project) } else { Ok(()) }
 }
 
 pub fn delete(held: &Held, id: Id) -> Result<()> {

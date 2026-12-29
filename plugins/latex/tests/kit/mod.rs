@@ -125,7 +125,15 @@ impl Desk {
 
     #[track_caller]
     pub fn typed(&mut self, project: i64, person: &str, files: Value) {
-        let state = to_string(&json!({"files": files})).expect("a state");
+        self.stored(project, person, json!({"files": files}));
+    }
+
+    pub fn decided(&mut self, project: i64, files: Value, decided: Value) {
+        self.stored(project, "1", json!({"files": files, "decided": decided}));
+    }
+
+    fn stored(&mut self, project: i64, person: &str, state: Value) {
+        let state = to_string(&state).expect("a state");
         let item = Project::item(project);
         self.app.stand_ins().page_stored(&item, person, &state);
         let answer = self.post(&format!("/projects/{project}/save"), json!({}));

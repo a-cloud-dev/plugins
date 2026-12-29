@@ -7,12 +7,14 @@ use acloud::serde_json::{from_str, to_string};
 use crate::access::Held;
 use crate::entries::MOST_TEXT;
 use crate::tables::Project;
-use crate::{anchors, history, people};
+use crate::{anchors, history, people, remarks};
 
 #[data]
 #[derive(Default)]
 pub struct State {
     pub files: BTreeMap<String, String>,
+    #[serde(default)]
+    pub decided: BTreeMap<String, bool>,
 }
 
 #[data]
@@ -32,7 +34,10 @@ pub fn state(project: Id) -> Result<State> {
             .one()?;
         files.insert(id.to_string(), body.unwrap_or_default().0);
     }
-    Ok(State { files })
+    Ok(State {
+        files,
+        decided: BTreeMap::new(),
+    })
 }
 
 pub fn begin(project: Id) -> Result<()> {
@@ -63,6 +68,7 @@ pub fn save(held: &Held) -> Result<Saved> {
     };
     let state: State = from_str(&state)
         .map_err(|_| Error::invalid("the state of the room is not what this app writes"))?;
+    remarks::agree(id, &state.decided)?;
     if write(&project, state)? {
         people::wrote(id)?;
     }

@@ -6,7 +6,7 @@ type Held = { base: Text; sent: ChangeSet | null; kept: ChangeSet | null }
 export type Arrived = { file: string; changes: ChangeSet | null }
 export type Operation = { readonly batch: string; readonly data: string }
 
-const textOf = (words: string): Text => Text.of(words.split('\n'))
+export const textOf = (words: string): Text => Text.of(words.split('\n'))
 const joined = (first: ChangeSet | null, second: ChangeSet): ChangeSet => first?.compose(second) ?? second
 
 export function difference(before: Text, after: Text): ChangeSet {
@@ -30,6 +30,7 @@ export class Shared {
   private readonly files = new Map<string, Held>()
   private readonly begun = new Map<string, string>()
   private readonly mine = new Set<string>()
+  private readonly decisions = new Map<string, boolean>()
   private batch: string | null = null
   version = 0
 
@@ -47,6 +48,10 @@ export class Shared {
 
   get hasMore(): boolean {
     return this.begun.size > 0 || [...this.files.values()].some(({ kept }) => kept !== null)
+  }
+
+  decided(id: string): boolean {
+    return this.decisions.get(id) === true
   }
 
   has(file: string): boolean {
@@ -111,6 +116,7 @@ export class Shared {
   receive({ batch, data }: Operation): Arrived | null {
     const read: unknown = JSON.parse(data)
     if (!isRecord(read) || typeof read.f !== 'string') return null
+    if (isRecord(read.d)) this.decide(read.d)
     if (typeof read.t === 'string') return this.beginning(read.f, read.t)
     const held = this.files.get(read.f)
     if (!held) return null
@@ -119,6 +125,14 @@ export class Shared {
       return null
     }
     return { file: read.f, changes: this.merged(held, ChangeSet.fromJSON(read.c)) }
+  }
+
+  private decide(told: Record<string, unknown>): void {
+    for (const [id, isIn] of Object.entries(told)) if (typeof isIn === 'boolean') this.decisions.set(id, isIn)
+  }
+
+  deciding(file: string, changes: ChangeSet, id: string, isIn: boolean): string {
+    return JSON.stringify({ f: file, c: changes.toJSON(), d: { [id]: isIn } })
   }
 
   private beginning(file: string, words: string): Arrived | null {
@@ -141,6 +155,8 @@ export class Shared {
     const files = isRecord(state) && isRecord(state.files) ? state.files : {}
     this.version = version
     this.batch = null
+    this.decisions.clear()
+    if (isRecord(state) && isRecord(state.decided)) this.decide(state.decided)
     const arrived: Arrived[] = []
     for (const [file, words] of Object.entries(files)) {
       if (typeof words !== 'string') continue
@@ -164,6 +180,6 @@ export class Shared {
 
   snapshot(): string {
     const files = Object.fromEntries([...this.files].map(([file, { base }]) => [file, base.toString()]))
-    return JSON.stringify({ files })
+    return JSON.stringify({ files, decided: Object.fromEntries(this.decisions) })
   }
 }

@@ -4,7 +4,7 @@ import type { Runner } from '../tex/running.ts'
 
 export type Side = 'files' | 'find' | 'remarks' | 'past' | null
 export type Pane = 'files' | 'text' | 'page' | 'remarks'
-export type Around = { work: Workspace; runner: Runner; tell: (words: string) => void }
+export type Around = { work: Workspace; runner: Runner; tell: (words: string, undo?: () => void) => void }
 
 export const AroundContext = createContext<Around | null>(null)
 

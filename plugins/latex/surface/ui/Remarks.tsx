@@ -22,9 +22,16 @@ function Deciding({ remark }: { remark: Remark }) {
     setBusy(false)
   }
   const accept = async () => {
-    if ((await work.talk.accept(remark)) === 'gone') tell(say(['The text has changed since. Make the change by hand.', 'Der Text hat sich seitdem geändert. Mach die Änderung von Hand.']))
+    const how = await work.talk.accept(remark)
+    if (how === 'gone') tell(say(['The text has changed since. Make the change by hand.', 'Der Text hat sich seitdem geändert. Mach die Änderung von Hand.']))
+    if (how === 'done') tell(say(['Accepted', 'Angenommen']), () => void back())
   }
-  const refuse = () => work.talk.close(remark, 'refused')
+  const back = async () => {
+    if ((await work.talk.undo(remark)) === 'gone') tell(say(['The text has changed since, so this cannot be undone.', 'Der Text hat sich seitdem geändert, das lässt sich nicht mehr rückgängig machen.']))
+  }
+  const refuse = async () => {
+    if (await work.talk.close(remark, 'refused')) tell(say(['Refused', 'Abgelehnt']), () => void back())
+  }
   if (mayWrite({ role })) {
     return (
       <div className="deciding">
@@ -84,7 +91,7 @@ export function Remarks({ onClose, onOpen }: { onClose: () => void; onOpen: () =
   const [isPast, setPast] = useState(false)
   const order = new Map(entries.map(({ id }, at) => [id, at]))
   const threads = threadsOf(remarks)
-    .filter(({ first }) => (first.state === 'resolved') === isPast)
+    .filter(({ first }) => (isPast ? first.state === 'resolved' : work.talk.isOpen(first)))
     .toSorted(({ first: one }, { first: other }) => (order.get(one.entry) ?? 0) - (order.get(other.entry) ?? 0) || one.from - other.from)
   const empty = isPast
     ? say(['Nothing is resolved yet.', 'Noch ist nichts erledigt.'])

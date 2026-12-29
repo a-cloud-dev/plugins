@@ -1,5 +1,6 @@
 import type { LiveMember, LiveRoom, SurfaceArea } from '@a-cloud/ui/surface'
 import type { ChangeSet, Text } from '@codemirror/state'
+import { Deciding, type Decided, type Decision } from './deciding.ts'
 import { paced } from './pace.ts'
 import { Shared, type Arrived } from './shared.ts'
 
@@ -28,6 +29,7 @@ const isBusy = (cause: unknown): boolean => cause instanceof Error && cause.mess
 export class Room {
   readonly seat = named()
   private readonly shared = new Shared()
+  private readonly deciding = new Deciding(this.shared)
   private readonly surface: SurfaceArea
   private readonly told: Told
   private room: LiveRoom | null = null
@@ -50,7 +52,7 @@ export class Room {
   }
 
   get state(): { isDone: boolean; isOffline: boolean; isLosing: boolean } {
-    const isDone = !this.shared.isWaiting && !this.shared.hasMore && !this.isUnsettled
+    const isDone = !this.deciding.isWaiting && !this.shared.isWaiting && !this.shared.hasMore && !this.isUnsettled
     return { isDone, isOffline: this.hasFailed, isLosing: this.shared.waiting().join('').length > MOST_LAST }
   }
 
@@ -69,7 +71,9 @@ export class Room {
           this.shared.version = seq
           return one ? [one] : []
         })
+        this.deciding.heard(new Set(operations.map(({ batch }) => batch)))
         this.told.onArrived(arrived)
+        if (this.deciding.isWaiting) this.soon()
       },
       onPresence: (members) => this.told.onPeople(members),
       onRights: (write) => {
@@ -106,6 +110,21 @@ export class Room {
     this.told.onState()
   }
 
+  decided(id: string): boolean {
+    return this.shared.decided(id)
+  }
+
+  async decide(decision: Decision): Promise<Decided> {
+    const answer = this.deciding.add(decision)
+    this.soon()
+    const how = await answer
+    if (how === 'done') {
+      this.isUnsettled = true
+      this.after()
+    }
+    return how
+  }
+
   presence(place: Place): void {
     this.place = place
     this.tellPlace()
@@ -135,7 +154,7 @@ export class Room {
   private async go(): Promise<void> {
     if (!this.room || !this.write || this.isAsking) return
     this.flight = this.next()
-    if (!this.flight) return
+    if (!this.flight) return this.settleOne()
     const { batch, after, operations } = this.flight
     this.isAsking = true
     try {
@@ -154,8 +173,26 @@ export class Room {
     this.told.onState()
   }
 
+  private async settleOne(): Promise<void> {
+    const { room } = this
+    if (!room || !this.deciding.isWaiting) return
+    this.isAsking = true
+    try {
+      const how = await this.deciding.next((operations, options) => room.send(operations, options), named)
+      if (how === 'full') await room.snapshot(this.shared.version, this.shared.snapshot())
+      this.hasFailed = false
+      if (this.deciding.isWaiting) this.soon()
+    } catch (cause) {
+      this.hasFailed = !isBusy(cause)
+      this.soon(AGAIN_MS)
+    } finally {
+      this.isAsking = false
+    }
+    this.told.onState()
+  }
+
   private after(): void {
-    if (this.shared.hasMore) return this.soon()
+    if (this.shared.hasMore || this.deciding.isWaiting) return this.soon()
     if (this.settling) clearTimeout(this.settling)
     const size = this.shared.ids.reduce((sum, id) => sum + (this.shared.text(id)?.length ?? 0), 0)
     this.settling = setTimeout(() => void this.settle(), SETTLE_MS + size * SETTLE_MS_PER_CHAR)

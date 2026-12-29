@@ -150,7 +150,9 @@ mod handlers {
     fn bring() -> Result<Answer> {
         let blob = files().into_iter().next();
         let blob = blob.ok_or_else(|| refuse("Choose a zip file", "Wähle eine Zip-Datei"))?;
+        let used = blob.id.clone();
         let (project, left_out) = projects::from_zip(blob)?;
+        acloud::blobs::release(&used)?;
         if left_out == 0 {
             return Ok(to(&project));
         }

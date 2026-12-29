@@ -59,3 +59,8 @@ export function pastIn(data: unknown): Look {
     label: words(label),
   }
 }
+
+export function newsIn(data: unknown): { words: string; undo: boolean } {
+  const { words: said, undo } = fields(data)
+  return { words: words(said), undo: undo === true }
+}

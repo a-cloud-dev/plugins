@@ -46,7 +46,6 @@ function Problem({ trouble, onPress }: { trouble: Trouble; onPress: () => void }
           {words ? say(words) : message}
           <small>
             {path ? `${path}${line > 0 ? `, ${say(['line', 'Zeile'])} ${line}` : ''}` : ''}
-            {words && level === 'error' ? ` · ${message}` : ''}
           </small>
         </span>
       </button>
