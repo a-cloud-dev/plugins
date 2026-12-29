@@ -6,7 +6,6 @@ import { PublishNote } from '../page/PublishNote.tsx'
 import { StatusLine } from '../page/StatusLine.tsx'
 import { Templates } from '../page/Templates.tsx'
 import { useAct, type Act } from '../shared/act.ts'
-import { Confirm } from '../shared/Confirm.tsx'
 import { isBlank } from '../shared/doc.ts'
 import type { EditData, Writing } from '../shared/editing.ts'
 import { isToday, type Texts } from '../shared/format.ts'
@@ -122,7 +121,8 @@ function Asking({ data, text, act, asking, setAsking }: { data: EditData; text: 
     if ((await text.complete()) && (await act.run('put', `/pages/${id}/plan`, { at, summary, quiet: !notify }))) close()
     text.enter()
   }
-  if (asking === 'discard') return <Confirm question={question(t, fill, data)} action={t(published ? 'edit.discard' : 'edit.cancelNew')} busy={act.busy} onConfirm={() => void text.discard()} onCancel={close} />
+  const drop = t(published ? 'edit.discard' : 'edit.cancelNew')
+  if (asking === 'discard') return <Dialog title={drop} description={question(t, fill, data)} open confirm={{ label: drop, danger: true, disabled: act.busy }} onConfirm={() => void text.discard()} onClose={close} />
   if (asking === 'note') return <PublishNote busy={act.busy} onPublish={(summary, notify) => void text.publish(summary, notify).then(close)} onPlan={(at, summary, notify) => void plan(at, summary, notify)} onClose={close} />
   if (asking === 'status') return <StatusPick page={{ id, status }} space={frame.space?.key ?? ''} act={act} onClose={close} />
   return null

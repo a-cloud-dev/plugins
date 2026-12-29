@@ -1,4 +1,4 @@
-import { Button, Dialog, PeopleField, Row, Select, Stack, Text, TextField, useEffect, useFormat, useState, useT, type Person } from '@a-cloud/ui'
+import { Dialog, PeopleField, Select, Stack, Text, TextField, useEffect, useFormat, useState, useT, type Person } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
 import type { Party } from '../shared/types.ts'
 import { chipOf, keyOf, partyOf, useParties, whoOf } from './parties.ts'
@@ -64,7 +64,7 @@ export function Share({ page, me, chosen, act, onClose }: { page: number; me: st
     else setFailed(true)
   }
   return (
-    <Dialog title={t('share.title')} description={t('share.body')} open onClose={onClose}>
+    <Dialog title={t('share.title')} description={t('share.body')} open confirm={{ label: t(opened.length === 0 ? 'share.send' : 'share.open'), disabled: act.busy || people.length === 0 || !isReady || isStuck }} onConfirm={() => void send()} onClose={onClose}>
       <Stack gap={3}>
         <PeopleField label={t('share.people')} value={people} suggestedOnly autoFocus {...(search.found ? { found: search.found } : {})} {...(search.failed ? { error: t('load.failed') } : {})} onSearch={search.onSearch} onChange={setPeople} />
         {told.map((line) => (
@@ -75,12 +75,6 @@ export function Share({ page, me, chosen, act, onClose }: { page: number; me: st
         {roles.length > 0 ? <Select label={t('share.let')} value={role} onChange={setWanted} options={roles.map((value) => ({ value, label: wordOf(value) }))} /> : null}
         <TextField label={t('share.words')} multiline maxLength={300} value={words} onChange={setWords} />
         {failed && act.message !== '' ? <Text tone="danger">{act.message}</Text> : null}
-        <Row align="end" gap={2}>
-          <Button onPress={onClose}>{t('cancel')}</Button>
-          <Button variant="filled" onPress={() => void send()} disabled={act.busy || people.length === 0 || !isReady || isStuck}>
-            {t(opened.length === 0 ? 'share.send' : 'share.open')}
-          </Button>
-        </Row>
       </Stack>
     </Dialog>
   )

@@ -1,4 +1,4 @@
-import { Button, Dialog, Row, Select, Stack, Text, useEffect, useState, useT } from '@a-cloud/ui'
+import { Dialog, Select, Stack, Text, useEffect, useState, useT } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
 
 type Sections = { chosen: string | null; all: string[] }
@@ -29,16 +29,10 @@ export function Excerpt({ page, act, onClose }: { page: number; act: Act; onClos
     ...(found?.all ?? []).map((section) => ({ value: at(section), label: section })),
   ]
   return (
-    <Dialog title={t('page.excerpt')} description={t('excerpt.hint')} open onClose={onClose}>
+    <Dialog title={t('page.excerpt')} description={t('excerpt.hint')} open confirm={{ label: t('save'), disabled: act.busy || found === null || value === at(found.chosen) }} onConfirm={() => void save()} onClose={onClose}>
       <Stack gap={3}>
         <Select label={t('excerpt.section')} value={value} disabled={found === null} onChange={setValue} options={options} />
         {act.message === '' ? null : <Text tone="danger">{act.message}</Text>}
-        <Row align="end" gap={2}>
-          <Button onPress={onClose}>{t('cancel')}</Button>
-          <Button variant="filled" disabled={act.busy || found === null || value === at(found.chosen)} onPress={() => void save()}>
-            {t('save')}
-          </Button>
-        </Row>
       </Stack>
     </Dialog>
   )

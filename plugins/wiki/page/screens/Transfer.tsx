@@ -1,6 +1,5 @@
-import { AppHeader, Button, Callout, FileLink, List, ListItem, ProgressBar, Row, Section, Text, useFormat, useState, useT } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, Dialog, FileLink, List, ListItem, ProgressBar, Row, Section, Text, useFormat, useState, useT } from '@a-cloud/ui'
 import { useAct } from '../shared/act.ts'
-import { Confirm } from '../shared/Confirm.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import type { FrameData } from '../shared/types.ts'
 
@@ -91,8 +90,8 @@ export function Transfer(data: TransferData) {
           ))}
         </Section>
       )}
-      {undoing ? <Confirm question={t('transfer.undo.sure')} action={t('transfer.undo')} busy={act.busy} onConfirm={undo} onCancel={() => setUndoing(false)} /> : null}
-      <Brought data={data} onUndo={undoing ? undefined : () => setUndoing(true)} />
+      <Dialog title={t('transfer.undo')} description={t('transfer.undo.sure')} open={undoing} confirm={{ label: t('transfer.undo'), danger: true, disabled: act.busy }} onConfirm={undo} onClose={() => setUndoing(false)} />
+      <Brought data={data} onUndo={() => setUndoing(true)} />
       {(failed ? rest : data.problems).length === 0 ? null : <Notes problems={failed ? rest : data.problems} />}
       {frame.space ? (
         <List>

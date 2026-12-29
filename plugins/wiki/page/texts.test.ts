@@ -33,6 +33,7 @@ const FAMILIES: Record<string, string[]> = {
   'feed.empty.': ['news', 'following', 'popular'],
   'block.': ['late', 'posts', 'children', 'tasks', 'mine', 'recent', 'label', 'include', 'excerpt'],
   'problem.': ['unreadable', 'unknown', 'too_many', 'too_large', 'rights', 'empty', 'broken', 'too_long', 'left_out', 'person', 'remark', 'remarks', 'remarks_cut', 'embedded', 'file', 'cut', 'split', 'versions', 'locked', 'locked_edit'],
+  'plan.': ['tomorrow', 'monday'],
   'restrict.': ['view', 'edit'],
   'restrict.limit.': ['none', 'edit', 'view'],
   'restrict.inherited.': ['view', 'edit'],

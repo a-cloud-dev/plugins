@@ -6,7 +6,6 @@ import { Frame } from '../shared/Frame.tsx'
 import { ShortcutSettings } from '../shared/Shortcuts.tsx'
 import { ACCESS, readRole, ROLES } from '../shared/roles.ts'
 import { EVERYONE, type FrameData, type Grant, type Party, type Space, type TemplateRow } from '../shared/types.ts'
-import { inWords } from '../shared/visits.ts'
 
 const MOST_SHOWN = 200
 const PARTS = ['details', 'access', 'shortcuts', 'templates', 'archive'] as const
@@ -18,7 +17,7 @@ type DetailsForm = ReturnType<typeof useForm<{ name: string; description: string
 function Details({ space, form, isChanged, act }: { space: Space; form: DetailsForm; isChanged: boolean; act: Act }) {
   const t = useT()
   return (
-    <Form error={form.error ?? inWords(form.errors, t).visit} onSubmit={() => form.put(put(`/spaces/${space.key}`), { onSuccess: () => act.say(t('saved')) })}>
+    <Form error={form.error} onSubmit={() => form.put(put(`/spaces/${space.key}`), { onSuccess: () => act.say(t('saved')) })}>
       <Stack gap={3}>
         <TextField label={t('space.name')} required maxLength={120} {...form.field('name')} />
         <TextField label={t('emoji.pick')} hint={t('emoji.hint')} maxLength={16} {...form.field('emoji')} />

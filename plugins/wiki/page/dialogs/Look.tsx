@@ -1,4 +1,4 @@
-import { Button, Dialog, FileField, Row, Select, Stack, TextField, ToggleChip, useFormat, useState, useT } from '@a-cloud/ui'
+import { Dialog, FileField, Row, Select, Stack, TextField, ToggleChip, useFormat, useState, useT } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 import { COVERS } from '../shared/look.ts'
 import type { Attachment, PageInfo } from '../shared/types.ts'
@@ -25,7 +25,7 @@ export function Look({ page, home, attachments, act, onClose }: { page: PageInfo
     if (file && (await act.run('post', `/pages/${page.id}/cover`, {}, '', { files: [file.id] }))) onClose()
   }
   return (
-    <Dialog title={t('look.title')} open onClose={onClose}>
+    <Dialog title={t('look.title')} open confirm={{ label: t('save'), disabled: act.busy }} onConfirm={() => void save()} onClose={onClose}>
       <Stack gap={3}>
         <Row gap={1} wrap>
           {EMOJIS.map((one) => (
@@ -35,12 +35,6 @@ export function Look({ page, home, attachments, act, onClose }: { page: PageInfo
         <TextField label={t('emoji.pick')} hint={t('emoji.hint')} value={emoji} maxLength={16} onChange={setEmoji} />
         <Select label={t('look.cover')} value={cover} onChange={setCover} options={options} />
         <FileField label={t('cover.upload')} accept="image/*" onChange={(files) => void upload(files)} />
-        <Row align="end" gap={2}>
-          <Button onPress={onClose}>{t('cancel')}</Button>
-          <Button variant="filled" disabled={act.busy} onPress={() => void save()}>
-            {t('save')}
-          </Button>
-        </Row>
       </Stack>
     </Dialog>
   )

@@ -1,4 +1,4 @@
-import { Access, Button, Dialog, Row, Select, Stack, Text, useEffect, useFormat, useState, useT } from '@a-cloud/ui'
+import { Access, Dialog, Select, Stack, Text, useEffect, useFormat, useState, useT } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
 import { Loading } from '../shared/Frame.tsx'
 import type { Party, Person } from '../shared/types.ts'
@@ -63,7 +63,7 @@ export function Restrict({ page, owner, me, act, onClose }: { page: number; owne
     else setRefused(true)
   }
   return (
-    <Dialog title={t('restrict.title')} description={t('restrict.body')} open onClose={onClose}>
+    <Dialog title={t('restrict.title')} description={t('restrict.body')} open confirm={{ label: t('save'), disabled: act.busy }} onConfirm={() => void save()} onClose={onClose}>
       {held ? (
         <Stack gap={4}>
           {held.inherited.map((from) => (
@@ -74,12 +74,6 @@ export function Restrict({ page, owner, me, act, onClose }: { page: number; owne
           <Select label={t('restrict.who')} value={value.limit} onChange={(next) => setValue({ ...value, limit: LIMITS.find((one) => one === next) ?? 'none' })} options={LIMITS.map((limit) => ({ value: limit, label: t(`restrict.limit.${limit}`) }))} />
           {value.limit === 'none' ? null : <Names value={value} owner={owner} me={me} onChange={(named) => setValue({ ...value, named })} />}
           {refused && act.message !== '' ? <Text tone="danger">{act.message}</Text> : null}
-          <Row align="end" gap={2}>
-            <Button onPress={onClose}>{t('cancel')}</Button>
-            <Button variant="filled" disabled={act.busy} onPress={() => void save()}>
-              {t('save')}
-            </Button>
-          </Row>
         </Stack>
       ) : failed ? (
         <Text tone="danger">{t('load.failed')}</Text>

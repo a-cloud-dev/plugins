@@ -1,4 +1,4 @@
-import { Button, DateField, Form, Row, useState, useT } from '@a-cloud/ui'
+import { DateField, Dialog, useState, useT } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 import { asDay, withDay } from '../shared/clock.ts'
 
@@ -10,14 +10,8 @@ export function PostDay({ page, posted, act, onClose }: { page: number; posted: 
     if (at !== null && (await act.run('put', `/pages/${page}/posted`, { at }, t('saved')))) onClose()
   }
   return (
-    <Form onSubmit={() => void save()}>
-      <Row gap={2} align="end" wrap>
-        <DateField label={t('blog.day')} value={day} onChange={setDay} />
-        <Button onPress={onClose}>{t('cancel')}</Button>
-        <Button type="submit" variant="filled" disabled={act.busy || at === null}>
-          {t('save')}
-        </Button>
-      </Row>
-    </Form>
+    <Dialog title={t('blog.day')} open confirm={{ label: t('save'), disabled: act.busy || at === null }} onConfirm={() => void save()} onClose={onClose}>
+      <DateField label={t('plan.day')} value={day} onChange={setDay} />
+    </Dialog>
   )
 }
