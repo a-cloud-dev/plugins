@@ -121,3 +121,26 @@ pub struct Habit {
     pub person: String,
     pub is_rich: bool,
 }
+
+#[derive(Table)]
+#[table(unique(project, entry))]
+pub struct Findable {
+    pub id: Id,
+    #[references(Project, on_delete = cascade)]
+    pub project: Id,
+    pub entry: Option<Id>,
+    pub title: String,
+    pub changed_at: Timestamp,
+    pub pieces: i32,
+}
+
+#[derive(Table)]
+#[table(unique(project, person))]
+pub struct KeptPdf {
+    pub id: Id,
+    #[references(Project, on_delete = cascade)]
+    pub project: Id,
+    pub person: String,
+    pub file: String,
+    pub name: String,
+}

@@ -6,6 +6,7 @@ use acloud::prelude::*;
 use crate::access::{Held, Role};
 use crate::entries;
 use crate::language::refuse;
+use crate::notify;
 use crate::people::Names;
 use crate::tables::{NewRemark, Remark};
 
@@ -35,6 +36,8 @@ pub struct Said {
 pub struct RemarkInput {
     #[serde(default)]
     pub entry: Option<Id>,
+    #[serde(default)]
+    pub people: Vec<String>,
     #[serde(default)]
     pub parent: Option<Id>,
     #[serde(default)]
@@ -139,10 +142,11 @@ pub fn add(held: &Held, input: RemarkInput) -> Result<Id> {
         return Err(refuse("Write something first", "Schreib zuerst etwas"));
     }
     let put = fitting(input.put.unwrap_or_default())?;
+    let thread = above.as_ref().map(|above| above.parent.unwrap_or(above.id));
     let made = Remark::insert(NewRemark {
         project,
         entry,
-        parent: above.map(|above| above.parent.unwrap_or(above.id)),
+        parent: thread,
         kind: if is_change { "change" } else { "comment" }.to_owned(),
         author: held.me.clone(),
         body: input.body.trim().chars().take(MOST_LETTERS).collect(),
@@ -155,6 +159,12 @@ pub fn add(held: &Held, input: RemarkInput) -> Result<Id> {
         created_at: Timestamp::now(),
         changed_at: None,
     })?;
+    notify::said(
+        held,
+        thread.unwrap_or(made.id),
+        thread.is_some(),
+        &input.people,
+    )?;
     told(project)?;
     Ok(made.id)
 }

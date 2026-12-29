@@ -4,7 +4,7 @@ import type { Json } from '@a-cloud/ui/protocol'
 
 export type Entry = { id: string; path: string; kind: string; size: number; blob: string | null }
 export type Role = 'view' | 'comment' | 'edit' | 'owner'
-export type Given = { id: string; title: string; main: string; program: string; language: string; role: string; me: string; entries: Entry[]; remarks: Remark[]; isRich: boolean }
+export type Given = { id: string; title: string; main: string; program: string; language: string; role: string; me: string; entries: Entry[]; remarks: Remark[]; isRich: boolean; goal: string }
 
 function entry(value: unknown): Entry[] {
   if (!isRecord(value)) return []
@@ -25,6 +25,7 @@ export function given(value: Json): Given {
     entries: Array.isArray(held.entries) ? held.entries.flatMap(entry) : [],
     remarks: remarksIn(held.remarks),
     isRich: held.isRich === true,
+    goal: text(held.goal),
   }
 }
 

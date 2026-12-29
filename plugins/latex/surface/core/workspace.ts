@@ -13,6 +13,7 @@ import { given, mayWrite, type Entry, type Given } from './given.ts'
 import { rebased, type Proposal } from './hunks.ts'
 import { Drafts, placeOf, type Place } from './drafts.ts'
 import { Asking } from './asking.ts'
+import { Readers } from './mentions.ts'
 import { factsIn, sourcesIn } from './sources.ts'
 import { savingOf, type Saving } from './saving.ts'
 import { handOver } from './late.ts'
@@ -32,6 +33,7 @@ export class Workspace {
   readonly people = new Store<readonly LiveMember[]>([])
   readonly room: Room
   readonly asking: Asking
+  readonly readers: Readers
   readonly talk = new Talk(this)
   readonly proposing = new Proposing(this)
   private readonly drafts: Drafts
@@ -45,6 +47,7 @@ export class Workspace {
   constructor(surface: SurfaceArea) {
     this.surface = surface
     this.asking = new Asking(surface)
+    this.readers = new Readers(this.asking)
     const held = given(surface.data)
     this.seen = new Store<Seen>({ ...held, active: null, saving: mayWrite(held) ? 'saved' : 'read', isLosing: false, canUndo: false, canRedo: false, turn: 0, isReady: false, isSuggesting: held.role === 'comment', isRich: held.isRich })
     this.drafts = new Drafts(this)
@@ -192,10 +195,7 @@ export class Workspace {
     for (const transaction of transactions) {
       if (transaction.docChanged && !transaction.annotation(theirs) && this.shown !== null) {
         if (proposed(transaction.startState)) this.proposing.soon()
-        else {
-          this.room.edit(this.shown, transaction.changes)
-          this.talk.moved(this.shown, transaction.changes)
-        }
+        else (this.room.edit(this.shown, transaction.changes), this.talk.moved(this.shown, transaction.changes))
       }
     }
     if (transactions.some(({ docChanged }) => docChanged)) this.changed()

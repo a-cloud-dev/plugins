@@ -41,16 +41,17 @@ export type Person = { id: string; title: string; group: boolean }
 
 export const peopleIn = (data: unknown): Person[] => (Array.isArray(data) ? data : []).map(fields).map(({ id, title, group }) => ({ id: words(id), title: words(title), group: group === true }))
 
-export type Note = { key: string; act: 'add' | 'change' | 'delete' | 'none'; remark: string; body: Record<string, string | number> }
+export type Note = { key: string; act: 'add' | 'change' | 'delete' | 'none'; remark: string; body: Record<string, string | number | string[]> }
 
 export function noteIn(data: unknown): Note {
   const { key, do: act, id, ...rest } = fields(data)
-  const body: Record<string, string | number> = {}
+  const body: Note['body'] = {}
   for (const name of ['entry', 'parent', 'body', 'put', 'quote', 'from', 'to', 'state']) {
     const value = rest[name]
     if (typeof value === 'number') body[name] = value
     else if (typeof value === 'string') body[name] = name === 'entry' || name === 'parent' ? Number(value) : value
   }
+  if (Array.isArray(rest.people)) body.people = rest.people.map(words)
   return { key: words(key), act: oneOf(act, ['add', 'change', 'delete'], 'none'), remark: words(id), body }
 }
 

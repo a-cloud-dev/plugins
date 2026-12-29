@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { redo, undo } from '@codemirror/commands'
 import { isRecord, text } from '../core/fields.ts'
+import { landed } from '../core/landing.ts'
 import { useStore } from '../core/store.ts'
 import { Editor } from '../editor/Editor.tsx'
 import { View } from '../pdf/View.tsx'
@@ -23,6 +24,12 @@ function useBar(): void {
   const { saving, isLosing, canUndo, canRedo, isSuggesting, isRich } = useStore(work.seen)
   const { isBusy, isAuto, isDraft } = useStore(runner.state)
   useEffect(() => work.surface.send('bar', { state: saving, losing: isLosing, undo: canUndo, redo: canRedo, busy: isBusy, auto: isAuto, draft: isDraft, suggesting: isSuggesting, rich: isRich }), [work, isRich, isSuggesting, saving, isLosing, canUndo, canRedo, isBusy, isAuto, isDraft])
+}
+
+function useLanding(): void {
+  const { work } = useAround()
+  const { goal, isReady } = useStore(work.seen)
+  useEffect(() => void (isReady && goal && landed(work, goal)), [work, goal, isReady])
 }
 
 function useKeys(find: () => void): void {
@@ -86,6 +93,7 @@ export function App() {
       log: () => setShown((before) => (before === 'log' ? null : 'log')),
       auto: () => runner.state.change({ isAuto: !runner.state.get().isAuto }),
       rich: () => (work.turnRich(), work.focus(), tools.tellHere()),
+      keep: () => void filing.keep(),
       count: () => void tools.run('count', ''),
       suggest: () => void work.turnSuggesting(),
       draft: () => (runner.state.change({ isDraft: !runner.state.get().isDraft }), void runner.run()),
@@ -96,9 +104,10 @@ export function App() {
       if (type === 'find') find(String(data))
       if (type === 'pane') turnTo(PANES.find((one) => one === data) ?? 'text')
     })
-  }, [work, runner, find, tools])
+  }, [work, runner, find, tools, filing])
   useEffect(() => work.onMoved(tools.tellHere), [work, tools])
   useEffect(() => work.talk.onWanted(() => (setSide('remarks'), setPane('remarks'))), [work])
+  useLanding()
   const toText = () => setPane('text')
   return (
     <div className="desk" data-pane={pane} data-side={side ?? 'none'}>

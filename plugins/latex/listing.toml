@@ -16,6 +16,8 @@ Write articles, theses, slides and letters in LaTeX, alone or with others. The f
 Start from a template or bring a project as a zip file, also one from another LaTeX service. Commands, labels, sources and file names are suggested while you type. What is wrong is said in plain words at its line, and the last good page stays in view.
 
 The typesetting runs on your own device, with the packages and fonts of TeX Live and with Biber. There is no queue and no time limit, and the second time is much faster than the first.
+
+Mention people in a comment and they are told. Take pictures from Files, keep the PDF there, and find every project by its words in the search.
 """
 de = """
 Schreibe Artikel, Abschlussarbeiten, Folien und Briefe in LaTeX, allein oder mit anderen. Die fertige Seite steht neben dem Text; ein Druck darauf führt zur Zeile und zurück.
@@ -23,6 +25,8 @@ Schreibe Artikel, Abschlussarbeiten, Folien und Briefe in LaTeX, allein oder mit
 Beginne mit einer Vorlage oder bring ein Projekt als Zip-Datei mit, auch aus einem anderen LaTeX-Dienst. Befehle, Marken, Quellen und Dateinamen werden beim Tippen vorgeschlagen. Was nicht stimmt, steht in einfachen Worten an der Zeile, und die letzte gute Seite bleibt sichtbar.
 
 Gesetzt wird auf deinem eigenen Gerät, mit den Paketen und Schriften von TeX Live und mit Biber. Es gibt keine Warteschlange und kein Zeitlimit, und das zweite Mal geht viel schneller als das erste.
+
+Erwähne jemanden in einem Kommentar, und die Person erfährt es. Nimm Bilder aus Dateien, leg das PDF dort ab und finde jedes Projekt über seine Wörter in der Suche.
 """
 
 [[screenshots]]

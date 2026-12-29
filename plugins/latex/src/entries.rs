@@ -167,13 +167,18 @@ fn of_count(project: Id) -> Result<usize> {
     Ok(usize::try_from(count.map_or(0, |(count,)| count))?)
 }
 
-pub fn holding(name: &str, blob: Blob, room: &mut i64) -> Result<Holds> {
-    if blob.size > MOST_FILE {
-        return Err(refuse(
-            "A file can have at most 64 MB",
-            "Eine Datei darf höchstens 64 MB haben",
-        ));
+pub fn fits(blob: &Blob) -> Result<()> {
+    if blob.size <= MOST_FILE {
+        return Ok(());
     }
+    Err(refuse(
+        "A file can have at most 64 MB",
+        "Eine Datei darf höchstens 64 MB haben",
+    ))
+}
+
+pub fn holding(name: &str, blob: Blob, room: &mut i64) -> Result<Holds> {
+    fits(&blob)?;
     let size = i64::try_from(blob.size)?;
     let is_small = blob.size <= MOST_TEXT as u64 && size <= *room;
     if is_small

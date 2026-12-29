@@ -70,6 +70,7 @@ pub fn wrote_by(project: Id, people: Vec<String>) -> Result<()> {
         .bind(Timestamp::now())
         .bind(me)
         .execute()?;
+    crate::index::soon(project)?;
     acloud::live::changed(Subject::new("project", project))
 }
 

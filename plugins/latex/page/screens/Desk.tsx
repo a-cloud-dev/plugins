@@ -1,6 +1,7 @@
 import { Page, Surface, Tabs, Toast, useCall, useEffect, useNarrow, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { get, post, put, remove, type Desk as Props } from '../generated.ts'
 import { Bar, UNTOLD, type Told } from './Bar.tsx'
+import { useDrive } from './Drive.tsx'
 import { hereIn, newsIn, NOWHERE, toldIn, wishIn, type Wish } from './heard.ts'
 import { Settings } from './Settings.tsx'
 import { Sharing } from './Sharing.tsx'
@@ -31,7 +32,7 @@ function useEntries(id: string, tell: (wrong: string) => void) {
   }
 }
 
-export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex', language = '', role = 'view', me = '', entries = [], remarks = [], sharing, left_out: left = 0, is_rich: isRich = false }: Partial<Props>) {
+export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex', language = '', role = 'view', me = '', entries = [], remarks = [], sharing, left_out: left = 0, is_rich: isRich = false, file, remark, kept_pdf: kept }: Partial<Props>) {
   const id = String(given)
   const t = useT()
   const call = useCall()
@@ -61,11 +62,16 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     if (typeof data === 'string') surface.send('text', { id: entry, body: data })
   }
   const talk = useTalk(id, say, surface)
+  const drive = useDrive({ id, kept: kept ?? null, surface, tell: say })
+  const goal = remark != null ? `remark:${remark}` : file != null ? `file:${file}` : ''
   const hear = ({ type, data }: Message) => {
     if (type === 'bar') setTold(toldIn(data))
     if (type === 'save') void save()
     if (type === 'entry') void change(wishIn(data)).then((isDone) => surface.send('changed', isDone))
     if (type === 'remark') void talk.remark(data)
+    if (type === 'readers') void talk.readers(data)
+    if (type === 'pick') drive.pick(String(data))
+    if (type === 'pdf') void drive.store(String(data))
     if (type === 'past') void talk.past(data)
     if (type === 'main') void set({ main: String(data) })
     if (type === 'program') void set({ program: String(data) })
@@ -78,7 +84,11 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     if (type === 'left') say(t('left.late'))
     if (type === 'news') setNews(newsIn(data))
   }
-  const run = (action: string) => (action === 'share' || action === 'settings' ? setOpen(action) : surface.send('run', action))
+  const run = (action: string) => {
+    if (action === 'share' || action === 'settings') setOpen(action)
+    else if (action === 'keep') drive.keep()
+    else surface.send('run', action)
+  }
   const close = () => (setOpen(null), surface.focus())
   const files = Object.fromEntries(entries.flatMap(({ blob }) => (blob ? [[blob, blob]] : [])))
   return (
@@ -86,7 +96,8 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
       <Bar title={title} told={told} open={remarks.filter(({ parent, state }) => parent == null && state === 'open').length} mayWrite={mayWrite} mayShare={role === 'owner'} onAction={run} onRename={(next) => void set({ title: next })} onSearch={(words) => surface.send('find', words)} onBack={() => void visit('get', get('/'))} />
       {told.rich && (!isNarrow || pane === 'text') ? <Tools label={t('tool.all')} here={here} mayWrite={mayWrite || told.suggesting} onCommand={({ id: command, value }) => (surface.send('do', { id: command, value: value ?? '' }), surface.focus())} /> : null}
       {isNarrow ? <Tabs label={title} active={pane} items={PANES.map((name) => ({ id: name, label: t(`pane.${name}`) }))} onChange={(name) => surface.send('pane', name)} /> : null}
-      <Surface key={`${id}.${turn}`} name="desk" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ id, isRich, title, main, program, language, role, me, entries: entries.map((entry) => ({ ...entry, id: String(entry.id) })), remarks: remarks.map((one) => ({ ...one, id: String(one.id), entry: String(one.entry), parent: one.parent == null ? null : String(one.parent) })) }} files={files} onMessage={hear} />
+      <Surface key={`${id}.${turn}`} name="desk" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ id, goal, isRich, title, main, program, language, role, me, entries: entries.map((entry) => ({ ...entry, id: String(entry.id) })), remarks: remarks.map((one) => ({ ...one, id: String(one.id), entry: String(one.entry), parent: one.parent == null ? null : String(one.parent) })) }} files={files} onMessage={hear} />
+      {drive.view}
       <Sharing project={id} sharing={sharing} isOpen={open === 'share'} onClose={close} />
       {open === 'settings' ? <Settings main={main} program={program} texts={entries.flatMap(({ kind, path }) => (kind === 'text' ? [path] : []))} onClose={close} onSave={(wanted) => (close(), void set(wanted))} /> : null}
       {news ? <Toast key={news.words} message={news.words} {...(news.undo ? { action: t('undo'), onAction: () => (surface.send('undo'), setNews(null)) } : {})} /> : null}

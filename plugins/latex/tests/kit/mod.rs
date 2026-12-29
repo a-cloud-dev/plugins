@@ -77,6 +77,11 @@ impl Desk {
         }
     }
 
+    pub fn send(&mut self, path: &str, input: Value, name: &str, bytes: &[u8]) -> Answer {
+        self.app.stand_ins().attach(name, "application/pdf", bytes);
+        self.post(path, input)
+    }
+
     #[track_caller]
     pub fn project(&mut self, template: &str) -> i64 {
         let answer = self.post(

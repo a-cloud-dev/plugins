@@ -12,7 +12,7 @@ use crate::incoming::{self, Brought};
 use crate::language::refuse;
 use crate::people::Names;
 use crate::tables::{NewProject, Project};
-use crate::{history, room, templates};
+use crate::{history, index, paths, room, templates};
 
 const MOST_TITLE: usize = 200;
 const MOST_SHOWN: i64 = 1000;
@@ -122,6 +122,7 @@ fn make(title: &str, brought: Brought) -> Result<Project> {
     Project::item(project.id).register()?;
     room::begin(project.id)?;
     history::keep(&project, "start")?;
+    index::soon(project.id)?;
     Ok(project)
 }
 
@@ -146,6 +147,30 @@ pub fn from_zip(blob: Blob) -> Result<(Project, usize)> {
     }
     let left_out = brought.left_out;
     Ok((make(&title, brought)?, left_out))
+}
+
+pub fn from_text(blob: &Blob) -> Result<Project> {
+    let text = (blob.size <= entries::MOST_TEXT as u64)
+        .then(|| blob.bytes())
+        .transpose()?
+        .and_then(|bytes| entries::readable(&bytes));
+    let text = text.ok_or_else(|| {
+        refuse(
+            "This file is not a text this app can read",
+            "Diese Datei ist kein Text, den diese App lesen kann",
+        )
+    })?;
+    let path = paths::clean(&blob.name)?;
+    let title = path
+        .rsplit_once('.')
+        .map_or(path.as_str(), |(name, _)| name);
+    let brought = Brought {
+        program: incoming::program_of(&text, &[]).to_owned(),
+        main: path.clone(),
+        files: vec![(path.clone(), Holds::Text(text))],
+        left_out: 0,
+    };
+    make(title, brought)
 }
 
 pub fn copy(held: &Held, title: &str) -> Result<Project> {
@@ -185,6 +210,7 @@ pub fn change(project: Project, input: ProjectInput) -> Result<()> {
         ..project
     };
     changed.update()?;
+    index::soon(id)?;
     acloud::live::changed(Subject::new("project", id))
 }
 
@@ -193,6 +219,7 @@ pub fn trash(project: &Project, is_in: bool) -> Result<()> {
         .bind(project.id)
         .bind(is_in.then(Timestamp::now))
         .execute()?;
+    index::soon(project.id)?;
     acloud::live::changed(Subject::new("project", project.id))
 }
 
@@ -200,6 +227,7 @@ pub fn delete(project: &Project) -> Result<()> {
     if project.trashed_at.is_none() {
         return Err(Error::denied());
     }
+    index::drop_all(project.id)?;
     Project::delete(project.id)?;
     Project::item(project.id).unregister()
 }

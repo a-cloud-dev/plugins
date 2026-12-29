@@ -2,7 +2,7 @@ use acloud::prelude::*;
 
 use crate::access::Role;
 use crate::people::Sharing;
-use crate::{entries, history, projects, remarks};
+use crate::{drive, entries, history, projects, remarks};
 
 #[acloud::view]
 pub struct Projects {
@@ -22,10 +22,19 @@ pub struct Desk {
     pub me: String,
     pub saved: i64,
     pub left_out: usize,
+    pub file: Option<Id>,
+    pub remark: Option<Id>,
+    pub kept_pdf: Option<drive::InFiles>,
     pub is_rich: bool,
     pub entries: Vec<entries::Shown>,
     pub remarks: Vec<remarks::Said>,
     pub sharing: Option<Sharing>,
+}
+
+#[acloud::view]
+pub struct Open {
+    pub file: String,
+    pub name: String,
 }
 
 #[data]
@@ -35,11 +44,15 @@ pub struct Past {
 
 #[acloud::pages]
 mod handlers {
-    use acloud::pages::{Answer, Presentation, data, done, files, redirect, show, wants};
+    use acloud::pages::{Answer, Presentation, data, done, files, invalid, redirect, show, wants};
     use acloud::prelude::*;
 
-    use super::{Desk, Past, Projects};
+    use super::{Desk, Open, Past, Projects};
     use crate::access::{Role, any, current};
+    use crate::asked::{
+        At, Before, FolderInput, FromFiles, LabelInput, NewInput, On, Own, PathInput, PdfInput,
+        RestoreInput, ShareInput, TextQuery, Words,
+    };
     use crate::entries::{self, Holds};
     use crate::history::Late;
     use crate::language::refuse;
@@ -47,88 +60,17 @@ mod handlers {
     use crate::projects::{self, ProjectInput};
     use crate::remarks::{self, RemarkInput, StateInput};
     use crate::tables::Project;
-    use crate::{changes, history, room};
-
-    #[data]
-    struct Words {
-        #[serde(default)]
-        q: String,
-    }
-
-    #[data]
-    struct Left {
-        #[serde(default)]
-        left: usize,
-    }
-
-    #[data]
-    struct NewInput {
-        title: String,
-        template: String,
-    }
-
-    #[data]
-    struct On {
-        on: bool,
-    }
-
-    #[data]
-    struct PathInput {
-        path: String,
-        #[serde(default)]
-        folder: bool,
-        #[serde(default)]
-        text: String,
-    }
-
-    #[data]
-    struct FolderInput {
-        #[serde(default)]
-        folder: String,
-    }
-
-    #[data]
-    struct ShareInput {
-        id: String,
-        #[serde(default)]
-        role: Option<Role>,
-    }
-
-    #[data]
-    struct Before {
-        #[serde(default)]
-        before: Option<i32>,
-    }
-
-    #[data]
-    struct Own {
-        #[serde(default)]
-        own: bool,
-    }
-
-    #[data]
-    struct LabelInput {
-        label: String,
-        #[serde(default)]
-        version: Option<Id>,
-    }
-
-    #[data]
-    struct RestoreInput {
-        version: Id,
-        #[serde(default)]
-        path: Option<String>,
-        #[serde(default)]
-        anyway: bool,
-    }
-
-    #[data]
-    struct TextQuery {
-        path: String,
-    }
+    use crate::{changes, drive, history, notify, room};
 
     fn to(project: &Project) -> Answer {
         redirect(format!("/projects/{}", project.id))
+    }
+
+    fn brought(project: &Project, left_out: usize) -> Answer {
+        if left_out == 0 {
+            return to(project);
+        }
+        redirect(format!("/projects/{}?left={left_out}", project.id))
     }
 
     fn changing(id: Id) -> Result<Project> {
@@ -157,17 +99,25 @@ mod handlers {
         let used = blob.id.clone();
         let (project, left_out) = projects::from_zip(blob)?;
         acloud::blobs::release(&used)?;
-        if left_out == 0 {
-            return Ok(to(&project));
-        }
-        Ok(redirect(format!(
-            "/projects/{}?left={left_out}",
-            project.id
-        )))
+        Ok(brought(&project, left_out))
+    }
+
+    #[post("/projects/from-files")]
+    fn begin_from_files(input: Json<FromFiles>) -> Result<Answer> {
+        let (project, left_out) = drive::begin(&input.file)?;
+        Ok(brought(&project, left_out))
+    }
+
+    #[get("/open/{file}", read_only)]
+    fn open(file: String) -> Result<Answer> {
+        show(&Open {
+            name: drive::name_of(&file)?,
+            file,
+        })
     }
 
     #[get("/projects/{id}", read_only)]
-    fn desk(id: Id, asked: Query<Left>) -> Result<Answer> {
+    fn desk(id: Id, asked: Query<At>) -> Result<Answer> {
         let held = any(id, Role::View)?;
         let entries = entries::list(id)?;
         let blobs: Vec<String> = entries
@@ -178,6 +128,7 @@ mod handlers {
         let sharing = is_asked
             .then(|| people::sharing(&held.project))
             .transpose()?;
+        let kept_pdf = drive::kept(&held)?;
         let mut answer = show(&Desk {
             id,
             sharing,
@@ -192,6 +143,9 @@ mod handlers {
             language: held.project.language,
             saved: held.project.saved,
             left_out: asked.left,
+            file: asked.file,
+            remark: asked.remark,
+            kept_pdf,
             is_rich: projects::is_rich()?,
         })?;
         for blob in blobs {
@@ -265,6 +219,30 @@ mod handlers {
         }
         wrote(id)?;
         Ok(done())
+    }
+
+    #[post("/projects/{id}/from-files")]
+    fn take_file(id: Id, input: Json<FromFiles>) -> Result<Answer> {
+        current(id, Role::Edit)?;
+        let blob = drive::copied(&input.file)?;
+        entries::upload(&changing(id)?, &input.folder, blob)?;
+        wrote(id)?;
+        Ok(done())
+    }
+
+    #[post("/projects/{id}/pdf")]
+    fn keep_pdf(id: Id, input: Json<PdfInput>) -> Result<Answer> {
+        let held = any(id, Role::View)?;
+        let pdf = files().into_iter().next().ok_or_else(Error::not_found)?;
+        if drive::keep(&held, input.folder.as_deref(), &pdf)? {
+            return Ok(done());
+        }
+        Ok(invalid("folder", "where"))
+    }
+
+    #[get("/projects/{id}/people", read_only)]
+    fn readers(id: Id) -> Result<Answer> {
+        data(&notify::readers(&any(id, Role::Comment)?)?)
     }
 
     #[get("/projects/{id}/entries/{entry}", read_only)]

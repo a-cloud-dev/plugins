@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+mod elsewhere;
 mod kit;
 mod past;
 mod projects;

@@ -1,4 +1,4 @@
-import { Dialog, DropArea, FileField, List, ListItem, NavAction, NavItem, NavSection, Page, Section, Text, Toast, useState, useT, useVisit } from '@a-cloud/ui'
+import { Dialog, DropArea, FileField, FilePicker, List, ListItem, NavAction, NavItem, NavSection, Page, Section, Text, Toast, useState, useT, useVisit } from '@a-cloud/ui'
 import { get, post, put, remove, type Listed, type Projects as Props } from '../generated.ts'
 import type { en } from '../texts/en.ts'
 
@@ -46,6 +46,7 @@ function useActs(tell: (told: Told) => void, ask: (row: Row) => void) {
     bin,
     begin: (template: Template) => void done(visit('post', post('/projects'), { title: t(`template.${template}`), template })),
     bring: (upload: string) => void done(visit('post', post('/projects/zip'), {}, { files: [upload] })),
+    take: (file: number) => void done(visit('post', post('/projects/from-files'), { file: String(file) })),
     erase: (row: Row) => void done(visit('delete', remove(`/projects/${row.id}`))),
     act: (row: Row, action: string) => {
       if (action === 'star') void done(visit('put', put(`/projects/${row.id}/starred`), { on: !row.starred }))
@@ -62,9 +63,10 @@ export function Projects({ query = '', projects = [] }: Partial<Props>) {
   const [place, setPlace] = useState<Place>('all')
   const [words, setWords] = useState(query)
   const [isBringing, setBringing] = useState(false)
+  const [isTaking, setTaking] = useState(false)
   const [erasing, setErasing] = useState<Row | null>(null)
   const [told, setTold] = useState<Told | null>(null)
-  const { act, begin, bin, bring, erase } = useActs(setTold, setErasing)
+  const { act, begin, bin, bring, erase, take } = useActs(setTold, setErasing)
   const seek = (q: string) => {
     setWords(q)
     void visit('get', get('/'), q ? { q } : {}, { only: ['projects'], background: true })
@@ -72,6 +74,7 @@ export function Projects({ query = '', projects = [] }: Partial<Props>) {
   const choose = (id: string) => {
     const template = TEMPLATES.find((one) => one.id === id)
     if (template) begin(template.id)
+    else if (id === 'files') setTaking(true)
     else setBringing(true)
   }
   const taken = (files: readonly { id: string }[]) => {
@@ -83,14 +86,14 @@ export function Projects({ query = '', projects = [] }: Partial<Props>) {
   const title = t(place)
   return (
     <Page title={title} search={{ placeholder: t('search'), value: words }} onSearch={seek} onSearchChange={seek}>
-      <NavAction label={t('new')} icon="plus" items={[...templates, { id: 'zip', icon: 'archive', label: t('zip'), separator: true }]} onChoose={choose} />
+      <NavAction label={t('new')} icon="plus" items={[...templates, { id: 'zip', icon: 'archive', label: t('zip'), separator: true }, { id: 'files', icon: 'folder', label: t('files.take') }]} onChoose={choose} />
       <NavSection>
         <NavItem label={t('all')} icon="folder" active={place === 'all'} onPress={() => setPlace('all')} />
         <NavItem label={t('starred')} icon="star" active={place === 'starred'} onPress={() => setPlace('starred')} />
         <NavItem label={t('trash')} icon="trash" active={place === 'trash'} onPress={() => setPlace('trash')} />
       </NavSection>
       {place === 'all' && !words ? (
-        <Section title={t('begin')} hint={t('begin.hint')} actions={[{ id: 'zip', label: t('zip') }]} onAction={choose}>
+        <Section title={t('begin')} hint={t('begin.hint')} actions={[{ id: 'zip', label: t('zip') }, { id: 'files', label: t('files.take') }]} onAction={choose}>
           <List label={t('begin')} tiles="row">
             {templates.map(({ id, icon, label }) => (
               <ListItem key={id} title={label} leading={[{ kind: 'icon', icon, label }]} onPress={() => begin(id)} />
@@ -114,6 +117,7 @@ export function Projects({ query = '', projects = [] }: Partial<Props>) {
           ))}
         </List>
       </Section>
+      <FilePicker label={t('files.pick')} kind="file" open={isTaking} onClose={() => setTaking(false)} onChoose={({ id: file }) => (setTaking(false), take(file))} />
       <DropArea label={t('zip.drop')} accept=".zip,application/zip" onDrop={taken} />
       <Dialog title={t('zip')} open={isBringing} onClose={() => setBringing(false)}>
         <Text>{t('zip.about')}</Text>

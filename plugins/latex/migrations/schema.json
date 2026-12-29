@@ -1,5 +1,5 @@
 {
-  "migration": 2,
+  "migration": 3,
   "floor": 0,
   "tables": [
     {
@@ -115,6 +115,58 @@
       ]
     },
     {
+      "name": "findable",
+      "columns": [
+        {
+          "name": "project",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "project",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "entry",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "changed_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "pieces",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "project",
+          "entry"
+        ]
+      ]
+    },
+    {
       "name": "habit",
       "columns": [
         {
@@ -133,6 +185,50 @@
           "index": false,
           "references": null
         }
+      ]
+    },
+    {
+      "name": "kept_pdf",
+      "columns": [
+        {
+          "name": "project",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "project",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "file",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "project",
+          "person"
+        ]
       ]
     },
     {

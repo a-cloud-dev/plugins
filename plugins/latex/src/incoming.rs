@@ -210,7 +210,7 @@ fn started(files: &[(String, Holds)]) -> (String, String) {
     ((*path).clone(), program_of(text, files).to_owned())
 }
 
-fn program_of(main: &str, files: &[(String, Holds)]) -> &'static str {
+pub fn program_of(main: &str, files: &[(String, Holds)]) -> &'static str {
     let asked = main.lines().take(20).find_map(|line| {
         let line = line.trim_start_matches(['%', ' ']).to_lowercase();
         line.strip_prefix("!tex")

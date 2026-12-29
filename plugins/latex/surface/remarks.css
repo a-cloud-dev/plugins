@@ -21,3 +21,7 @@
 .cm-editor .proposed-out { white-space: pre-wrap; background: color-mix(in oklab, var(--signal-red) 18%, transparent); }
 .editor:has(.suggesting) .people { inset-block-start: 4px; }
 @media (max-width: 760px) { .suggesting { min-height: 52px; } }
+.names { max-height: 220px; margin: 2px 0 0; padding: var(--spacing); overflow: auto; list-style: none; background: var(--popover); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.side .remarks .names li { display: flex; align-items: center; min-height: calc(var(--spacing) * 8); padding: 0 calc(var(--spacing) * 2); border-radius: var(--radius-sm); cursor: pointer; }
+.side .remarks .names li[aria-selected='true'] { background: var(--accent); }
+@media (max-width: 760px) { .side .remarks .names li { min-height: 44px; } }

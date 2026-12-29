@@ -81,6 +81,7 @@ export function Tree({ filing, onOpen }: Props) {
             <Key icon="plus" words={['New file', 'Neue Datei']} onPress={() => void filing.add(false, marked)} />
             <Key icon="folder" words={['New folder', 'Neuer Ordner']} onPress={() => void filing.add(true, marked)} />
             <Key icon="upload" words={['Bring files from this device', 'Dateien von diesem Gerät']} onPress={() => input.current?.click()} />
+            <Key icon="open" words={['Take from Files', 'Aus Dateien nehmen']} onPress={() => work.surface.send('pick', folderOf(marked))} />
           </>
         ) : null}
         <Key icon="download" words={['Download everything as zip', 'Alles als Zip herunterladen']} onPress={() => void filing.zip()} />

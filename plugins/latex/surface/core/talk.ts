@@ -6,6 +6,7 @@ import { mayWrite } from './given.ts'
 import { placeOf, quoteOf, type Remark } from './remarks.ts'
 import { textOf } from './shared.ts'
 import { Store } from './store.ts'
+import { mentionedIn } from './mentions.ts'
 import type { Workspace } from './workspace.ts'
 
 type Talking = { chosen: string | null; draft: Remark | null }
@@ -28,7 +29,11 @@ export class Talk {
     return () => this.wanting.delete(listener)
   }
 
-  private async ask(wish: Record<string, string | number | null>): Promise<boolean> {
+  private named(body: string): string[] {
+    return mentionedIn(body, this.work.readers.found.get())
+  }
+
+  private async ask(wish: Record<string, string | number | string[] | null>): Promise<boolean> {
     return (await this.work.asking.ask('remark', wish)).done
   }
 
@@ -59,14 +64,14 @@ export class Talk {
     if (!draft || !doc) return false
     const place = this.placeOf(draft, doc)
     if (!place) return false
-    const made = { do: 'add', entry: draft.entry, body, from: place.from, to: place.to, quote: quoteOf(doc, place.from, place.to), put: draft.kind === 'change' ? put : null }
+    const made = { do: 'add', entry: draft.entry, body, people: this.named(body), from: place.from, to: place.to, quote: quoteOf(doc, place.from, place.to), put: draft.kind === 'change' ? put : null }
     const isDone = await this.ask(made)
     if (isDone) this.drop()
     return isDone
   }
 
   answer(to: Remark, body: string): Promise<boolean> {
-    return this.ask({ do: 'add', parent: to.id, entry: to.entry, body, put: null })
+    return this.ask({ do: 'add', parent: to.id, entry: to.entry, body, people: this.named(body), put: null })
   }
 
   rewrite({ id }: Remark, body: string): Promise<boolean> {

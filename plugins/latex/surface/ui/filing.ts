@@ -94,6 +94,17 @@ export class Filing {
     if (pdf) await work.surface.download(`${work.seen.get().title}.pdf`, new Blob([pdf], { type: 'application/pdf' })).catch(() => undefined)
   }
 
+  async keep(): Promise<void> {
+    const { work, runner, tell } = this.around
+    const { pdf } = runner.state.get()
+    if (!pdf) return tell(this.say(['There is no finished page yet. Typeset first.', 'Es gibt noch keine fertige Seite. Setze zuerst.']))
+    try {
+      work.surface.send('pdf', await work.surface.upload(`${work.seen.get().title}.pdf`, new Blob([pdf], { type: 'application/pdf' })))
+    } catch {
+      tell(this.say(['The PDF could not be sent. Try again.', 'Das PDF ließ sich nicht übertragen. Versuch es noch einmal.']))
+    }
+  }
+
   main(entry: Entry): void {
     this.around.work.surface.send('main', entry.path)
   }
