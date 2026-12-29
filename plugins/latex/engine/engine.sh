@@ -42,7 +42,8 @@ helper() {
 
 shelves() {
   local bundle=$place/bundle
-  mkdir -p "$bundle"
+  mkdir -p "$bundle" "$here/built/programs"
+  cp "$place"/out/*.mjs "$place"/out/*.wasm "$here/built/programs/"
   node "$here/shelves/build.mjs" "$place/texlive-20260301-texmf/texmf-dist" \
     "$place/texlive-20260301-extra/tlpkg/texlive.tlpdb" "$place/out" "$place/icu/icudt68l.dat" "$bundle"
   node "$here/shelves/biber.mjs" "$place/biber/prefix-stage" "$bundle/perl.bin"
