@@ -7,7 +7,7 @@ Branch `app/photos`. Written 29 December 2026 after the proof, most of step 1, s
 | Proof of the models | decided for faces and the picture side of search; the word side is trained and **not good enough to show** |
 | 1 See everything | usable; deleting is missing because the platform has no way for it (see Needs) |
 | 2 Albums and sharing | usable; a shared picture needs its file shared in Files too (see Needs) |
-| 3 People | works on the test server behind the switch; its privacy tests are not written yet, so not finished |
+| 3 People | usable on the test server behind the switch, with tests for its privacy rules; the open points are listed below |
 | 4 Search, 5 Map | not started |
 
 ![Timeline at 1440 px](../../plugins/photos/assets/timeline.webp)
@@ -106,6 +106,14 @@ a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the mid
 - **Not in a published version:** without `PHOTOS_FACES` set while building, the app neither offers nor accepts faces. I saw this by accident on the test server, there is no test for it.
 - Only JPEG so far.
 
+### People: what was checked
+![People](../../plugins/photos/assets/people.webp)
+
+- Seen in Chromium: switching on, groups appearing by themselves, "Is this the same person?" answered with "Different people", a name given, one picture taken out ("Not this person", 15 became 14), the page at 390 px in dark.
+- Tested on a real PostgreSQL: nothing is claimed or stored without consent; switching off deletes faces, groups, names, marks and consent at once and leaves those of others; **whoever switches off while a picture is being looked at keeps nothing**; another person gets for a real group the same answer as for none, at five addresses and for the question; readers of an album see no names in it; a folder taken back and a person who leaves take their faces along; two faces in one picture are never one person; weights with another checksum are refused.
+- Not looked at in the browser: switching off, joining two people, hiding, German.
+- Not measured: how well a correction carries over to later pictures. A face taken out is kept apart from that person for good (tested).
+
 ## HEIC
 Of the public sample files whose maker I could tell, a small JPEG lies inside for Xiaomi (1 of 1) and Sony cameras (2 of 2), and for none of Apple (about 5), Samsung (2) and Canon (1). So **most phone pictures in HEIC show a tile that says what they are**, not a picture. The sample is small. Seen in Chromium: Xiaomi and Sony with their small picture and a note, iPhone and Samsung with the tile.
 
@@ -141,7 +149,7 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - **Each picture is asked for, as you wrote.** The check is one function (`src/open.rs`), ready for `files::still`. An album gives out days, names and the total only of pictures that were checked, 60 at first and more while scrolling. Until the new call is there this costs about 11 ms per picture: reckoned 0.7 s for the first 60, 11 s for a whole album of 1,000. I have not measured it on the server.
 - The test of a closed file below a shared folder ties the file to the folder by hand, because the test kit knows no rule that forbids. A real rule on a real server is not tried.
 - **The timeline of a person's own folders still asks per folder**, not per picture. A rule that closes a part of an own folder later is not seen there until `files::still` is used.
-- The share dialog names the folders of the pictures and leads to them in Files. The app cannot find out who may already see a folder, so it names all of them and does not say which is still missing. Not looked at in the browser yet.
+- The share dialog names the folders of the pictures and leads to them in Files. The app cannot find out who may already see a folder, so it names all of them and does not say which is still missing. Seen in the browser; the link leads to the folder in Files.
 - Limit: 1,000 pictures in an album.
 - Not checked: groups and "everyone" on the real server, two people changing one album at the same time.
 
@@ -168,4 +176,4 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - `build.sh` lists the apps by name (`apps=…`); `photos` has to be added by the lead.
 
 ## Next
-Tests for every privacy rule of the faces and a look at the people pages in the browser, then `files::still` as soon as 0.8.4 is there, then what is left of step 1.
+`files::still` as soon as 0.8.4 is there, then what is left of step 1.

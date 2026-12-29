@@ -8,6 +8,9 @@ mod following;
 #[path = "suite/kit.rs"]
 mod kit;
 #[cfg(test)]
+#[path = "suite/people.rs"]
+mod people;
+#[cfg(test)]
 #[path = "suite/secrets.rs"]
 mod secrets;
 #[cfg(test)]

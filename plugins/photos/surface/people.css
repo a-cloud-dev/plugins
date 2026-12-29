@@ -1,6 +1,7 @@
 html, body { margin: 0; height: 100%; background: var(--background); color: var(--foreground); font: var(--text-sm) / 1.4 var(--font-sans); }
 body { box-sizing: border-box; overflow-y: auto; padding: 16px 16px calc(var(--foot-room, 0px) + 24px); }
 [hidden] { display: none !important; }
+.waiting { margin: 0 0 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 16px 8px; }
 .person { display: grid; justify-items: center; gap: 2px; padding: 8px; border: 0; border-radius: var(--radius-lg); background: none; color: inherit; font: inherit; cursor: pointer; }
 .person:hover { background: var(--muted); }

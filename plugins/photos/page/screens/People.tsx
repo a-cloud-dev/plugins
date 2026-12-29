@@ -1,4 +1,4 @@
-import { AppHeader, Button, Dialog, Empty, Menu, Page, Surface, Text, Toast, useCall, useFormat, useState, useSurface, useT, useVisit, type Json } from '@a-cloud/ui'
+import { AppHeader, Button, Dialog, Empty, Menu, Page, Surface, Toast, useCall, useFormat, useState, useSurface, useT, useVisit, type Json } from '@a-cloud/ui'
 import { useTold } from '../acting.ts'
 import { post, type People as Props, type PersonRow } from '../generated.ts'
 import { fieldsOf } from '../picture.ts'
@@ -46,17 +46,12 @@ export function People({ offered = false, on = false, ready = true, every = fals
       <AppHeader
         title={t('people')}
         actions={
-          on ? (
-            <>
-              {Number(waiting) > 0 ? <Text tone="muted">{many('people.waiting', Number(waiting))}</Text> : null}
-              <Menu label={t('more')} icon="more" items={[...items]} onChoose={choose} />
-            </>
-          ) : null
+          on ? <Menu label={t('more')} icon="more" items={[...items]} onChoose={choose} /> : null
         }
       />
       <Side lens="people" faces={offered} canAdd sources={sources} albums={[]} album={null} picking={isPicking} onPick={setPicking} onRemoved={() => tell(t('folder.removed'))} />
       {on ? (
-        <Surface name="people" label={t('people')} height="fill" autoFocus surface={canvas} files={filesOf(people)} data={{ people: people.map((one) => ({ ...one })), alike: alike ? { one: { ...alike.one }, other: { ...alike.other } } : null, ready, waiting, words }} onMessage={({ type, data }) => acts[type]?.(data)} />
+        <Surface name="people" label={t('people')} height="fill" autoFocus surface={canvas} files={filesOf(people)} data={{ people: people.map((one) => ({ ...one })), alike: alike ? { one: { ...alike.one }, other: { ...alike.other } } : null, ready, waiting: Number(waiting) > 0 ? many('people.waiting', Number(waiting)) : '', words }} onMessage={({ type, data }) => acts[type]?.(data)} />
       ) : (
         <Empty icon="user" title={t('people.title')} body={t('people.text')}>
           {offered ? <Button variant="filled" onPress={() => void visit('post', post('/people/on'))}>{t('people.on')}</Button> : null}

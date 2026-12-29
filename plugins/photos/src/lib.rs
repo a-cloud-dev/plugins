@@ -11,6 +11,8 @@ mod indexing;
 mod kinds;
 mod knowledge;
 mod looking;
+#[cfg(test)]
+mod looking_tests;
 mod marks;
 mod movie;
 mod open;

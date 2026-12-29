@@ -6,7 +6,7 @@ import { make } from './timeline/types.ts'
 
 type Person = Region & { id: number; name: string; hidden: boolean; count: number; photo: number; version: string }
 type Words = Record<'unnamed' | 'pictures' | 'picture' | 'question' | 'yes' | 'no' | 'none' | 'looking', string>
-type Shown = { people: Person[]; alike: { one: Person; other: Person } | null; ready: boolean; waiting: number; words: Words }
+type Shown = { people: Person[]; alike: { one: Person; other: Person } | null; ready: boolean; waiting: string; words: Words }
 
 const PARTS = ['finder', 'knower']
 const SIDE = 112
@@ -27,8 +27,9 @@ async function learn(surface: SurfaceArea<Shown>): Promise<void> {
 }
 
 export default function draw(surface: SurfaceArea<Shown>): void {
-  const [question, grid] = [make('section', 'question'), make('div', 'people')]
-  document.body.append(question, grid)
+  const [waiting, question, grid] = [make('p', 'waiting'), make('section', 'question'), make('div', 'people')]
+  waiting.setAttribute('role', 'status')
+  document.body.append(waiting, question, grid)
   const pictures = new Map<string, Promise<ImageBitmap>>()
   let isLearning = false
 
@@ -78,9 +79,11 @@ export default function draw(surface: SurfaceArea<Shown>): void {
   }
   const take = (shown: Shown) => {
     const at = Array.prototype.indexOf.call(grid.children, document.activeElement)
+    waiting.textContent = shown.waiting
+    waiting.hidden = shown.waiting === ''
     ask(shown)
     grid.replaceChildren(...shown.people.map(cardOf))
-    if (shown.people.length === 0) grid.append(make('p', 'nobody', shown.waiting > 0 || !shown.ready ? shown.words.looking : shown.words.none))
+    if (shown.people.length === 0) grid.append(make('p', 'nobody', shown.waiting !== '' || !shown.ready ? shown.words.looking : shown.words.none))
     const focused = grid.children[at]
     if (focused instanceof HTMLElement) focused.focus()
     if (!shown.ready && !isLearning) {
