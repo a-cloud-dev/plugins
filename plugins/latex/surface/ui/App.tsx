@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { redo, undo } from '@codemirror/commands'
+import { isRecord, text } from '../core/fields.ts'
 import { useStore } from '../core/store.ts'
 import { Editor } from '../editor/Editor.tsx'
 import { View } from '../pdf/View.tsx'
@@ -12,15 +13,16 @@ import { History, type Looked } from './History.tsx'
 import { Outline } from './Outline.tsx'
 import { Problems, type Shown } from './Problems.tsx'
 import { Remarks } from './Remarks.tsx'
+import { Tools } from './tools.ts'
 import { Tree } from './Tree.tsx'
 
 const PANES: Pane[] = ['files', 'text', 'page', 'remarks']
 
 function useBar(): void {
   const { work, runner } = useAround()
-  const { saving, isLosing, canUndo, canRedo, isSuggesting } = useStore(work.seen)
+  const { saving, isLosing, canUndo, canRedo, isSuggesting, isRich } = useStore(work.seen)
   const { isBusy, isAuto, isDraft } = useStore(runner.state)
-  useEffect(() => work.surface.send('bar', { state: saving, losing: isLosing, undo: canUndo, redo: canRedo, busy: isBusy, auto: isAuto, draft: isDraft, suggesting: isSuggesting }), [work, isSuggesting, saving, isLosing, canUndo, canRedo, isBusy, isAuto, isDraft])
+  useEffect(() => work.surface.send('bar', { state: saving, losing: isLosing, undo: canUndo, redo: canRedo, busy: isBusy, auto: isAuto, draft: isDraft, suggesting: isSuggesting, rich: isRich }), [work, isRich, isSuggesting, saving, isLosing, canUndo, canRedo, isBusy, isAuto, isDraft])
 }
 
 function useKeys(find: () => void): void {
@@ -46,6 +48,7 @@ export function App() {
   const around = useAround()
   const { work, runner } = around
   const filing = useMemo(() => new Filing(around), [around])
+  const tools = useMemo(() => new Tools(around), [around])
   const [side, setSide] = useState<Side>('files')
   const [pane, setPane] = useState<Pane>('text')
   const [shown, setShown] = useState<Shown>(null)
@@ -82,15 +85,19 @@ export function App() {
       remarks: () => (setSide((before) => (before === 'remarks' ? 'files' : 'remarks')), setPane('remarks')),
       log: () => setShown((before) => (before === 'log' ? null : 'log')),
       auto: () => runner.state.change({ isAuto: !runner.state.get().isAuto }),
+      rich: () => (work.turnRich(), work.focus(), tools.tellHere()),
+      count: () => void tools.run('count', ''),
       suggest: () => void work.turnSuggesting(),
       draft: () => (runner.state.change({ isDraft: !runner.state.get().isDraft }), void runner.run()),
     }
     return work.surface.onMessage(({ type, data }) => {
       if (type === 'run') actions[String(data)]?.()
+      if (type === 'do' && isRecord(data)) void tools.run(text(data.id), text(data.value))
       if (type === 'find') find(String(data))
       if (type === 'pane') turnTo(PANES.find((one) => one === data) ?? 'text')
     })
-  }, [work, runner, find])
+  }, [work, runner, find, tools])
+  useEffect(() => work.onMoved(tools.tellHere), [work, tools])
   useEffect(() => work.talk.onWanted(() => (setSide('remarks'), setPane('remarks'))), [work])
   const toText = () => setPane('text')
   return (

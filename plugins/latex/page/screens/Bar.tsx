@@ -1,8 +1,8 @@
 import { FileBar, useNarrow, useT } from '@a-cloud/ui'
 
-export type Told = { state: 'saved' | 'saving' | 'offline' | 'read'; busy: boolean; undo: boolean; redo: boolean; auto: boolean; draft: boolean; losing: boolean; suggesting: boolean }
+export type Told = { state: 'saved' | 'saving' | 'offline' | 'read'; busy: boolean; undo: boolean; redo: boolean; auto: boolean; draft: boolean; losing: boolean; suggesting: boolean; rich: boolean }
 
-export const UNTOLD: Told = { state: 'saved', busy: false, undo: false, redo: false, auto: true, draft: false, losing: false, suggesting: false }
+export const UNTOLD: Told = { state: 'saved', busy: false, undo: false, redo: false, auto: true, draft: false, losing: false, suggesting: false, rich: false }
 
 type Props = { title: string; told: Told; open: number; mayWrite: boolean; mayShare: boolean; onAction: (id: string) => void; onRename: (title: string) => void; onSearch: (words: string) => void; onBack: () => void }
 
@@ -25,6 +25,7 @@ export function Bar({ title, told, open, mayWrite, mayShare, onAction, onRename,
       status={{ text: t(`state.${told.state}`), ...STATES[told.state] }}
       start={[
         ...(isNarrow ? [] : [{ id: 'files', label: t('bar.files'), icon: 'folder' as const }]),
+        { id: 'rich', label: t('bar.rich'), icon: 'read', pressed: told.rich },
         { id: 'undo', label: t('bar.undo'), icon: 'undo', keys: 'mod+z', disabled: !told.undo },
         { id: 'redo', label: t('bar.redo'), icon: 'redo', keys: 'mod+shift+z', disabled: !told.redo },
       ]}
@@ -41,6 +42,7 @@ export function Bar({ title, told, open, mayWrite, mayShare, onAction, onRename,
             { id: 'draft', label: t('bar.draft'), checked: told.draft },
             ...(mayWrite ? [{ id: 'suggest', label: t('bar.suggest'), checked: told.suggesting }] : []),
             { id: 'fresh', label: t('bar.fresh'), icon: 'refresh' },
+            { id: 'count', label: t('bar.count'), icon: 'sum' },
             { id: 'log', label: t('bar.log'), icon: 'text-box' },
             { id: 'past', label: t('bar.past'), icon: 'clock' },
             { id: 'find', label: t('bar.find'), icon: 'search', keys: 'mod+shift+f', separator: true },

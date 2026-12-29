@@ -4,12 +4,14 @@ import { bracketMatching, foldGutter, foldKeymap, foldService, HighlightStyle, i
 import { stex } from '@codemirror/legacy-modes/mode/stex'
 import { lintGutter, lintKeymap } from '@codemirror/lint'
 import { gotoLine, highlightSelectionMatches, search, searchKeymap } from '@codemirror/search'
-import { EditorSelection, EditorState, type Extension } from '@codemirror/state'
+import { Compartment, EditorSelection, EditorState, type Extension, type StateEffect } from '@codemirror/state'
 import { drawSelection, dropCursor, EditorView, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers, rectangularSelection, type Command } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
 import { completing, type Project } from './completing.ts'
 import { environments } from './pairs.ts'
 import { phrases } from './phrases.ts'
+import type { Kin } from '../rich/around.ts'
+import { rich } from '../rich/rich.ts'
 
 const language = StreamLanguage.define({ ...stex, languageData: { commentTokens: { line: '%' }, closeBrackets: { brackets: ['(', '[', '{', '$'] } } })
 
@@ -72,20 +74,22 @@ const keys = [
   { key: 'Mod-/', run: toggleComment },
 ]
 
-export function setup(project: Project, locale: string, mayWrite: boolean): Extension {
+const look = new Compartment()
+const plain = [lineNumbers(), highlightActiveLineGutter(), foldGutter(), highlightActiveLine(), lintGutter(), EditorView.contentAttributes.of({ spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' })]
+
+export const turned = (kin: Kin | null): StateEffect<unknown> => look.reconfigure(kin ? rich(kin) : plain)
+
+export function setup(project: Project, locale: string, mayWrite: boolean, kin: Kin | null): Extension {
   return [
-    lineNumbers(),
-    highlightActiveLineGutter(),
+    look.of(kin ? rich(kin) : plain),
     highlightSpecialChars(),
     history(),
-    foldGutter(),
     drawSelection(),
     dropCursor(),
     indentUnit.of('  '),
     EditorState.tabSize.of(2),
     EditorState.allowMultipleSelections.of(true),
     EditorView.lineWrapping,
-    EditorView.contentAttributes.of({ spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' }),
     language,
     syntaxHighlighting(colours),
     bracketMatching(),
@@ -94,10 +98,8 @@ export function setup(project: Project, locale: string, mayWrite: boolean): Exte
     folds,
     autocompletion({ override: [completing(project)], icons: false, activateOnCompletion: ({ label }) => label === '\\begin' || /cite|ref|include|input/.test(label) }),
     rectangularSelection(),
-    highlightActiveLine(),
     highlightSelectionMatches(),
     search({ top: true }),
-    lintGutter(),
     keymap.of([...keys, ...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, ...lintKeymap, indentWithTab]),
     EditorState.readOnly.of(!mayWrite),
     phrases(locale),

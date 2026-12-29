@@ -215,3 +215,21 @@ pub fn star(project: Id, starred: bool) -> Result<()> {
     .execute()?;
     Ok(())
 }
+
+pub fn is_rich() -> Result<bool> {
+    let found: Option<(bool,)> = statement("SELECT is_rich FROM habit WHERE person = $1")
+        .bind(me()?.id)
+        .one()?;
+    Ok(found.is_some_and(|(is_rich,)| is_rich))
+}
+
+pub fn write_rich(is_rich: bool) -> Result<()> {
+    statement(
+        "INSERT INTO habit (person, is_rich) VALUES ($1, $2)
+         ON CONFLICT (person) DO UPDATE SET is_rich = $2",
+    )
+    .bind(me()?.id)
+    .bind(is_rich)
+    .execute()?;
+    Ok(())
+}

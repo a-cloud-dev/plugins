@@ -22,6 +22,7 @@ pub struct Desk {
     pub me: String,
     pub saved: i64,
     pub left_out: usize,
+    pub is_rich: bool,
     pub entries: Vec<entries::Shown>,
     pub remarks: Vec<remarks::Said>,
     pub sharing: Option<Sharing>,
@@ -191,6 +192,7 @@ mod handlers {
             language: held.project.language,
             saved: held.project.saved,
             left_out: asked.left,
+            is_rich: projects::is_rich()?,
         })?;
         for blob in blobs {
             answer = answer.kept_file(&blob, &blob, Presentation::Inline);
@@ -215,6 +217,12 @@ mod handlers {
     fn star(id: Id, input: Json<On>) -> Result<Answer> {
         any(id, Role::View)?;
         projects::star(id, input.on)?;
+        Ok(done())
+    }
+
+    #[put("/rich")]
+    fn write_rich(input: Json<On>) -> Result<Answer> {
+        projects::write_rich(input.on)?;
         Ok(done())
     }
 

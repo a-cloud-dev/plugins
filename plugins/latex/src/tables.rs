@@ -113,3 +113,11 @@ pub struct Shelf {
     pub starred: bool,
     pub opened_at: Option<Timestamp>,
 }
+
+#[derive(Table)]
+pub struct Habit {
+    pub id: Id,
+    #[unique]
+    pub person: String,
+    pub is_rich: bool,
+}

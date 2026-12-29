@@ -1,5 +1,5 @@
 {
-  "migration": 1,
+  "migration": 2,
   "floor": 0,
   "tables": [
     {
@@ -112,6 +112,27 @@
           "project",
           "path"
         ]
+      ]
+    },
+    {
+      "name": "habit",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "is_rich",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
       ]
     },
     {

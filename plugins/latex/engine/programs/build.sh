@@ -69,7 +69,7 @@ for_the_browser() {
   {
     "${calls[@]}" recurse
     "${calls[@]}" -C texk/kpathsea
-    "${calls[@]}" -C texk recurse
+    "${calls[@]}" -C texk AM_MAKEFLAGS=--version recurse
     for name in bibtex-x dvipdfm-x makeindexk; do
       "${calls[@]}" -k -C "texk/$name" || true
     done

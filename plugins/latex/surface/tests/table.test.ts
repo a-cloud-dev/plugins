@@ -1,0 +1,39 @@
+import { expect, test } from 'vitest'
+import { cellChange, columnBeside, gridOf, rowBelow, withoutColumn, withoutRow, type Change, type Grid } from '../rich/table.ts'
+
+const TABLE = '\\begin{tabular}{l|r}\n\\hline\nShips & 1\\,000 \\\\\n\\hline\nTea \\& milk & $x & y$ \\\\\n\\hline\n\\end{tabular}'.replace('$x & y$', '{x}')
+const read = (source: string): Grid => {
+  const grid = gridOf(source)
+  if (!grid) throw new Error('no table')
+  return grid
+}
+const after = (source: string, changes: readonly Change[]): string => changes.toSorted((one, other) => other.from - one.from).reduce((now, { from, to, insert }) => now.slice(0, from) + insert + now.slice(to), source)
+const cells = (source: string) => read(source).rows.map((row) => row.map((cell) => cell.source))
+
+test('rows, cells and columns are read, lines are not', () => {
+  expect(cells(TABLE)).toEqual([['Ships', '1\\,000'], ['Tea \\& milk', '{x}']])
+  expect(read(TABLE).columns).toEqual(['l|', 'r'])
+  expect(cells('\\begin{tabularx}{\\textwidth}{lX}a & b\\end{tabularx}')).toEqual([['a', 'b']])
+})
+
+test('a cell is written as it is meant', () => {
+  const cell = read(TABLE).rows[0]?.[0]
+  if (!cell) throw new Error('no cell')
+  expect(cells(after(TABLE, [cellChange(cell, '50 % & more')]))[0]?.[0]).toBe('50 \\% \\& more')
+})
+
+test('rows and columns come and go, the rest stays as it was', () => {
+  const one = after(TABLE, rowBelow(read(TABLE), 0))
+  expect(cells(one)).toEqual([['Ships', '1\\,000'], ['', ''], ['Tea \\& milk', '{x}']])
+  expect(cells(after(TABLE, withoutRow(read(TABLE), 0)))).toEqual([['Tea \\& milk', '{x}']])
+  const wide = after(TABLE, columnBeside(read(TABLE), 0))
+  expect(cells(wide)).toEqual([['Ships', '', '1\\,000'], ['Tea \\& milk', '', '{x}']])
+  expect(read(wide).columns).toEqual(['l|', 'l', 'r'])
+  expect(cells(after(TABLE, withoutColumn(TABLE, read(TABLE), 1)))).toEqual([['Ships'], ['Tea \\& milk']])
+  expect(cells(after(TABLE, withoutColumn(TABLE, read(TABLE), 0)))).toEqual([['1\\,000'], ['{x}']])
+})
+
+test('what is no plain table stays source', () => {
+  expect(gridOf('\\begin{tabular}{l}\\begin{tabular}{l}a\\end{tabular}\\end{tabular}')).toBeNull()
+  expect(gridOf('\\begin{tabular}{l')).toBeNull()
+})

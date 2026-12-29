@@ -20,6 +20,7 @@
     "@lezer/highlight": "1.2.5",
     "fflate": "0.8.4",
     "fzstd": "0.1.1",
+    "katex": "0.19.4",
     "lucide-react": "1.96.0",
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",

@@ -9,11 +9,20 @@ const oneOf = <T extends string>(value: unknown, known: readonly T[], other: T):
 
 export function toldIn(data: unknown): Told {
   const given = fields(data)
-  const flag = (name: 'busy' | 'undo' | 'redo' | 'auto' | 'draft' | 'losing' | 'suggesting') => (typeof given[name] === 'boolean' ? given[name] : UNTOLD[name])
+  const flag = (name: 'busy' | 'undo' | 'redo' | 'auto' | 'draft' | 'losing' | 'suggesting' | 'rich') => (typeof given[name] === 'boolean' ? given[name] : UNTOLD[name])
   return {
     state: oneOf(given.state, ['saved', 'saving', 'offline', 'read'], UNTOLD.state),
-    busy: flag('busy'), undo: flag('undo'), redo: flag('redo'), auto: flag('auto'), draft: flag('draft'), losing: flag('losing'), suggesting: flag('suggesting'),
+    busy: flag('busy'), undo: flag('undo'), redo: flag('redo'), auto: flag('auto'), draft: flag('draft'), losing: flag('losing'), suggesting: flag('suggesting'), rich: flag('rich'),
   }
+}
+
+export type Here = { heading: string; bold: boolean; italic: boolean; list: string }
+
+export const NOWHERE: Here = { heading: 'text', bold: false, italic: false, list: '' }
+
+export function hereIn(data: unknown): Here {
+  const { heading, bold, italic, list } = fields(data)
+  return { heading: words(heading) || 'text', bold: bold === true, italic: italic === true, list: words(list) }
 }
 
 export function wishIn(data: unknown): Wish {
