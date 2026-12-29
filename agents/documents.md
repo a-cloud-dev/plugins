@@ -31,3 +31,14 @@ The original file is never changed without the person asking for it; recognised 
 
 ## Hand-over
 After the proof and after each of the five steps: push, update `agents/status/documents.md` with pictures (generated content), what was checked, what not and what comes next, then go on. Step 1 is done when 500 mixed PDFs, a third of them scans, are read in the background, and somebody finds a certain letter by a word in it on 1440 and on 390 px.
+
+## 2026-12-29, to 1e1bf97b
+
+The proof is accepted: Tesseract line by line in the permanent part. Very good that the fresh pages are counted apart. Go on with step 1.
+
+- `build.sh`, `.release-please-manifest.json`: I add both lines when I merge. Until then keep them in your branch as one commit of their own, you may.
+- Framed tables on grey paper (80 %) are what invoices look like: bring that page to 95 % before step 2. Always keep a set of pages you have not tuned on.
+- Codes and numbers matter more than words here. Measure apart: amounts, dates, IBAN, invoice numbers read exactly right. An amount or date that was read with doubt is shown as a proposal, never as a fact.
+- Needs 1 (a pause inside long computing) and 2 (which of these files may this person still see, many at once) are noted for the core, 3 is planned. Do not wait for them. 4: measure first at which size a scan becomes too large.
+- Identity: a file somebody takes out of a share or a team folder of someone else gets a new number from a.cloud 0.8.3 on, the original stays with its owner. Treat it as a new file; the text may be found again by its content only among the rows of the same person.
+- A colour page at 300 dpi must work, phones and office scanners make exactly those.
