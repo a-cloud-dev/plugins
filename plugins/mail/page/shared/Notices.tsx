@@ -25,7 +25,7 @@ function TroubleBody({ one, here, teller }: Shown & { one: Trouble }) {
   const isUnsure = one.kind === 'unsure'
   return (
     <>
-      {isUnsure ? <Text>{t('trouble.unsure.why')}</Text> : null}
+      {isUnsure ? <Text tone="muted">{t('trouble.unsure.why')}</Text> : null}
       {isOpen ? <Text tone="muted" size="small">{one.details}</Text> : null}
       <Row gap={2} wrap>
         {one.kind === 'undelivered' ? null : <Button onPress={() => void teller.run('post', post(`/troubles/${one.id}/again`), {}, here)}>{t('trouble.again')}</Button>}
@@ -40,7 +40,7 @@ function StuckBody({ here, teller }: Shown) {
   const t = useT()
   return (
     <>
-      <Text>{t('stuck.why')}</Text>
+      <Text tone="muted">{t('stuck.why')}</Text>
       <Row gap={2} wrap>
         <Button onPress={() => void teller.run('post', post('/stuck'), {}, here)}>{t('stuck.again')}</Button>
         <Button onPress={() => void teller.run('delete', remove('/stuck'), {}, here)}>{t('stuck.back')}</Button>
@@ -89,7 +89,7 @@ export function Notices({ frame, here, teller }: Shown & { frame: Frame }) {
   return (
     <>
       {far && !far.copied && far.trouble === '' ? <Text tone="muted" size="small">{t('box.coming')}</Text> : null}
-      {far && frame.on_the_way >= MANY ? <Text tone="muted" size="small">{fill(many(t, 'on.way', frame.on_the_way), { address })}</Text> : null}
+      {far?.trouble === '' && frame.on_the_way >= MANY ? <Text tone="muted" size="small">{fill(many(t, 'on.way', frame.on_the_way), { address })}</Text> : null}
       {things.length > 1 ? <Several things={things} /> : only ? <Callout tone={only.tone} title={only.title}>{only.body}</Callout> : null}
     </>
   )

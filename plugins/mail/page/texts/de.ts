@@ -218,7 +218,7 @@ export const de = {
   'trouble.unsure': 'Wir wissen nicht, ob „{subject}“ von {from} hinausgegangen ist.',
   'trouble.unsure.why': 'Die Verbindung brach im allerletzten Moment ab. Sieh zuerst bei deinem Anbieter unter „Gesendet“ nach. Sendest du die Nachricht noch einmal, kann sie doppelt ankommen.',
   'trouble.details': 'Details',
-  things: '{n} Dinge brauchen dich',
+  things: '{n} Dinge warten auf dich',
   'things.show': 'Anzeigen',
   'things.fewer': 'Weniger anzeigen',
   'trouble.again': 'Noch einmal senden',

@@ -73,4 +73,5 @@ test('changes that do not reach the provider are told and tried again', async ()
 test('many changes on their way to the provider are told, a few are not', async () => {
   expect(words(await mail({ frame: { ...there, on_the_way: 19 } }))).not.toContain('on their way')
   expect(words(await mail({ frame: { ...there, on_the_way: 340 } }))).toContain('340 changes are on their way to ada@web.de. With many messages this takes a few minutes.')
+  expect(words(await mail({ frame: { ...there, mailboxes: [own, { ...far, trouble: 'refused' }], on_the_way: 340 } }))).not.toContain('on their way')
 })
