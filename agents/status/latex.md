@@ -1,0 +1,106 @@
+# LaTeX: status
+
+Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29.
+
+## To decide by the lead
+
+1. **Size: about 62 MB must be delivered with the app** (57.0 MB packages, fonts and formats, measured; about 2 MB typesetting programs and about 4.5 MB Biber, both compressed by hand and not yet built into the bundle). The limit for a package is 64 MiB. The files are not in git; `plugins/latex/engine` builds them from pinned sources. A person loads only what a document needs: about 10 MB the first time, about 15 MB with Biber, and nothing after that. If 62 MB is too much, the packages can be cut: 20 MB holds the documents below, but then "package not found" becomes a daily matter.
+2. **Name.** My proposal is the first.
+   - **LaTeX**: says what it is, like "PDF" and "Wiki" in the suite.
+   - **Typeset** / **Satz**
+   - **Papers**
+
+## What an Overleaf user does most, in this order
+
+From the public documentation of Overleaf. The order is my reading of it (first steps, shortcuts and long pages first), not a count of users.
+
+1. Write in the source and set it again (Ctrl+Enter, Ctrl+S or by itself), text left, page right.
+2. Find out why it does not work: errors at the line, the raw log.
+3. Jump between text and page (double click, arrows).
+4. Cite and refer: completion inside `\cite` and `\ref`, a `.bib` file.
+5. Upload pictures, put them in; make tables.
+6. Open a project: from a template, a zip, a copy; keep order with tags, archive, trash.
+7. Share by link or address; write at the same time; comment.
+8. Look at older versions, name them, bring one back.
+9. Suggest changes (paid there), count words, check spelling.
+10. Take it away: PDF, zip.
+
+What disturbs people there: the free plan stops a run after 10 seconds and allows one other person; track changes and older history cost money; a zip holds at most 180 files per upload.
+
+## The decision: unmodified TeX Live programs, in the browser
+
+pdfTeX, XeTeX, xdvipdfmx, BibTeX and MakeIndex from **TeX Live 2026**, compiled to WebAssembly without a change to their sources, and the **real Biber**. They run in a worker of the surface. The server never typesets.
+
+![Pages set by the chosen engine: article with pdfLaTeX and XeLaTeX, TikZ, slides, thesis](latex/engine.png)
+
+### Numbers
+
+Both engines ran in Node 22 on the same machine (4 cores, 2.1 GHz), one after the other. Times are single runs, not averages, and a browser is **not measured yet**. "Second" is after adding a line to the finished document. Both had their files on the disk, so loading over a network is not in the times.
+
+| Document | | TeX Live programs, pdfLaTeX | TeX Live programs, XeLaTeX | Tectonic 0.1.7 (`glyphtex-engine`) |
+|---|---|---|---|---|
+| Article, 2 pages, Biber | first | 3.4 s | 3.5 s | 3.6 s, with errors: no Biber, no German |
+| | second | 0.6 s | 0.8 s | 1.1 s |
+| Slides, 8 pages, beamer | first | 2.1 s | 2.3 s | 2.6 s |
+| | second | 1.8 s, next one 1.1 s | 2.5 s | 2.6 s |
+| Drawings, TikZ and pgfplots | first | 5.8 s | not run | fails: `standalone.cls` missing |
+| | second | 5.5 s, next one 2.6 s | not run | – |
+| Thesis, 118 pages, 10 pictures, Biber | first | 10.3 s | 11.5 s | 9.7 s, with BibTeX in place of Biber |
+| | second | **2.1 s** | 3.9 s | 4.7 s |
+
+The Tectonic documents had `backend=biber` changed to `backend=bibtex`; otherwise it would not set them.
+
+| | TeX Live programs | Tectonic |
+|---|---|---|
+| Size of all | about 62 MB (above) | 13.3 MB with its extra packs |
+| Loaded for one document | 4.0–7.8 MB packages and fonts, 2.2 MB format (XeLaTeX 5.1 MB), program 0.5 MB (XeLaTeX 1.3 MB), Biber about 4.5 MB when used | 13.3 MB |
+| Packages | 3,868 of TeX Live, 25,739 files | the author's selection; `standalone` and German were missing |
+| Fonts | Latin Modern, TeX Gyre, Libertine, Libertinus, NewTX, NewPX, STIX Two Math, Fira, Font Awesome 5, the classic PostScript fonts | the author's selection |
+| Bibliography | BibTeX and Biber | BibTeX |
+| SyncTeX | yes, both programs | yes |
+| Programs | pdfLaTeX (the default of Overleaf), XeLaTeX | XeLaTeX only |
+| Without internet | yes, all from the own server | yes |
+| Licence | pdfTeX GPL-2+, XeTeX MIT-like, xdvipdfmx and BibTeX8 GPL, MakeIndex own free licence, Biber Artistic-2/GPL; packages mostly LPPL | MIT |
+
+Looked at and not tried: **SwiftLaTeX** (AGPL, last change June 2024, old TeX Live, no Biber) and **busytex** of TeXlyre (AGPL, works, but its data comes in blocks of 90 to 400 MB). The recipe for Biber is theirs. **LuaLaTeX** is left out for now; documents that need it get a plain message.
+
+### Why in the browser and not on the server
+
+- A component on the server has a limit on memory and time and serves everybody at once; a thesis needs seconds of a whole core. That is the queue people know from Overleaf. In the browser everybody has their own core: no queue, no time limit that belongs to somebody else.
+- A document is a program from a stranger. In a worker inside the sandboxed surface it sees a file system in memory with its own project and the packages, nothing else. There is no network and no shell in the program. Time is limited by ending the worker, memory by 2 GB of WebAssembly, output by the same.
+- The other side: an old phone is slower. Reading there uses the last finished PDF and needs no typesetting.
+
+### Parts left out on purpose
+
+Fonts and packages above a size are left out (the build writes the list, `packages.json`). The large `cm-super` fonts are replaced by Latin Modern in the font map, as the shapes are the same design. **Licences of the packages are not checked yet**: about 99 have no licence in the TeX Live catalogue and must be looked at or dropped before anything is published.
+
+## Design on one page
+
+**Data.** Project, entries (folder, text, file), versions, remarks (comments and suggested changes), tags and stars per person. Rights are the platform's: view, comment, edit, owner.
+
+**Writing together.** One live room per project, its state is all texts. The editor is CodeMirror 6; its own operational transformation maps onto the platform's rooms (send after a version, others first, send again). After a pause the room is stored, the server reads it and writes the texts, moves the marks of comments and keeps a version after a break in the work.
+
+**Typesetting.** The worker holds TeX Live as a read-only file system. Packages lie in 290 small parts and are fetched when a file is first opened, then kept by the browser. The worker reruns as `latexmk` does, until nothing changes. The auxiliary files stay, so the second run is one pass. The last good PDF stays visible when a run fails.
+
+**Screen.** One top bar with name, people, share and set. Files and outline left, text in the middle, page right. On a phone one of them at a time.
+
+**Server.** Rust as every app, about 2,000 lines, no typesetting.
+
+## Where it stands
+
+| | |
+|---|---|
+| Server part: projects, files, zip import, sharing, comments, suggestions, history | written; 9 unit tests and 23 tests against PostgreSQL pass; not yet seen in a running cloud |
+| Engine: programs, packages, formats, file system, Biber | the four documents are set in Node with the results above |
+| Build of the engine as one reproducible script | not yet; the steps were run by hand |
+| Engine in a browser, page, editor, PDF view | next |
+
+Checked by eye: the first pages of all four documents. In the article with XeLaTeX "größere" becomes "gröSSere", because the sample asks for the old T1 letters; the message for this is still to be written.
+
+## Needs from the core
+
+- **Large data beside an app.** What: files of an app that are delivered apart from its package and can be added later by an administrator (for example more fonts, LuaLaTeX, languages). Why: the package limit of 64 MiB is nearly used up. Smallest form: a second package of the kind "data" which adds assets under a folder of an app.
+
+## Needs from the kit
+
+- `build.sh` has a fixed list of apps and a function that builds the engine of an app. It needs `latex` in both.
