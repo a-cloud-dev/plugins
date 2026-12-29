@@ -1,6 +1,5 @@
-import { AppHeader, Button, Callout, Hotkey, IconButton, Menu, Spacer, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, Hotkey, IconButton, Menu, Spacer, useFormat, useT, useVisit } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
-import { fill } from '../shared/format.ts'
 import { Path } from '../shared/Path.tsx'
 import { reaches, type FrameData, type PageInfo } from '../shared/types.ts'
 
@@ -25,6 +24,7 @@ function entries(t: (key: string) => string, page: PageInfo, frame: FrameData, c
 
 export function Header({ page, frame, act, panel, comments, onTool, onComments, onWrite }: Props) {
   const t = useT()
+  const { fill } = useFormat()
   const visit = useVisit()
   const path = `/pages/${page.id}`
   const archived = frame.space?.archived ?? false
@@ -46,7 +46,7 @@ export function Header({ page, frame, act, panel, comments, onTool, onComments, 
       <Path frame={frame} />
       <Spacer />
       {panel ? null : (
-        <IconButton icon="comment" label={comments === 0 ? t('comments') : fill(t('comments.count'), { n: comments })} count={comments} onPress={onComments} />
+        <IconButton icon="comment" label={comments === 0 ? t('comments') : fill('comments.count', { n: comments })} count={comments} onPress={onComments} />
       )}
       <IconButton icon="star" label={t(page.starred ? 'page.unstar' : 'page.star')} pressed={page.starred} onPress={() => mark('star')} />
       {page.published && page.state === 'current' ? <IconButton icon="share" label={t('share.title')} onPress={() => onTool('share')} /> : null}

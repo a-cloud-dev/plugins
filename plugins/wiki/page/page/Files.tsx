@@ -1,6 +1,5 @@
-import { DropArea, FileField, List, ListItem, Section, Stack, Text, useState, useT } from '@a-cloud/ui'
+import { DropArea, FileField, List, ListItem, Section, Stack, Text, useFormat, useState, useT } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
-import { fill, size, when } from '../shared/format.ts'
 import type { Attachment, OlderFile, PageInfo } from '../shared/types.ts'
 import { useWrite } from '../shared/visits.ts'
 
@@ -8,9 +7,10 @@ type RowProps = { one: Attachment; canEdit: boolean; onRemove: (id: number) => v
 
 function FileRows({ one, canEdit, onRemove }: RowProps) {
   const t = useT()
+  const { fill, when, size } = useFormat()
   const [open, setOpen] = useState(false)
-  const about = (file: Attachment | OlderFile) => [size(t, file.size), file.person.name, when(t, file.created_at)].join(' · ')
-  const versions = { id: 'versions', icon: 'clock' as const, label: fill(t(open ? 'attach.versions.hide' : 'attach.versions'), { n: one.older.length }) }
+  const about = (file: Attachment | OlderFile) => [size(file.size), file.person.name, when(file.created_at)].join(' · ')
+  const versions = { id: 'versions', icon: 'clock' as const, label: fill(open ? 'attach.versions.hide' : 'attach.versions', { n: one.older.length }) }
   const remove = { id: 'remove', icon: 'trash' as const, danger: true, label: t('attach.delete') }
   const actions = [...(one.older.length > 0 ? [versions] : []), ...(canEdit ? [remove] : [])]
   return (
@@ -18,7 +18,7 @@ function FileRows({ one, canEdit, onRemove }: RowProps) {
       <ListItem title={one.name} description={about(one)} file={`file-${one.id}`} leading={[{ kind: 'icon', icon: 'paperclip', label: t('attach') }]} actions={actions} onAction={(action) => (action === 'versions' ? setOpen(!open) : onRemove(one.id))} />
       {open
         ? one.older.map((file, at) => {
-            const label = fill(t('attach.version'), { n: one.older.length - at })
+            const label = fill('attach.version', { n: one.older.length - at })
             return (
               <ListItem
                 key={file.id}
@@ -40,6 +40,7 @@ type Props = { page: PageInfo; attachments: Attachment[]; adding: boolean; canEd
 
 export function Attachments({ page, attachments, adding, canEdit, act }: Props) {
   const t = useT()
+  const { fill } = useFormat()
   const visit = useWrite()
   const [error, setError] = useState<string | undefined>()
   const [round, setRound] = useState(0)
@@ -53,7 +54,7 @@ export function Attachments({ page, attachments, adding, canEdit, act }: Props) 
   const drop = canEdit ? <DropArea label={t('attach.drop')} onDrop={(files) => void attach(files)} /> : null
   if (attachments.length === 0 && !adding && error === undefined) return drop
   return (
-    <Section title={fill(t('attach.count'), { n: attachments.length })}>
+    <Section title={fill('attach.count', { n: attachments.length })}>
       <Stack gap={2}>
         {drop}
         {error !== undefined && !adding ? <Text tone="danger">{error}</Text> : null}

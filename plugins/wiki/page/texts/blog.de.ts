@@ -1,8 +1,8 @@
 export const blog = {
   blog: "Blog",
   'blog.by': "Von {name}, {when}",
-  'blog.comment': "{n} Kommentar",
   'blog.comments': "{n} Kommentare",
+  'blog.comments.one': "1 Kommentar",
   'blog.copy': "Wähle einen anderen Blog. Unter einer Seite wird die Kopie zur Seite.",
   'blog.copy.title': "Beitrag kopieren",
   'blog.day': "Tag ändern",

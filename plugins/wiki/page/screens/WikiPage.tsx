@@ -1,4 +1,4 @@
-import { Avatar, Icon, Row, Stack, StatusChip, Text, TitleField, useEffect, useRef, useRemember, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
+import { Avatar, Icon, Row, Stack, StatusChip, Text, TitleField, useEffect, useFormat, useRef, useRemember, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
 import { Excerpt } from '../dialogs/Excerpt.tsx'
 import { Look } from '../dialogs/Look.tsx'
 import { Owner } from '../dialogs/Owner.tsx'
@@ -22,7 +22,7 @@ import { StatusLine } from '../page/StatusLine.tsx'
 import type { Marks } from '../page/Reader.tsx'
 import { useAct } from '../shared/act.ts'
 import { minutes } from '../shared/doc.ts'
-import { fill, joined, when } from '../shared/format.ts'
+import { joined } from '../shared/format.ts'
 import { leftOver } from '../shared/leftOver.ts'
 import { marked, within } from '../shared/passage.ts'
 import { Frame } from '../shared/Frame.tsx'
@@ -49,15 +49,16 @@ export type WikiPageData = {
 
 function Byline({ page, doc, onStatus }: { page: PageInfo; doc: Doc | null; onStatus?: () => void }) {
   const t = useT()
+  const { fill, when } = useFormat()
   const long = minutes(doc)
-  const posted = page.posted_at === null ? '' : fill(t('blog.by'), { name: page.owner.name, when: when(t, page.posted_at) })
+  const posted = page.posted_at === null ? '' : fill('blog.by', { name: page.owner.name, when: when(page.posted_at) })
   const changed = page.posted_at === null || page.version > 1
-  const edited = changed && page.editor && page.edited_at ? fill(t('page.edited'), { name: joined(t, [page.editor, ...page.with]), when: when(t, page.edited_at) }) : ''
+  const edited = changed && page.editor && page.edited_at ? fill('page.edited', { name: joined(t, [page.editor, ...page.with]), when: when(page.edited_at) }) : ''
   return (
     <Row gap={2} wrap>
-      {page.owner.id === page.editor?.id ? <Avatar name={page.owner.name} /> : <Avatar name={page.owner.name} label={fill(t('page.owner'), { name: page.owner.name })} showName />}
+      {page.owner.id === page.editor?.id ? <Avatar name={page.owner.name} /> : <Avatar name={page.owner.name} label={fill('page.owner', { name: page.owner.name })} showName />}
       <Text tone="muted" size="small">
-        {[posted, edited, long < 2 ? '' : fill(t('page.minutes'), { n: long })].filter(Boolean).join(' · ')}
+        {[posted, edited, long < 2 ? '' : fill('page.minutes', { n: long })].filter(Boolean).join(' · ')}
       </Text>
       <StatusLine status={page.status} onChange={onStatus} />
       {page.restricted ? <Icon icon="lock" label={t('page.restricted')} signal="amber" /> : null}

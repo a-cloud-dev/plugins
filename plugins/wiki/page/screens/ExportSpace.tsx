@@ -1,7 +1,6 @@
-import { AppHeader, Button, List, ListItem, Row, Section, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, List, ListItem, Row, Section, useFormat, useT, useVisit } from '@a-cloud/ui'
 import { useAct } from '../shared/act.ts'
 import { Archive } from '../shared/Archive.tsx'
-import { fill, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import type { FrameData, TransferRow } from '../shared/types.ts'
 
@@ -11,12 +10,13 @@ const SIGNALS = { done: 'green', failed: 'red', running: 'blue' } as const
 
 export function ExportSpace({ frame, recent }: ExportSpaceData) {
   const t = useT()
+  const { fill, when } = useFormat()
   const act = useAct()
   const visit = useVisit()
   const { space } = frame
   if (!space) return null
   const path = `/spaces/${space.key}/export`
-  const title = fill(t('export.title'), { title: space.name })
+  const title = fill('export.title', { title: space.name })
   const status = (state: string) => (state === 'done' || state === 'failed' ? state : 'running')
   return (
     <Frame title={title} frame={frame} at="page" act={act} readable>
@@ -35,7 +35,7 @@ export function ExportSpace({ frame, recent }: ExportSpaceData) {
                 key={one.id}
                 title={one.title}
                 description={t(one.kind === 'import' ? 'transfer.kind.import' : 'transfer.kind.export')}
-                meta={when(t, one.created_at)}
+                meta={when(one.created_at)}
                 to={`/transfers/${one.id}`}
                 trailing={[{ kind: 'chip', label: t(`transfer.status.${status(one.state)}`), signal: SIGNALS[status(one.state)] }]}
               />

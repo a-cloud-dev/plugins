@@ -1,6 +1,5 @@
-import { Button, Dialog, FileField, Row, Select, Stack, TextField, ToggleChip, useState, useT } from '@a-cloud/ui'
+import { Button, Dialog, FileField, Row, Select, Stack, TextField, ToggleChip, useFormat, useState, useT } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
-import { fill } from '../shared/format.ts'
 import { COVERS } from '../shared/look.ts'
 import type { Attachment, PageInfo } from '../shared/types.ts'
 
@@ -8,6 +7,7 @@ const EMOJIS = ['📄', '📘', '📌', '✅', '🎯', '💡', '🚀', '🛠️'
 
 export function Look({ page, home, attachments, act, onClose }: { page: PageInfo; home: boolean; attachments: Attachment[]; act: Act; onClose: () => void }) {
   const t = useT()
+  const { fill } = useFormat()
   const [emoji, setEmoji] = useState(page.emoji)
   const [cover, setCover] = useState(page.cover)
   const pictures = attachments.filter((one) => one.picture)
@@ -15,7 +15,7 @@ export function Look({ page, home, attachments, act, onClose }: { page: PageInfo
     ...(home ? [{ value: '', label: t('cover.space') }] : []),
     { value: home ? 'none' : '', label: t('cover.none') },
     ...COVERS.map((value) => ({ value, label: t(`cover.${value}`) })),
-    ...pictures.map((one) => ({ value: `attachment:${one.id}`, label: fill(t('cover.picture'), { name: one.name }) })),
+    ...pictures.map((one) => ({ value: `attachment:${one.id}`, label: fill('cover.picture', { name: one.name }) })),
   ]
   const save = async () => {
     if (await act.run('put', `/pages/${page.id}/look`, { emoji: emoji.trim(), cover })) onClose()

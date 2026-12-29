@@ -1,6 +1,6 @@
-import { AppHeader, Button, Empty, List, ListItem, Row, Section, Spacer, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, List, ListItem, Row, Section, Spacer, useFormat, useT, useVisit } from '@a-cloud/ui'
 import { useAct } from '../shared/act.ts'
-import { fill, month, named, when } from '../shared/format.ts'
+import { month, named } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { reaches, type FrameData } from '../shared/types.ts'
 
@@ -9,7 +9,8 @@ export type BlogData = { frame: FrameData; drafts: Post[]; posts: Post[]; older:
 
 function PostRow({ post }: { post: Post }) {
   const t = useT()
-  const time = post.posted_at === null ? '' : when(t, post.posted_at)
+  const { many, when } = useFormat()
+  const time = post.posted_at === null ? '' : when(post.posted_at)
   return (
     <ListItem
       title={named(post.emoji, post.title || t('untitled'))}
@@ -21,7 +22,7 @@ function PostRow({ post }: { post: Post }) {
       leading={[{ kind: 'avatar', name: post.author }]}
       trailing={[
         ...(post.is_new ? [{ kind: 'chip' as const, label: t('blog.new'), signal: 'green' as const, hideOnNarrow: true }] : []),
-        ...(post.comments > 0 ? [{ kind: 'text' as const, text: fill(t(post.comments === 1 ? 'blog.comment' : 'blog.comments'), { n: post.comments }), hideOnNarrow: true }] : []),
+        ...(post.comments > 0 ? [{ kind: 'text' as const, text: many('blog.comments', post.comments), hideOnNarrow: true }] : []),
       ]}
     />
   )

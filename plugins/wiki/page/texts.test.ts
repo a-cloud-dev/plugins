@@ -47,13 +47,14 @@ const FAMILIES: Record<string, string[]> = {
   'starter.': ['blank', 'knowledge', 'personal', 'project', 'team'],
 }
 
-const WORDS = new Set(['trashed', 'none', 'page', 'on', 'off'])
+const WORDS = new Set(['datetime', 'trashed', 'none', 'page', 'on', 'off'])
 
 const sources = import.meta.glob(['./**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts'], { query: '?raw', import: 'default', eager: true })
 const source = Object.values(sources).join('\n')
 
-const calls = [...source.matchAll(/\bt\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map((found) => found[1] ?? '')
+const calls = [...source.matchAll(/\b(?:t|fill)\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map((found) => found[1] ?? '')
 const plain = calls.flatMap((call) => [...call.matchAll(/'([\w.]+)'/g)].map((found) => found[1] ?? ''))
+const counted = [...source.matchAll(/\bmany\('([\w.]+)'/g)].flatMap((found) => [found[1] ?? '', `${found[1]}.one`])
 const composed = Object.entries(FAMILIES).flatMap(([start, ends]) => ends.map((end) => start + end))
 
 test('both languages have the same texts', () => {
@@ -64,7 +65,7 @@ test.each([
   ['English', en],
   ['German', de],
 ])('%s has every key the page asks for', (_, texts) => {
-  const missing = [...plain, ...composed].filter((key) => !(key in texts) && !WORDS.has(key))
+  const missing = [...plain, ...counted, ...composed].filter((key) => !(key in texts) && !WORDS.has(key))
   expect(missing).toEqual([])
 })
 

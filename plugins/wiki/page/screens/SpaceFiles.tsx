@@ -1,6 +1,6 @@
-import { AppHeader, Button, Empty, List, ListItem, Row, Select, Text, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, List, ListItem, Row, Select, Text, useEffect, useFormat, useRef, useState, useT, useVisit } from '@a-cloud/ui'
 import { useAct } from '../shared/act.ts'
-import { count as counted, fill, named, size as sized, when } from '../shared/format.ts'
+import { named } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { reaches, type Attachment, type FrameData } from '../shared/types.ts'
 
@@ -28,8 +28,9 @@ function useFilter(base: string, filter: Filter) {
   return { asked, change: (changes: Partial<Filter>) => setAsked({ ...asked, most: '', ...changes }) }
 }
 
-export function SpaceFiles({ frame, filter, files, count, size, more }: SpaceFilesData) {
+export function SpaceFiles({ frame, filter, files, count: held, size: weight, more }: SpaceFilesData) {
   const t = useT()
+  const { fill, many, when, size } = useFormat()
   const act = useAct()
   const visit = useVisit()
   const { asked, change } = useFilter(`/spaces/${frame.space?.key}/files`, filter)
@@ -39,7 +40,7 @@ export function SpaceFiles({ frame, filter, files, count, size, more }: SpaceFil
     if (action === 'page') void visit('get', `/pages/${page}`)
     else void act.run('delete', `/attachments/${file.id}`, undefined, t('attach.gone'))
   }
-  const about = ({ file, title, emoji }: HeldFile) => [fill(t('files.at'), { title: named(emoji, title || t('untitled')) }), sized(t, file.size), file.person.name].join(' · ')
+  const about = ({ file, title, emoji }: HeldFile) => [fill('files.at', { title: named(emoji, title || t('untitled')) }), size(file.size), file.person.name].join(' · ')
   const isNarrowed = filter.q !== '' || filter.kind !== ''
   return (
     <Frame title={t('files')} frame={frame} at="files" act={act} finder={{ value: asked.q, placeholder: t('files.filter'), onType: (q) => change({ q }) }}>
@@ -50,7 +51,7 @@ export function SpaceFiles({ frame, filter, files, count, size, more }: SpaceFil
         <Row gap={2} wrap>
           <Select label={t('files.kind')} compact value={asked.kind} onChange={(kind) => change({ kind })} options={[{ value: '', label: t('files.kind.all') }, ...KINDS.map((value) => ({ value, label: t(`files.kind.${value}`) }))]} />
           <Select label={t('files.sort')} compact value={asked.sort} onChange={(sort) => change({ sort })} options={[{ value: '', label: t('files.sort.new') }, ...SORTS.map((value) => ({ value, label: t(`files.sort.${value}`) }))]} />
-          {count > 0 ? <Text tone="muted">{fill(t(count === 1 ? 'files.about.one' : 'files.about'), { n: counted(t, count), size: sized(t, size) })}</Text> : null}
+          {held > 0 ? <Text tone="muted">{many('files.about', held, { size: size(weight) })}</Text> : null}
         </Row>
       )}
       {files.length === 0 && isNarrowed ? <Empty icon="paperclip" title={t('files.none')} /> : null}
@@ -61,7 +62,7 @@ export function SpaceFiles({ frame, filter, files, count, size, more }: SpaceFil
               key={one.file.id}
               title={one.file.name}
               description={about(one)}
-              meta={when(t, one.file.created_at)}
+              meta={when(one.file.created_at)}
               file={`file-${one.file.id}`}
               leading={[{ kind: 'icon', icon: 'paperclip', label: t('attach') }]}
               actions={actions}

@@ -1,6 +1,5 @@
-import { Avatar, Button, IconButton, Menu, Reactions, Row, SidePanel, Spacer, Stack, Text, ToggleChip, useEffect, useState, useT, type Doc } from '@a-cloud/ui'
+import { Avatar, Button, IconButton, Menu, Reactions, Row, SidePanel, Spacer, Stack, Text, ToggleChip, useEffect, useFormat, useState, useT, type Doc } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
-import { fill, when } from '../shared/format.ts'
 import type { PageInfo, Passage, Remark } from '../shared/types.ts'
 import { Reader } from './Reader.tsx'
 import { useNotes, Write, type Notes } from './Write.tsx'
@@ -29,6 +28,7 @@ function Actions({ remark, page, act, onEdit }: Pick<Talk, 'page' | 'act'> & { r
 
 function One({ remark, page, act, canComment, notes, onReply }: Talk & { remark: Remark; onReply?: () => void }) {
   const t = useT()
+  const { when } = useFormat()
   const path = `/comments/${remark.id}`
   const mine = remark.mine && canComment
   const resolved = remark.resolved_at !== null
@@ -38,7 +38,7 @@ function One({ remark, page, act, canComment, notes, onReply }: Talk & { remark:
       <Row gap={2}>
         <Avatar name={remark.origin === null ? remark.author.name : remark.origin || t('comments.someone')} showName />
         <Text tone="muted" size="small">
-          {`${when(t, remark.created_at)}${remark.edited ? ` · ${t('comments.edited')}` : ''}${remark.origin === null ? '' : ` · ${t('comments.imported')}`}`}
+          {`${when(remark.created_at)}${remark.edited ? ` · ${t('comments.edited')}` : ''}${remark.origin === null ? '' : ` · ${t('comments.imported')}`}`}
         </Text>
         <Spacer />
         {canComment && remark.parent === null ? <IconButton icon="check" pressed={resolved} label={t(resolved ? 'comments.reopen' : 'comments.resolve')} onPress={() => void act.run('put', `${path}/resolved`, { on: !resolved })} /> : null}
@@ -61,15 +61,16 @@ function One({ remark, page, act, canComment, notes, onReply }: Talk & { remark:
 function Thread({ first, replies, ...talk }: Talk & { first: Remark; replies: Remark[] }) {
   const { page, act, canComment, notes } = talk
   const t = useT()
+  const { fill } = useFormat()
   const resolved = first.resolved_at !== null
   const reply = canComment && !resolved ? place(page, `reply:${first.id}`) : null
   return (
     <Stack gap={2}>
-      {first.quote === null ? null : <Text tone="muted">{fill(t('quoted'), { text: first.quote })}</Text>}
+      {first.quote === null ? null : <Text tone="muted">{fill('quoted', { text: first.quote })}</Text>}
       {[first, ...replies].map((remark) => (
         <One key={remark.id} remark={remark} {...talk} onReply={reply === null ? undefined : () => notes.open(reply)} />
       ))}
-      {resolved ? <Text tone="subtle" size="small">{first.resolved_by === null ? t('comments.done') : fill(t('comments.resolvedBy'), { name: first.resolved_by })}</Text> : null}
+      {resolved ? <Text tone="subtle" size="small">{first.resolved_by === null ? t('comments.done') : fill('comments.resolvedBy', { name: first.resolved_by })}</Text> : null}
       {reply !== null && notes.holds(reply) ? <Write id={reply} label={t('comments.reply')} send={t('comments.send')} notes={notes} onSend={(body) => act.run('post', `/pages/${page.id}/comments`, { body, parent: first.id })} /> : null}
     </Stack>
   )
@@ -77,6 +78,7 @@ function Thread({ first, replies, ...talk }: Talk & { first: Remark; replies: Re
 
 export function Comments({ page, thread, about, onAbout, comments, cut, canComment, linked, writing, act, onClose }: Panel) {
   const t = useT()
+  const { fill } = useFormat()
   const [showResolved, setShowResolved] = useState(false)
   const notes = useNotes()
   const fresh = place(page, 'new')
@@ -103,14 +105,14 @@ export function Comments({ page, thread, about, onAbout, comments, cut, canComme
     <SidePanel label={t('comments')} linked={linked} onClose={onClose}>
       {done.length > 0 ? (
         <Row>
-          <ToggleChip label={fill(t('comments.resolved'), { n: done.length })} pressed={showResolved} onChange={setShowResolved} />
+          <ToggleChip label={fill('comments.resolved', { n: done.length })} pressed={showResolved} onChange={setShowResolved} />
         </Row>
       ) : null}
       {canComment ? (
         <Stack gap={2}>
           {passage === null ? null : (
             <Row gap={2}>
-              <Text tone="muted">{fill(t('quoted'), { text: passage.quote })}</Text>
+              <Text tone="muted">{fill('quoted', { text: passage.quote })}</Text>
               <IconButton icon="close" label={t('comments.about.drop')} onPress={leaveOut} />
             </Row>
           )}

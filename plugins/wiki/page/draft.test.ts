@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { pauseFor, told } from './shared/draft.ts'
-import { since } from './shared/format.ts'
+import { isToday } from './shared/format.ts'
 import { isLong, later } from './shared/together.ts'
 import { fits, type Kept } from './shared/unsent.ts'
 
@@ -32,10 +32,9 @@ test('the editor tells when it was last saved, by whomever', () => {
   expect(later(null, early)).toBe(early)
   expect(later(early, late)).toBe(late)
   expect(later(late, early)).toBe(late)
-  const words = () => 'en'
   const at = new Date(2026, 11, 24, 14, 32).toISOString()
-  expect(since(words, at, new Date(2026, 11, 24, 18).getTime())).toMatch(/^2:32\sPM$/)
-  expect(since(words, at, new Date(2026, 11, 25, 9).getTime())).toContain('Dec 24, 2026')
+  expect(isToday(at, new Date(2026, 11, 24, 18).getTime())).toBe(true)
+  expect(isToday(at, new Date(2026, 11, 25, 9).getTime())).toBe(false)
 })
 
 test('a text is too long by its bytes, not by its letters', () => {

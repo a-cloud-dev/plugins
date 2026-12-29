@@ -1,11 +1,11 @@
-import { Button, Dialog, Row, Stack, Text, TextField, useState, useT } from '@a-cloud/ui'
-import { fill } from '../shared/format.ts'
+import { Button, Dialog, Row, Stack, Text, TextField, useFormat, useState, useT } from '@a-cloud/ui'
 import type { Several } from '../shared/several.ts'
 
 type Props = { count: number; several: Several; onClose: () => void }
 
 export function LabelPages({ count, several, onClose }: Props) {
   const t = useT()
+  const { fill } = useFormat()
   const [text, setText] = useState('')
   const labels = text.split(',').map((label) => label.trim()).filter(Boolean)
   const button = (action: 'label' | 'unlabel') => (
@@ -14,7 +14,7 @@ export function LabelPages({ count, several, onClose }: Props) {
     </Button>
   )
   return (
-    <Dialog title={count === 1 ? t('labels') : fill(t('several.labels'), { n: count })} open onClose={onClose}>
+    <Dialog title={count === 1 ? t('labels') : fill('several.labels', { n: count })} open onClose={onClose}>
       <Stack gap={3}>
         <TextField label={t('labels')} hint={t('several.labels.hint')} value={text} maxLength={400} onChange={setText} />
         {several.failure === '' ? null : <Text tone="danger">{several.failure}</Text>}

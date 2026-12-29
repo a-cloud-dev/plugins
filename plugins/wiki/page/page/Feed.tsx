@@ -1,7 +1,7 @@
-import { Empty, List, ListItem, PeopleField, Section, Stack, Tabs, useNarrow, useT, useVisit, type Person as Chip } from '@a-cloud/ui'
+import { Empty, List, ListItem, PeopleField, Section, Stack, Tabs, useFormat, useNarrow, useT, useVisit, type Person as Chip } from '@a-cloud/ui'
 import { chipOf, keyOf, partyOf, useParties, whoOf } from '../dialogs/parties.ts'
 import type { Act } from '../shared/act.ts'
-import { fill, named, when } from '../shared/format.ts'
+import { named } from '../shared/format.ts'
 import type { Person, Recent } from '../shared/types.ts'
 
 const MOST_SHOWN = 100
@@ -10,13 +10,14 @@ type Props = { show: string; pages: Recent[]; followed: Person[]; me: string; ac
 
 function Entry({ page, isNews }: { page: Recent; isNews: boolean }) {
   const t = useT()
+  const { when } = useFormat()
   const isNarrow = useNarrow()
   const label = page.seen === null ? 'home.fresh' : 'home.changed'
   return (
     <ListItem
       title={named(page.emoji, page.title || t('untitled'))}
-      description={[page.editor, isNarrow ? when(t, page.at) : page.space, page.summary].filter(Boolean).join(' · ')}
-      meta={isNarrow ? undefined : when(t, page.at)}
+      description={[page.editor, isNarrow ? when(page.at) : page.space, page.summary].filter(Boolean).join(' · ')}
+      meta={isNarrow ? undefined : when(page.at)}
       oneLine
       strong={isNews}
       leading={[{ kind: 'avatar', name: page.editor ?? '' }]}
@@ -28,9 +29,10 @@ function Entry({ page, isNews }: { page: Recent; isNews: boolean }) {
 
 function Followed({ people, me, act }: { people: Person[]; me: string; act: Act }) {
   const t = useT()
+  const { fill } = useFormat()
   const search = useParties(chipOf, { persons: true, without: [keyOf({ kind: 'user', id: me })] })
   const chips = people.slice(0, MOST_SHOWN).map((person) => chipOf(whoOf({ kind: 'user', ...person })))
-  const follow = (chip: Chip, on: boolean) => void act.run('put', `/following/${partyOf(chip).id}`, { on }, fill(t(`follow.${on ? 'on' : 'off'}`), { name: chip.title }))
+  const follow = (chip: Chip, on: boolean) => void act.run('put', `/following/${partyOf(chip).id}`, { on }, fill(`follow.${on ? 'on' : 'off'}`, { name: chip.title }))
   const change = (next: Chip[]) => {
     const added = next.find((one) => !one.typed && !chips.some((chip) => chip.id === one.id))
     const gone = chips.find((chip) => !next.some((one) => one.id === chip.id))

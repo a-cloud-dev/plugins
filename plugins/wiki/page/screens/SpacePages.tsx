@@ -1,8 +1,8 @@
-import { AppHeader, Button, Empty, FileField, IconButton, List, ListItem, Menu, Row, Section, Select, SelectionBar, Spacer, Text, useEffect, useNarrow, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, FileField, IconButton, List, ListItem, Menu, Row, Section, Select, SelectionBar, Spacer, Text, useEffect, useFormat, useNarrow, useRef, useState, useT, useVisit } from '@a-cloud/ui'
 import { LabelPages } from '../dialogs/LabelPages.tsx'
 import { Relocate } from '../dialogs/Relocate.tsx'
 import { useAct, type Act } from '../shared/act.ts'
-import { fill, named, when } from '../shared/format.ts'
+import { named } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { merged, useSeveral, type Several } from '../shared/several.ts'
 import { reaches, type FrameData, type Space } from '../shared/types.ts'
@@ -19,6 +19,7 @@ const MOST = 1000
 
 function Import({ space, onDone }: { space: Space; onDone: () => void }) {
   const t = useT()
+  const { fill } = useFormat()
   const visit = useVisit()
   const [error, setError] = useState<string | undefined>()
   const [files, setFiles] = useState<readonly { id: string }[]>([])
@@ -35,7 +36,7 @@ function Import({ space, onDone }: { space: Space; onDone: () => void }) {
       <FileField label={t('import.files')} accept=".zip,.docx,.md,.markdown,.txt,.html,.htm" multiple error={error} onChange={setFiles} />
       <Row gap={2}>
         <Button variant="filled" disabled={busy || files.length === 0} onPress={() => void send()}>
-          {files.length > 1 ? fill(t('import.many'), { n: files.length }) : t('import')}
+          {files.length > 1 ? fill('import.many', { n: files.length }) : t('import')}
         </Button>
         <Button onPress={onDone}>{t('cancel')}</Button>
       </Row>
@@ -105,10 +106,11 @@ type RowsProps = { rows: PageRow[]; chosen: string[]; canChange: boolean; onChoo
 
 function Rows({ rows, chosen, canChange, onChoose }: RowsProps) {
   const t = useT()
+  const { fill, when } = useFormat()
   const shown = rows.map((row) => String(row.id))
   const isNarrow = useNarrow()
-  const edited = (row: PageRow) => (row.edited_at === null ? undefined : when(t, row.edited_at))
-  const about = (row: PageRow) => [row.above === null ? '' : fill(t('several.under'), { title: row.above || t('untitled') }), isNarrow ? edited(row) : row.editor, row.labels].filter(Boolean).join(' · ')
+  const edited = (row: PageRow) => (row.edited_at === null ? undefined : when(row.edited_at))
+  const about = (row: PageRow) => [row.above === null ? '' : fill('several.under', { title: row.above || t('untitled') }), isNarrow ? edited(row) : row.editor, row.labels].filter(Boolean).join(' · ')
   return (
     <List label={t('nav.all')} id="pages" selectable={canChange} selected={canChange ? chosen.filter((id) => shown.includes(id)) : undefined} onSelect={(ticked) => onChoose(merged(chosen, shown, [...ticked]))}>
       {rows.map((row) => (

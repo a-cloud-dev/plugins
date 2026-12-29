@@ -1,6 +1,5 @@
-import { Banner, List, ListItem, Row, Section, Stack, Avatar, useT } from '@a-cloud/ui'
+import { Banner, List, ListItem, Row, Section, Stack, Avatar, useFormat, useT } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
-import { when } from '../shared/format.ts'
 import type { Attachment, PageInfo, SpaceHome } from '../shared/types.ts'
 
 type CoverProps = { page: PageInfo; attachments: Attachment[]; drawn: boolean; home: boolean; canEdit: boolean; act: Act }
@@ -21,6 +20,7 @@ export function Cover({ page, attachments, drawn, home, canEdit, act }: CoverPro
 
 export function AboutSpace({ home }: { home: SpaceHome }) {
   const t = useT()
+  const { when } = useFormat()
   return (
     <Stack gap={6}>
       {home.changed.length === 0 ? null : (
@@ -30,7 +30,7 @@ export function AboutSpace({ home }: { home: SpaceHome }) {
               <ListItem
                 key={page.id}
                 title={page.title || t('untitled')}
-                description={[page.editor, when(t, page.at)].filter(Boolean).join(' · ')}
+                description={[page.editor, when(page.at)].filter(Boolean).join(' · ')}
                 leading={[page.emoji === '' ? { kind: 'icon', icon: 'note', label: t('page') } : { kind: 'text', text: page.emoji }]}
                 to={`/pages/${page.id}`}
               />

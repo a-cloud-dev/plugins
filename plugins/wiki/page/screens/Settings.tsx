@@ -1,8 +1,7 @@
-import { Access, AppHeader, Button, Dialog, Form, List, ListColumn, ListItem, Row, Select, Stack, Text, TextField, useForm, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
+import { Access, AppHeader, Button, Dialog, Form, List, ListColumn, ListItem, Row, Select, Stack, Text, TextField, useForm, useFormat, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
 import { partyOf, useParties, whoOf } from '../dialogs/parties.ts'
 import { put } from '../generated.ts'
 import { useAct, type Act } from '../shared/act.ts'
-import { fill } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { ShortcutSettings } from '../shared/Shortcuts.tsx'
 import { ACCESS, readRole, ROLES } from '../shared/roles.ts'
@@ -71,6 +70,7 @@ function Rights({ space, grants, act }: { space: Space; grants: Grant[]; act: Ac
 
 function Templates({ space, templates, act }: { space: Space; templates: TemplateRow[]; act: Act }) {
   const t = useT()
+  const { fill } = useFormat()
   const visit = useVisit()
   const [doomed, setDoomed] = useState<TemplateRow | null>(null)
   const path = (row: TemplateRow) => `/spaces/${space.key}/templates/${row.custom}`
@@ -110,7 +110,7 @@ function Templates({ space, templates, act }: { space: Space; templates: Templat
         <Button to={`/spaces/${space.key}/template`}>{t('template.new')}</Button>
       </Row>
       <Dialog
-        title={fill(t('settings.templates.sure'), { title: doomed?.title ?? '' })}
+        title={fill('settings.templates.sure', { title: doomed?.title ?? '' })}
         open={doomed !== null}
         confirm={{ label: t('settings.templates.delete'), danger: true, disabled: act.busy }}
         onConfirm={() => (doomed ? remove(doomed) : undefined)}
@@ -122,6 +122,7 @@ function Templates({ space, templates, act }: { space: Space; templates: Templat
 
 function Archive({ space, act }: { space: Space; act: Act }) {
   const t = useT()
+  const { fill } = useFormat()
   const [key, setKey] = useState<string | null>(null)
   const set = (on: boolean) => act.run('put', `/spaces/${space.key}/archived`, { on }, t(on ? 'settings.archived' : 'settings.restored'))
   const archive = async () => {
@@ -136,7 +137,7 @@ function Archive({ space, act }: { space: Space; act: Act }) {
       </Row>
       <Dialog
         title={t('settings.delete')}
-        description={fill(t('settings.delete.hint'), { key: space.key })}
+        description={fill('settings.delete.hint', { key: space.key })}
         open={key !== null}
         confirm={{ label: t('settings.delete'), danger: true, disabled: key !== space.key || act.busy }}
         onConfirm={() => void act.run('delete', `/spaces/${space.key}`, { key })}

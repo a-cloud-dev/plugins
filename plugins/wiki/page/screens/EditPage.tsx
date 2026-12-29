@@ -1,4 +1,4 @@
-import { AppHeader, Button, Callout, Dialog, Hotkey, IconButton, Menu, RichText, Row, Spacer, StatusChip, Text, useNarrow, useState, useT, useVisit, type Signal } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, Dialog, Hotkey, IconButton, Menu, RichText, Row, Spacer, StatusChip, Text, useFormat, useNarrow, useState, useT, useVisit, type Format, type Signal } from '@a-cloud/ui'
 import { StatusPick } from '../dialogs/StatusPick.tsx'
 import { Canvas } from '../page/Canvas.tsx'
 import { Newer } from '../page/Newer.tsx'
@@ -9,7 +9,7 @@ import { useAct, type Act } from '../shared/act.ts'
 import { Confirm } from '../shared/Confirm.tsx'
 import { isBlank } from '../shared/doc.ts'
 import type { EditData, Writing } from '../shared/editing.ts'
-import { fill, moment, since, when } from '../shared/format.ts'
+import { isToday, type Texts } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { useOwn } from '../shared/own.ts'
 import { Path } from '../shared/Path.tsx'
@@ -34,17 +34,19 @@ const SIGNS: Record<Writing['status'], Signal> = { fresh: 'gray', unsaved: 'gray
 
 function Saving({ text }: { text: Writing }) {
   const t = useT()
+  const { fill, when } = useFormat()
   const words = () => {
     if (text.status === 'failed' && text.reason !== '') return text.reason
-    return text.status === 'saved' && text.savedAt !== null ? fill(t('edit.savedAt'), { when: since(t, text.savedAt) }) : t(`edit.${text.status}`)
+    return text.status === 'saved' && text.savedAt !== null ? fill('edit.savedAt', { when: when(text.savedAt, isToday(text.savedAt) ? 'time' : 'datetime') }) : t(`edit.${text.status}`)
   }
   return <StatusChip label={words().slice(0, 100)} signal={SIGNS[text.status]} outlined />
 }
 
 function Planned({ at, busy, onCancel }: { at: string; busy: boolean; onCancel: () => void }) {
   const t = useT()
+  const { fill, when } = useFormat()
   return (
-    <Callout tone="info" title={fill(t('plan.set'), { when: moment(t, at) })}>
+    <Callout tone="info" title={fill('plan.set', { when: when(at, 'datetime') })}>
       <Text>{t('plan.help')}</Text>
       <Button disabled={busy} onPress={onCancel}>
         {t('plan.cancel')}
@@ -55,10 +57,11 @@ function Planned({ at, busy, onCancel }: { at: string; busy: boolean; onCancel: 
 
 function Old({ draft, busy, onDelete }: { draft: NonNullable<EditData['old']>; busy: boolean; onDelete: () => void }) {
   const t = useT()
+  const { fill, when } = useFormat()
   const [shown, setShown] = useState(false)
   return (
     <Callout tone="info" title={t('old.title')}>
-      <Text>{fill(t('old.help'), { when: when(t, draft.updated_at) })}</Text>
+      <Text>{fill('old.help', { when: when(draft.updated_at) })}</Text>
       <Row gap={2}>
         <Button onPress={() => setShown(true)}>{t('old.show')}</Button>
         <Button disabled={busy} onPress={onDelete}>
@@ -75,19 +78,19 @@ function Old({ draft, busy, onDelete }: { draft: NonNullable<EditData['old']>; b
 }
 
 function State({ data, text, onStatus }: { data: EditData; text: Writing; onStatus: () => void }) {
-  const t = useT()
+  const { fill, when } = useFormat()
   return (
     <Row gap={2} wrap>
       <Saving text={text} />
       {data.frame.space?.home === data.id ? null : <StatusLine status={data.status} onChange={onStatus} />}
       {data.with.length === 0 ? null : (
         <Text tone="muted" size="small">
-          {fill(t('together.with'), { names: data.with.map((person) => person.name).join(', ') })}
+          {fill('together.with', { names: data.with.map((person) => person.name).join(', ') })}
         </Text>
       )}
       {data.others.map((other) => (
         <Text key={other.person} tone="muted" size="small">
-          {fill(t('edit.other'), { name: other.person, when: when(t, other.updated_at) })}
+          {fill('edit.other', { name: other.person, when: when(other.updated_at) })}
         </Text>
       ))}
     </Row>
@@ -102,23 +105,24 @@ function entries(t: (key: string) => string, { published, room }: EditData, titl
   ]
 }
 
-function question(t: (key: string) => string, data: EditData): string {
+function question(t: Texts, fill: Format['fill'], data: EditData): string {
   if (!data.published) return t('edit.cancelNew.sure')
   if (data.with.length === 0) return t('edit.discard.sure')
-  return fill(t('together.discard.sure'), { names: data.with.map((person) => person.name).join(', ') })
+  return fill('together.discard.sure', { names: data.with.map((person) => person.name).join(', ') })
 }
 
 type Asked = 'discard' | 'note' | 'status' | null
 
 function Asking({ data, text, act, asking, setAsking }: { data: EditData; text: Writing; act: Act; asking: Asked; setAsking: (next: Asked) => void }) {
   const t = useT()
+  const { fill } = useFormat()
   const { id, frame, status, published } = data
   const close = () => setAsking(null)
   const plan = async (at: string, summary: string, notify: boolean) => {
     if ((await text.complete()) && (await act.run('put', `/pages/${id}/plan`, { at, summary, quiet: !notify }))) close()
     text.enter()
   }
-  if (asking === 'discard') return <Confirm question={question(t, data)} action={t(published ? 'edit.discard' : 'edit.cancelNew')} busy={act.busy} onConfirm={() => void text.discard()} onCancel={close} />
+  if (asking === 'discard') return <Confirm question={question(t, fill, data)} action={t(published ? 'edit.discard' : 'edit.cancelNew')} busy={act.busy} onConfirm={() => void text.discard()} onCancel={close} />
   if (asking === 'note') return <PublishNote busy={act.busy} onPublish={(summary, notify) => void text.publish(summary, notify).then(close)} onPlan={(at, summary, notify) => void plan(at, summary, notify)} onClose={close} />
   if (asking === 'status') return <StatusPick page={{ id, status }} space={frame.space?.key ?? ''} act={act} onClose={close} />
   return null
@@ -126,6 +130,7 @@ function Asking({ data, text, act, asking, setAsking }: { data: EditData; text: 
 
 function Editor({ data, text, act, onAgain }: { data: EditData; text: Writing; act: Act; onAgain: () => void }) {
   const t = useT()
+  const { fill } = useFormat()
   const visit = useVisit()
   const [asking, setAsking] = useState<Asked>(null)
   const { frame, id, draft, published, room } = data
@@ -142,7 +147,7 @@ function Editor({ data, text, act, onAgain }: { data: EditData; text: Writing; a
     if (entry === 'save') void text.save()
   }
   return (
-    <Frame title={fill(t('edit.heading'), { title: text.title || t('untitled') })} frame={frame} at="page" act={act} typed={{ id, title: text.title }} titled unsaved={text.status === 'failed' || undefined} readable>
+    <Frame title={fill('edit.heading', { title: text.title || t('untitled') })} frame={frame} at="page" act={act} typed={{ id, title: text.title }} titled unsaved={text.status === 'failed' || undefined} readable>
       <AppHeader title={text.title || t('untitled')} back={published ? t('page') : t('nav.pages')} onBack={() => void close()}>
         <Path frame={frame} />
         <Spacer />

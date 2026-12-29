@@ -1,6 +1,5 @@
-import { Access, Button, Dialog, Row, Select, Stack, Text, useEffect, useState, useT } from '@a-cloud/ui'
+import { Access, Button, Dialog, Row, Select, Stack, Text, useEffect, useFormat, useState, useT } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
-import { fill } from '../shared/format.ts'
 import { Loading } from '../shared/Frame.tsx'
 import type { Party, Person } from '../shared/types.ts'
 import { keyOf, partyOf, useParties, whoOf } from './parties.ts'
@@ -48,6 +47,7 @@ function Names({ value, owner, me, onChange }: { value: Restricted; owner: Perso
 
 export function Restrict({ page, owner, me, act, onClose }: { page: number; owner: Person; me: string; act: Act; onClose: () => void }) {
   const t = useT()
+  const { fill } = useFormat()
   const { ask, failed } = useAsk()
   const [held, setHeld] = useState<Held | null>(null)
   const [value, setValue] = useState<Restricted>({ limit: 'none', named: [] })
@@ -68,7 +68,7 @@ export function Restrict({ page, owner, me, act, onClose }: { page: number; owne
         <Stack gap={4}>
           {held.inherited.map((from) => (
             <Text key={`${from.page}:${from.kind}`} tone="muted">
-              {fill(t(`restrict.inherited.${from.kind}`), { title: from.title ?? t('restrict.hidden') })}
+              {fill(`restrict.inherited.${from.kind}`, { title: from.title ?? t('restrict.hidden') })}
             </Text>
           ))}
           <Select label={t('restrict.who')} value={value.limit} onChange={(next) => setValue({ ...value, limit: LIMITS.find((one) => one === next) ?? 'none' })} options={LIMITS.map((limit) => ({ value: limit, label: t(`restrict.limit.${limit}`) }))} />
