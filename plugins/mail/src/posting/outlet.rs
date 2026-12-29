@@ -152,7 +152,7 @@ async fn given<S: Source>(parting: &Departing, source: &S) -> Step<()> {
     let mut talk = within(time, ready).await.map_err(broken)??;
     good(&talk.give(source, &parting.load).await.map_err(broken)?)?;
     talk.stream.say("QUIT\r\n");
-    let _ = talk.stream.flush().await;
+    let _ = within(PATIENCE, talk.stream.flush()).await;
     Ok(())
 }
 

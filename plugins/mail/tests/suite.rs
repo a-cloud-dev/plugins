@@ -67,6 +67,8 @@ mod search;
 #[cfg(test)]
 mod sent;
 #[cfg(test)]
+mod slow;
+#[cfg(test)]
 mod sorting;
 #[cfg(test)]
 mod spam;

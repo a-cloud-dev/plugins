@@ -1,3 +1,4 @@
+use std::future::Future;
 use std::time::Duration;
 
 use acloud::service::within;
@@ -8,7 +9,20 @@ use super::{Fate, Load, Road, Source};
 use crate::wire::Stream;
 
 const PATIENCE: Duration = Duration::from_secs(120);
+const PATIENCE_A_PIECE: Duration = Duration::from_secs(300);
 const PATIENCE_AT_THE_END: Duration = Duration::from_secs(600);
+
+fn late() -> Fate {
+    Fate::Later("the other server did not answer in time".to_owned())
+}
+
+async fn in_time<T>(
+    longest: Duration,
+    work: impl Future<Output = Result<T, Fate>>,
+) -> Result<T, Fate> {
+    let work = async { Ok(work.await) };
+    within(longest, work).await.unwrap_or_else(|_| Err(late()))
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Greeting {
@@ -96,7 +110,8 @@ impl<R: Road> Talk<R> {
             let mut out = Vec::new();
             dots.feed(&some, &mut out);
             self.stream.say(out);
-            self.stream.flush().await.map_err(broken)?;
+            let given = async { self.stream.flush().await.map_err(broken) };
+            in_time(PATIENCE_A_PIECE, given).await?;
         }
         if !source.may_finish().await {
             return Err(Fate::Later("the server is being restarted".to_owned()));
@@ -104,11 +119,14 @@ impl<R: Road> Talk<R> {
         let mut out = Vec::new();
         dots.end(&mut out);
         self.stream.say(out);
-        self.stream.flush().await.map_err(broken)
+        in_time(PATIENCE, async {
+            self.stream.flush().await.map_err(broken)
+        })
+        .await
     }
 
     pub async fn give<S: Source>(&mut self, source: &S, load: &Load) -> Result<Answer, Fate> {
-        let ready = self.ask("DATA").await?;
+        let ready = in_time(PATIENCE, self.ask("DATA")).await?;
         if (200..300).contains(&ready.code) {
             return Err(Fate::Later(
                 "the server took a mail it never got".to_owned(),
@@ -118,11 +136,8 @@ impl<R: Road> Talk<R> {
             return Ok(ready);
         }
         self.pour(source, load).await?;
-        let last = async { Ok(answer(&mut self.stream, PATIENCE_AT_THE_END).await) };
-        within(PATIENCE_AT_THE_END, last).await.unwrap_or_else(|_| {
-            let late = "the other server did not answer in time";
-            Err(Fate::Later(late.to_owned()))
-        })
+        let last = answer(&mut self.stream, PATIENCE_AT_THE_END);
+        in_time(PATIENCE_AT_THE_END, last).await
     }
 }
 

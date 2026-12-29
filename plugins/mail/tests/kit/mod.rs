@@ -38,7 +38,7 @@ fn raw(from: &str, subject: &str, words: &str, files: &[File<'_>]) -> Vec<u8> {
     mail
 }
 
-fn mailbox(person: &str, address: &str) -> acloud::Result<acloud::Id> {
+pub fn mailbox(person: &str, address: &str) -> acloud::Result<acloud::Id> {
     let now = acloud::Timestamp::now();
     let made = Connected::insert(NewConnected {
         name: String::new(),
