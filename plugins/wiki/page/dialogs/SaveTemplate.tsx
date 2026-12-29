@@ -6,7 +6,7 @@ export function SaveTemplate({ page, title, act, onClose }: { page: number; titl
   const [name, setName] = useState(title)
   const [description, setDescription] = useState('')
   const save = async () => {
-    if (await act.run('post', `/pages/${page}/template`, { title: name, description }, t('template.done'))) onClose()
+    if (await act.run('post', `/pages/${page}/template`, { title: name, description }, { done: t('template.done') })) onClose()
   }
   return (
     <Dialog title={t('template.save')} description={t('template.save.body')} open confirm={{ label: t('save'), disabled: act.busy || name.trim() === '' }} onConfirm={() => void save()} onClose={onClose}>

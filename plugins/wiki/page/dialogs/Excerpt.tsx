@@ -19,7 +19,7 @@ export function Excerpt({ page, act, onClose }: { page: number; act: Act; onClos
   }, [page])
   const save = async () => {
     const section = value === NONE ? null : value.slice(3)
-    if (await act.run('put', `/pages/${page}/excerpt`, { section }, t(section === null ? 'excerpt.off' : 'excerpt.on'))) onClose()
+    if (await act.run('put', `/pages/${page}/excerpt`, { section }, { done: t(section === null ? 'excerpt.off' : 'excerpt.on') })) onClose()
   }
   const lost = found?.chosen && !found.all.includes(found.chosen) ? [{ value: at(found.chosen), label: found.chosen }] : []
   const options = [

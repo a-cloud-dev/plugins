@@ -77,7 +77,7 @@ export function Transfer(data: TransferData) {
   const title = fill(kind === 'import' ? 'transfer.import' : 'transfer.export', { title: data.title })
   const failed = state === 'failed'
   const [reason, ...rest] = data.problems
-  const undo = () => void act.run('delete', `/transfers/${id}/pages`, undefined, t('transfer.undone')).then(() => setUndoing(false))
+  const undo = () => void act.run('delete', `/transfers/${id}/pages`, undefined, { done: t('transfer.undone') }).then(() => setUndoing(false))
   return (
     <Frame title={title} frame={frame} at="page" act={act} readable>
       <AppHeader title={title} />

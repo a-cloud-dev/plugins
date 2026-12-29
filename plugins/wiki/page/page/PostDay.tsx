@@ -7,7 +7,7 @@ export function PostDay({ page, posted, act, onClose }: { page: number; posted: 
   const [day, setDay] = useState(asDay(new Date(posted)))
   const at = withDay(posted, day)
   const save = async () => {
-    if (at !== null && (await act.run('put', `/pages/${page}/posted`, { at }, t('saved')))) onClose()
+    if (at !== null && (await act.run('put', `/pages/${page}/posted`, { at }, { done: t('saved') }))) onClose()
   }
   return (
     <Dialog title={t('blog.day')} open confirm={{ label: t('save'), disabled: act.busy || at === null }} onConfirm={() => void save()} onClose={onClose}>

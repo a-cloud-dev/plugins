@@ -74,7 +74,7 @@ function Templates({ space, templates, act }: { space: Space; templates: Templat
   const [doomed, setDoomed] = useState<TemplateRow | null>(null)
   const path = (row: TemplateRow) => `/spaces/${space.key}/templates/${row.custom}`
   const admin = space.role === 'admin'
-  const share = (row: TemplateRow) => void act.run('put', `${path(row)}/shared`, { on: !row.shared }, t(row.shared ? 'settings.templates.unshared' : 'settings.templates.shared'))
+  const share = (row: TemplateRow) => void act.run('put', `${path(row)}/shared`, { on: !row.shared }, { done: t(row.shared ? 'settings.templates.unshared' : 'settings.templates.shared') })
   const remove = (row: TemplateRow) => void act.run('delete', path(row)).then(() => setDoomed(null))
   return (
     <Stack gap={3}>
@@ -123,7 +123,7 @@ function Archive({ space, act }: { space: Space; act: Act }) {
   const t = useT()
   const { fill } = useFormat()
   const [key, setKey] = useState<string | null>(null)
-  const set = (on: boolean) => act.run('put', `/spaces/${space.key}/archived`, { on }, t(on ? 'settings.archived' : 'settings.restored'))
+  const set = (on: boolean) => act.run('put', `/spaces/${space.key}/archived`, { on }, { done: t(on ? 'settings.archived' : 'settings.restored') })
   const archive = async () => {
     if (await set(true)) act.offer(t('settings.archived'), () => set(false))
   }

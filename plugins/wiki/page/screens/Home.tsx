@@ -56,7 +56,7 @@ export function Home({ frame, tasks, visited, starred, show, feed, followed, me,
   const act = useAct()
   const [creating, setCreating] = useState(false)
   const first = frame.spaces.find((space) => reaches(space.role, 'edit'))
-  const tellDaily = () => void act.run('put', '/daily', { on: !daily }, t(daily ? 'daily.off' : 'daily.on'))
+  const tellDaily = () => void act.run('put', '/daily', { on: !daily }, { done: t(daily ? 'daily.off' : 'daily.on') })
   return (
     <Frame title={t('home.title')} frame={frame} at="overview" act={act}>
       <AppHeader title={t('home.title')}>

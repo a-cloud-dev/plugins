@@ -59,7 +59,7 @@ export function Share({ page, me, chosen, act, onClose }: { page: number; me: st
   const wordOf = (value: string) => t(value === NOBODY_IN ? 'share.none' : `role.${value}`)
   const idsOf = (kind: string) => guests.filter((one) => one.kind === kind).map((one) => one.id)
   const send = async () => {
-    const done = await act.run('post', `/pages/${page}/share`, { people: idsOf('user'), groups: idsOf(GROUP), words, ...(opened.length === 0 ? {} : { role }) }, t('share.done'))
+    const done = await act.run('post', `/pages/${page}/share`, { people: idsOf('user'), groups: idsOf(GROUP), words, ...(opened.length === 0 ? {} : { role }) }, { done: t('share.done') })
     if (done) onClose()
     else setFailed(true)
   }

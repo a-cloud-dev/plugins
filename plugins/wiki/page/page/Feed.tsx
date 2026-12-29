@@ -32,7 +32,7 @@ function Followed({ people, me, act }: { people: Person[]; me: string; act: Act 
   const { fill } = useFormat()
   const search = useParties(chipOf, { persons: true, without: [keyOf({ kind: 'user', id: me })] })
   const chips = people.slice(0, MOST_SHOWN).map((person) => chipOf(whoOf({ kind: 'user', ...person })))
-  const follow = (chip: Chip, on: boolean) => void act.run('put', `/following/${partyOf(chip).id}`, { on }, fill(`follow.${on ? 'on' : 'off'}`, { name: chip.title }))
+  const follow = (chip: Chip, on: boolean) => void act.run('put', `/following/${partyOf(chip).id}`, { on }, { done: fill(`follow.${on ? 'on' : 'off'}`, { name: chip.title }) })
   const change = (next: Chip[]) => {
     const added = next.find((one) => !one.typed && !chips.some((chip) => chip.id === one.id))
     const gone = chips.find((chip) => !next.some((one) => one.id === chip.id))

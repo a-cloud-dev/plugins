@@ -22,7 +22,7 @@ export function Look({ page, home, attachments, act, onClose }: { page: PageInfo
   }
   const upload = async (files: readonly { id: string }[]) => {
     const [file] = files
-    if (file && (await act.run('post', `/pages/${page.id}/cover`, {}, '', { files: [file.id] }))) onClose()
+    if (file && (await act.run('post', `/pages/${page.id}/cover`, {}, { files: [file.id] }))) onClose()
   }
   return (
     <Dialog title={t('look.title')} open confirm={{ label: t('save'), disabled: act.busy }} onConfirm={() => void save()} onClose={onClose}>

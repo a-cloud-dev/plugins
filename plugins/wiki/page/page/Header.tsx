@@ -32,7 +32,7 @@ export function Header({ page, frame, act, panel, comments, onTool, onComments, 
   const edit = () => void visit('get', `${path}/edit`)
   const mark = (name: 'star' | 'watch') => {
     const on = name === 'star' ? !page.starred : !page.watching
-    void act.run('put', `${path}/marks/${name}`, { on }, name === 'watch' ? t(`page.watch.${on ? 'on' : 'off'}`) : '')
+    void act.run('put', `${path}/marks/${name}`, { on }, { done: name === 'watch' ? t(`page.watch.${on ? 'on' : 'off'}`) : '' })
   }
   const choose = (id: string) => {
     if (id === 'history' || id === 'export') void visit('get', `${path}/${id}`)

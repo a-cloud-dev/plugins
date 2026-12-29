@@ -1,56 +1,19 @@
-import { Hotkey, IconButton, List, ListItem, Reactions, Row, SearchField, Section, Stack, Tag, Text, ToggleChip, useEffect, useRef, useState, useT } from '@a-cloud/ui'
-import { useAsk, type Act } from '../shared/act.ts'
+import { Hotkey, IconButton, List, ListItem, Reactions, Row, Section, Stack, Tag, useState, useT } from '@a-cloud/ui'
+import type { Act } from '../shared/act.ts'
+import { LabelField } from '../shared/LabelField.tsx'
 import type { PageInfo, Reaction } from '../shared/types.ts'
 
 type LabelProps = { page: PageInfo; labels: string[]; space: string; reactions: Reaction[]; canEdit: boolean; act: Act }
 
-const MOST_OFFERED = 8
-const sorted = (labels: string[], query: string): string[] => [...labels.filter((label) => label.startsWith(query)), ...labels.filter((label) => !label.startsWith(query) && label.includes(query))].slice(0, MOST_OFFERED)
-
-function Labelling({ page, labels, space, act, onClose }: Pick<LabelProps, 'page' | 'labels' | 'space' | 'act'> & { onClose: () => void }) {
-  const t = useT()
-  const { ask } = useAsk()
-  const [known, setKnown] = useState<string[]>([])
-  const [text, setText] = useState('')
-  useEffect(() => void ask<string[]>(`/spaces/${space}/labels`, []).then(setKnown), [space])
-  const [wanted, setWanted] = useState<string[] | null>(null)
-  const latest = useRef(labels)
-  if (wanted === null) latest.current = labels
-  const shown = wanted ?? labels
-  const save = async (next: string[]) => {
-    latest.current = next
-    setWanted(next)
-    await act.run('put', `/pages/${page.id}/labels`, { labels: next })
-    if (latest.current === next) setWanted(null)
-  }
-  const add = (typed: string) => {
-    const more = typed.split(',').map((label) => label.trim()).filter(Boolean)
-    setText('')
-    if (more.length === 0) onClose()
-    else void save([...latest.current, ...more])
-  }
-  const offered = sorted(known.filter((label) => !shown.includes(label)), text.trim().toLowerCase())
-  return (
-    <Stack gap={2}>
-      <SearchField label={t('labels.edit')} placeholder={t('labels.add')} value={text} autoFocus onChange={(next) => (next.includes(',') ? add(next) : setText(next))} onSubmit={add} />
-      <Text tone="muted" size="small">
-        {t('labels.hint')}
-      </Text>
-      <Row gap={1} wrap>
-        {shown.map((label) => (
-          <ToggleChip key={label} label={label} pressed onChange={() => void save(latest.current.filter((one) => one !== label))} />
-        ))}
-        {offered.map((label) => (
-          <ToggleChip key={label} label={label} pressed={false} onChange={() => add(label)} />
-        ))}
-      </Row>
-    </Stack>
-  )
-}
-
 export function Labels({ page, labels, space, reactions, canEdit, act }: LabelProps) {
   const t = useT()
   const [typing, setTyping] = useState(false)
+  const [wanted, setWanted] = useState<string[] | null>(null)
+  const save = async (next: string[]) => {
+    setWanted(next)
+    await act.run('put', `/pages/${page.id}/labels`, { labels: next })
+    setWanted((now) => (now === next ? null : now))
+  }
   return (
     <Stack gap={2}>
       <Row gap={1} wrap>
@@ -61,7 +24,7 @@ export function Labels({ page, labels, space, reactions, canEdit, act }: LabelPr
         {canEdit ? <Hotkey keys="l" label={t('labels.edit')} onPress={() => setTyping(true)} /> : null}
         <Reactions given={reactions} onReact={(reaction) => void act.run('put', `/pages/${page.id}/reaction`, reaction)} />
       </Row>
-      {typing ? <Labelling page={page} labels={labels} space={space} act={act} onClose={() => setTyping(false)} /> : null}
+      {typing ? <LabelField space={space} values={wanted ?? labels} onChange={(next) => void save(next)} /> : null}
     </Stack>
   )
 }

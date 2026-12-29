@@ -50,7 +50,7 @@ export function Attachments({ page, attachments, adding, canEdit, act }: Props) 
     setError(failure)
     if (failure === undefined) setRound((before) => before + 1)
   }
-  const remove = (id: number) => void act.run('delete', `/attachments/${id}`, undefined, t('attach.gone'))
+  const remove = (id: number) => void act.run('delete', `/attachments/${id}`, undefined, { done: t('attach.gone') })
   const drop = canEdit ? <DropArea label={t('attach.drop')} onDrop={(files) => void attach(files)} /> : null
   if (attachments.length === 0 && !adding && error === undefined) return drop
   return (

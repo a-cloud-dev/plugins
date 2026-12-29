@@ -59,7 +59,7 @@ export function Restrict({ page, owner, me, act, onClose }: { page: number; owne
     })
   }, [page])
   const save = async () => {
-    if (await act.run('put', `/pages/${page}/restrictions`, heldOf(value, { kind: 'user', id: me, name: '' }), t('restrict.done'))) onClose()
+    if (await act.run('put', `/pages/${page}/restrictions`, heldOf(value, { kind: 'user', id: me, name: '' }), { done: t('restrict.done') })) onClose()
     else setRefused(true)
   }
   return (

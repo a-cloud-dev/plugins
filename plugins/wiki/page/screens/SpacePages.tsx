@@ -1,4 +1,4 @@
-import { AppHeader, Button, Empty, FileField, IconButton, List, ListItem, Menu, Row, Section, Select, SelectionBar, Spacer, Text, useEffect, useFormat, useNarrow, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Dialog, Empty, FileField, IconButton, List, ListItem, Menu, Select, SelectionBar, Spacer, Text, useEffect, useFormat, useNarrow, useRef, useState, useT, useVisit } from '@a-cloud/ui'
 import { LabelPages } from '../dialogs/LabelPages.tsx'
 import { Relocate } from '../dialogs/Relocate.tsx'
 import { useAct, type Act } from '../shared/act.ts'
@@ -32,15 +32,9 @@ function Import({ space, onDone }: { space: Space; onDone: () => void }) {
     if (failure === undefined) onDone()
   }
   return (
-    <Section title={t('import')} hint={t('import.help')}>
+    <Dialog title={t('import')} description={t('import.help')} open confirm={{ label: files.length > 1 ? fill('import.many', { n: files.length }) : t('import'), disabled: busy || files.length === 0 }} onConfirm={() => void send()} onClose={onDone}>
       <FileField label={t('import.files')} accept=".zip,.docx,.md,.markdown,.txt,.html,.htm" multiple error={error} onChange={setFiles} />
-      <Row gap={2}>
-        <Button variant="filled" disabled={busy || files.length === 0} onPress={() => void send()}>
-          {files.length > 1 ? fill('import.many', { n: files.length }) : t('import')}
-        </Button>
-        <Button onPress={onDone}>{t('cancel')}</Button>
-      </Row>
-    </Section>
+    </Dialog>
   )
 }
 
@@ -161,7 +155,7 @@ export function SpacePages({ frame, filter, rows, more }: SpacePagesData) {
       )}
       {more && rows.length < MOST ? <Button onPress={() => change({ count: rows.length + STEP })}>{t('search.more')}</Button> : null}
       {more && rows.length >= MOST ? <Text tone="muted">{t('several.more')}</Text> : null}
-      {open === 'label' ? <LabelPages count={chosen.length} several={several} onClose={() => setOpen(null)} /> : null}
+      {open === 'label' ? <LabelPages count={chosen.length} space={space.key} several={several} onClose={() => setOpen(null)} /> : null}
       {open === 'move' ? <Relocate kind="move" page={0} several={{ ...several, count: chosen.length }} space={space} spaces={frame.spaces.filter((one) => reaches(one.role, 'edit'))} act={act} onClose={() => setOpen(null)} /> : null}
     </Frame>
   )

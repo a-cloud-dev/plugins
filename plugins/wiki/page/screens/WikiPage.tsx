@@ -1,4 +1,4 @@
-import { Avatar, Icon, Row, Stack, StatusChip, Text, TitleField, useEffect, useFormat, useRef, useRemember, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
+import { Avatar, Icon, Row, Stack, StatusChip, Text, TitleField, useEffect, useFormat, useRemember, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
 import { Excerpt } from '../dialogs/Excerpt.tsx'
 import { Look } from '../dialogs/Look.tsx'
 import { Owner } from '../dialogs/Owner.tsx'
@@ -127,10 +127,7 @@ export function WikiPage(data: WikiPageData) {
     setPanel(!panel)
   }
   const threads = useThreads(data, canComment, () => (panel ? undefined : setPanel(true)))
-  const waiting = useRef<Promise<unknown>>(Promise.resolve())
-  const tick = (item: number, done: boolean) => {
-    waiting.current = waiting.current.then(() => act.run('put', `/pages/${page.id}/tick`, { version: page.version, item, done }))
-  }
+  const tick = (item: number, done: boolean) => void act.run('put', `/pages/${page.id}/tick`, { version: page.version, item, done })
   const writable = frame.spaces.filter((space) => reaches(space.role, 'edit'))
   return (
     <Frame title={page.title || t('untitled')} frame={frame} at="page" act={act} titled readable={!wide && data.home === null}>

@@ -11,7 +11,7 @@ export function Owner({ page, act, onClose }: { page: PageInfo; act: Act; onClos
   const search = useParties(chipOf, { persons: true, without: [keyOf({ kind: 'user', id: page.owner.id })] })
   const save = async () => {
     if (next === null || next.typed) return
-    if (await act.run('put', `/pages/${page.id}/owner`, { person: partyOf(next).id }, fill('owner.done', { name: next.title }))) onClose()
+    if (await act.run('put', `/pages/${page.id}/owner`, { person: partyOf(next).id }, { done: fill('owner.done', { name: next.title }) })) onClose()
     else setFailed(true)
   }
   return (

@@ -10,7 +10,7 @@ export function Cover({ page, attachments, drawn, home, canEdit, act }: CoverPro
   if (own === undefined) return drawn ? <Banner file="banner" /> : null
   const tools = canEdit
     ? {
-        onChoose: (file: { id: string }) => void act.run('post', `/pages/${page.id}/cover`, {}, '', { files: [file.id] }),
+        onChoose: (file: { id: string }) => void act.run('post', `/pages/${page.id}/cover`, {}, { files: [file.id] }),
         onMove: (at: number) => void act.run('put', `/pages/${page.id}/cover`, { at }),
         onRemove: () => void act.run('put', `/pages/${page.id}/look`, { emoji: page.emoji, cover: home ? 'none' : '' }),
       }

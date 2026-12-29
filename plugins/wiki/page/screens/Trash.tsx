@@ -14,12 +14,12 @@ export function Trash({ frame, trashed, archived, files }: TrashData) {
   const act = useAct()
   const [doomed, setDoomed] = useState<{ path: string; question: string } | null>(null)
   const choose = (page: Removed, action: string) => {
-    if (action === 'restore') void act.run('put', `/pages/${page.id}/state`, { state: 'current' }, t('trash.restored'))
+    if (action === 'restore') void act.run('put', `/pages/${page.id}/state`, { state: 'current' }, { done: t('trash.restored') })
     else setDoomed({ path: `/pages/${page.id}`, question: fill('trash.sure', { title: page.title || t('untitled') }) })
   }
-  const purge = () => void act.run('delete', doomed?.path ?? '', undefined, t('trash.purged')).then(() => setDoomed(null))
+  const purge = () => void act.run('delete', doomed?.path ?? '', undefined, { done: t('trash.purged') }).then(() => setDoomed(null))
   const chooseFile = (file: RemovedFile, action: string) => {
-    if (action === 'restore') void act.run('put', `/attachments/${file.id}/restore`, undefined, t('trash.restored'))
+    if (action === 'restore') void act.run('put', `/attachments/${file.id}/restore`, undefined, { done: t('trash.restored') })
     else setDoomed({ path: `/attachments/${file.id}/purge`, question: fill('trash.sure.file', { title: file.name }) })
   }
   const rows = (pages: Removed[]) =>

@@ -32,8 +32,8 @@ export function PageMore({ page, frame, act, canEdit, wide, onWide, onTool, onCl
   const isPage = !frame.post
   const isShortcut = frame.shortcuts.some((one) => one.page === page.id)
   const mayHandOver = page.me.id === page.owner.id || page.role === 'admin'
-  const follow = (on: boolean) => void act.run('put', `/following/${page.owner.id}`, { on }, fill(`follow.${on ? 'on' : 'off'}`, { name: page.owner.name }))
-  const makeHome = () => void act.run('put', `/pages/${page.id}/home`, {}, t('page.home.done')).then(onClose)
+  const follow = (on: boolean) => void act.run('put', `/following/${page.owner.id}`, { on }, { done: fill(`follow.${on ? 'on' : 'off'}`, { name: page.owner.name }) })
+  const makeHome = () => void act.run('put', `/pages/${page.id}/home`, {}, { done: t('page.home.done') }).then(onClose)
   const { space } = frame
   return (
     <Dialog title={t('page.settings')} open onClose={onClose}>

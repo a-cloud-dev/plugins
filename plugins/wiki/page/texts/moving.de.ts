@@ -67,7 +67,6 @@ export const moving = {
   'several.label': "Hinzufügen",
   'several.label.done': "Labels hinzugefügt",
   'several.labels': "Labels für {n} Seiten",
-  'several.labels.hint': "Trenne mehrere Labels mit einem Komma.",
   'several.more': "Nur die ersten 1.000 Seiten werden gezeigt. Tippe einen Teil des Titels ein.",
   'several.move': "{n} Seiten verschieben",
   'several.move.done': "Seiten verschoben",
