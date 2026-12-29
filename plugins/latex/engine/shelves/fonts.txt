@@ -1,11 +1,14 @@
 amsfonts
+avantgar
 bbding
 bbm
 bbold
 bbold-type1
 bera
 beramono
+bookman
 calligra-type1
+cbfonts
 charter
 cm
 cm-super
@@ -14,6 +17,7 @@ courier
 dictsym
 doublestroke
 dsserif
+dvips
 ec
 esint-type1
 esvect
@@ -34,11 +38,14 @@ manfnt-font
 marvosym
 mathpazo
 mflogo-font
+ncntrsbk
 newpx
 newtx
+opensans
 palatino
 psnfss
 pzdr
+raleway
 rsfs
 skull
 stmaryrd

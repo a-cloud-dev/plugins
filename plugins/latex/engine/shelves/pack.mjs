@@ -48,12 +48,12 @@ function listed(shelf) {
   return kinds
 }
 
-export function stoodIn(index, pairs) {
+export function stoodIn(index, kind, pairs) {
   for (const [name, stand] of pairs) {
-    const shelf = index.find(({ opentype = [] }) => opentype.some(([one]) => one === stand))
+    const shelf = index.find((one) => (one[kind] ?? []).some(([held]) => held === stand))
     if (!shelf) throw new Error(`${stand} is not there to stand in for ${name}`)
-    const [, at, size] = shelf.opentype.find(([one]) => one === stand)
-    shelf.opentype.push([name, at, size])
+    const [, at, size] = shelf[kind].find(([held]) => held === stand)
+    shelf[kind].push([name, at, size])
   }
   return index
 }

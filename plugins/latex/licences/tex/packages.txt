@@ -143,6 +143,7 @@ autopdf: lppl1.2. https://ctan.org/pkg/autopdf
 autopuncitems: mit. https://ctan.org/pkg/autopuncitems
 autotype: lppl1.3 mit other-free. https://ctan.org/pkg/autotype
 auxhook: lppl1.3. https://ctan.org/pkg/auxhook
+avantgar: gpl. https://ctan.org/pkg/avantgar
 awesomebox: other-free. https://ctan.org/pkg/awesomebox
 axessibility: lppl1.3. https://ctan.org/pkg/axessibility
 axodraw2: gpl3+. https://ctan.org/pkg/axodraw2
@@ -393,6 +394,7 @@ bookcover: lppl1.2. https://ctan.org/pkg/bookcover
 bookdb: lppl1.3. https://ctan.org/pkg/bookdb
 bookest: lppl. https://ctan.org/pkg/bookest
 booklet: lppl1.3. https://ctan.org/pkg/booklet
+bookman: gpl. https://ctan.org/pkg/bookman
 bookmark: lppl1.3c. https://ctan.org/pkg/bookmark
 bookshelf: lppl1.3c. https://ctan.org/pkg/bookshelf
 booktabs: lppl1.3c. https://ctan.org/pkg/booktabs
@@ -470,6 +472,7 @@ catcodes: lppl1.3. https://ctan.org/pkg/catcodes
 catechis: lppl1.3. https://ctan.org/pkg/catechis
 catppuccinpalette: mit. https://ctan.org/pkg/catppuccinpalette
 causets: lppl1.3. https://ctan.org/pkg/causets
+cbfonts: lppl. https://ctan.org/pkg/cbfonts
 cbfonts-fd: lppl1.3. https://ctan.org/pkg/cbfonts-fd
 ccaption: lppl1.3. https://ctan.org/pkg/ccaption
 ccfonts: lppl. https://ctan.org/pkg/ccfonts
@@ -564,7 +567,6 @@ cm: knuth. https://ctan.org/pkg/cm
 cm-mf-extra-bold: gpl pd. https://ctan.org/pkg/cm-mf-extra-bold
 cm-super: gpl. https://ctan.org/pkg/cm-super
 cmap: lppl. https://ctan.org/pkg/cmap
-cmbright: lppl. https://ctan.org/pkg/cmbright
 cmdstring: lppl. https://ctan.org/pkg/cmdstring
 cmdtrack: lppl1. https://ctan.org/pkg/cmdtrack
 cmextra: pd. https://ctan.org/pkg/cmextra
@@ -845,6 +847,7 @@ dutchcal: lppl. https://ctan.org/pkg/dutchcal
 dvdcoll: lppl. https://ctan.org/pkg/dvdcoll
 dvgloss: lppl. https://ctan.org/pkg/dvgloss
 dvipdfmx: gpl. https://ctan.org/pkg/dvipdfmx
+dvips: other-free. https://ctan.org/pkg/dvips
 dynamicnumber: mit. https://ctan.org/pkg/dynamicnumber
 dynblocks: lppl1.3. https://ctan.org/pkg/dynblocks
 dynkin-diagrams: lppl1.3c. https://ctan.org/pkg/dynkin-diagrams
@@ -1962,6 +1965,7 @@ navydocs: lppl1.3. https://ctan.org/pkg/navydocs
 ncclatex: lppl. https://ctan.org/pkg/ncclatex
 ncctools: lppl. https://ctan.org/pkg/ncctools
 nchairx: lppl1.3. https://ctan.org/pkg/nchairx
+ncntrsbk: gpl. https://ctan.org/pkg/ncntrsbk
 nddiss: lppl1.2. https://ctan.org/pkg/nddiss
 ndsu-thesis: lppl1.3. https://ctan.org/pkg/ndsu-thesis
 ndsu-thesis-2022: lppl1.3c. https://ctan.org/pkg/ndsu-thesis-2022
@@ -2053,6 +2057,7 @@ opbible: gpl. https://ctan.org/pkg/opbible
 opcit: lppl. https://ctan.org/pkg/opcit
 open-everyday-symbols: lppl1.3c. https://ctan.org/pkg/open-everyday-symbols
 opencolor: mit. https://ctan.org/pkg/opencolor
+opensans: apache2 lppl1.3c. https://ctan.org/pkg/opensans
 oplotsymbl: lppl1.3. https://ctan.org/pkg/oplotsymbl
 opteng: lppl. https://ctan.org/pkg/opteng
 optidef: lppl1.3. https://ctan.org/pkg/optidef
@@ -2332,6 +2337,7 @@ quoting: lppl1.3. https://ctan.org/pkg/quoting
 qworld: lppl1.3c. https://ctan.org/pkg/qworld
 ragged2e: lppl1.3c. https://ctan.org/pkg/ragged2e
 rainbowbrackets: lppl1.3c. https://ctan.org/pkg/rainbowbrackets
+raleway: ofl lppl1.3. https://ctan.org/pkg/raleway
 ran_toks: lppl1. https://ctan.org/pkg/ran_toks
 randbild: lppl. https://ctan.org/pkg/randbild
 randexam: lppl1.3c. https://ctan.org/pkg/randexam

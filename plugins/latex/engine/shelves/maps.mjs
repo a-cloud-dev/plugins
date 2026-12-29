@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 
+const STANDARD = 'ps2pk35.map'
 const LINE = /^\s*(?<tfm>\S+)\s/
 const NOTE = /^\s*[%*;#]/
 const FILE = /<+\[?\s*([^\s"<]+\.(?:pfb|pfa|ttf|otf|enc))/g
@@ -44,8 +45,12 @@ function latinModern() {
   return lines
 }
 
+const GYRE = { ro: 'ri', bo: 'bi' }
+
 function stoodIn(line, has) {
   return line
+    .replace(/<u(tm|hv|cr|pl)(r|b|ri|bi|ro|bo)8a\.pfb/, (whole, name, style) => (has(whole.slice(1)) ? whole : `<q${name}${GYRE[style] ?? style}.pfb`))
+    .replace(/<\[?(ntx-\S+\.enc)\s+<z(tm|pl)(r|b|ri|bi)\.pfb/, (whole, code, name, style) => (has(`z${name}${style}.pfb`) ? whole : `<[q${code} <q${name}${style}.pfb`))
     .replace(/<(sf[a-z]{2})\d{4}\.pfb/, (whole, name) => (has(whole.slice(1)) ? whole : `<${name}1000.pfb`))
     .replace(/"(.*)" (.*)<lm(ro|bxo|sso|tto|ssbo|bo|csco)(\d+)\.pfb/, (whole, how, code, font, size) => {
       if (has(`lm${font}${size}.pfb`)) return whole
@@ -54,10 +59,18 @@ function stoodIn(line, has) {
     })
 }
 
+const NAMES = { uni00A7: 'section', uni00B5: 'mu', uni00B6: 'paragraph', uni2020: 'dagger', uni2021: 'daggerdbl', uni1E9E: 'Germandbls' }
+
+export function encodings(files) {
+  const own = files.filter(({ kind, name }) => kind === 'enc' && /^ntx-.*\.enc$/.test(name))
+  const renamed = ({ file }) => readFileSync(file, 'latin1').replace(/\/(uni[0-9A-F]{4})\b/g, (whole, name) => (NAMES[name] ? `/${NAMES[name]}` : whole))
+  return new Map(own.map((one) => [`q${one.name}`, renamed(one)]))
+}
+
 export function mapsOf(all, names, files) {
   const by = new Map(files.filter(({ kind }) => kind === 'map').map((file) => [file.name, file.file]))
   const added = names.flatMap((name) => all.get(name).execute).filter((line) => /^add(?:Mixed)?Map /.test(line))
-  return added.map((line) => line.split(' ')[1]).filter((name) => by.has(name)).map((name) => by.get(name))
+  return [STANDARD, ...added.map((line) => line.split(/\s+/)[1])].filter((name) => by.has(name)).map((name) => by.get(name))
 }
 
 export function joined(paths, has) {
@@ -70,5 +83,5 @@ export function joined(paths, has) {
     const wanted = [...line.matchAll(FILE)].map(([, name]) => name)
     if (wanted.every(has)) lines.set(tfm, line.trimEnd())
   }
-  return { text: `${[...lines.values()].join('\n')}\n`, names: new Set(lines.keys()) }
+  return lines
 }

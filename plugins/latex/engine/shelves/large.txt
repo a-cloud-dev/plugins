@@ -12,6 +12,7 @@ biblatex-apa
 biblatex-chicago
 bidi
 caption
+cbfonts
 chemfig
 chemmacros
 circuitikz
