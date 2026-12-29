@@ -4,6 +4,8 @@ const ERROR = /^(?:\.\/)?([^\s:()][^:()]*\.[A-Za-z0-9]+):(\d+): (.*)$/
 const LOOSE = /^! (.*)$/
 const AT = /^l\.(\d+) ?(.*)$/
 const WARNING = /^(?:LaTeX|Package|Class|LaTeX3|pdfTeX)(?: ([\w-]+))? (?:Font )?[Ww]arning[^:]*: (.*)$/
+const NAMELESS = /^(?:Package|Class) \S+ Error:\s*$/
+const AGAIN = /^ ?==> Fatal error|not loadable: Metric \(TFM\) file or installed font not found/
 const LINE = /on input line (\d+)/
 const BOX = /^(Overfull|Underfull) \\([hv])box \((.*?)\).*?(?:at lines (\d+)|in alignment at lines (\d+)|detected at line (\d+))/
 const FILE = /\(((?:\.\/|\/|[\w-])[^\s(){}"]*\.\w+)|\("([^"]+\.\w+)"|([()])/g
@@ -27,7 +29,16 @@ class Files {
   }
 }
 
-function errorAt(rows: readonly string[], at: number, path: string, line: number, message: string): Trouble {
+function whole(rows: readonly string[], at: number, first: string): string {
+  if (!NAMELESS.test(first)) return first
+  const more = rows.slice(at + 1, at + 6)
+  const end = more.findIndex((row) => !row.startsWith('('))
+  const said = more.slice(0, end < 0 ? more.length : end).map((row) => row.replace(/^\(\S*\)\s*/, ''))
+  return [first.trim(), ...said].join(' ')
+}
+
+function errorAt(rows: readonly string[], at: number, path: string, line: number, first: string): Trouble {
+  const message = whole(rows, at, first)
   for (const row of rows.slice(at + 1, at + 14)) {
     const found = AT.exec(row)
     if (found) return { level: 'error', path, line: line || Number(found[1]), message, near: (found[2] ?? '').slice(-80) }
@@ -71,7 +82,7 @@ export function troublesIn(log: string): Trouble[] {
     const one = troubleAt(rows, at, files)
     if (one) {
       const key = `${one.level} ${one.path} ${one.line} ${one.message}`
-      if (!seen.has(key) && found.length < MOST) found.push(one)
+      if (!seen.has(key) && found.length < MOST && !(AGAIN.test(one.message) && found.some(({ level }) => level === 'error'))) found.push(one)
       seen.add(key)
     } else files.read(row)
   })

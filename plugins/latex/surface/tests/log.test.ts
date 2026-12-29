@@ -48,3 +48,20 @@ test('what biber and bibtex say has a place too', () => {
   expect(troublesOf('biber', "WARN - I didn't find a database entry for 'x' (section 0)")[0]?.level).toBe('warning')
   expect(troublesOf('bibtex', "I was expecting a `,' or a `}'---line 4 of file sources.bib")[0]).toMatchObject({ path: 'sources.bib', line: 4 })
 })
+
+test('a font that is not there is named once', () => {
+  const log = String.raw`(./main.tex
+./main.tex:4: Package fontspec Error: 
+(fontspec)                The font "EB Garamond" cannot be found; this may be
+(fontspec)                but usually is not a fatal error.
+
+l.4 \setmainfont{EB Garamond}
+./main.tex:4: Font TU/EBGaramond(0)/m/n/10="EB Garamond" at 10.0pt not loadable: Metric (TFM) file or installed font not found.
+./main.tex:9: Class awesome-cv Error: LuaLaTeX is required.
+./main.tex:9:  ==> Fatal error occurred, no output PDF file produced!
+)`
+  expect(troublesIn(log).map((one) => [one.line, plainly(one)?.[0]])).toEqual([
+    [4, 'The font “EB Garamond” is not part of this app. Put its file (.otf or .ttf) into the project and name that file, or choose another font.'],
+    [9, 'This document needs LuaLaTeX. It is not part of this app; here are pdfLaTeX and XeLaTeX.'],
+  ])
+})

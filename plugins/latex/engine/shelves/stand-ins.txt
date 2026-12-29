@@ -38,3 +38,15 @@ lmmonolt10-oblique.otf lmmono10-italic.otf
 lmmonolt10-boldoblique.otf lmmonolt10-bold.otf
 lmmonoltcond10-regular.otf lmmono10-regular.otf
 lmmonoltcond10-oblique.otf lmmono10-italic.otf
+TeXGyreTermesX-Regular.otf texgyretermes-regular.otf
+TeXGyreTermesX-Bold.otf texgyretermes-bold.otf
+TeXGyreTermesX-Italic.otf texgyretermes-italic.otf
+TeXGyreTermesX-BoldItalic.otf texgyretermes-bolditalic.otf
+TeXGyreTermesX-Slanted.otf texgyretermes-italic.otf
+TeXGyreTermesX-BoldSlanted.otf texgyretermes-bolditalic.otf
+TeXGyrePagellaX-Regular.otf texgyrepagella-regular.otf
+TeXGyrePagellaX-Bold.otf texgyrepagella-bold.otf
+TeXGyrePagellaX-Italic.otf texgyrepagella-italic.otf
+TeXGyrePagellaX-BoldItalic.otf texgyrepagella-bolditalic.otf
+TeXGyrePagellaX-Slanted.otf texgyrepagella-italic.otf
+TeXGyrePagellaX-BoldSlanted.otf texgyrepagella-bolditalic.otf

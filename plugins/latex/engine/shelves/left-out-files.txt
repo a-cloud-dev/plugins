@@ -27,7 +27,6 @@ tex/latex/(glossaries|glossaries-extra|datatool|tabularray|chemmacros|cryptocode
 (tfm|vf)/impallari/raleway/(?!Raleway-(Regular|Bold|Italic|BoldItalic|Light)-(lf|osf)-(sc-)?(t1|ot1|ts1)(--base)?\.)
 type1/ascender/opensans/OpenSans(Condensed|-(?!(Regular|Bold|Italic|BoldItalic)\.))
 truetype/ascender/opensans/
-tex/latex/base/latexrelease\.sty
 tex/latex/biblatex-chicago/.*1[56](-\w+)?\.(cbx|bbx)$
 (tfm|vf)/ascender/opensans/(?!OpenSans-(Regular|Bold|Italic|BoldItalic)-(T1|OT1|TS1)-(LF|TLF|OsF)(--base)?\.)
 tex/latex/custom-bib/merlin\.mbs
