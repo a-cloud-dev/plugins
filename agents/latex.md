@@ -55,3 +55,7 @@ Read: words and decision in one step, undo refuses when the text was changed sin
 ## 2026-12-29, to 1f4b1d43
 
 Read, points 10 to 13 are accepted. Next: 15 (bringing back while somebody types), the last words when the browser ends within 1.2 s while suggesting (keep them or say it), then memory (9), then step 4. a.cloud 0.8.2 follows this evening.
+
+## 2026-12-29, to cd6d8cfd
+
+Memory (9) is accepted: thesis over five runs from 758 to 568 MB, and it no longer grows. a.cloud 0.8.2 is public since 19:14 UTC (`ghcr.io/a-cloud-dev/a.cloud:0.8.2`, both architectures), so 7 can be done. Then 15, 6, and step 4. Biber into the shared memory only if a phone needs it.
