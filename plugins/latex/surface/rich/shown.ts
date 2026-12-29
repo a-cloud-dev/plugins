@@ -13,6 +13,7 @@ const FRAMES: Record<string, readonly [string, string]> = {
   figure: ['Picture', 'Bild'], table: ['Table', 'Tabelle'], abstract: ['Abstract', 'Zusammenfassung'], center: ['Centred', 'Zentriert'], quote: ['Quote', 'Zitat'], theorem: ['Theorem', 'Satz'], proof: ['Proof', 'Beweis'], frame: ['Slide', 'Folie'], block: ['Box', 'Kasten'], columns: ['Columns', 'Spalten'], column: ['Column', 'Spalte'], lemma: ['Lemma', 'Lemma'], definition: ['Definition', 'Definition'], corollary: ['Corollary', 'Folgerung'], example: ['Example', 'Beispiel'], verbatim: ['Code', 'Code'], tikzpicture: ['Drawing', 'Zeichnung'],
 }
 const ASIDES: Record<string, readonly [string, string]> = { maketitle: ['Title', 'Titel'], titlepage: ['Title', 'Titel'], pause: ['Pause', 'Pause'], tableofcontents: ['Contents', 'Inhalt'], newpage: ['New page', 'Neue Seite'], clearpage: ['New page', 'Neue Seite'], appendix: ['Appendix', 'Anhang'], printbibliography: ['Sources', 'Quellen'] }
+const NEAR = 200
 const gone = Decoration.replace({})
 
 function frontOf(state: EditorState, to: number): Front[] {
@@ -41,6 +42,7 @@ function chipWords(part: Extract<Part, { kind: 'chip' }>, around: Kin): string {
 
 class Drawing {
   private readonly sheet: Sheet = { all: [], solid: [], end: 0 }
+  private hasTitle = false
 
   constructor(
     private readonly state: EditorState,
@@ -114,8 +116,9 @@ class Drawing {
     if (part.kind === 'picture') return this.put(from, to, Decoration.replace({ widget: new Picture(part.path) }))
     if (part.kind === 'chip') return this.put(from, to, Decoration.replace({ widget: new Tag(part.of, chipWords(part, this.around), part.value) }))
     if (part.kind === 'sign') return this.put(from, to, Decoration.replace({ widget: new Sign(part.shown) }))
-    const words = ASIDES[this.state.sliceDoc(from + 1, to).replace('*', '')]
-    if (words) return this.put(from, to, Decoration.replace({ widget: new Tag('aside', this.around.say(words)) }))
+    const name = this.state.sliceDoc(from + 1, to).replace('*', '')
+    const words = ASIDES[name]
+    if (words && !(name === 'maketitle' && this.hasTitle)) return this.put(from, to, Decoration.replace({ widget: new Tag('aside', this.around.say(words)) }))
     const lines = this.alone(from, to)
     if (!lines) return this.put(from, to, gone)
     if (touches(this.state, lines[0] - 1, lines[1] + 1)) return
@@ -135,7 +138,9 @@ class Drawing {
     if (this.isFrontOpen) return
     const { doc } = this.state
     const last = doc.lineAt(to)
-    this.put(0, last.to, Decoration.replace({ widget: new FrontCard(frontOf(this.state, to), last.number), block: true }))
+    const front = frontOf(this.state, to)
+    this.hasTitle = front.some(({ part }) => part === 'title')
+    this.put(0, last.to, Decoration.replace({ widget: new FrontCard(front, last.number), block: true }))
     this.sheet.solid.push(gone.range(0, last.to))
     this.sheet.end = last.to
   }
@@ -174,5 +179,7 @@ export const shown = StateField.define<Rich>({
 export function pastFront({ doc, selection }: EditorState): TransactionSpec {
   const front = read(doc.toString()).find(({ kind }) => kind === 'front')
   if (!front || selection.main.from > front.to) return {}
-  return { selection: { anchor: Math.min(doc.length, doc.lineAt(front.to).to + 1) } }
+  const next = Math.min(doc.length, doc.lineAt(front.to).to + 1)
+  const title = /^\s*\\maketitle[ \t]*\n/.exec(doc.sliceString(next, next + NEAR))?.[0] ?? ''
+  return { selection: { anchor: next + title.length } }
 }

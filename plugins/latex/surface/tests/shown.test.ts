@@ -36,6 +36,21 @@ test('the settings of the document open and close again by themselves', () => {
   expect(begun(SOURCE, 0).update(pastFront(begun(SOURCE, 0))).state.selection.main.head).toBe(front.length + 1)
 })
 
+test('the place of the title is not named again below its fields', () => {
+  const tags = (source: string) => {
+    const state = begun(source)
+    let count = 0
+    state.field(shown).drawn.between(source.indexOf('\\maketitle'), state.doc.length, (_from, _to, { spec }) => void (spec.widget && (count += 1)))
+    return count
+  }
+  const body = '\\begin{document}\n\\maketitle\nWords\n\\end{document}'
+  expect(tags(`\\title{Harbours}\n${body}`)).toBe(0)
+  expect(tags(body)).toBe(1)
+  const begins = begun(`\\title{Harbours}\n${body}`, 0)
+  const { head } = begins.update(pastFront(begins)).state.selection.main
+  expect(begins.sliceDoc(head, head + 5)).toBe('Words')
+})
+
 test('every state on the way of typing can be drawn', () => {
   for (let at = 0; at <= SOURCE.length; at += 1) expect(() => begun(SOURCE.slice(0, at))).not.toThrow()
 })

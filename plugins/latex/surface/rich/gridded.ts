@@ -68,7 +68,7 @@ const linesOf = ({ rows }: Grid): string[] => rows.map((row) => textsOf(row).joi
 const shapeOf = ({ rows, columns }: Grid): string => JSON.stringify([columns, rows.map((row) => row.map(({ across }) => across))])
 
 class Drawn {
-  private spot: Spot = { row: 0, column: 0 }
+  private spot: Spot
   private cells: { field: Field; place: HTMLElement }[][] = []
 
   constructor(
@@ -77,7 +77,9 @@ class Drawn {
     private source: string,
     private grid: Grid,
     private readonly around: Kin,
-  ) {}
+  ) {
+    this.spot = { row: grid.rows.length - 1, column: Math.max(1, grid.columns.length) - 1 }
+  }
 
   draw(wanted: Spot | null): void {
     const table = document.createElement('table')
