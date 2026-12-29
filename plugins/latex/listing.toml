@@ -8,3 +8,27 @@ de = "LaTeX"
 [summaries]
 en = "Write LaTeX together and see the finished page beside it."
 de = "Zusammen LaTeX schreiben und die fertige Seite daneben sehen."
+
+[descriptions]
+en = """
+Write articles, theses, slides and letters in LaTeX, alone or with others. The finished page stands beside the text; a press on it leads to the line, and back.
+
+Start from a template or bring a project as a zip file, also one from another LaTeX service. Commands, labels, sources and file names are suggested while you type. What is wrong is said in plain words at its line, and the last good page stays in view.
+
+The typesetting runs on your own device, with the packages and fonts of TeX Live and with Biber. There is no queue and no time limit, and the second time is much faster than the first.
+"""
+de = """
+Schreibe Artikel, Abschlussarbeiten, Folien und Briefe in LaTeX, allein oder mit anderen. Die fertige Seite steht neben dem Text; ein Druck darauf führt zur Zeile und zurück.
+
+Beginne mit einer Vorlage oder bring ein Projekt als Zip-Datei mit, auch aus einem anderen LaTeX-Dienst. Befehle, Marken, Quellen und Dateinamen werden beim Tippen vorgeschlagen. Was nicht stimmt, steht in einfachen Worten an der Zeile, und die letzte gute Seite bleibt sichtbar.
+
+Gesetzt wird auf deinem eigenen Gerät, mit den Paketen und Schriften von TeX Live und mit Biber. Es gibt keine Warteschlange und kein Zeitlimit, und das zweite Mal geht viel schneller als das erste.
+"""
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-29"
+
+[changelog.entries]
+en = ["Projects from a template or a zip file, an editor with suggestions, and the finished page beside it."]
+de = ["Projekte aus einer Vorlage oder einer Zip-Datei, ein Editor mit Vorschlägen und die fertige Seite daneben."]

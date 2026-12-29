@@ -11,7 +11,7 @@ const MOST_PUT: usize = 100_000;
 const MOST_QUOTE: usize = 300;
 
 #[data]
-pub struct Row {
+pub struct Said {
     pub id: Id,
     pub entry: Id,
     pub parent: Option<Id>,
@@ -54,14 +54,14 @@ pub struct StateInput {
     pub body: Option<String>,
 }
 
-pub fn list(project: Id) -> Result<Vec<Row>> {
+pub fn list(project: Id) -> Result<Vec<Said>> {
     let found = Remark::query()
         .filter(Remark::PROJECT.eq(project))
         .filter(Remark::STATE.is_in(["open".to_owned(), "resolved".to_owned()]))
         .order_by(Remark::ID)
         .all()?;
     let names = Names::of(found.iter().map(|one| &one.author))?;
-    let shown = found.into_iter().map(|one| Row {
+    let shown = found.into_iter().map(|one| Said {
         id: one.id,
         entry: one.entry,
         parent: one.parent,

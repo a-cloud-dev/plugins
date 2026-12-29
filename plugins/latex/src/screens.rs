@@ -7,7 +7,7 @@ use crate::{entries, history, projects, remarks};
 #[acloud::view]
 pub struct Projects {
     pub query: String,
-    pub projects: Vec<projects::Row>,
+    pub projects: Vec<projects::Listed>,
 }
 
 #[acloud::view]
@@ -23,13 +23,13 @@ pub struct Desk {
     pub saved: i64,
     pub left_out: usize,
     pub entries: Vec<entries::Shown>,
-    pub remarks: Vec<remarks::Row>,
+    pub remarks: Vec<remarks::Said>,
     pub sharing: Option<Sharing>,
 }
 
 #[data]
 pub struct Past {
-    pub versions: Vec<history::Row>,
+    pub versions: Vec<history::Moment>,
 }
 
 #[acloud::pages]
@@ -246,6 +246,16 @@ mod handlers {
         }
         wrote(id)?;
         Ok(done())
+    }
+
+    #[get("/projects/{id}/entries/{entry}", read_only)]
+    fn entry_text(id: Id, entry: Id) -> Result<Answer> {
+        any(id, Role::View)?;
+        let entry = entries::get(id, entry)?;
+        if entry.kind != "text" {
+            return Err(Error::not_found());
+        }
+        data(&entry.body)
     }
 
     #[put("/projects/{id}/entries/{entry}")]

@@ -17,7 +17,7 @@ const MOST_LABEL: usize = 120;
 const AT_ONCE: i64 = 200;
 
 #[data]
-pub struct Row {
+pub struct Moment {
     pub id: Id,
     pub number: i32,
     pub label: String,
@@ -110,7 +110,7 @@ pub fn before_change(project: &Project) -> Result<()> {
     Ok(())
 }
 
-pub fn list(project: Id, before: Option<i32>) -> Result<Vec<Row>> {
+pub fn list(project: Id, before: Option<i32>) -> Result<Vec<Moment>> {
     let rows: Vec<Held> = statement(
         "SELECT id, number, label, reason, people, made_at FROM version
          WHERE project = $1 AND number < $2 ORDER BY number DESC LIMIT $3",
@@ -122,7 +122,7 @@ pub fn list(project: Id, before: Option<i32>) -> Result<Vec<Row>> {
     let names = Names::of(rows.iter().flat_map(|row| row.4.0.iter()))?;
     let shown = rows
         .into_iter()
-        .map(|(id, number, label, reason, people, made_at)| Row {
+        .map(|(id, number, label, reason, people, made_at)| Moment {
             id,
             number,
             label,

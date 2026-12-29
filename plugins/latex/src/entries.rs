@@ -175,11 +175,13 @@ pub fn holding(name: &str, blob: Blob, room: &mut i64) -> Result<Holds> {
         ));
     }
     let size = i64::try_from(blob.size)?;
-    if paths::may_be_text(name) && blob.size <= MOST_TEXT as u64 && size <= *room {
-        if let Some(text) = readable(&blob.bytes()?) {
-            *room -= i64::try_from(text.len())?;
-            return Ok(Holds::Text(text));
-        }
+    let is_small = blob.size <= MOST_TEXT as u64 && size <= *room;
+    if is_small
+        && paths::may_be_text(name)
+        && let Some(text) = readable(&blob.bytes()?)
+    {
+        *room -= i64::try_from(text.len())?;
+        return Ok(Holds::Text(text));
     }
     Ok(Holds::File(blob))
 }

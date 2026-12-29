@@ -1,0 +1,58 @@
+:root {
+  --tex-command: color-mix(in oklab, var(--signal-blue) 75%, var(--foreground));
+  --tex-number: color-mix(in oklab, var(--signal-orange) 70%, var(--foreground));
+  --tex-name: color-mix(in oklab, var(--signal-violet) 70%, var(--foreground));
+  --tex-comment: var(--muted-foreground);
+  --tex-bracket: var(--muted-foreground);
+}
+.editor { position: relative; flex: 1; min-height: 0; }
+.code { height: 100%; }
+.cm-editor { height: 100%; color: var(--foreground); background: var(--background); }
+.cm-editor.cm-focused { outline: none; }
+.cm-editor .cm-scroller { font-family: var(--font-mono); font-size: 14px; line-height: 1.6; scrollbar-width: thin; }
+.cm-editor .cm-content { padding-block: calc(var(--spacing) * 3); caret-color: var(--foreground); }
+.cm-editor .cm-line { padding-inline: calc(var(--spacing) * 2) calc(var(--spacing) * 4); }
+.cm-editor .cm-gutters { color: var(--muted-foreground); background: var(--background); border: 0; }
+.cm-editor .cm-activeLineGutter { color: var(--foreground); background: transparent; }
+.cm-editor .cm-activeLine { background: color-mix(in oklab, var(--muted) 45%, transparent); }
+.cm-editor .cm-cursor { border-left: 2px solid var(--primary); }
+.cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-editor .cm-selectionBackground { background: color-mix(in oklab, var(--primary) 25%, transparent); }
+.cm-editor .cm-matchingBracket, .cm-editor.cm-focused .cm-matchingBracket { color: inherit; background: color-mix(in oklab, var(--signal-green) 25%, transparent); border-radius: 2px; }
+.cm-editor .cm-nonmatchingBracket, .cm-editor.cm-focused .cm-nonmatchingBracket { color: inherit; background: color-mix(in oklab, var(--signal-red) 25%, transparent); }
+.cm-editor .cm-selectionMatch { background: color-mix(in oklab, var(--signal-amber) 20%, transparent); }
+.cm-editor .cm-searchMatch { background: color-mix(in oklab, var(--signal-amber) 35%, transparent); }
+.cm-editor .cm-searchMatch-selected { background: color-mix(in oklab, var(--signal-amber) 70%, transparent); }
+.cm-editor .cm-foldPlaceholder { padding: 0 var(--spacing); color: var(--muted-foreground); background: var(--muted); border: 0; border-radius: var(--radius-sm); }
+
+.cm-editor .cm-panels { color: var(--foreground); background: var(--sidebar); font-family: var(--font-sans); }
+.cm-editor .cm-panels-top { border-bottom: 1px solid var(--border); }
+.cm-editor .cm-panel { padding: calc(var(--spacing) * 2) calc(var(--spacing) * 10) calc(var(--spacing) * 2) calc(var(--spacing) * 2); }
+.cm-editor .cm-panel :is(.cm-textfield, input[type='text'], input:not([type])) { height: var(--spacing-dense); margin: 2px; padding: 0 calc(var(--spacing) * 2); font: var(--text-sm) / 1 var(--font-sans); color: var(--foreground); background: var(--background); border: 1px solid var(--input); border-radius: var(--radius-md); }
+.cm-editor .cm-panel .cm-button { height: var(--spacing-dense); margin: 2px; padding: 0 calc(var(--spacing) * 2); font: 500 var(--text-sm) / 1 var(--font-sans); color: var(--foreground); background: var(--background); border: 1px solid var(--input); border-radius: var(--radius-md); }
+.cm-editor .cm-panel .cm-button:hover { background: var(--accent); }
+.cm-editor .cm-panel label { font-size: var(--text-xs); white-space: nowrap; }
+.cm-editor .cm-panel [name='close'], .cm-editor .cm-dialog-close { width: var(--spacing-dense); height: var(--spacing-dense); color: var(--muted-foreground); }
+
+.cm-tooltip.cm-tooltip { color: var(--popover-foreground); background: var(--popover); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-md); font-family: var(--font-sans); overflow: hidden; }
+.cm-tooltip.cm-tooltip-autocomplete > ul { font-family: var(--font-mono); font-size: var(--text-xs); max-height: 18em; }
+.cm-tooltip.cm-tooltip-autocomplete > ul > li { padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2); line-height: 1.3; }
+.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] { color: var(--selected-foreground); background: var(--selected); }
+.cm-completionMatchedText { text-decoration: none !important; font-weight: 600; }
+.cm-completionDetail { margin-left: calc(var(--spacing) * 2); font-style: normal !important; color: var(--muted-foreground); }
+.cm-diagnostic.cm-diagnostic { padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3); border-left: 3px solid var(--signal-blue); max-width: 420px; white-space: normal; }
+.cm-diagnostic.cm-diagnostic-error { border-left-color: var(--signal-red); }
+.cm-diagnostic.cm-diagnostic-warning { border-left-color: var(--signal-amber); }
+.cm-editor .cm-lintRange { background-image: none; text-decoration: underline wavy; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.cm-editor .cm-lintRange-error { text-decoration-color: var(--signal-red); }
+.cm-editor .cm-lintRange-warning { text-decoration-color: var(--signal-amber); }
+.cm-editor .cm-lintRange-info { text-decoration-color: var(--signal-blue); }
+.cm-editor .cm-gutter-lint { width: calc(var(--spacing) * 4); }
+.cm-editor .cm-lint-marker { width: 8px; height: 8px; margin: 7px auto 0; content: none; border-radius: 50%; background: var(--signal-blue); }
+.cm-editor .cm-lint-marker-error { background: var(--signal-red); }
+.cm-editor .cm-lint-marker-warning { background: var(--signal-amber); }
+
+@media (max-width: 760px) {
+  .cm-editor .cm-scroller { font-size: 16px; }
+  .cm-editor :is(.cm-foldGutter, .cm-gutter-lint) { display: none !important; }
+  .cm-editor .cm-panel :is(.cm-button, .cm-textfield) { min-height: 44px; }
+}

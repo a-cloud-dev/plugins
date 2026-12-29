@@ -1,0 +1,89 @@
+import { Icon } from '@a-cloud/ui/surface-react'
+import { useStore } from '../core/store.ts'
+import { useWords, type Words } from '../core/words.ts'
+import type { Trouble } from '../tex/log.ts'
+import { plainly } from '../tex/plain.ts'
+import type { Running } from '../tex/running.ts'
+import { useAround } from './around.ts'
+
+export type Shown = 'list' | 'log' | null
+type Props = { shown: Shown; onShow: (shown: Shown) => void; onOpen: () => void }
+
+const STEPS: Record<string, Words> = {
+  tex: ['Setting the pages', 'Die Seiten werden gesetzt'],
+  biber: ['Sorting the sources', 'Die Quellen werden sortiert'],
+  bibtex: ['Sorting the sources', 'Die Quellen werden sortiert'],
+  makeindex: ['Making the index', 'Das Register wird angelegt'],
+  pdf: ['Writing the PDF', 'Das PDF wird geschrieben'],
+}
+
+const counted = (count: number, one: Words, many: Words): Words => (count === 1 ? one : [`${count} ${many[0]}`, `${count} ${many[1]}`])
+
+function summary({ isBusy, step, fault, troubles, pdf, took }: Running, locale: string): Words {
+  if (isBusy) return STEPS[step] ?? ['Getting ready', 'Wird vorbereitet']
+  if (fault === 'unloaded') return ['The typesetter could not be loaded', 'Der Setzer ließ sich nicht laden']
+  if (fault === 'broken') return ['The typesetting was cut short', 'Das Setzen ist abgebrochen']
+  const errors = troubles.filter(({ level }) => level === 'error').length
+  const others = troubles.length - errors
+  const parts = [
+    ...(errors > 0 ? [counted(errors, ['1 error', '1 Fehler'], ['errors', 'Fehler'])] : []),
+    ...(others > 0 ? [counted(others, ['1 hint', '1 Hinweis'], ['hints', 'Hinweise'])] : []),
+  ]
+  if (parts.length > 0) return [parts.map(([en]) => en).join(', '), parts.map(([, de]) => de).join(', ')]
+  const seconds = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(took / 1000)
+  return pdf ? [`No problems, ${seconds} s`, `Keine Probleme, ${seconds} s`] : ['Not typeset yet', 'Noch nicht gesetzt']
+}
+
+function Problem({ trouble, onPress }: { trouble: Trouble; onPress: () => void }) {
+  const say = useWords()
+  const words = plainly(trouble)
+  const { level, path, line, message } = trouble
+  return (
+    <li>
+      <button type="button" className="problem" data-level={level} disabled={path === ''} onClick={onPress}>
+        <Icon name={level === 'hint' ? 'eye' : 'warning'} size={16} />
+        <span>
+          {words ? say(words) : message}
+          <small>
+            {path ? `${path}${line > 0 ? `, ${say(['line', 'Zeile'])} ${line}` : ''}` : ''}
+            {words && level === 'error' ? ` · ${message}` : ''}
+          </small>
+        </span>
+      </button>
+    </li>
+  )
+}
+
+export function Problems({ shown, onShow, onOpen }: Props) {
+  const { work, runner } = useAround()
+  const say = useWords()
+  const running = useStore(runner.state)
+  const { troubles, log, isBusy } = running
+  const level = isBusy ? 'busy' : (troubles[0]?.level ?? 'none')
+  return (
+    <section className="problems" aria-label={say(['Problems', 'Probleme'])}>
+      <header className="strip">
+        <button type="button" className="ac-button ac-quiet ac-compact" data-level={level} aria-expanded={shown === 'list'} disabled={troubles.length === 0} onClick={() => onShow(shown === 'list' ? null : 'list')}>
+          <Icon name={level === 'busy' ? 'refresh' : level === 'none' ? 'accept' : 'warning'} size={16} />
+          <span role="status">{say(summary(running, work.surface.theme.locale))}</span>
+        </button>
+        <span className="room" />
+        <button type="button" className="ac-button ac-quiet ac-compact" aria-pressed={shown === 'log'} disabled={!log} onClick={() => onShow(shown === 'log' ? null : 'log')}>
+          {say(['Raw log', 'Rohes Protokoll'])}
+        </button>
+      </header>
+      {shown === 'list' && troubles.length > 0 ? (
+        <ul className="ac-scroll">
+          {troubles.map((trouble, at) => (
+            <Problem key={at} trouble={trouble} onPress={() => (work.go(trouble.path, trouble.line, trouble.near.trim().split(/\s+/).at(-1)), onOpen())} />
+          ))}
+        </ul>
+      ) : null}
+      {shown === 'log' ? (
+        <pre className="ac-scroll" tabIndex={0}>
+          {log}
+        </pre>
+      ) : null}
+    </section>
+  )
+}

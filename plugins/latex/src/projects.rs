@@ -19,7 +19,7 @@ const MOST_SHOWN: i64 = 1000;
 const PROGRAMS: [&str; 2] = ["pdftex", "xetex"];
 
 #[data]
-pub struct Row {
+pub struct Listed {
     pub id: Id,
     pub title: String,
     pub owner: String,
@@ -53,7 +53,7 @@ type Found = (
     Option<Timestamp>,
 );
 
-pub fn list(text: &str) -> Result<Vec<Row>> {
+pub fn list(text: &str) -> Result<Vec<Listed>> {
     let held = accessible("project", "view")?;
     let roles: BTreeMap<String, Role> = held
         .into_iter()
@@ -78,7 +78,7 @@ pub fn list(text: &str) -> Result<Vec<Row>> {
         let (id, title, owner, changed_at, changed_by, starred, trashed_at) = row;
         let role = *roles.get(&id.to_string())?;
         let is_shown = trashed_at.is_none() || role == Role::Owner;
-        is_shown.then(|| Row {
+        is_shown.then(|| Listed {
             id,
             title,
             owner: names.name(&owner),

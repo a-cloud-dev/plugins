@@ -1,0 +1,55 @@
+import { FileBar, useNarrow, useT } from '@a-cloud/ui'
+
+export type Told = { state: 'saved' | 'saving' | 'offline' | 'read'; busy: boolean; undo: boolean; redo: boolean; auto: boolean; draft: boolean; losing: boolean }
+
+export const UNTOLD: Told = { state: 'saved', busy: false, undo: false, redo: false, auto: true, draft: false, losing: false }
+
+type Props = { title: string; told: Told; mayWrite: boolean; mayShare: boolean; onAction: (id: string) => void; onRename: (title: string) => void; onSearch: (words: string) => void; onBack: () => void }
+
+const STATES = {
+  saved: { icon: 'accept' },
+  saving: { icon: 'refresh' },
+  offline: { icon: 'offline', signal: 'red' },
+  read: { icon: 'lock' },
+} as const
+
+export function Bar({ title, told, mayWrite, mayShare, onAction, onRename, onSearch, onBack }: Props) {
+  const t = useT()
+  const isNarrow = useNarrow()
+  const settings = mayWrite ? [{ id: 'settings', label: t('settings'), icon: 'settings' as const, separator: true }] : []
+  return (
+    <FileBar
+      title={title}
+      icon={{ asset: 'logo.svg' }}
+      back={{ label: t('all') }}
+      status={{ text: t(`state.${told.state}`), ...STATES[told.state] }}
+      start={[
+        ...(isNarrow ? [] : [{ id: 'files', label: t('bar.files'), icon: 'folder' as const }]),
+        { id: 'undo', label: t('bar.undo'), icon: 'undo', keys: 'mod+z', disabled: !told.undo },
+        { id: 'redo', label: t('bar.redo'), icon: 'redo', keys: 'mod+shift+z', disabled: !told.redo },
+      ]}
+      end={[
+        { id: told.busy ? 'stop' : 'typeset', label: t(told.busy ? 'bar.stop' : 'bar.typeset'), icon: told.busy ? 'close' : 'play', keys: 'mod+enter', main: true },
+        ...(mayShare ? [{ id: 'share', label: t('bar.share'), icon: 'share' as const }] : []),
+        {
+          id: 'more',
+          label: t('bar.more'),
+          icon: 'more',
+          items: [
+            { id: 'auto', label: t('bar.auto'), checked: told.auto },
+            { id: 'draft', label: t('bar.draft'), checked: told.draft },
+            { id: 'fresh', label: t('bar.fresh'), icon: 'refresh' },
+            { id: 'log', label: t('bar.log'), icon: 'text-box' },
+            { id: 'find', label: t('bar.find'), icon: 'search', keys: 'mod+shift+f', separator: true },
+            ...settings,
+          ],
+        },
+      ]}
+      search={{ placeholder: t('bar.search') }}
+      onAction={onAction}
+      onSearch={onSearch}
+      onBack={onBack}
+      {...(mayWrite ? { onRename } : {})}
+    />
+  )
+}

@@ -1,0 +1,103 @@
+import { Icon, type IconName } from '@a-cloud/ui/surface-react'
+import { useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import { mayWrite, type Entry } from '../core/given.ts'
+import { useStore } from '../core/store.ts'
+import { useWords } from '../core/words.ts'
+import { useAround } from './around.ts'
+import { hasFiles, type Filing } from './filing.ts'
+import { Key } from './Key.tsx'
+import { folderOf, joinedPath, nameOf, rowsOf, type Row } from './tree.ts'
+
+const iconOf = ({ kind, path }: Entry): IconName => {
+  if (kind === 'folder') return 'folder'
+  if (/\.(png|jpe?g|webp|gif|svg|eps)$/i.test(path)) return 'picture'
+  if (/\.pdf$/i.test(path)) return 'pdf'
+  if (/\.bib$/i.test(path)) return 'citation'
+  return kind === 'text' ? 'note' : 'file'
+}
+
+type Props = { filing: Filing; onOpen: () => void }
+
+export function Tree({ filing, onOpen }: Props) {
+  const { work } = useAround()
+  const say = useWords()
+  const { entries, active, main, role } = useStore(work.seen)
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
+  const [chosen, setChosen] = useState<string | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const mayChange = mayWrite({ role })
+  const rows = rowsOf(entries, closed)
+  const marked = work.entry(chosen) ?? work.entry(active)
+  const fold = (path: string) => setClosed((before) => new Set(before.has(path) ? [...before].filter((one) => one !== path) : [...before, path]))
+  const press = ({ entry }: Row) => {
+    setChosen(entry.id)
+    if (entry.kind === 'folder') return fold(entry.path)
+    if (entry.kind === 'text') work.open(entry.id)
+    else void work.surface.download(nameOf(entry.path)).catch(() => undefined)
+    onOpen()
+  }
+  const menu = async (at: MouseEvent | KeyboardEvent, entry: Entry) => {
+    setChosen(entry.id)
+    const isMain = entry.path === main
+    const wanted = await work.surface.menu(
+      [
+        ...(entry.path.endsWith('.tex') ? [{ id: 'main', label: say(['Use as main file', 'Als Hauptdatei nehmen']), icon: 'star', checked: isMain } as const] : []),
+        { id: 'rename', label: say(['Rename or move', 'Umbenennen oder verschieben']), icon: 'edit' },
+        { id: 'remove', label: say(['Delete', 'Löschen']), icon: 'trash', danger: true },
+      ],
+      { at: at.nativeEvent, label: nameOf(entry.path) },
+    )
+    if (wanted === 'main') filing.main(entry)
+    if (wanted === 'rename') void filing.rename(entry)
+    if (wanted === 'remove') void filing.remove(entry)
+  }
+  const drop = (event: DragEvent, folder: string) => {
+    event.preventDefault()
+    event.stopPropagation()
+    if (!mayChange) return
+    if (event.dataTransfer.files.length > 0) return void filing.bring([...event.dataTransfer.files], folder)
+    const moved = work.entry(event.dataTransfer.getData('text/plain'))
+    if (moved && folderOf(moved) !== folder) work.surface.send('entry', { kind: 'rename', id: moved.id, path: joinedPath(folder, nameOf(moved.path)) })
+  }
+  const step = (event: KeyboardEvent<HTMLElement>) => {
+    const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('.name')]
+    const at = buttons.findIndex((one) => one === document.activeElement)
+    const row = rows[at]
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: buttons.length - 1 }[event.key]
+    if (to !== undefined) buttons[Math.max(0, Math.min(buttons.length - 1, to))]?.focus()
+    else if (row && mayChange && event.key === 'F2') void filing.rename(row.entry)
+    else if (row && mayChange && event.key === 'Delete') void filing.remove(row.entry)
+    else if (row?.entry.kind === 'folder' && ((event.key === 'ArrowLeft' && row.isOpen) || (event.key === 'ArrowRight' && !row.isOpen))) fold(row.entry.path)
+    else return
+    event.preventDefault()
+  }
+  return (
+    <section className="tree" aria-label={say(['Files', 'Dateien'])} onDragOver={(event) => (hasFiles(event.dataTransfer) || mayChange) && event.preventDefault()} onDrop={(event) => drop(event, '')}>
+      <header className="strip">
+        <h2>{say(['Files', 'Dateien'])}</h2>
+        <span className="room" />
+        {mayChange ? (
+          <>
+            <Key icon="plus" words={['New file', 'Neue Datei']} onPress={() => void filing.add(false, marked)} />
+            <Key icon="folder" words={['New folder', 'Neuer Ordner']} onPress={() => void filing.add(true, marked)} />
+            <Key icon="upload" words={['Bring files from this device', 'Dateien von diesem Gerät']} onPress={() => input.current?.click()} />
+          </>
+        ) : null}
+        <Key icon="download" words={['Download everything as zip', 'Alles als Zip herunterladen']} onPress={() => void filing.zip()} />
+        <input ref={input} type="file" multiple hidden onChange={({ target }) => (void filing.bring([...(target.files ?? [])], folderOf(marked)), (target.value = ''))} />
+      </header>
+      <ul className="ac-scroll" onKeyDown={step}>
+        {rows.map((row, at) => (
+          <li key={row.entry.id} style={{ paddingInlineStart: row.depth * 16 }} aria-current={row.entry.id === active} draggable={mayChange} onDragStart={({ dataTransfer }) => dataTransfer.setData('text/plain', row.entry.id)} onDrop={(event) => drop(event, folderOf(row.entry))}>
+            <button type="button" className="name" tabIndex={row.entry.id === active || (active === null && at === 0) ? 0 : -1} aria-expanded={row.entry.kind === 'folder' ? row.isOpen : undefined} onClick={() => press(row)} onContextMenu={(event) => (event.preventDefault(), mayChange && void menu(event, row.entry))}>
+              <Icon name={iconOf(row.entry)} size={16} />
+              <span>{row.name}</span>
+              {row.entry.path === main ? <span className="ac-chip">{say(['Main', 'Haupt'])}</span> : null}
+            </button>
+            {mayChange ? <Key icon="more" words={[`More for ${row.name}`, `Mehr für ${row.name}`]} onPress={(event) => void menu(event, row.entry)} /> : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
