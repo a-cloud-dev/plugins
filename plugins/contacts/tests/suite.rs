@@ -11,6 +11,9 @@ mod kit;
 mod labels;
 
 #[cfg(test)]
+mod leaving;
+
+#[cfg(test)]
 mod lengths;
 
 #[cfg(test)]
