@@ -34,6 +34,7 @@ const FAMILIES: Record<string, string[]> = {
   'pref.layout.': ['tabs', 'priority', 'unread', 'starred'],
   'pref.pane.': ['none', 'right', 'below'],
   'search.time.': ['7d', '1m', '6m', '1y', 'dates'],
+  'trouble.': ['undelivered.more', 'unsent.more', 'unsure.more'],
   'tabs.': ['general', 'writing', 'labels', 'filters', 'accounts'],
 }
 

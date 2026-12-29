@@ -6,7 +6,7 @@ const own = { id: null, address: '', name: '', trouble: '', copied: true, unread
 const far = { id: 5, address: 'ada@web.de', name: '', trouble: '', copied: true, unread: 7 }
 const there = { ...frame, person: 'mailbox:5', mailboxes: [own, far], may_connect: true }
 const hint = { text: 'First allow IMAP at web.de.', link: 'https://hilfe.web.de/' }
-const account = { id: 5, address: 'ada@web.de', name: '', state: 'asking', trouble: '', server: 'imap.web.de', outlet: 'smtp.web.de', login: 'ada@web.de', hint, fetched_at: null, copied: false, count: 0, skipped: 0 }
+const account = { id: 5, address: 'ada@web.de', name: '', state: 'asking', trouble: '', server: 'imap.web.de', outlet: 'smtp.web.de', login: 'ada@web.de', is_fixed: true, hint, fetched_at: null, copied: false, count: 0, skipped: 0 }
 
 const setup = (accounts: object[], answer?: (visit: Visit) => Reply, changes: object = {}, tab = 'accounts') =>
   openPage({ view: 'Setup', data: JSON.parse(JSON.stringify({ frame: { ...frame, may_connect: true, ...changes }, tab, filters: [], forwards: [], absence: { enabled: false, subject: '', text: '', start: null, end: null, known: false }, templates: [], imports: [], subscriptions: [], accounts })), visit: answer })
@@ -86,7 +86,7 @@ test('a draft written elsewhere under another address goes out from this one', a
   expect(texts(page)).toContain('From Ada Berg <ada@web.de>')
 })
 
-const trouble = { id: 7, mailbox: 5, from: 'ada@web.de', subject: 'Boat', people: ['lena@example.com'], reason: 'The password was not accepted.' }
+const trouble = { id: 7, mailbox: 5, from: 'ada@web.de', subject: 'Boat', people: ['lena@example.com'], reason: 'The password was not accepted.', details: '' }
 
 test('a mail that may have gone out leaves the choice to the person', async () => {
   const page = await mail({ frame: { ...frame, troubles: [{ ...trouble, kind: 'unsure', reason: '' }] } })
@@ -107,6 +107,27 @@ test('a mail the provider refused says why and can be sent again', async () => {
   expect(buttons(own)).not.toContain('Send again')
 })
 
+test('the words of the server are shown only on wish', async () => {
+  const page = await mail({ frame: { ...frame, troubles: [{ ...trouble, kind: 'unsent', details: '553 5.7.1 not owned by you' }] } })
+  expect(texts(page).join()).not.toContain('553')
+  await page.press(page.find('Button', 'Details'))
+  expect(texts(page)).toContain('553 5.7.1 not owned by you')
+  const none = await mail({ frame: { ...frame, troubles: [{ ...trouble, kind: 'unsent' }] } })
+  expect(buttons(none)).not.toContain('Details')
+})
+
+test('several notices of one kind are one line that unfolds', async () => {
+  const troubles = [1, 2, 3].map((id) => ({ ...trouble, id, kind: 'unsent', subject: `Boat ${id}` }))
+  const page = await mail({ frame: { ...frame, troubles: [...troubles, { ...trouble, id: 9, kind: 'unsure' }] } })
+  const titles = () => page.all('Callout').map((one) => String(one.props.title)).sort()
+  expect(titles()).toEqual(['3 messages were not sent.', 'We do not know whether “Boat” went out from ada@web.de.'])
+  await page.press(page.find('Button', 'Show them'))
+  expect(titles()).toHaveLength(5)
+  expect(titles().filter((title) => /“Boat \d” was not sent/.test(title))).toHaveLength(3)
+  await page.press(page.find('Button', 'Show fewer'))
+  expect(titles()).toHaveLength(2)
+})
+
 const labels = (page: Awaited<ReturnType<typeof mail>>) => page.all('Surface').map((one) => one.props.label)
 
 test('the password of a mailbox can be entered again at any time', async () => {
@@ -122,10 +143,10 @@ test('the password of a mailbox can be entered again at any time', async () => {
 
 test('the outgoing server is asked for where nobody knows it', async () => {
   const open = async (changes: object) => (await setup([{ ...account, ...changes }])).find('Surface', 'Enter the password').props.data
-  expect(await open({ outlet: '', hint: null })).toMatchObject({ isUnfound: false, isOpen: true })
-  expect(await open({ outlet: 'smtp.boats.example', hint: null })).toMatchObject({ isOpen: true, outlet: 'smtp.boats.example' })
+  expect(await open({ is_fixed: false, server: 'imap.boats.example', outlet: 'smtp.boats.example', hint: null })).toMatchObject({ isUnfound: false, isOpen: true, outlet: 'smtp.boats.example', why: 'The password goes to imap.boats.example and to the server for outgoing mail that stands below.' })
+  expect(await open({ server: 'imap.ionos.de', outlet: 'smtp.ionos.de', hint: null })).toMatchObject({ isOpen: false, why: 'The password goes to imap.ionos.de, smtp.ionos.de.' })
   expect(await open({})).toMatchObject({ isOpen: false, why: 'The password goes to imap.web.de, smtp.web.de.' })
-  expect(await open({ outlet: '', state: 'unfound', server: '', hint: null })).toMatchObject({ isUnfound: true })
+  expect(await open({ is_fixed: false, outlet: '', state: 'unfound', server: '', hint: null })).toMatchObject({ isUnfound: true, why: 'The password goes to both servers that you enter here.' })
 })
 
 test('a mailbox whose password is no longer accepted says so', async () => {

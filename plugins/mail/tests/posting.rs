@@ -197,10 +197,12 @@ fn a_refused_mail_is_a_draft_again_and_says_why() {
     assert!(!heard(&mut client).contains("DATA"));
     let trouble = troubles(&mut post)[0].clone();
     assert_eq!(trouble["kind"], "unsent");
-    let reason = trouble["reason"].as_str().unwrap();
-    assert!(
-        reason.contains("no such person") && reason.contains("tom@example.com"),
-        "{reason}"
+    assert_eq!(
+        (&trouble["reason"], &trouble["details"]),
+        (
+            &json!("There is no mailbox tom@example.com."),
+            &json!("550 no such person")
+        )
     );
     assert_eq!(post.subjects("/?in=drafts"), ["Boat"]);
     assert!(post.subjects("/?in=sent").is_empty());

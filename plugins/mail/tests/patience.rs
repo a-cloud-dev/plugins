@@ -66,6 +66,7 @@ fn what_a_server_says_while_signing_in_is_never_shown() {
     client.send("454 you said word\r\n").unwrap();
     let trouble = troubles(&mut post)[0].clone();
     assert_eq!(trouble["kind"], "unsent");
+    assert_eq!(trouble["details"], "");
     assert!(!trouble["reason"].as_str().unwrap().contains("word"));
 }
 
@@ -120,4 +121,20 @@ fn a_mail_that_waited_long_for_its_turn_is_still_tried() {
     time_passes(&mut post);
     outlet.take();
     assert_eq!(count(&mut post, "posting"), 1);
+}
+
+#[test]
+fn a_refusal_is_said_in_plain_words_and_the_words_of_the_server_are_kept() {
+    let (mut post, _provider, mut outlet) = Outlet::start();
+    send(&mut post, letter("k1", &[LENA], "Boat"));
+    let mut client = outlet.entered();
+    heard(&mut client);
+    let said = "553 5.7.1 Sender address rejected: not owned by you";
+    client.send(format!("{said}\r\n")).unwrap();
+    let trouble = troubles(&mut post)[0].clone();
+    let plain = "This address does not belong to the account at the provider.";
+    assert_eq!(
+        (&trouble["reason"], &trouble["details"]),
+        (&json!(plain), &json!(said))
+    );
 }

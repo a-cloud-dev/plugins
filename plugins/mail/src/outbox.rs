@@ -10,6 +10,7 @@ use crate::mailbox::{self, Fate, Handed};
 use crate::office;
 use crate::people;
 use crate::posting;
+use crate::refusals;
 use crate::tables::{Connected, NewOutgoing, Outgoing};
 
 const KEPT: i64 = 86_400;
@@ -31,6 +32,7 @@ pub struct Trouble {
     pub subject: String,
     pub people: Vec<String>,
     pub reason: String,
+    pub details: String,
 }
 
 fn of(person: &str) -> acloud::db::Select<Outgoing> {
@@ -143,7 +145,7 @@ pub fn arrived(person: &str) -> Result<Vec<String>> {
     Ok(sent)
 }
 
-fn explained(reason: &str) -> String {
+fn explained(reason: &str) -> (String, String) {
     let text = match reason {
         office::TOO_MANY => say(
             "You can write to 2,000 people outside in one day. Send this message tomorrow.",
@@ -169,9 +171,13 @@ fn explained(reason: &str) -> String {
             "Your provider could not be reached for two hours.",
             "Dein Anbieter war zwei Stunden lang nicht erreichbar.",
         ),
-        reason => reason,
+        "" => "",
+        reason => {
+            let refusal = refusals::read(reason);
+            return (refusal.plain(), refusal.said.to_owned());
+        }
     };
-    text.to_owned()
+    (text.to_owned(), String::new())
 }
 
 fn trouble(row: &Outgoing, one: &Handed, from: Option<&Connected>) -> Option<Trouble> {
@@ -185,6 +191,7 @@ fn trouble(row: &Outgoing, one: &Handed, from: Option<&Connected>) -> Option<Tro
     let detail = one.people.iter().map(|one| one.detail.as_str());
     let mut reasons = std::iter::once(one.error.as_str()).chain(detail);
     let reason = reasons.find(|reason| !reason.is_empty());
+    let (reason, details) = explained(reason.unwrap_or_default());
     Some(Trouble {
         id: row.id,
         mailbox: from.map(|row| row.id.into()),
@@ -192,7 +199,8 @@ fn trouble(row: &Outgoing, one: &Handed, from: Option<&Connected>) -> Option<Tro
         kind,
         subject: one.subject.clone(),
         people: failed.map(|one| one.address.clone()).collect(),
-        reason: explained(reason.unwrap_or_default()),
+        reason,
+        details,
     })
 }
 

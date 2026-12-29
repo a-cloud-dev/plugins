@@ -216,6 +216,12 @@ export const en = {
   'trouble.unsent': '“{subject}” was not sent from {from}. {reason}',
   'trouble.unsure': 'We do not know whether “{subject}” went out from {from}.',
   'trouble.unsure.why': 'The connection broke at the very last moment. Look into Sent at your provider first. If you send it again, it could arrive twice.',
+  'trouble.undelivered.more': '{n} messages did not arrive.',
+  'trouble.unsent.more': '{n} messages were not sent.',
+  'trouble.unsure.more': 'We do not know whether {n} messages went out.',
+  'trouble.details': 'Details',
+  'trouble.show': 'Show them',
+  'trouble.fewer': 'Show fewer',
   'trouble.again': 'Send again',
   'trouble.leave': 'Leave it',
 }

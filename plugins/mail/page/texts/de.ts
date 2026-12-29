@@ -216,6 +216,12 @@ export const de = {
   'trouble.unsent': '„{subject}“ wurde nicht von {from} gesendet. {reason}',
   'trouble.unsure': 'Wir wissen nicht, ob „{subject}“ von {from} hinausgegangen ist.',
   'trouble.unsure.why': 'Die Verbindung brach im allerletzten Moment ab. Sieh zuerst bei deinem Anbieter unter „Gesendet“ nach. Sendest du die Nachricht noch einmal, kann sie doppelt ankommen.',
+  'trouble.undelivered.more': '{n} Nachrichten sind nicht angekommen.',
+  'trouble.unsent.more': '{n} Nachrichten wurden nicht gesendet.',
+  'trouble.unsure.more': 'Wir wissen nicht, ob {n} Nachrichten hinausgegangen sind.',
+  'trouble.details': 'Details',
+  'trouble.show': 'Anzeigen',
+  'trouble.fewer': 'Weniger anzeigen',
   'trouble.again': 'Noch einmal senden',
   'trouble.leave': 'Dabei belassen',
 }
