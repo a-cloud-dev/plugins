@@ -93,3 +93,27 @@ New for every app: `agents/suite.md` (the owner's word). For LaTeX: the table ag
 ## 2026-12-30, to 94a5493a
 
 14 of 20 templates and a listing that says what is missing: accepted. 50 MB stay; fonts, Chinese and LuaLaTeX later as data beside the app. The name goes to the owner with your first proposal. An independent reading of the whole app for the merge has begun; its findings come here. Meanwhile the question of a project as a folder in Files (above).
+
+## 2026-12-30: independent reading of 94a5493a: NOT YET, close
+
+Rights, TeX without a way out, zip handling, two writers at once: found sound. What is left (look first whether fbae7805 already mends some):
+
+**Before the merge**
+1. **A file taken again is silently undone** (`src/entries.rs:215-242`, `src/screens.rs:222-229`, `src/room.rs:99-130`, `surface/core/workspace.ts:120`): `refs.bib` taken from Files a second time goes into the database, the room keeps the old text, and the next save writes the old one back without a word. The same for uploads with endings the server knows and `surface/ui/filing.ts:8` does not (`bbl`, `lua`, `ist`, none). Put the new text into the room as an edit, as `overwrite` does, keep a version first, one list of endings. Tests.
+2. `surface/assets/pdf.js` is a built file in git: out, built by the script.
+3. A person gone (`src/leaving.rs:39-42`): with a team folder chosen, projects nobody shares are deleted for good. Delete only for "nobody"; keep and lock otherwise, until 0.8.4 gives `leave`.
+4. "Unchanged" in `licences/list.toml:38`, `packages.txt:1` and the status is not true: `pdfimage.cpp` is replaced, `XeTeX_ext.c` edited, `fontconfig` a stand-in, files left out, names redirected. Say what was changed. The full TECkit text instead of a pointer.
+5. The engine script from an empty folder to its end, with the checksums it gives, in the status. `engine.sh` must check a folder that is already there too; `biber.sh` pins what it installs.
+
+**Before the first release**
+6. An editor inherits: shared projects of somebody gone go to the person who edited last, not to a list (`src/leaving.rs:55-61`: the owner branch can never be reached).
+7. The copy in the database lags while somebody types without a pause (`surface/core/room.ts:203-208`): at the latest every 10 s, and on joining when the room is ahead; deleting a file under somebody's hands keeps their last words in a version.
+8. Comments of a deleted file come back with it.
+9. A text over 2 MB is skipped while the app says "Saved" (`src/room.rs:114`): refuse plainly.
+10. Storage of deleted projects is freed, old versions are thinned.
+11. Two minutes for typesetting by itself, 15 only after a press. "No time limit" in the listing is wrong.
+12. Tests for viewer, commenter and stranger on versions, restore, late, save, copy, pdf, files, from-files, people, rename, delete.
+13. Small: old zip names are CP437 (umlauts); a leading "/" and names that differ only in case are told; `writers` is set by the server; person marks inside JSON columns; the marked line of an error; no raw "Fatal error occurred"; group names on the phone (a kit round for the ribbon is on its way); the readable view's tools take less of the phone.
+14. The packages "other-free" and "stated in its files": read those that go into the package, list the result; out with what stays unclear. The GPL sources go beside the release as our own copy, not only on a mirror.
+15. Loading at 10 Mbit/s with an empty cache, measured.
+The engine will not be built in the release: I take a prebuilt one with its checksum. Write down how it is made and where its sources lie.
