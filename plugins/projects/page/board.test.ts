@@ -23,6 +23,6 @@ test('a board of short rows names the epic and says when it is cut', async () =>
   const shown = page.find('Board', 'Website').props as { lanes: { title: string }[] }
 
   expect(shown.lanes.map((lane) => lane.title)).toContain('WEB-9 Lights')
-  expect(page.find('Text', 'Only the first 1 issues are shown. A query in the settings narrows the board.')).toBeDefined()
+  expect(page.find('Text', 'Only the first 1 issues are shown. In the settings of the board you choose which ones belong here.')).toBeDefined()
   page.close()
 })

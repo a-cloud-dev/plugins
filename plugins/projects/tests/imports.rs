@@ -228,8 +228,10 @@ fn an_exported_list_comes_back_with_the_same_labels() {
     let patched = w.app.patch(&format!("/issue/{id}"), &labelled);
     w.ok(patched);
     let file = w.get("/export?q=project%20%3D%20OWN").body;
-    sent(&mut w, "OWN", &String::from_utf8(file).unwrap(), false);
-    assert_eq!(w.found("labels = old AND labels = wet").len(), 2);
+    w.project("NEW");
+    sent(&mut w, "NEW", &String::from_utf8(file).unwrap(), false);
+    let found = w.found("labels = old AND labels = wet AND project = NEW");
+    assert_eq!(found, ["NEW-1"]);
 }
 
 #[test]

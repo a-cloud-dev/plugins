@@ -9,7 +9,7 @@ use super::kinds::Kinds;
 use super::numbers::Numbers;
 use super::people::People;
 use super::sheet::Sheet;
-use super::stages::{self, plain_name};
+use super::stages::{self, StageChoice, plain_name};
 use super::store::{self, Ready};
 use super::{files, losses, said, work};
 use crate::issue::{create, resolution};
@@ -22,6 +22,7 @@ pub struct Reading<'a> {
     pub kinds: Kinds,
     pub numbers: Numbers,
     pub statuses: Vec<Status>,
+    pub stages: Vec<StageChoice>,
     pub starts: HashMap<i64, Status>,
     pub people: People,
     pub belongings: Belongings,
@@ -101,6 +102,9 @@ impl Reading<'_> {
             return stages::alike(&self.statuses, "done", start).clone();
         }
         let name = self.sheet.read(row, "status").to_owned();
+        if let Some(chosen) = stages::chosen(&self.statuses, &self.stages, &name) {
+            return chosen.clone();
+        }
         let exact = |status: &&Status| plain_name(&status.name) == plain_name(&name);
         let alike = |status: &&Status| stages::is_same(&status.name, &name);
         let mut held = self.statuses.iter();
@@ -251,6 +255,13 @@ impl Reading<'_> {
         number.or_else(|| self.numbered(key))
     }
 
+    fn parent_shown(&self, row: usize, key: &str) -> String {
+        let above = self.kinds.row_of(&self.sheet, row);
+        let named = above.map(|above| self.sheet.read(above, "key"));
+        let named = named.filter(|name| !name.is_empty());
+        named.map_or_else(|| key.to_uppercase(), str::to_owned)
+    }
+
     pub fn connect(&mut self, ready: &mut [Ready]) -> Result<()> {
         let wanted: Vec<(String, Option<i64>)> = ready
             .iter()
@@ -269,11 +280,11 @@ impl Reading<'_> {
             });
             one.issue.parent_id = parent.map(|held| held.id);
             if !key.is_empty() && parent.is_none() {
-                let shown = key.to_uppercase();
+                let shown = self.parent_shown(one.row, key);
                 self.note(
                     one.row,
-                    &format!("The parent “{shown}” does not fit and was left out."),
-                    &format!("Der Elternvorgang „{shown}“ passt nicht und wurde weggelassen."),
+                    &format!("The parent “{shown}” is not here or does not fit, it was left out."),
+                    &format!("Der Elternvorgang „{shown}“ ist nicht da oder passt nicht, er wurde weggelassen."),
                 );
             }
         }

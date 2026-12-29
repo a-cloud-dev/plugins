@@ -9,7 +9,7 @@ const FORGET: [&str; 6] = [
     r#"DELETE FROM "issue_view" WHERE "user_id" = $1"#,
 ];
 
-const FORGET_MORE: [&str; 19] = [
+const FORGET_MORE: [&str; 20] = [
     r#"UPDATE "goal" SET "owner_id" = NULL WHERE "owner_id" = $1"#,
     r#"UPDATE "security_level" SET "people" = "people" - $1 WHERE "people" ? $1"#,
     r#"UPDATE "fix_version" SET "driver_id" = NULL WHERE "driver_id" = $1"#,
@@ -30,6 +30,7 @@ const FORGET_MORE: [&str; 19] = [
     r#"DELETE FROM "plan_scenario" WHERE "owner_id" = $1"#,
     r#"UPDATE "team" SET "people" = "people" - $1 WHERE "people" ? $1"#,
     r#"UPDATE "team" SET "owner_id" = NULL WHERE "owner_id" = $1"#,
+    r#"DELETE FROM "import_run" WHERE "user_id" = $1"#,
     r#"DELETE FROM "known_name" WHERE "user_id" = $1"#,
 ];
 

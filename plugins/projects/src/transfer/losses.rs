@@ -1,9 +1,10 @@
 use acloud::prelude::*;
 
 use super::import::ImportNote;
+use super::known::{Known, old_key};
 use super::numbers;
 use super::sheet::Sheet;
-use super::{files, said, work};
+use super::{draft, files, said, work};
 use crate::fail;
 use crate::tables::Project;
 
@@ -120,6 +121,12 @@ fn worked(sheet: &Sheet, row: usize, found: &mut Vec<Loss>) {
 
 pub fn of_row(sheet: &Sheet, row: usize) -> Vec<Loss> {
     let mut found = Vec::new();
+    if draft::is_cut(sheet.read(row, "summary")) {
+        found.push((
+            "The title is longer than 255 characters. It was cut and stands whole at the beginning of the description.".to_owned(),
+            "Der Titel ist länger als 255 Zeichen. Er wurde gekürzt und steht ganz am Anfang der Beschreibung.".to_owned(),
+        ));
+    }
     moments(sheet, row, &mut found);
     told(sheet, row, &mut found);
     worked(sheet, row, &mut found);
@@ -142,7 +149,32 @@ pub fn note(row: u64, (english, german): &Loss) -> ImportNote {
     }
 }
 
-pub fn of_file(sheet: &Sheet, is_renumbered: bool) -> Vec<ImportNote> {
+pub fn skipped(sheet: &Sheet, known: &Known, row: usize) -> Option<Loss> {
+    if known.is_repeat(row) {
+        let (project, number) = old_key(sheet, row)?;
+        return Some((
+            format!("{project}-{number} stands in the file twice, the first row counts."),
+            format!("{project}-{number} steht zweimal in der Datei, die erste Zeile zählt."),
+        ));
+    }
+    let is_untitled = known.is_new(row) && sheet.read(row, "summary").is_empty();
+    is_untitled.then(|| {
+        (
+            "The title is missing.".to_owned(),
+            "Der Titel fehlt.".to_owned(),
+        )
+    })
+}
+
+pub fn all_skipped(sheet: &Sheet, known: &Known) -> Vec<ImportNote> {
+    let rows = 0..sheet.rows.len();
+    let found = rows.filter_map(|row| Some((row, skipped(sheet, known, row)?)));
+    found
+        .map(|(row, loss)| note(sheet.line(row), &loss))
+        .collect()
+}
+
+pub fn of_file(sheet: &Sheet, rows: &[usize], is_renumbered: bool) -> Vec<ImportNote> {
     let mut found = Vec::new();
     if is_renumbered {
         found.push((
@@ -150,7 +182,7 @@ pub fn of_file(sheet: &Sheet, is_renumbered: bool) -> Vec<ImportNote> {
             "Die Vorgänge bekommen hier neue Nummern. Die Suche findet sie auch mit dem alten Schlüssel.".to_owned(),
         ));
     }
-    match files::count(sheet) {
+    match files::count(sheet, rows) {
         0 => {}
         1 => found.push((
             "One file is named in the export and does not come along. Its name and address stand as a link in the issue.".to_owned(),
@@ -164,9 +196,14 @@ pub fn of_file(sheet: &Sheet, is_renumbered: bool) -> Vec<ImportNote> {
     found.iter().map(|loss| note(0, loss)).collect()
 }
 
-pub fn ahead_of(project: &Project, sheet: &Sheet) -> Result<Vec<ImportNote>> {
-    let mut found = of_file(sheet, numbers::is_renumbered(project, sheet)?);
-    let rows = (0..sheet.rows.len()).flat_map(|row| {
+pub fn ahead_of(project: &Project, sheet: &Sheet, known: &Known) -> Result<Vec<ImportNote>> {
+    let new = known.new_rows(sheet);
+    let new: Vec<usize> = new
+        .into_iter()
+        .filter(|row| skipped(sheet, known, *row).is_none())
+        .collect();
+    let mut found = of_file(sheet, &new, numbers::is_renumbered(project, sheet, known)?);
+    let rows = new.iter().flat_map(|&row| {
         let losses = of_row(sheet, row);
         losses
             .into_iter()

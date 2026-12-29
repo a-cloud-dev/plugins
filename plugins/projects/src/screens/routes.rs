@@ -1,4 +1,4 @@
-#[acloud::pages(with = [issues, crate::screens::plan::pages, crate::screens::ahead::pages, crate::screens::forms::pages, crate::screens::teams::pages, crate::screens::code::pages, crate::screens::release::pages])]
+#[acloud::pages(with = [issues, crate::screens::plan::pages, crate::screens::ahead::pages, crate::screens::forms::pages, crate::screens::teams::pages, crate::screens::code::pages, crate::screens::release::pages, crate::screens::moving::pages])]
 mod pages {
     use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
@@ -18,7 +18,6 @@ mod pages {
     use crate::search::filters;
     use crate::search::run;
     use crate::shares::{self, ShareInput};
-    use crate::transfer::import::{self, ImportPart};
 
     #[get("/", read_only)]
     fn home() -> Result<Answer> {
@@ -259,18 +258,6 @@ mod pages {
     fn create_issue(project: String, input: Json<NewIssueBody>) -> Result<Answer> {
         let made = create::create(resolve(&project)?, &input.issue)?;
         data(&created(&made))
-    }
-
-    #[post("/{project}/import/columns")]
-    fn import_columns(project: String, part: Json<ImportPart>) -> Result<Answer> {
-        let file = acloud::pages::files().into_iter().next();
-        data(&import::columns_of(resolve(&project)?, file, &part)?)
-    }
-
-    #[post("/{project}/import")]
-    fn import_file(project: String, part: Json<ImportPart>) -> Result<Answer> {
-        let file = acloud::pages::files().into_iter().next();
-        data(&import::from_file(resolve(&project)?, file, &part)?)
     }
 }
 

@@ -8,6 +8,7 @@ pub mod jobs {
     use crate::rules::web::Sending;
     use crate::rules::{RuleRun, RunNow};
     use crate::search::subscriptions::Sending as FilterSending;
+    use crate::transfer::run::{self, ImportFile, ImportStep};
 
     #[job]
     pub fn run_rules(run: RuleRun) -> Result<()> {
@@ -42,6 +43,16 @@ pub mod jobs {
     #[job]
     pub fn drop_export(file: String) -> Result<()> {
         acloud::blobs::release(&file)
+    }
+
+    #[job]
+    pub fn carry_import(step: ImportStep) -> Result<()> {
+        run::carry(&step)
+    }
+
+    #[job]
+    pub fn drop_import(gone: ImportFile) -> Result<()> {
+        run::drop(&gone)
     }
 
     #[job]

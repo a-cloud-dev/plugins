@@ -5,6 +5,8 @@ mod addresses;
 #[cfg(test)]
 mod affected;
 #[cfg(test)]
+mod again;
+#[cfg(test)]
 mod ahead;
 #[cfg(test)]
 mod archive;
@@ -74,6 +76,8 @@ mod rule_calls;
 mod rule_once;
 #[cfg(test)]
 mod rule_texts;
+#[cfg(test)]
+mod runs;
 #[cfg(test)]
 mod scenarios;
 #[cfg(test)]

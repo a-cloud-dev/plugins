@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use super::sheet::Sheet;
+use crate::fail;
 use crate::project::change::{self, ColumnInput, ConfigChange};
 use crate::project::config;
 use crate::tables::Status;
@@ -87,14 +88,55 @@ pub fn alike<'a>(statuses: &'a [Status], name: &str, start: &'a Status) -> &'a S
     found.unwrap_or(start)
 }
 
-fn missing(statuses: &[Status], sheet: &Sheet) -> Vec<String> {
+#[acloud::data]
+#[derive(Clone)]
+pub struct StageChoice {
+    pub name: String,
+    pub status: i64,
+}
+
+pub fn chosen<'a>(
+    statuses: &'a [Status],
+    choices: &[StageChoice],
+    name: &str,
+) -> Option<&'a Status> {
+    let choice = choices.iter().find(|choice| choice.name == name)?;
+    statuses.iter().find(|held| held.id.get() == choice.status)
+}
+
+pub fn check(statuses: &[Status], choices: &[StageChoice]) -> Result<()> {
+    let is_held = |choice: &StageChoice| chosen(statuses, choices, &choice.name).is_some();
+    match choices.iter().all(is_held) {
+        true => Ok(()),
+        false => Err(fail::invalid(
+            "This status is not in the project any more.",
+            "Diesen Status gibt es im Projekt nicht mehr.",
+        )),
+    }
+}
+
+pub fn unknown(statuses: &[Status], sheet: &Sheet) -> Vec<StageChoice> {
+    let is_todo = |held: &&Status| held.category == "todo";
+    let Some(start) = statuses.iter().find(is_todo).or(statuses.first()) else {
+        return Vec::new();
+    };
+    let names = missing(statuses, sheet, &[]).into_iter();
+    let choice = |name: String| StageChoice {
+        status: alike(statuses, &name, start).id.get(),
+        name,
+    };
+    names.map(choice).collect()
+}
+
+fn missing(statuses: &[Status], sheet: &Sheet, chosen: &[StageChoice]) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     for row in 0..sheet.rows.len() {
         let name = sheet.read(row, "status");
         let fits = !plain_name(name).is_empty() && name.chars().count() <= LONGEST_NAME;
         let held = statuses.iter().map(|status| &status.name).chain(&names);
         let is_known = held.into_iter().any(|held| is_same(held, name));
-        if fits && !is_plain(name) && !is_known {
+        let is_chosen = chosen.iter().any(|choice| choice.name == name);
+        if fits && !is_plain(name) && !is_known && !is_chosen {
             names.push(name.to_owned());
         }
     }
@@ -127,9 +169,9 @@ fn placed(columns: &mut Vec<ColumnInput>, statuses: &[Status]) {
     columns.extend(done.into_iter().map(column));
 }
 
-pub fn add(project: i64, sheet: &Sheet) -> Result<()> {
+pub fn add(project: i64, sheet: &Sheet, chosen: &[StageChoice]) -> Result<()> {
     let statuses = config::statuses(project)?;
-    let names = missing(&statuses, sheet);
+    let names = missing(&statuses, sheet, chosen);
     if names.is_empty() {
         return Ok(());
     }

@@ -102,9 +102,8 @@ fn numbers_are_kept_only_where_they_are_free_and_members_add_nothing() {
     w.issue("SEA", "Here before");
     moved(&mut w, "SEA", true);
     assert_eq!(w.found("summary ~ pier"), ["SEA-7", "SEA-12"]);
-    moved(&mut w, "SEA", true);
-    assert_eq!(w.found("summary ~ pier").len(), 4);
-    assert_eq!(w.found("key = SEA-13").len(), 1);
+    let again = w.send("/SEA/import", json!({"csv": file(), "statuses": true}));
+    assert_eq!((&again["created"], &again["known"]), (&json!(0), &json!(3)));
     w.project("OFF");
     w.member("OFF", BEN, "member");
     w.issue("OFF", "Here before");

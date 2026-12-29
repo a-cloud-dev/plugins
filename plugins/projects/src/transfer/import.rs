@@ -9,16 +9,18 @@ pub use super::columns::ImportColumns;
 use super::columns::{self, ColumnChoice, Wishes};
 use super::days::Order;
 use super::kinds::Kinds;
+use super::known::{Known, Sight};
 use super::levels::TypeChoice;
 use super::numbers::{self, Numbers};
 use super::people::{People, PersonChoice};
 use super::reading::Reading;
 use super::sheet::{self, Sheet};
-use super::{losses, missing, stages, store, ties};
+use super::stages::{self, StageChoice};
+use super::{decode, losses, missing, store, ties};
 use crate::access::{self, Level};
-use crate::fail;
 use crate::project::config;
-use crate::tables::CustomField;
+use crate::tables::{CustomField, Project};
+use crate::{fail, secrecy};
 
 #[acloud::data]
 pub struct ImportNote {
@@ -29,7 +31,7 @@ pub struct ImportNote {
 const ROWS_AT_ONCE: usize = 200;
 
 #[acloud::data]
-#[derive(Default)]
+#[derive(Default, Clone)]
 #[serde(default)]
 pub struct ImportPart {
     pub from: usize,
@@ -39,6 +41,7 @@ pub struct ImportPart {
     pub people: Vec<PersonChoice>,
     pub dates: Option<Order>,
     pub types: Vec<TypeChoice>,
+    pub stages: Vec<StageChoice>,
 }
 
 #[acloud::data]
@@ -50,36 +53,66 @@ pub struct ImportNext {
 #[acloud::data]
 pub struct ImportResult {
     pub created: u64,
+    pub known: u64,
     pub failed: Vec<ImportNote>,
     pub notes: Vec<ImportNote>,
     pub total: u64,
     pub next: Option<ImportNext>,
 }
 
-fn text_of(file: Option<Blob>) -> Result<String> {
-    let file = file.ok_or_else(|| fail::invalid("Choose a file.", "Wähle eine Datei."))?;
+pub struct Standing {
+    pub is_trusted: bool,
+    pub are_people_told: bool,
+    pub sight: Sight,
+}
+
+impl Standing {
+    pub fn mine(project: i64, level: Level) -> Result<Self> {
+        Ok(Self {
+            is_trusted: level >= Level::Admin,
+            are_people_told: false,
+            sight: Sight {
+                me: access::person(),
+                open: secrecy::open(&[(project, level)], &[project])?,
+            },
+        })
+    }
+}
+
+pub fn text(bytes: &[u8]) -> Result<String> {
+    decode::text(bytes)
+}
+
+pub fn text_of(file: &Blob) -> Result<String> {
     if file.size > sheet::MAX_BYTES as u64 {
         return Err(sheet::too_large());
     }
-    Ok(String::from_utf8_lossy(&file.bytes()?).into_owned())
+    text(&file.bytes()?)
 }
 
-pub fn from_file(project: i64, file: Option<Blob>, part: &ImportPart) -> Result<ImportResult> {
-    import(project, &text_of(file)?, part)
+pub fn chosen(file: Option<Blob>) -> Result<Blob> {
+    file.ok_or_else(|| fail::invalid("Choose a file.", "Wähle eine Datei."))
 }
 
 pub fn columns_of(project: i64, file: Option<Blob>, part: &ImportPart) -> Result<ImportColumns> {
-    preview(project, &text_of(file)?, part)
+    preview(project, &text_of(&chosen(file)?)?, part)
 }
 
 pub fn preview(project: i64, text: &str, part: &ImportPart) -> Result<ImportColumns> {
-    let (project_row, _) = access::project(project, Level::Member)?;
+    let (project_row, level) = access::project(project, Level::Member)?;
     let sheet = Sheet::parse(text, &wishes(project, &part.columns)?)?;
     let sheet = sheet.dated(part.dates);
+    let standing = Standing::mine(project, level)?;
     let mut found = columns::shown(&sheet);
-    found.notes = losses::ahead_of(&project_row, &sheet)?;
-    found.types = Kinds::new(config::types(project)?, &sheet, &part.types).unknown;
-    found.strangers = People::new(project, &sheet).strangers(&sheet)?;
+    if sheet.has_titles() {
+        let known = Known::of(&project_row, &sheet, &standing.sight)?;
+        found.notes = losses::ahead_of(&project_row, &sheet, &known)?;
+        found.failed = losses::all_skipped(&sheet, &known);
+        found.known = known.count();
+        found.types = Kinds::new(config::types(project)?, &sheet, &part.types).unknown;
+        found.statuses = stages::unknown(&config::statuses(project)?, &sheet);
+        found.strangers = People::new(project, &sheet).strangers(&sheet)?;
+    }
     if !sheet.is_table() {
         found.columns.clear();
     }
@@ -96,10 +129,14 @@ fn failed_or(error: Error, line: u64) -> Result<ImportNote> {
     }
 }
 
-fn wishes(project: i64, choices: &[ColumnChoice]) -> Result<Wishes<'_>> {
-    let fields = CustomField::query()
+pub fn fields(project: i64) -> Result<Vec<CustomField>> {
+    CustomField::query()
         .filter(CustomField::PROJECT_ID.eq(project))
-        .all()?;
+        .all()
+}
+
+fn wishes(project: i64, choices: &[ColumnChoice]) -> Result<Wishes<'_>> {
+    let fields = fields(project)?;
     Ok(Wishes {
         choices,
         fields: fields.into_iter().map(|field| field.name).collect(),
@@ -124,49 +161,130 @@ fn created(reading: &mut Reading<'_>, rows: &[(i32, usize)]) -> Result<(u64, Vec
     Ok((created, failed))
 }
 
+pub fn read(project: i64, text: &str, part: &ImportPart) -> Result<Sheet> {
+    let sheet = Sheet::parse(text, &wishes(project, &part.columns)?)?;
+    sheet.dated(part.dates).checked()
+}
+
+pub fn prepare(project: i64, sheet: &Sheet, part: &ImportPart) -> Result<()> {
+    stages::check(&config::statuses(project)?, &part.stages)?;
+    if part.statuses {
+        stages::add(project, sheet, &part.stages)?;
+        missing::add(project, sheet, &part.types)?;
+    }
+    Ok(())
+}
+
 pub fn import(project: i64, text: &str, part: &ImportPart) -> Result<ImportResult> {
     let (project_row, level) = access::project(project, Level::Member)?;
-    let sheet = Sheet::parse(text, &wishes(project, &part.columns)?)?;
-    let sheet = sheet.dated(part.dates).checked()?;
-    if part.statuses && part.from == 0 {
-        stages::add(project, &sheet)?;
-        missing::add(project, &sheet, &part.types)?;
+    let sheet = read(project, text, part)?;
+    if part.from == 0 {
+        prepare(project, &sheet, part)?;
     }
-    let is_renumbered = part.from == 0 && numbers::is_renumbered(&project_row, &sheet)?;
-    let mut reading = Reading {
-        project: &project_row,
-        kinds: Kinds::new(config::types(project)?, &sheet, &part.types),
-        numbers: Numbers::begin(&project_row, &sheet, part)?,
-        people: People::new(project, &sheet).chosen(&part.people)?,
-        belongings: Belongings::of(project)?,
-        sheet,
-        statuses: config::statuses(project)?,
-        starts: HashMap::new(),
-        is_trusted: level >= Level::Admin,
-        notes: Vec::new(),
+    piece(&project_row, sheet, part, &Standing::mine(project, level)?)
+}
+
+struct Taken {
+    rows: Vec<(i32, usize)>,
+    known: u64,
+    failed: Vec<ImportNote>,
+    next: usize,
+}
+
+fn taken(reading: &Reading<'_>, from: usize) -> Taken {
+    let mut taken = Taken {
+        rows: Vec::new(),
+        known: 0,
+        failed: Vec::new(),
+        next: from,
     };
+    let known = reading.numbers.known();
+    for (level, row) in reading.order().into_iter().skip(from) {
+        if taken.rows.len() == ROWS_AT_ONCE {
+            break;
+        }
+        taken.next += 1;
+        if let Some(loss) = losses::skipped(&reading.sheet, known, row) {
+            let line = reading.sheet.line(row);
+            taken.failed.push(losses::note(line, &loss));
+        } else if known.is_new(row) {
+            taken.rows.push((level, row));
+        } else {
+            taken.known += 1;
+        }
+    }
+    taken
+}
+
+fn reading<'a>(
+    project: &'a Project,
+    sheet: Sheet,
+    part: &ImportPart,
+    standing: &Standing,
+) -> Result<Reading<'a>> {
+    let id = project.id.get();
+    let people = People::new(id, &sheet);
+    let known = Known::of(project, &sheet, &standing.sight)?;
+    Ok(Reading {
+        project,
+        kinds: Kinds::new(config::types(id)?, &sheet, &part.types),
+        numbers: Numbers::begin(project, &sheet, known, part)?,
+        people: match standing.are_people_told {
+            true => people.told(&part.people),
+            false => people.chosen(&part.people)?,
+        },
+        belongings: Belongings::of(id)?,
+        sheet,
+        statuses: config::statuses(id)?,
+        stages: part.stages.clone(),
+        starts: HashMap::new(),
+        is_trusted: standing.is_trusted,
+        notes: Vec::new(),
+    })
+}
+
+fn changed_on_the_way(project: &Project, sheet: &Sheet, sight: &Sight) -> Result<Vec<ImportNote>> {
+    let known = Known::of(project, sheet, sight)?;
+    let is_renumbered = numbers::is_renumbered(project, sheet, &known)?;
+    Ok(losses::of_file(
+        sheet,
+        &known.new_rows(sheet),
+        is_renumbered,
+    ))
+}
+
+pub fn piece(
+    project: &Project,
+    sheet: Sheet,
+    part: &ImportPart,
+    standing: &Standing,
+) -> Result<ImportResult> {
+    let mut notes = match part.from {
+        0 => changed_on_the_way(project, &sheet, &standing.sight)?,
+        _ => Vec::new(),
+    };
+    let mut reading = reading(project, sheet, part, standing)?;
     let total = reading.sheet.rows.len();
-    let order = reading.order();
-    let rest = order.get(part.from..).unwrap_or_default();
-    let piece = &rest[..rest.len().min(ROWS_AT_ONCE)];
-    let (created, failed) = created(&mut reading, piece)?;
-    let from = part.from + piece.len();
-    let is_last = from >= total;
+    let taken = taken(&reading, part.from);
+    let (created, mut failed) = created(&mut reading, &taken.rows)?;
+    failed.extend(taken.failed);
+    let is_last = taken.next >= total;
     if is_last {
         ties::tie(&mut reading)?;
     }
     let first = reading.numbers.first;
-    let mut notes = match part.from {
-        0 => losses::of_file(&reading.sheet, is_renumbered),
-        _ => Vec::new(),
-    };
     notes.append(&mut reading.notes);
     notes.sort_by_key(|note| note.row);
+    failed.sort_by_key(|note| note.row);
     Ok(ImportResult {
         created,
+        known: taken.known,
         failed,
         notes,
         total: total as u64,
-        next: (!is_last).then_some(ImportNext { from, first }),
+        next: (!is_last).then_some(ImportNext {
+            from: taken.next,
+            first,
+        }),
     })
 }
