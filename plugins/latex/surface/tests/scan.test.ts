@@ -20,6 +20,11 @@ test('labels, headings, commands and packages are found, comments are not', () =
   expect(facts.inputs).toEqual([{ name: 'chapters/method', line: 5 }])
 })
 
+test('a heading shows its signs, not how LaTeX writes them', () => {
+  const { headings } = factsOf('main.tex', Text.of(['\\section{Reviewer \\#1 \\& 50\\,\\% of $a_1$~\\LaTeX\\ users}']))
+  expect(headings[0]?.title).toBe('Reviewer #1 & 50 % of a_1 LaTeX users')
+})
+
 test('sources have their key, title, author and year', () => {
   const bib = Text.of(['@article{berg2019,', '  author = {Berg, Lea},', '  title = {Counting {Ships}},', '  date = {2019-05},', '}', '@comment{x,', '}'])
   expect(factsOf('sources.bib', bib).sources).toEqual([{ key: 'berg2019', title: 'Counting Ships', author: 'Berg, Lea', year: '2019', path: 'sources.bib', line: 1 }])

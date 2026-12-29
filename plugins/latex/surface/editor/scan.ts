@@ -31,7 +31,12 @@ function braced(line: string, from: number): string {
 const shownTitle = (title: string): string =>
   title
     .replace(/\\label\{[^}]*\}/g, '')
+    .replace(/\\(La)?TeX(?![A-Za-z])/g, '$1TeX')
     .replace(/\\[A-Za-z]+\*?\s?/g, '')
+    .replace(/\\([#&%_])/g, '$1')
+    .replace(/\\[!/-]/g, '')
+    .replace(/\\[ ,;:]/g, ' ')
+    .replace(/\$/g, '')
     .replace(/[{}~]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
