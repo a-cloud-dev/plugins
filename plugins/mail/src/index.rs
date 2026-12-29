@@ -4,6 +4,7 @@ use acloud::search::{self, Entry};
 
 use crate::acquaintance::{self, Fresh};
 use crate::category::Sorter;
+use crate::connected;
 use crate::invitation;
 use crate::jobs::{Delving, work};
 use crate::mailbox::{self, Folders, Letter, Narrow, Part};
@@ -133,12 +134,15 @@ pub fn delve(delving: &Delving) -> Result<()> {
     mailbox::on_behalf_of(&delving.person, || {
         let about = subject(prefs::load(&delving.person)?.id);
         let letters = mailbox::letters(std::slice::from_ref(&delving.letter))?;
-        let entries: Vec<Entry> = letters.iter().map(|one| entry(&about, one, true)).collect();
+        let entries: Vec<Entry> = letters
+            .iter()
+            .map(|one| entry(&delving.person, &about, one, true))
+            .collect();
         search::put(&entries)
     })
 }
 
-fn entry(about: &Subject, letter: &Letter, is_deep: bool) -> Entry {
+fn entry(owner: &str, about: &Subject, letter: &Letter, is_deep: bool) -> Entry {
     let mut text = format!("{} {}\n", letter.from.name, letter.from.address);
     for people in [&letter.head.recipients, &letter.head.copies] {
         text.push_str(cut(people, LONGEST_PEOPLE));
@@ -166,7 +170,7 @@ fn entry(about: &Subject, letter: &Letter, is_deep: bool) -> Entry {
         about: vec![about.clone()],
         title: if title.is_empty() { "–" } else { title }.to_owned(),
         text: format!("{}{open}", cut(&text, LONGEST_READ)),
-        path: format!("/?in=all&open={}", letter.head.talk),
+        path: connected::page(owner, "all", &letter.head.talk),
         changed_at: letter.head.at,
     }
 }
@@ -187,7 +191,10 @@ fn put(
     let ids: Vec<String> = written.map(|head| head.id.clone()).collect();
     for some in ids.chunks(mailbox::LETTERS_AT_ONCE) {
         let letters = mailbox::letters(some)?;
-        let entries: Vec<Entry> = letters.iter().map(|one| entry(about, one, false)).collect();
+        let entries: Vec<Entry> = letters
+            .iter()
+            .map(|one| entry(&me.id, about, one, false))
+            .collect();
         search::put(&entries)?;
         for letter in letters
             .iter()

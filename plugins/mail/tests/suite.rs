@@ -1,7 +1,16 @@
+#![expect(
+    clippy::duplicate_mod,
+    reason = "the same tests run for the own and for a connected mailbox"
+)]
+
 #[cfg(test)]
 mod acting;
 #[cfg(test)]
+mod apart;
+#[cfg(test)]
 mod arriving;
+#[cfg(test)]
+mod connected;
 #[cfg(test)]
 mod copies;
 #[cfg(test)]
@@ -33,6 +42,8 @@ mod proving;
 mod reading;
 #[cfg(test)]
 mod search;
+#[cfg(test)]
+mod sent;
 #[cfg(test)]
 mod sorting;
 #[cfg(test)]

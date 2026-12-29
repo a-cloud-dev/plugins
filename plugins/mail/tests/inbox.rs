@@ -1,10 +1,10 @@
-use crate::kit::Post;
+use super::kit::Post;
 use acloud::db::statement;
 use acloud::serde_json::{Value, json};
 
 const LEAVE: &str = "New tents.\n\nUnsubscribe: https://example.net/leave?id=7";
 
-fn prefs(changes: Value) -> Value {
+pub fn prefs(changes: Value) -> Value {
     let mut all = json!({
         "undo_seconds": 10, "pane": "none", "after": "list", "reply_all": false,
         "previews": true, "layout": "tabs", "density": "normal", "notices": "main",
@@ -72,18 +72,6 @@ fn moving_a_message_teaches_its_sender_and_is_undone() {
     post.arrive("newsletter@example.net", "Even more tents", LEAVE);
     assert_eq!(post.subjects("/"), ["More tents"]);
     assert_eq!(post.subjects("/?in=category:promotions").len(), 2);
-}
-
-#[test]
-fn people_i_wrote_to_stay_in_the_first_tab() {
-    let mut post = Post::start();
-    post.page("/");
-    let letter = crate::kit::letter("k1", "service@example.net", "Question", "Hello");
-    post.post("/send", letter);
-    post.deliver_all();
-    post.arrive("service@example.net", "Our answer", "Gladly.");
-
-    assert_eq!(post.subjects("/"), ["Our answer"]);
 }
 
 #[test]
@@ -191,42 +179,12 @@ fn the_trash_empties_itself_after_30_days() {
 
     assert_eq!(post.subjects("/?in=trash"), ["Back again"]);
     assert_eq!(post.subjects("/"), ["Kept"]);
-    let left = post
-        .app
-        .run(|| statement("SELECT count(*) FROM letter WHERE person = '1'").one::<(i64,)>());
+    let owner = post.owner();
+    let left = post.app.run(|| {
+        let kept = statement("SELECT count(*) FROM letter WHERE person = $1");
+        kept.bind(owner).one::<(i64,)>()
+    });
     assert_eq!(left.unwrap(), Some((2,)));
-}
-
-#[test]
-fn important_mail_comes_first_then_starred_then_the_rest() {
-    let mut post = Post::start();
-    post.page("/");
-    let letter = crate::kit::letter("k1", "lena@example.com", "Question", "Hello");
-    post.post("/send", letter);
-    post.deliver_all();
-    let starred = post.arrive("tom@example.net", "Starred", "Text");
-    post.arrive("LENA@example.com", "Important", "Text");
-    post.arrive("stranger@example.org", "Stranger", "Text");
-    let read = post.arrive("lena@example.com", "Read already", "Text");
-    post.deed("star", &[&starred], "inbox", "");
-    post.deed("read", &[&read], "inbox", "");
-
-    post.put("/prefs", prefs(json!({"layout": "priority"})));
-
-    let rows = post.page("/")["list"]["rows"].clone();
-    let shown = rows.as_array().unwrap().iter();
-    let shown: Vec<_> = shown
-        .map(|row| (&row["section"], &row["subject"]))
-        .collect();
-    assert_eq!(
-        json!(shown),
-        json!([
-            ["important", "Important"],
-            ["starred", "Starred"],
-            ["rest", "Read already"],
-            ["rest", "Stranger"]
-        ])
-    );
 }
 
 #[test]

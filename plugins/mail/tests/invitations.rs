@@ -5,7 +5,7 @@ use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 use mail::calendar::{Dated, Invited, Reply};
 
-use crate::kit::Post;
+use super::kit::Post;
 
 const FILE: &[u8] = b"BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nEND:VCALENDAR\r\n";
 

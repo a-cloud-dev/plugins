@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::kit::Post;
+use super::kit::Post;
 use acloud::testing::Client;
 
 pub struct Program(Client);

@@ -6,8 +6,9 @@ use acloud::prelude::*;
 
 use super::errands::{Outgoing, dispatch, may_post};
 use super::{head, receive};
+use crate::connected;
 use crate::jobs::{Leaving, work};
-use crate::language::german;
+use crate::language::{german, refuse};
 use crate::store::tables::{NewParcel, Parcel, Reached};
 use crate::store::{self, Arrived, Marks, Placed, Turn};
 
@@ -81,6 +82,12 @@ pub fn draft(turn: &Turn, blob: Blob, key: &str, replaces: Option<i64>) -> Resul
 }
 
 pub fn send(person: &str, sender: &str, blob: Blob, order: &Order) -> Result<Parcel> {
+    if connected::is_connected(person) {
+        return Err(refuse(
+            "You cannot send from this mailbox yet.",
+            "Aus diesem Postfach kannst du noch nicht senden.",
+        ));
+    }
     let turn = Turn::take(person)?;
     if let Some(earlier) = known(person, &order.key)? {
         return Ok(earlier);

@@ -1,9 +1,11 @@
+use acloud::blobs;
 use acloud::db::{Table, statement};
 use acloud::host::SettingValue;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, from_str, json};
 use acloud::testing::TestApp;
+use mail::connected;
 use mail::office::{self, Receiving};
 use mail::smtp::Handed;
 use mail::store::tables::{Address, NewAddress};
@@ -37,6 +39,8 @@ fn raw(from: &str, subject: &str, words: &str, files: &[File<'_>]) -> Vec<u8> {
 
 pub struct Post {
     pub app: TestApp,
+    pub whose: Option<i64>,
+    is_ada: bool,
 }
 
 pub fn text(words: &str) -> Value {
@@ -69,16 +73,34 @@ impl Post {
         })
         .expect("addresses");
         app.sign_in("1", "Ada Berg");
-        Self { app }
+        Self {
+            app,
+            whose: None,
+            is_ada: true,
+        }
+    }
+
+    pub fn start_connected() -> Self {
+        let mut post = Self::start();
+        let made = post.app.run(|| connected::add("1@example.org"));
+        post.whose = Some(made.expect("a connected mailbox").into());
+        post
+    }
+
+    pub fn owner(&self) -> String {
+        self.whose
+            .map_or_else(|| "1".to_owned(), |id| connected::owner(id.into()))
     }
 
     pub fn ada(&mut self) -> &mut Self {
         self.app.sign_in("1", "Ada Berg");
+        self.is_ada = true;
         self
     }
 
     pub fn ben(&mut self) -> &mut Self {
         self.app.sign_in("2", "Ben Cole");
+        self.is_ada = false;
         self
     }
 
@@ -93,6 +115,8 @@ impl Post {
         words: &str,
         files: &[File<'_>],
     ) -> String {
+        let raw = raw(from, subject, words, files);
+        let owner = self.owner();
         let mail = Handed {
             from: from
                 .rsplit('<')
@@ -106,13 +130,19 @@ impl Post {
             secure: true,
             proof: None,
             pieces: Vec::new(),
-            last: raw(from, subject, words, files),
+            last: raw,
         };
         let host = "mail.example.org".to_owned();
         let arrived = self.app.run(|| {
-            let reply = office::receive(&Receiving { host, mail })?;
-            assert_eq!(reply.code, 250, "{}", reply.text);
-            statement("SELECT max(id) FROM letter WHERE person = '1'").one::<(i64,)>()
+            if connected::is_connected(&owner) {
+                let blob = blobs::store("message.eml", "message/rfc822", &mail.last)?;
+                connected::arrive(&owner, blob)?;
+            } else {
+                let reply = office::receive(&Receiving { host, mail })?;
+                assert_eq!(reply.code, 250, "{}", reply.text);
+            }
+            let newest = statement("SELECT max(id) FROM letter WHERE person = $1");
+            newest.bind(owner).one::<(i64,)>()
         });
         arrived
             .expect("mail arrives")
@@ -136,7 +166,12 @@ impl Post {
     }
 
     pub fn send(&mut self, method: Method, path: &str, input: &Value) -> Answer {
-        self.app.visit(method, path, input)
+        let Some(id) = self.whose.filter(|_| self.is_ada) else {
+            return self.app.visit(method, path, input);
+        };
+        let sign = if path.contains('?') { '&' } else { '?' };
+        self.app
+            .visit(method, &format!("{path}{sign}box={id}"), input)
     }
 
     pub fn post(&mut self, path: &str, input: Value) -> Answer {

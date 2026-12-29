@@ -2,7 +2,7 @@ use acloud::db::statement;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
-use crate::kit::Post;
+use super::kit::Post;
 
 fn takeout(count: usize) -> String {
     let mut text = String::new();

@@ -15,6 +15,7 @@ mod handlers {
     use crate::invitation;
     use crate::listing::{self, Listing, Sight};
     use crate::mailbox::{self, Folders, Kind};
+    use crate::owner::Whose;
     use crate::peek;
     use crate::people::Me;
     use crate::places::Place;
@@ -41,7 +42,8 @@ mod handlers {
     }
 
     #[get("/")]
-    fn mail(query: Query<MailQuery>) -> Result<Answer> {
+    fn mail(whose: Query<Whose>, query: Query<MailQuery>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         let me = Me::load()?;
         mailbox::on_behalf_of(&me.id, || drawn(&me, &query))
     }
@@ -98,7 +100,8 @@ mod handlers {
     }
 
     #[get("/more")]
-    fn more(query: Query<MailQuery>) -> Result<Answer> {
+    fn more(whose: Query<Whose>, query: Query<MailQuery>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         let me = Me::load()?;
         mailbox::on_behalf_of(&me.id, || {
             let folders = Folders::load()?;
@@ -109,27 +112,31 @@ mod handlers {
     }
 
     #[post("/do")]
-    fn act(deed: Json<Deed>) -> Result<Answer> {
+    fn act(whose: Query<Whose>, deed: Json<Deed>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         let me = Me::load()?;
         let folders = Folders::load()?;
         data(&Doer::new(&me, &folders, &deed)?.by_hand().run(&deed)?)
     }
 
     #[post("/everything")]
-    fn everywhere(input: Json<AllInput>) -> Result<Answer> {
+    fn everywhere(whose: Query<Whose>, input: Json<AllInput>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         let me = Me::load()?;
         let folders = Folders::load()?;
         data(&everything::run(&me, &folders, input.0)?)
     }
 
     #[post("/undo")]
-    fn undo(undo: Json<Undo>) -> Result<Answer> {
-        undo::take_back(&me()?.id, &Folders::load()?, &undo)?;
+    fn undo(whose: Query<Whose>, undo: Json<Undo>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        undo::take_back(&owner.id, &Folders::load()?, &undo)?;
         Ok(done())
     }
 
     #[post("/empty")]
-    fn empty(input: Json<EmptyInput>) -> Result<Answer> {
+    fn empty(whose: Query<Whose>, input: Json<EmptyInput>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         let kind = match input.place.as_str() {
             "spam" => Kind::Spam,
             "trash" => Kind::Trash,
@@ -140,33 +147,39 @@ mod handlers {
     }
 
     #[post("/searched")]
-    fn keep_words(input: Json<SearchedInput>) -> Result<Answer> {
-        data(&searched::keep(&me()?.id, &input.words)?)
+    fn keep_words(whose: Query<Whose>, input: Json<SearchedInput>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        data(&searched::keep(&owner.id, &input.words)?)
     }
 
     #[delete("/searched")]
-    fn forget_words() -> Result<Answer> {
-        searched::forget(&me()?.id)?;
+    fn forget_words(whose: Query<Whose>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        searched::forget(&owner.id)?;
         Ok(done())
     }
 
     #[post("/index")]
-    fn learn() -> Result<Answer> {
+    fn learn(whose: Query<Whose>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         data(&index::step()?)
     }
 
     #[post("/peek")]
-    fn look_inside(input: Json<PeekInput>) -> Result<Answer> {
+    fn look_inside(whose: Query<Whose>, input: Json<PeekInput>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         data(&peek::read(&mailbox::part(&input.message, input.index)?)?)
     }
 
     #[get("/invitation")]
-    fn invited(query: Query<PeekInput>) -> Result<Answer> {
+    fn invited(whose: Query<Whose>, query: Query<PeekInput>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         data(&invitation::read(&query.message, query.index)?)
     }
 
     #[post("/invitation")]
-    fn respond(input: Json<RespondInput>) -> Result<Answer> {
+    fn respond(whose: Query<Whose>, input: Json<RespondInput>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         data(&invitation::respond(
             &input.message,
             input.index,
@@ -175,14 +188,16 @@ mod handlers {
     }
 
     #[post("/keep")]
-    fn keep(input: Json<KeepInput>) -> Result<Answer> {
+    fn keep(whose: Query<Whose>, input: Json<KeepInput>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         let blob = mailbox::part(&input.message, input.index)?;
         acloud::files::create(&input.folder, &blob.name, &blob)?;
         Ok(done())
     }
 
     #[get("/original/{id}")]
-    fn original(id: String) -> Result<Answer> {
+    fn original(whose: Query<Whose>, id: String) -> Result<Answer> {
+        let _owner = whose.owner()?;
         let letter = mailbox::letter(&id)?;
         let source = mailbox::source(&id)?;
         let view = Original::read(letter, &source)?;

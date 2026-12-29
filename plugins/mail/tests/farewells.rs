@@ -7,7 +7,7 @@ use mail::office::{self, Receiving};
 use mail::proof::{Outcome, Proof};
 use mail::smtp::Handed;
 
-use crate::kit::{Post, refused};
+use super::kit::{Post, refused};
 
 const LINK: &str = "https://news.example.net/out?id=7";
 

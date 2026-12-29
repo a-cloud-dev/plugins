@@ -2,7 +2,7 @@ use acloud::db::statement;
 use acloud::host::SettingValue;
 use acloud::serde_json::{Value, json};
 
-use crate::kit::{Post, refused};
+use super::kit::{Post, refused};
 
 fn code(post: &mut Post) -> String {
     let sql = "SELECT code FROM destination ORDER BY id DESC LIMIT 1";

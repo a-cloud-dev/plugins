@@ -11,9 +11,13 @@ mod heard {
 
     #[on(platform::PERSON_REMOVED)]
     fn person_removed(person: String) -> Result<()> {
-        crate::prefs::forget(&person)?;
-        crate::shown::forget(&person)?;
-        crate::jobs::work::CLEAR.enqueue(&crate::jobs::Gone { person })
+        let mut owners = crate::connected::forget(&person)?;
+        owners.push(person);
+        owners.into_iter().try_for_each(|person| {
+            crate::prefs::forget(&person)?;
+            crate::shown::forget(&person)?;
+            crate::jobs::work::CLEAR.enqueue(&crate::jobs::Gone { person })
+        })
     }
 }
 
@@ -21,10 +25,16 @@ mod heard {
 mod frame {
     use acloud::prelude::*;
 
-    use crate::{mailbox, store};
+    use crate::{connected, store};
 
     #[badge]
     fn unread() -> Result<u32> {
-        store::waiting(&mailbox::person()?)
+        let person = me()?.id;
+        let others = connected::owners(&person)?;
+        others
+            .iter()
+            .try_fold(store::waiting(&person)?, |sum, owner| {
+                Ok(sum.saturating_add(store::waiting(owner)?))
+            })
     }
 }

@@ -233,3 +233,12 @@ pub struct Leftover {
     pub closing: bool,
     pub done: bool,
 }
+
+#[derive(Table)]
+#[table(unique(person, address))]
+pub struct Connected {
+    pub id: Id,
+    pub person: String,
+    pub address: String,
+    pub made_at: Timestamp,
+}

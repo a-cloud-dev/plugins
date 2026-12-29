@@ -2,6 +2,7 @@ use acloud::notifications::Notification;
 use acloud::prelude::*;
 
 use crate::category;
+use crate::connected;
 use crate::mailbox::{self, Folders, Head, Kind};
 use crate::people::{self, Me};
 use crate::prefs;
@@ -34,10 +35,10 @@ pub fn send(me: &Me, folders: &Folders, message: &str) -> Result<()> {
 }
 
 pub fn tell(kind: &str, row: &Preference, head: &Head) -> Result<()> {
-    Notification::new(kind, row, format!("/?in=inbox&open={}", head.talk))
+    Notification::new(kind, row, connected::page(&row.person, "inbox", &head.talk))
         .argument("subject", head.subject.clone())
         .argument("sender", people::sender(head))
         .key(format!("mail-{}", head.talk))
-        .send(std::slice::from_ref(&row.person))
+        .send(&[connected::person_of(&row.person)?])
         .map(|_| ())
 }

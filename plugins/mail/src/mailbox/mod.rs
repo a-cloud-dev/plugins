@@ -11,6 +11,7 @@ use acloud::directory::{self, PartyKind};
 use acloud::log;
 use acloud::prelude::*;
 
+use crate::connected;
 use crate::people;
 use crate::store::{self, Wish};
 
@@ -44,11 +45,21 @@ thread_local! {
     static OWNER: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
+pub struct Before(Option<String>);
+
+impl Drop for Before {
+    fn drop(&mut self) {
+        OWNER.set(self.0.take());
+    }
+}
+
+pub fn set_owner(owner: Option<String>) -> Before {
+    Before(OWNER.replace(owner))
+}
+
 pub fn on_behalf_of<T>(person: &str, work: impl FnOnce() -> Result<T>) -> Result<T> {
-    let before = OWNER.replace(Some(person.to_owned()));
-    let done = work();
-    OWNER.set(before);
-    done
+    let _before = set_owner(Some(person.to_owned()));
+    work()
 }
 
 pub fn person() -> Result<String> {
@@ -152,7 +163,7 @@ pub fn colleagues(text: &str, limit: u32) -> Result<Vec<Contact>> {
         }
         found => found?,
     };
-    let own = person()?;
+    let own = connected::person_of(&person()?)?;
     let mut people = Vec::new();
     for one in found {
         if one.kind != PartyKind::User || one.id == own {
@@ -173,7 +184,11 @@ pub fn identities() -> Result<Vec<Identity>> {
 
 pub fn mine() -> Result<(String, Vec<Identity>)> {
     if let Some(owner) = OWNER.with_borrow(Clone::clone) {
-        let all = named("", store::addresses(&owner)?);
+        let all = match connected::of(&owner)? {
+            Some(row) => vec![row.address],
+            None => store::addresses(&owner)?,
+        };
+        let all = named("", all);
         return Ok((owner, all));
     }
     let me = me()?;

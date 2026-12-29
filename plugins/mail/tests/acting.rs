@@ -1,4 +1,4 @@
-use crate::kit::{Post, refused};
+use super::kit::{Post, refused};
 use acloud::serde_json::json;
 
 #[test]

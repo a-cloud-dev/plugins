@@ -1,4 +1,4 @@
-use crate::kit::Post;
+use super::kit::Post;
 use crate::programs::Program;
 
 const WORDS: &str = "From: <1@example.org>\r\nTo: <2@example.org>\r\nSubject: Boat\r\n\

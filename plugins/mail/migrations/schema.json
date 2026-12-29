@@ -1,5 +1,5 @@
 {
-  "migration": 25,
+  "migration": 26,
   "floor": 15,
   "tables": [
     {
@@ -78,6 +78,41 @@
         [
           "person",
           "clue"
+        ]
+      ]
+    },
+    {
+      "name": "connected",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "made_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "address"
         ]
       ]
     },

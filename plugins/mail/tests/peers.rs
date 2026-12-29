@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use acloud::serde_json::json;
 use mail::contacts::Person;
 
-use crate::kit::{Post, letter};
+use super::kit::{Post, letter};
 
 const LEAVE: &str = "Offers. To leave: https://example.net/unsubscribe";
 

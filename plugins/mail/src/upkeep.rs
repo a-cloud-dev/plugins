@@ -14,6 +14,7 @@ pub mod handlers {
     use crate::language::refuse;
     use crate::listing::Sight;
     use crate::mailbox::{self, Absence, Folders};
+    use crate::owner::Whose;
     use crate::people::Me;
     use crate::prefs::{self, Prefs};
     use crate::snippets;
@@ -22,7 +23,8 @@ pub mod handlers {
     use crate::views::Setup;
 
     #[get("/settings")]
-    fn settings(query: Query<TabQuery>) -> Result<Answer> {
+    fn settings(whose: Query<Whose>, query: Query<TabQuery>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         let me = Me::load()?;
         mailbox::on_behalf_of(&me.id, || setup(&me, &query))
     }
@@ -51,13 +53,15 @@ pub mod handlers {
     }
 
     #[put("/prefs")]
-    fn save_prefs(input: Json<Prefs>) -> Result<Answer> {
-        prefs::save(&me()?.id, input.0)?;
+    fn save_prefs(whose: Query<Whose>, input: Json<Prefs>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        prefs::save(&owner.id, input.0)?;
         Ok(done())
     }
 
     #[put("/absence")]
-    fn save_absence(input: Json<Absence>) -> Result<Answer> {
+    fn save_absence(whose: Query<Whose>, input: Json<Absence>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         if input.enabled && input.text.trim().is_empty() {
             return Err(refuse(
                 "Write the reply people get.",
@@ -77,42 +81,53 @@ pub mod handlers {
     }
 
     #[post("/imports")]
-    fn new_import(input: Json<import::Start>) -> Result<Answer> {
-        data(&import::start(&me()?.id, &files(), &input)?)
+    fn new_import(whose: Query<Whose>, input: Json<import::Start>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        data(&import::start(&owner.id, &files(), &input)?)
     }
 
     #[post("/imports/{id}/piece")]
-    fn next_piece(id: Id, input: Json<import::Piece>) -> Result<Answer> {
-        import::go_on(&me()?.id, id, &files(), &input)?;
+    fn next_piece(whose: Query<Whose>, id: Id, input: Json<import::Piece>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        import::go_on(&owner.id, id, &files(), &input)?;
         Ok(done())
     }
 
     #[post("/imports/{id}/again")]
-    fn go_on(id: Id) -> Result<Answer> {
-        import::again(&me()?.id, id)?;
+    fn go_on(whose: Query<Whose>, id: Id) -> Result<Answer> {
+        let owner = whose.owner()?;
+        import::again(&owner.id, id)?;
         Ok(done())
     }
 
     #[delete("/imports/{id}")]
-    fn drop_import(id: Id) -> Result<Answer> {
-        import::drop(&me()?.id, id)?;
+    fn drop_import(whose: Query<Whose>, id: Id) -> Result<Answer> {
+        let owner = whose.owner()?;
+        import::drop(&owner.id, id)?;
         Ok(done())
     }
 
     #[post("/labels")]
-    fn new_label(input: Json<LabelInput>) -> Result<Answer> {
-        data(&labels::create(&me()?.id, &input)?)
+    fn new_label(whose: Query<Whose>, input: Json<LabelInput>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        data(&labels::create(&owner.id, &input)?)
     }
 
     #[put("/labels/{keyword}")]
-    fn change_label(keyword: String, input: Json<LabelInput>) -> Result<Answer> {
-        labels::change(&me()?.id, &keyword, &input)?;
+    fn change_label(
+        whose: Query<Whose>,
+        keyword: String,
+        input: Json<LabelInput>,
+    ) -> Result<Answer> {
+        let owner = whose.owner()?;
+        labels::change(&owner.id, &keyword, &input)?;
         Ok(done())
     }
 
     #[delete("/labels/{keyword}")]
-    fn delete_label(keyword: String) -> Result<Answer> {
-        labels::delete(&me()?.id, &keyword)?;
+    fn delete_label(whose: Query<Whose>, keyword: String) -> Result<Answer> {
+        let owner = whose.owner()?;
+        labels::delete(&owner.id, &keyword)?;
         Ok(done())
     }
 
@@ -138,87 +153,98 @@ pub mod handlers {
     }
 
     #[post("/folders")]
-    fn new_folder(input: Json<NameInput>) -> Result<Answer> {
+    fn new_folder(whose: Query<Whose>, input: Json<NameInput>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         let made = mailbox::create_folder(&folder_name(&input)?).map_err(named)?;
         data(&made)
     }
 
     #[put("/folders/{id}")]
-    fn rename_folder(id: String, input: Json<NameInput>) -> Result<Answer> {
+    fn rename_folder(whose: Query<Whose>, id: String, input: Json<NameInput>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         mailbox::rename_folder(&id, &folder_name(&input)?).map_err(named)?;
         Ok(done())
     }
 
     #[delete("/folders/{id}")]
-    fn delete_folder(id: String) -> Result<Answer> {
+    fn delete_folder(whose: Query<Whose>, id: String) -> Result<Answer> {
+        let _owner = whose.owner()?;
         mailbox::delete_folder(&id)?;
         Ok(done())
     }
 
     #[post("/filters")]
-    fn new_filter(input: Json<FilterInput>) -> Result<Answer> {
-        let me = me()?;
-        let id = filters::create(&me.id, &Folders::load()?, input.0)?;
+    fn new_filter(whose: Query<Whose>, input: Json<FilterInput>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        let id = filters::create(&owner.id, &Folders::load()?, input.0)?;
         data(&id)
     }
 
     #[put("/filters/{id}")]
-    fn change_filter(id: Id, input: Json<FilterInput>) -> Result<Answer> {
-        let me = me()?;
-        filters::change(&me.id, &Folders::load()?, id, input.0)?;
+    fn change_filter(whose: Query<Whose>, id: Id, input: Json<FilterInput>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        filters::change(&owner.id, &Folders::load()?, id, input.0)?;
         Ok(done())
     }
 
     #[delete("/filters/{id}")]
-    fn delete_filter(id: Id) -> Result<Answer> {
-        filters::delete(&me()?.id, &Folders::load()?, id)?;
+    fn delete_filter(whose: Query<Whose>, id: Id) -> Result<Answer> {
+        let owner = whose.owner()?;
+        filters::delete(&owner.id, &Folders::load()?, id)?;
         Ok(done())
     }
 
     #[post("/filters/{id}/apply")]
-    fn apply_filter(id: Id, input: Json<ApplyInput>) -> Result<Answer> {
+    fn apply_filter(whose: Query<Whose>, id: Id, input: Json<ApplyInput>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         let me = Me::load()?;
         let folders = Folders::load()?;
         data(&sorting::apply(&me, &folders, id, input.after.as_deref())?)
     }
 
     #[post("/forwards")]
-    fn new_forward(input: Json<AddressInput>) -> Result<Answer> {
+    fn new_forward(whose: Query<Whose>, input: Json<AddressInput>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         forwarding::add(&Me::load()?, &input.address)?;
         Ok(done())
     }
 
     #[post("/forwards/{id}/code")]
-    fn confirm_forward(id: Id, input: Json<CodeInput>) -> Result<Answer> {
-        data(&forwarding::confirm(&me()?.id, id, &input.code)?)
+    fn confirm_forward(whose: Query<Whose>, id: Id, input: Json<CodeInput>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        data(&forwarding::confirm(&owner.id, id, &input.code)?)
     }
 
     #[put("/forwards/{id}")]
-    fn forward_everything(id: Id, input: Json<SwitchInput>) -> Result<Answer> {
-        forwarding::set_everything(&me()?.id, id, input.on)?;
+    fn forward_everything(whose: Query<Whose>, id: Id, input: Json<SwitchInput>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        forwarding::set_everything(&owner.id, id, input.on)?;
         Ok(done())
     }
 
     #[delete("/forwards/{id}")]
-    fn delete_forward(id: Id) -> Result<Answer> {
-        forwarding::delete(&me()?.id, id)?;
+    fn delete_forward(whose: Query<Whose>, id: Id) -> Result<Answer> {
+        let owner = whose.owner()?;
+        forwarding::delete(&owner.id, id)?;
         Ok(done())
     }
 
     #[post("/leave")]
-    fn leave(input: Json<LeaveInput>) -> Result<Answer> {
-        let person = me()?.id;
+    fn leave(whose: Query<Whose>, input: Json<LeaveInput>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        let person = &owner.id;
         match input.message.is_empty() {
-            true => farewell::from_address(&person, &input.address)?,
-            false => farewell::from_message(&person, &input.message)?,
+            true => farewell::from_address(person, &input.address)?,
+            false => farewell::from_message(person, &input.message)?,
         }
         Ok(done())
     }
 
     #[post("/block")]
-    fn block(input: Json<BlockInput>) -> Result<Answer> {
+    fn block(whose: Query<Whose>, input: Json<BlockInput>) -> Result<Answer> {
+        let owner = whose.owner()?;
         let folders = Folders::load()?;
-        filters::block(&me()?.id, &folders, &input.address, input.on)?;
+        filters::block(&owner.id, &folders, &input.address, input.on)?;
         Ok(done())
     }
 }
