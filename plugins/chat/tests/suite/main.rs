@@ -3,9 +3,6 @@ mod archive;
 #[cfg(test)]
 mod areas;
 #[cfg(test)]
-#[cfg(not(key_library))]
-mod away;
-#[cfg(test)]
 mod beginning;
 #[cfg(test)]
 mod built;
@@ -14,16 +11,12 @@ mod calendar;
 #[cfg(test)]
 mod calls;
 #[cfg(test)]
-#[cfg(key_library)]
 mod closed;
 #[cfg(test)]
-#[cfg(key_library)]
 mod closed_changes;
 #[cfg(test)]
-#[cfg(key_library)]
 mod closed_files;
 #[cfg(test)]
-#[cfg(key_library)]
 mod closed_limits;
 #[cfg(test)]
 mod commands;

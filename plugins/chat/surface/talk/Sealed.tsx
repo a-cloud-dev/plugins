@@ -74,10 +74,9 @@ function Unsure() {
 }
 
 export function Before({ children }: { children: ReactNode }) {
-  const { t, data, sealed: { state, desk, hall, holds, verdict, away } } = useLink()
+  const { t, data, sealed: { state, desk, hall, holds, verdict } } = useLink()
   const name = useName()
   const named = (key: string) => t(key).replaceAll('{name}', name)
-  if (data.encrypted && away) return <Note title={t('sealed.away')}>{t('sealed.away.about')}</Note>
   if (data.encrypted && hall === null) return <Note isAlert title={t('sealed.broken')}>{t('sealed.unloaded')}</Note>
   if (!data.encrypted && verdict === 'closed') return <Note isAlert title={t('sealed.betrayed.title')}>{t('sealed.betrayed.about')}</Note>
   if (hall === null) return verdict === 'unsure' ? <Unsure /> : children

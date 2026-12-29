@@ -44,15 +44,26 @@ engine_of_app() {
   if [ "$app" = office ]; then "$root/kit/office/engine.sh"; fi
 }
 
+keys_of_app() {
+  if [ "$app" = chat ]; then sealed/build.sh --check; fi
+}
+
+test_keys() {
+  if [ "$app" = chat ]; then (cd sealed && cargo test --locked && cargo clippy --locked --all-targets -- -D warnings); fi
+}
+
 build_app() {
   page_packages
   engine_of_app
+  keys_of_app
   "$cli" package
 }
 
 test_app() {
   page_packages
   engine_of_app
+  keys_of_app
+  test_keys
   npm test
   cargo fmt --check
   cargo test --locked --no-fail-fast

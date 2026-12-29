@@ -6,7 +6,7 @@ import { closes } from './shared/closed.ts'
 
 const status = { emoji: '', words: '', until: null, presence: 'available' }
 const room: RoomLine = { id: 'r', name: 'Festival', topic: 'Lights and boats', kind: 'group', listed: false, encrypted: false, invited: false, unread: 0, mentions: 0, starred: false, muted: false, shelf: null, draft: false, team: null, general: false, posts: false, entering: false, hidden: false, level: '', mates: [{ name: 'Ben', presence: 'busy' }], said: '', by: '', at: null }
-const frame: Frame = { me: '1', name: 'Ada', rooms: [], status, more_rooms: false, shelves: [], due: 0, news: 0, teams: [], ringing: null, calendar: false, sealing: '@1:x.org', has_keys: true, sealed_away: false }
+const frame: Frame = { me: '1', name: 'Ada', rooms: [], status, more_rooms: false, shelves: [], due: 0, news: 0, teams: [], ringing: null, calendar: false, sealing: '@1:x.org', has_keys: true }
 const head: RoomHead = { id: 'r', topic: '', can_send: true, can_begin: true, led: false, can_invite: false, can_manage: false, notify: 'all', draft: '', drawn: '2026-01-01T00:00:00Z', lookout: false, members: [], bookmarks: [], wishes: [], read_up_to: null, latest: null, flagged: null, tags: [], sealed: null }
 const view: FilesView = { folder: null, folders: [], messages: [], sort: 'when', down: true, skip: 0, total: 0 }
 
@@ -59,13 +59,4 @@ test('no file can be chosen before it is known that the chat is open, nor in a c
 test('what this browser knows holds, whatever the server says about the switch', async () => {
   expect((await open(view, null)).all('FileField')).toHaveLength(0)
   expect((await forwarding('@1:x.org')).chooses()).toBeDefined()
-})
-
-test('a version without the keys says so where an encrypted chat would begin', async () => {
-  const says = async (sealed_away: boolean) => {
-    const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame: { ...frame, sealing: null, sealed_away }, to: [{ id: '2', name: 'Ben' }], met: null, talk: null })) })
-    return JSON.stringify(page.all('Text').map((one) => one.children))
-  }
-  expect(await says(true)).toContain('not available in this version')
-  expect(await says(false)).not.toContain('not available in this version')
 })

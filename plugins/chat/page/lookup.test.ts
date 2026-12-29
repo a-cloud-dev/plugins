@@ -4,7 +4,7 @@ import './index.tsx'
 import type { Frame, PersonLine } from './generated.ts'
 
 const status = { emoji: '', words: '', until: null, presence: 'available' }
-const frame: Frame = { me: '1', name: 'Ada', rooms: [], status, more_rooms: false, shelves: [], due: 0, news: 0, teams: [], ringing: null, calendar: false, sealing: null, has_keys: false, sealed_away: false }
+const frame: Frame = { me: '1', name: 'Ada', rooms: [], status, more_rooms: false, shelves: [], due: 0, news: 0, teams: [], ringing: null, calendar: false, sealing: null, has_keys: false }
 const ben: PersonLine = { id: '2', name: 'Ben', status }
 
 const open = (answers: boolean[]) => openPage({

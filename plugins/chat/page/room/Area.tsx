@@ -119,12 +119,12 @@ type Fixed = 'current' | 'leaving' | 'barred' | 'signs' | 'part' | 'begins'
 export function deskOf(frame: Frame, area: Rail['area'], data: Talk | null, t: Say, notices: NoticeLine[] | null = null, calls: CallLine[] | null = null, current = data?.room.id, part: Part = 'all'): Omit<DeskData, Fixed> {
   const rail = notices || calls || part === 'room' ? { area, groups: [], shelves: frame.shelves, more: false, own: ownOf(frame) } : railOf(frame, area, t('you.said'), current)
   const told = notices && first(notices, 60_000)
-  const { ringing, sealing, sealed_away: away } = frame
+  const { ringing, sealing } = frame
   const asks = sealing !== null && frame.has_keys
-  if (data === null) return { rail, open: null, resting: false, notices: told, calls: calls && first(calls, 60_000), ringing, sealing, asks, away }
+  if (data === null) return { rail, open: null, resting: false, notices: told, calls: calls && first(calls, 60_000), ringing, sealing, asks }
   const open = talkOf(data, t)
   const left = Math.min(MOST_MESSAGES, MOST_LETTERS - lengthOf(rail) - lengthOf(told) - lengthOf(open))
-  return { rail, open: { ...open, ...fitted(data.messages, data.older, left) }, resting: data.resting, notices: told, calls: null, ringing, sealing, asks, away }
+  return { rail, open: { ...open, ...fitted(data.messages, data.older, left) }, resting: data.resting, notices: told, calls: null, ringing, sealing, asks }
 }
 
 function filesOf(messages: MessageView[]): Record<string, string> {

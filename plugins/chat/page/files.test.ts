@@ -8,7 +8,7 @@ import { sizeOf } from './shared/sizes.ts'
 
 const status = { emoji: '', words: '', until: null, presence: 'available' }
 const room: RoomLine = JSON.parse('{"id":"r","kind":"group","name":"Festival","mates":[],"unread":0}')
-const frame: Frame = { me: '1', name: 'Ada', rooms: [], status, more_rooms: false, shelves: [], due: 0, news: 0, teams: [], ringing: null, calendar: false, sealing: null, has_keys: false, sealed_away: false }
+const frame: Frame = { me: '1', name: 'Ada', rooms: [], status, more_rooms: false, shelves: [], due: 0, news: 0, teams: [], ringing: null, calendar: false, sealing: null, has_keys: false }
 const head: RoomHead = { id: 'r', topic: '', can_send: true, can_begin: true, led: false, can_invite: false, can_manage: false, notify: 'all', draft: '', drawn: '2026-01-01T00:00:00Z', lookout: false, members: [], bookmarks: [], wishes: [], read_up_to: null, latest: null, flagged: null, tags: [], sealed: null }
 const message = (id: string, name: string, media_type: string): MessageView => ({ id, room: 'r', kind: 'file', person: '2', name: 'Ben', about: '', at: '2026-05-04T09:00:00Z', text: name, mine: false, edited: false, file: { address: `a${id}`, name, media_type, size: 1500, ready: true }, reactions: [], replies: 0, thread: null, quote: null, saved: false, pinned: false, to_me: false, level: '', origin: null, sealed: null, change: null, poll: null, cursor: 1, key: '' })
 const LONG = `${'very-long-name'.repeat(30)}.pdf`

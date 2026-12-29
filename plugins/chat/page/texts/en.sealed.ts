@@ -5,7 +5,6 @@ export const sealed = {
   'sealed.opens': 'Opening…',
   'sealed.unread.one': 'One message, not readable on this device yet',
   'sealed.unread.many': '{count} earlier messages, not readable on this device yet',
-  'sealed.away.about': 'This chat cannot be read or written in for now. Nothing of it is lost.',
   'sealed.broken': 'This encrypted chat cannot be opened here',
   'sealed.again': 'Try again',
   'sealed.unloaded': 'What opens it could not be loaded. Check your connection.',

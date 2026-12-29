@@ -174,9 +174,6 @@ pub fn talk_to(caller: &Caller, wanted: Talking) -> Result<String> {
     if people.is_empty() {
         return Err(Error::invalid("problem.nobody"));
     }
-    if wanted.sealed && !sealing::HAS_LIBRARY {
-        return Err(Error::invalid("problem.sealedAway"));
-    }
     if wanted.sealed && sealing::permitted()?.is_none() {
         return Err(Error::denied());
     }
