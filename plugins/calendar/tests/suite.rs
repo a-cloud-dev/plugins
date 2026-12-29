@@ -42,6 +42,8 @@ mod invited;
 #[cfg(test)]
 mod keeping;
 #[cfg(test)]
+mod leaving;
+#[cfg(test)]
 mod news;
 #[cfg(test)]
 mod offered;
