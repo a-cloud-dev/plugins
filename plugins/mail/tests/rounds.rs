@@ -1,3 +1,4 @@
+use acloud::db::statement;
 use acloud::serde_json::json;
 use acloud::testing::Client;
 use mail::connected::{self, Outcome};
@@ -65,4 +66,20 @@ fn a_mailbox_connected_anew_adds_no_third_round() {
     assert!(both.0.is_closed());
     assert!(provider.said.is_empty(), "{}", provider.said);
     assert!(provider.visited());
+}
+
+#[test]
+fn each_piece_of_a_large_mail_keeps_the_others_away_anew() {
+    let mut post = many_mailboxes(&["1"], 1);
+    let one = post.app.run(connected::claim).unwrap().unwrap();
+    let nearly = "UPDATE visit SET until = now() + interval '1 second'";
+    post.app.run(|| statement(nearly).execute()).unwrap();
+    post.app.run(|| connected::hold(one.id, one.round)).unwrap();
+    let left = "SELECT count(*) FROM visit WHERE until > now() + interval '9 minutes'";
+    let left = post.app.run(|| statement(left).one::<(i64,)>()).unwrap();
+    assert_eq!(left, Some((1,)));
+    post.app
+        .run(|| statement("UPDATE connected SET due_at = now()").execute())
+        .unwrap();
+    assert!(!runs(&mut post));
 }

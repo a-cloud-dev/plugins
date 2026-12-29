@@ -1,8 +1,8 @@
 use acloud::pages::Answer;
 
 use super::kit::Post;
-use super::provider::Provider;
-use super::tidying::{boat, flags, later, there, undo, wishes};
+use super::provider::{Provider, mail};
+use super::tidying::{boat, flags, later, start, talk, there, undo, wishes};
 use super::tidying_cures::{rounds, stuck};
 
 fn left_after(word: &str, is_undone: bool) -> (Post, Provider) {
@@ -98,10 +98,36 @@ fn deleting_for_good_while_it_is_taken_back_counts() {
     let (mut post, mut provider) = left_after("UID COPY", false);
     stuck(&mut post);
     post.delete("/stuck");
-    let boat = super::tidying::talk(&mut post, "/?in=trash", "Boat");
+    let boat = talk(&mut post, "/?in=trash", "Boat");
     post.deed("delete", &[&boat], "trash", "");
     rounds(&mut post, &mut provider, 5);
     assert_eq!(there(&mut provider, "Trash", "Boat"), 0);
     assert_eq!(there(&mut provider, "INBOX", "Boat"), 0);
+    assert_eq!(wishes(&mut post), 0);
+}
+
+#[test]
+fn taking_back_leaves_the_copies_in_other_folders_where_they_are() {
+    let (mut post, mut provider) = start(|program| {
+        program.append("INBOX", "()", &mail("Boat"));
+        program.done("CREATE Keep");
+        program.append("Keep", "()", &mail("Boat"));
+    });
+    let boat = talk(&mut post, "/", "Boat");
+    provider.refuses = vec!["SELECT Keep"];
+    post.deed("trash", &[&boat], "inbox", "");
+    rounds(&mut post, &mut provider, 6);
+    assert_eq!(there(&mut provider, "Trash", "Boat"), 1);
+    assert_eq!(there(&mut provider, "INBOX", "Boat"), 0);
+    assert_eq!(stuck_now(&mut post), 1);
+    provider.refuses.clear();
+    provider.said.clear();
+    assert_eq!(post.delete("/stuck"), Answer::Done);
+    rounds(&mut post, &mut provider, 5);
+    for word in ["EXPUNGE", "MOVE", "COPY"] {
+        assert!(!provider.said.contains(word), "{}", provider.said);
+    }
+    assert_eq!(there(&mut provider, "Trash", "Boat"), 1);
+    assert_eq!(there(&mut provider, "Keep", "Boat"), 1);
     assert_eq!(wishes(&mut post), 0);
 }

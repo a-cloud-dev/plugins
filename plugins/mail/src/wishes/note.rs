@@ -102,8 +102,8 @@ fn left(order: &Order) -> Result<()> {
     if lying(&wish)?.iter().any(|one| one.shelf == order.from) {
         return Ok(());
     }
-    let mut rest = origins(&wish);
-    rest.retain(|shelf| *shelf != order.from);
+    let done = |shelf: i64| if shelf == order.from { -shelf } else { shelf };
+    let rest: Vec<i64> = origins(&wish).into_iter().map(done).collect();
     statement("UPDATE wish SET origins = $2 WHERE id = $1")
         .bind(order.wish)
         .bind(numbers(&rest))

@@ -1,5 +1,8 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::future::{Future, pending, poll_fn};
+use std::pin::pin;
 use std::rc::Rc;
+use std::task::Poll;
 use std::time::Duration;
 
 use acloud::prelude::*;
@@ -52,4 +55,60 @@ fn a_mail_gets_time_for_its_size_also_when_the_round_is_over() {
     let read = finish(reader.whole_mail(&known, async |_| Ok(())));
     assert_eq!(read, Ok(4));
     assert_eq!(finish(reader.uids()), Err(Broken::Over));
+}
+
+thread_local! {
+    static PASSED: Cell<Duration> = const { Cell::new(Duration::ZERO) };
+}
+
+struct StopsReading {
+    answers: Vec<&'static str>,
+    room: usize,
+}
+
+impl Way for StopsReading {
+    async fn more(&mut self, _: Duration) -> Result<More> {
+        let next = self.answers.pop();
+        Ok(next.map_or(More::Late, |answer| More::Data(answer.into())))
+    }
+
+    async fn send(&mut self, data: &[u8]) -> Result<()> {
+        if data.len() > self.room {
+            pending::<()>().await;
+        }
+        self.room -= data.len();
+        Ok(())
+    }
+
+    async fn in_time<T>(most: Duration, work: impl Future<Output = T>) -> Option<T> {
+        let mut work = pin!(work);
+        poll_fn(|context| match work.as_mut().poll(context) {
+            Poll::Ready(done) => Poll::Ready(Some(done)),
+            Poll::Pending => {
+                PASSED.set(PASSED.get() + most);
+                Poll::Ready(None)
+            }
+        })
+        .await
+    }
+}
+
+fn time_until_left(room: usize) -> Duration {
+    let mut reader = Reader::enter(StopsReading {
+        answers: vec!["+ go on\r\n"],
+        room,
+    });
+    let piece = async |_| Ok(vec![b'a'; 1024 * 1024]);
+    PASSED.set(Duration::ZERO);
+    let done = finish(reader.append("Sent", 30 * 1024 * 1024, piece));
+    assert_eq!(done, Err(Broken::Late));
+    PASSED.get()
+}
+
+#[test]
+fn a_server_that_stops_reading_a_large_mail_is_left_after_two_minutes() {
+    let mib = 1024 * 1024;
+    for room in [0, 15 * mib, 30 * mib] {
+        assert_eq!(time_until_left(room), Duration::from_secs(120), "{room}");
+    }
 }

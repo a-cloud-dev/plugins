@@ -322,7 +322,7 @@ impl<W: Way> Reader<W> {
                 return Err(Broken::Gone);
             }
             self.stream.say(some);
-            self.stream.flush().await.map_err(|_| Broken::Gone)?;
+            self.flush().await?;
         }
         Ok(())
     }
@@ -363,7 +363,13 @@ impl<W: Way> Reader<W> {
         }
     }
 
+    async fn flush(&mut self) -> Result<(), Broken> {
+        let sent = W::in_time(LONGEST, self.stream.flush()).await;
+        sent.ok_or(Broken::Late)?.map_err(|_| Broken::Gone)
+    }
+
     async fn more(&mut self) -> Result<Vec<u8>, Broken> {
+        self.flush().await?;
         match self.stream.fill(PATIENCE).await {
             Ok(Next::Found(())) => {}
             Ok(Next::TooLong) => return Err(Broken::TooMuch),

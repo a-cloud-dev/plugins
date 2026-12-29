@@ -87,22 +87,27 @@ fn put_back(turn: &Turn, wish: &Wish) -> Result<bool> {
         return give_way(turn, wish, shelf).map(|()| false);
     }
     if is_back {
-        return set(wish, shelf, ERASED).map(|()| true);
+        return end_at(wish, shelf, ERASED).map(|()| true);
     }
     for shelf in read_anew(wish) {
         must_be_looked_at(wish.mailbox, shelf)?;
     }
-    set(wish, BACK, wish.via).map(|()| true)
+    set(wish, BACK, wish.via, &origins(wish)).map(|()| true)
 }
 
-fn set(wish: &Wish, value: i64, via: i64) -> Result<()> {
+fn end_at(wish: &Wish, shelf: i64, via: i64) -> Result<()> {
+    set(wish, shelf, via, &[shelf])
+}
+
+fn set(wish: &Wish, value: i64, via: i64, origins: &[i64]) -> Result<()> {
     statement(
-        "UPDATE wish SET value = $2, via = $3, heir = 0, tries = 0, version = version + 1,
-           due_at = now() WHERE id = $1",
+        "UPDATE wish SET value = $2, via = $3, origins = $4, heir = 0, tries = 0,
+           version = version + 1, due_at = now() WHERE id = $1",
     )
     .bind(i64::from(wish.id))
     .bind(value)
     .bind(via)
+    .bind(numbers(origins))
     .execute()
     .map(|_| ())
 }
@@ -124,8 +129,13 @@ pub(super) fn returned(turn: &Turn, wish: &Wish, is_full: bool) -> Result<()> {
     if is_here(turn, wish)? {
         store::move_letters(turn, &[wish.letter], shelf)?;
     }
-    match [0, shelf].contains(&wish.via) {
-        true => set(wish, shelf, ERASED),
-        false => set(wish, shelf, wish.via),
+    let mut started = origins(wish).into_iter();
+    let is_unfinished = started.all(|from| {
+        let mut originals = lying.iter().filter(|one| is_original(wish, one));
+        originals.any(|one| one.shelf == from)
+    });
+    match is_unfinished && wish.via != 0 {
+        true => end_at(wish, shelf, wish.via),
+        false => end_at(wish, shelf, ERASED),
     }
 }
