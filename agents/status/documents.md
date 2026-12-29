@@ -35,7 +35,7 @@ These scans are clean prints of my own. They say nothing about real paper.
 ### For the merge
 
 1. `build.sh` and `.release-please-manifest.json` are one commit of their own, 7aa838e5.
-2. Size: package 3.9 MB. **The server part is 8,144,125 bytes, the limit is 8,388,608.** 244 KB are left for steps 2 to 5; making it smaller comes first in step 2.
+2. Size: package about 3.7 MB. The server part is 7,490,972 bytes, the limit is 8,388,608: 898 KB are left for steps 2 to 5. It was 8,144,125 bytes; the JPEG code was in it twice, and the parts of Tesseract that do not compute the text are now built small. Reading is as quick as before (30 scans in 81 s, before 29 in 80 s). If more room is needed, packing the language model would free about 670 KB.
 3. The real run found two faults the test kit cannot show: reading exactly 1 MiB of a file at once fails, and colour photos at 300 dpi used up the computing budget. Both are repaired; photos are now unpacked row by row with pauses.
 
 ## The decision about recognition
@@ -119,6 +119,5 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-1. Make the server part smaller.
-2. Framed tables on grey paper to 95 %, and amounts, dates, IBAN and invoice numbers counted apart, on new pages I have not tuned on.
-3. Step 2: proposals for sender, kind, date, amount and number, and rules.
+1. Framed tables on grey paper to 95 %, and amounts, dates, IBAN and invoice numbers counted apart, on new pages I have not tuned on.
+2. Step 2: proposals for sender, kind, date, amount and number, and rules.

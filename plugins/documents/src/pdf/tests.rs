@@ -70,7 +70,7 @@ fn a_scan_has_the_same_picture_in_every_kind_and_turn() {
 fn unfolded(bytes: &[u8]) -> Option<Picture> {
     let document = opened(bytes);
     let (photo, place) = document.photo(0)?;
-    let mut unfolding = Unfolding::new(photo.bytes, place)?;
+    let mut unfolding = Unfolding::new(&photo.bytes, place)?;
     while unfolding.goes_on()? {}
     unfolding.finished()
 }

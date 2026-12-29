@@ -52,14 +52,18 @@ say="-DDISABLED_LEGACY_ENGINE -DGRAPHICS_DISABLED -DFAST_FLOAT -DTESSERACT_IMAGE
 for library in JPEG TIFF PNG Z GIF UNGIF WEBP WEBP_ANIM JP2K; do say="$say -DHAVE_LIB$library=0"; done
 look="-I$work/shim -I$here/reading/shim/all -I$T/include -I$L/src"
 for folder in api arch ccmain ccstruct ccutil classify cutil dict lstm textord viewer wordrec; do look="$look -I$T/src/$folder"; done
-export COMMON="$say $look -O3 -w -ffunction-sections -fdata-sections -ffile-prefix-map=$here=reading"
+export COMMON="$say $look -w -ffunction-sections -fdata-sections -ffile-prefix-map=$here=reading"
 
 one() {
-  local to
+  local to speed
+  case $1 in
+    */src/lstm/* | */src/arch/* | */reading/quick.cpp) speed=-O3 ;;
+    *) speed=-Os ;;
+  esac
   to=$OUT/$(echo "$1" | cksum | cut -d' ' -f1)-$(basename "$1").o
   case $1 in
-    *.c) $CC $COMMON $ALSO -std=gnu17 -c "$1" -o "$to" ;;
-    *) $CXX $COMMON $ALSO -std=gnu++20 -fno-exceptions -c "$1" -o "$to" ;;
+    *.c) $CC $COMMON $speed $ALSO -std=gnu17 -c "$1" -o "$to" ;;
+    *) $CXX $COMMON $speed $ALSO -std=gnu++20 -fno-exceptions -c "$1" -o "$to" ;;
   esac || { echo "$1 does not compile" >&2; return 255; }
 }
 export -f one

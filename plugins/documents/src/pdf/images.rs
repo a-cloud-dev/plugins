@@ -92,7 +92,9 @@ pub fn plain<'a>(stream: &Stream<'a>) -> Option<Cow<'a, [u8]>> {
     is_plain.then(|| stream.raw_data())
 }
 
-pub fn opened<T: AsRef<[u8]>>(bytes: T) -> Option<(JpegDecoder<ZCursor<T>>, usize, usize)> {
+pub type Jpeg<'b> = JpegDecoder<ZCursor<&'b [u8]>>;
+
+pub fn opened(bytes: &[u8]) -> Option<(Jpeg<'_>, usize, usize)> {
     let options = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::Luma);
     let mut decoder = JpegDecoder::new_with_options(ZCursor::new(bytes), options);
     decoder.decode_headers().ok()?;
@@ -105,7 +107,8 @@ pub fn opened<T: AsRef<[u8]>>(bytes: T) -> Option<(JpegDecoder<ZCursor<T>>, usiz
 }
 
 fn photo(stream: &Stream<'_>) -> Option<Grey> {
-    let (mut decoder, width, height) = opened(plain(stream)?)?;
+    let bytes = plain(stream)?;
+    let (mut decoder, width, height) = opened(&bytes)?;
     if (width * height) as u64 > MOST_OF_A_PHOTO {
         return None;
     }

@@ -4,10 +4,9 @@ use hayro_interpret::kurbo::{Affine, BezPath, Rect};
 use hayro_interpret::{
     BlendMode, ClipPath, Device, DrawMode, DrawProps, Image, ImageDrawProps, SoftMask,
 };
-use zune_jpeg::zune_core::bytestream::ZCursor;
-use zune_jpeg::{JpegDecoder, ScanlineReadStatus};
+use zune_jpeg::ScanlineReadStatus;
 
-use super::images::{opened, plain};
+use super::images::{Jpeg, opened, plain};
 use super::weave::{Field, Weave};
 use crate::reading::{PAPER, Picture};
 
@@ -70,8 +69,8 @@ impl<'a> Device<'a> for Finder {
     fn pop_transparency_group(&mut self) {}
 }
 
-pub struct Unfolding {
-    decoder: JpegDecoder<ZCursor<Vec<u8>>>,
+pub struct Unfolding<'b> {
+    decoder: Jpeg<'b>,
     weave: Weave,
     rows: Vec<u8>,
     wide: usize,
@@ -80,8 +79,8 @@ pub struct Unfolding {
     grey: Vec<u8>,
 }
 
-impl Unfolding {
-    pub fn new(bytes: Vec<u8>, place: Place) -> Option<Self> {
+impl<'b> Unfolding<'b> {
+    pub fn new(bytes: &'b [u8], place: Place) -> Option<Self> {
         let (decoder, wide, high) = opened(bytes)?;
         if wide * high > MOST || decoder.buffers_all_coefficients()? {
             return None;

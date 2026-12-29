@@ -168,7 +168,7 @@ mod service {
         let Some(place) = drawn.photo else {
             return Ok(Picture::new(bytes, drawn.width, drawn.height));
         };
-        let Some(mut unfolding) = Unfolding::new(bytes, place) else {
+        let Some(mut unfolding) = Unfolding::new(&bytes, place) else {
             return Ok(None);
         };
         loop {
