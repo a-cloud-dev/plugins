@@ -117,10 +117,10 @@ impl<F: Fn() -> bool> Round<'_, F> {
                 }
             };
             carried.is_new |= order.act == Act::Make && done == Done::Well;
-            if [Done::Moved(None), Done::Copied(None)].contains(&done) {
-                carried.unseen.insert(order.target.clone());
+            let target = order.target.clone();
+            if !ports::carried(id, round, order, done).await? {
+                carried.unseen.insert(target);
             }
-            ports::carried(id, round, order, done).await?;
         }
         Ok(carried)
     }

@@ -146,3 +146,91 @@ fn a_folder_with_an_umlaut_can_be_made_there() {
     assert_eq!(post.subjects(&format!("/?in=folder:{id}")), ["Boat"]);
     assert_eq!(wishes(&mut post), 0);
 }
+
+#[test]
+fn a_folder_made_for_a_copy_gets_it_only_once() {
+    let (mut post, mut provider) = start(|program| {
+        program.done("CREATE Boats");
+        program.append("INBOX", "()", &mail("Boat"));
+    });
+    provider.lacks = vec!["MOVE"];
+    let boat = talk(&mut post, "/", "Boat");
+    let page = post.page("/");
+    let mut all = page["frame"]["folders"].as_array().into_iter().flatten();
+    let boats = all.find(|one| one["name"] == "Boats").unwrap();
+    let boats = boats["id"].as_str().unwrap().to_owned();
+    provider.program.done("DELETE Boats");
+    post.deed("move", &[&boat], "inbox", &boats);
+    everywhere(&mut post, &mut provider);
+    assert_eq!(there(&mut provider, "Boats", "Boat"), 1);
+    assert_eq!(there(&mut provider, "INBOX", "Boat"), 0);
+    assert_eq!(wishes(&mut post), 0);
+}
+
+#[test]
+fn a_target_numbered_anew_gets_the_copy_only_once() {
+    let (mut post, mut provider, boat) = boat();
+    provider.lacks = vec!["MOVE"];
+    let anew = "UPDATE shelf SET validity = validity + 7 WHERE person = '2' AND kind = 'trash'";
+    post.app.run(|| statement(anew).execute()).unwrap();
+    post.deed("trash", &[&boat], "inbox", "");
+    provider.whole(&mut post);
+    provider.pass(&mut post);
+    provider.whole(&mut post);
+    assert_eq!(there(&mut provider, "Trash", "Boat"), 1);
+    assert_eq!(there(&mut provider, "INBOX", "Boat"), 0);
+    assert_eq!(post.subjects("/?in=trash"), ["Boat"]);
+    assert_eq!(wishes(&mut post), 0);
+}
+
+#[test]
+fn a_copy_out_of_sight_is_not_made_again() {
+    let (mut post, mut provider, boat) = boat();
+    provider.lacks = vec!["MOVE", "UIDPLUS"];
+    provider.refuses = vec!["EXAMINE Trash"];
+    post.deed("trash", &[&boat], "inbox", "");
+    for _ in 0..4 {
+        later(&mut post);
+        provider.whole(&mut post);
+    }
+    assert_eq!(there(&mut provider, "Trash", "Boat"), 1);
+    assert_eq!(there(&mut provider, "INBOX", "Boat"), 1);
+    assert_eq!(post.subjects("/?in=trash"), ["Boat"]);
+}
+
+#[test]
+fn a_mail_in_trash_and_spam_is_deleted_for_good_in_both() {
+    let (mut post, mut provider) = start(|program| {
+        program.append("Trash", "()", &mail("Boat"));
+        program.append("Junk", "()", &mail("Boat"));
+    });
+    post.ask("/empty", json!({"place": "trash"}));
+    post.ask("/empty", json!({"place": "spam"}));
+    everywhere(&mut post, &mut provider);
+    assert_eq!(there(&mut provider, "Trash", "Boat"), 0);
+    assert_eq!(there(&mut provider, "Junk", "Boat"), 0);
+    assert_eq!(wishes(&mut post), 0);
+}
+
+#[test]
+fn a_discarded_draft_that_is_fetched_back_and_sent_leaves_nothing_there() {
+    let (mut post, mut provider, mut outlet) = Outlet::start();
+    let draft = theirs(&mut post, &mut provider);
+    let saved = post.ask("/drafts", written("s1", &draft));
+    let saved = saved["draft"].as_str().unwrap().to_owned();
+    post.delete(&format!("/drafts/{saved}"));
+    everywhere(&mut post, &mut provider);
+    let boat = talk(&mut post, "/?in=trash", "Boat");
+    let drafts = "SELECT id FROM shelf WHERE person LIKE 'mailbox:%' AND kind = 'drafts'";
+    let drafts = post.app.run(|| statement(drafts).one::<(i64,)>());
+    let drafts = drafts.unwrap().unwrap().0.to_string();
+    post.deed("move", &[&boat], "trash", &drafts);
+    everywhere(&mut post, &mut provider);
+    assert_eq!(there(&mut provider, "Drafts", "Boat"), 1);
+    assert!(post.subjects("/?in=trash").is_empty());
+    send(&mut post, written("k1", &saved));
+    outlet.take();
+    everywhere(&mut post, &mut provider);
+    assert_eq!(there(&mut provider, "Drafts", "Boat"), 0);
+    assert_eq!(there(&mut provider, "Trash", "Boat"), 0);
+}

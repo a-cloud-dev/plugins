@@ -45,11 +45,12 @@ fn lying_there(mailbox: i64, gone: &str, shelf: i64) -> Result<u64> {
          FROM far_letter l JOIN far_folder f ON f.id = l.folder
          WHERE f.mailbox = $1 AND f.shelf = $3 AND l.print <> '' AND NOT l.gone AND NOT f.gone
            AND l.letter = ANY(cast(cast($2 AS text) AS bigint[]))
-           AND NOT EXISTS (SELECT 1 FROM wish w WHERE w.mailbox = $1 AND w.letter = l.letter
-             AND w.kind = 'place' AND w.open AND w.value = 0)
          GROUP BY f.mailbox, l.letter
          ON CONFLICT (mailbox, letter, kind) DO UPDATE SET value = 0, known = excluded.known,
-           via = 0, origins = excluded.origins, version = wish.version + 1, open = true, tries = 0,
+           via = CASE WHEN wish.open AND wish.value = 0 THEN wish.via ELSE 0 END,
+           origins = CASE WHEN wish.open AND wish.value = 0 THEN
+             cast(cast(wish.origins AS bigint[]) || cast(excluded.origins AS bigint[]) AS text)
+             ELSE excluded.origins END, version = wish.version + 1, open = true, tries = 0,
            due_at = now()",
     );
     count

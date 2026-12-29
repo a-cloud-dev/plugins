@@ -292,7 +292,7 @@ pub mod ports {
     }
 
     #[step]
-    pub fn carried(id: i64, round: i64, order: Order, done: Done) -> Result<()> {
+    pub fn carried(id: i64, round: i64, order: Order, done: Done) -> Result<bool> {
         wishes::carried(id, round, &order, &done)
     }
 

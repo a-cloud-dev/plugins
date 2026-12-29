@@ -8,20 +8,20 @@ use crate::connected::{self, hold};
 use crate::store::{Turn, numbers};
 use crate::tables::{FarFolder, FarLetter, NewFarFolder, NewFarLetter, Wish};
 
-fn noted(id: i64, order: &Order, (validity, uid): (u32, u32)) -> Result<()> {
+fn noted(id: i64, order: &Order, (validity, uid): (u32, u32)) -> Result<bool> {
     let folder = far_of(id, order.shelf)?;
     let is_same = |row: &FarFolder| !row.gone && row.validity == i64::from(validity);
     let Some(folder) = folder.filter(is_same) else {
-        return Ok(());
+        return Ok(false);
     };
     let known = FarLetter::query()
         .filter(FarLetter::FOLDER.eq(i64::from(folder.id)))
         .filter(FarLetter::UID.eq(i64::from(uid)));
     let Some(before) = FarLetter::find(order.row.into())? else {
-        return Ok(());
+        return Ok(false);
     };
     if known.first()?.is_some() {
-        return Ok(());
+        return Ok(true);
     }
     FarLetter::insert(NewFarLetter {
         folder: folder.id.into(),
@@ -33,7 +33,7 @@ fn noted(id: i64, order: &Order, (validity, uid): (u32, u32)) -> Result<()> {
         answered: before.answered,
         gone: false,
     })
-    .map(|_| ())
+    .map(|_| true)
 }
 
 fn made(id: i64, order: &Order) -> Result<()> {
@@ -123,28 +123,35 @@ fn went_on(order: &Order, via: i64) -> Result<()> {
     .map(|_| ())
 }
 
-pub fn carried(id: i64, round: i64, order: &Order, done: &Done) -> Result<()> {
+pub fn carried(id: i64, round: i64, order: &Order, done: &Done) -> Result<bool> {
     hold(id, round)?;
     let _turn = Turn::take(&connected::owner(id.into()))?;
+    let is_seen = match done {
+        Done::Moved(Some(new)) | Done::Copied(Some(new)) => noted(id, order, *new)?,
+        Done::Moved(None) | Done::Copied(None) => false,
+        _ => true,
+    };
     match done {
-        Done::Refused | Done::Renewed => stumbled(order.wish, order.version, order.via),
-        Done::Broken => stumbled(order.wish, order.version, order.begun()),
+        Done::Refused | Done::Renewed => stumbled(order.wish, order.version, order.via)?,
+        Done::Broken => stumbled(order.wish, order.version, order.begun())?,
         Done::Missing => {
             left(order)?;
-            went_on(order, order.via)
+            went_on(order, order.via)?;
         }
-        Done::Moved(new) => {
-            new.map_or(Ok(()), |new| noted(id, order, new))?;
+        Done::Moved(_) => {
             left(order)?;
-            went_on(order, order.shelf)
+            went_on(order, order.shelf)?;
         }
-        Done::Copied(None) => Ok(()),
-        Done::Copied(Some(new)) => {
-            noted(id, order, *new)?;
-            went_on(order, order.shelf)
+        Done::Copied(_) if is_seen => went_on(order, order.shelf)?,
+        Done::Copied(_) => {
+            statement("UPDATE far_folder SET whole = false WHERE mailbox = $1 AND shelf = $2")
+                .bind(id)
+                .bind(order.shelf)
+                .execute()?;
         }
-        Done::Well => well(id, order),
+        Done::Well => well(id, order)?,
     }
+    Ok(is_seen)
 }
 
 fn well(id: i64, order: &Order) -> Result<()> {

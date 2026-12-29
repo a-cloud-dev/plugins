@@ -4,7 +4,7 @@ use acloud::prelude::*;
 use super::{Act, FLAGGED, Next, Order, PLACE, SEEN, Sign, Spot};
 use crate::connected::{self, hold};
 use crate::store::tables::Shelf;
-use crate::store::{self, DRAFTS, INBOX, JUNK, TRASH, Turn};
+use crate::store::{self, DRAFTS, INBOX, JUNK, TRASH, Turn, numbers};
 use crate::tables::{FarFolder, Wish};
 
 pub(super) const PAUSES: [i64; 4] = [300, 900, 3600, 21_600];
@@ -26,6 +26,7 @@ pub(super) enum Decision {
     Order(Order),
     Done,
     GiveWay(i64),
+    Unsure(i64),
     Wait,
 }
 
@@ -179,6 +180,7 @@ fn place(turn: &Turn, wish: &Wish) -> Result<Decision> {
             twin: Some(spot(twin)?),
             ..order(wish, one, Act::Erase)?
         })),
+        None if wish.via == goal => Ok(Decision::Unsure(goal)),
         None => moving(wish, one, goal),
     }
 }
@@ -207,8 +209,9 @@ pub(super) fn finish(wish: &Wish) -> Result<()> {
     if wish.heir == 0 {
         return Wish::delete(wish.id).map(|_| ());
     }
-    statement("UPDATE wish SET open = false, via = 0, tries = 0 WHERE id = $1")
+    statement("UPDATE wish SET open = false, via = 0, tries = 0, origins = $2 WHERE id = $1")
         .bind(i64::from(wish.id))
+        .bind(numbers(&[wish.value]))
         .execute()
         .map(|_| ())
 }
@@ -235,7 +238,7 @@ pub fn next(id: i64, round: i64) -> Result<Next> {
         };
         match decide(&turn, &wish)? {
             Decision::Done => finish(&wish)?,
-            Decision::GiveWay(_) | Decision::Wait => {}
+            Decision::GiveWay(_) | Decision::Unsure(_) | Decision::Wait => {}
             Decision::Order(order) => {
                 statement("UPDATE wish SET via = $2 WHERE id = $1")
                     .bind(order.wish)

@@ -56,7 +56,12 @@ pub fn placed(owner: &str, messages: &[String]) -> Result<()> {
     };
     let known = statement(
         "UPDATE wish SET value = p.folder, version = version + 1, open = true, tries = 0,
-           due_at = now() FROM slot p
+           due_at = now(), origins = cast(cast(origins AS bigint[]) ||
+             coalesce((SELECT cast('{' || string_agg(cast(f.shelf AS text), ',') || '}' AS bigint[])
+             FROM far_letter l JOIN far_folder f ON f.id = l.folder
+             WHERE f.mailbox = $1 AND l.letter = wish.letter AND NOT l.gone AND NOT f.gone),
+             cast('{}' AS bigint[])) AS text)
+         FROM slot p
          WHERE wish.mailbox = $1 AND wish.kind = 'place'
            AND (wish.heir <> 0 AND p.letter = wish.heir OR wish.open AND p.letter = wish.letter)
            AND p.letter = ANY(cast(cast($2 AS text) AS bigint[]))",

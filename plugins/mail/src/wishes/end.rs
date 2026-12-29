@@ -1,7 +1,7 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::carry::{Decision, decide, finish};
+use super::carry::{Decision, decide, far_of, finish};
 use super::note::stumbled;
 use super::{Order, PATIENT};
 use crate::connected::{self, hold};
@@ -57,18 +57,24 @@ pub fn resolve(id: i64, round: i64, after: i64) -> Result<Option<i64>> {
                     .execute()?;
             }
             Decision::Order(order) => looked(wish, &order)?,
+            Decision::Unsure(shelf) => missed(wish, shelf)?,
             Decision::Wait => {}
         }
     }
     Ok(some.last().map(|(id,)| *id))
 }
 
+fn missed(wish: &Wish, shelf: i64) -> Result<()> {
+    let is_looked_at = far_of(wish.mailbox, shelf)?.is_some_and(|row| row.whole);
+    match is_looked_at {
+        true => stumbled(wish.id.into(), wish.version, 0),
+        false if wish.tries < PATIENT => stumbled(wish.id.into(), wish.version, wish.via),
+        false => Ok(()),
+    }
+}
+
 fn looked(wish: &Wish, order: &Order) -> Result<()> {
     let is_new = order.row > wish.known;
-    let is_copy_lost = wish.via != 0 && wish.via == order.shelf && !is_new;
-    if is_copy_lost {
-        return stumbled(order.wish, order.version, 0);
-    }
     let is_news = is_new && wish.tries < PATIENT || wish.via != 0 && wish.tries == 0;
     statement(
         "UPDATE wish SET known = greatest(known, $2),
