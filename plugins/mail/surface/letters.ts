@@ -70,21 +70,12 @@ export default function draw(surface: SurfaceArea<LettersData>): void {
   const root = made('div', '')
   document.body.append(root)
   const send: Send = (type, data = '') => surface.send(type, data)
-  let told = 0
-  const measure = () => {
-    const height = Math.ceil(root.getBoundingClientRect().height)
-    if (height === told) return
-    told = height
-    surface.send('height', height)
-  }
   const drawAll = ({ closed, head, line, marked }: LettersData) => {
     root.className = line === 'above' ? 'ruled' : line === 'below' ? 'last' : ''
     const held = document.activeElement?.className ?? ''
     root.replaceChildren(...closed.map((letter) => closedOf(letter, marked, send)), ...(head ? [headOf(head, send, (link) => void surface.open(link))] : []))
     if (held) root.querySelector<HTMLElement>(`[class="${held}"]`)?.focus({ preventScroll: true })
-    measure()
   }
-  new ResizeObserver(measure).observe(root)
   addEventListener('keydown', (event) => {
     if (isKey(event) && event.key.length === 1) send('key', event.key)
   })

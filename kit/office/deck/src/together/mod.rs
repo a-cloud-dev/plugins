@@ -1,5 +1,6 @@
 mod align;
 mod apart;
+mod diagrams;
 mod ids;
 mod mark;
 mod merge;

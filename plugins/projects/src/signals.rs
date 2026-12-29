@@ -9,6 +9,7 @@ use crate::tables::{Issue, Project};
 use crate::{access, input, quiet, secrecy};
 
 const TITLE_BYTES: usize = 300;
+const LONGEST_TEXT: usize = 2000;
 
 #[event("An issue was created or changed.")]
 pub const ITEM_CHANGED: Event<Issue>;
@@ -23,6 +24,16 @@ pub fn path(project_key: &str, number: i64) -> String {
     format!("/{project_key}/issues/{project_key}-{number}")
 }
 
+fn told(issue: &Issue) -> String {
+    let old = issue
+        .old_key
+        .iter()
+        .flat_map(|key| key.chars().chain([' ']));
+    old.chain(issue.description_text.chars())
+        .take(LONGEST_TEXT)
+        .collect()
+}
+
 pub fn entry(issue: &Issue, project_key: &str) -> Entry {
     Entry {
         id: issue.id.to_string(),
@@ -31,7 +42,7 @@ pub fn entry(issue: &Issue, project_key: &str) -> Entry {
             &format!("{project_key}-{} {}", issue.number, issue.summary),
             TITLE_BYTES,
         ),
-        text: issue.description_text.chars().take(2000).collect(),
+        text: told(issue),
         path: path(project_key, issue.number),
         changed_at: Timestamp::from_unix_seconds(issue.updated_at),
     }

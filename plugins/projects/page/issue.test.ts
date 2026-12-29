@@ -87,8 +87,7 @@ test('parent, label, watcher and reporter change in place and one stream tells w
   await page.fire(page.find('PeopleField', 'Reporter'), 'change', [{ id: 'jonas', title: 'Jonas' }])
   await page.press(page.all('Button').find((button) => JSON.stringify(button).includes('More fields (')) ?? page.find('Button', 'More fields'))
   await page.fire(page.find('MultiSelectField', 'Watchers'), 'change', ['jonas'])
-  await page.fire(page.find('MultiSelectField', 'Labels'), 'change', [' new'])
-  await page.fire(page.find('TextField', 'New label…'), 'commit', 'deck  night')
+  await page.fire(page.find('MultiSelectField', 'Labels'), 'create', 'deck  night')
 
   const back = '/WEB/issues/WEB-1'
   expect(page.visits.filter((visit) => visit.method !== 'get')).toMatchObject([

@@ -1,4 +1,4 @@
-category = "productivity"
+category = "communication"
 icon = "assets/icon.svg"
 
 [names]
@@ -67,6 +67,14 @@ file = "assets/dark.webp"
 [screenshots.alt]
 en = "The list of contacts in dark colours"
 de = "Die Liste der Kontakte in dunklen Farben"
+
+[[changelog]]
+version = "0.3.8"
+date = "2026-12-28"
+
+[changelog.entries]
+en = ["The first version in the new App Store."]
+de = ["Die erste Version im neuen App Store."]
 
 [[changelog]]
 version = "0.3.7"

@@ -1,13 +1,12 @@
-import { Button, CommandPicker, IconButton, Menu, useT, type IconName } from '@a-cloud/ui'
+import { Button, CommandPicker, IconButton, Menu, MomentPicker, useT, type IconName } from '@a-cloud/ui'
 import { snoozes } from '../shared/moments.ts'
 import { fill, soon } from '../shared/format.ts'
 import type { Act, Frame } from '../shared/types.ts'
 import { actsFor, isInbox } from '../state/deeds.ts'
 import { LabelPicker } from './LabelPicker.tsx'
-import { MomentDialog } from './MomentDialog.tsx'
 import type { Teller } from '../shared/act.ts'
 
-export type Asked = '' | 'label' | 'move' | 'snooze' | 'moment'
+export type Asked = '' | 'label' | 'move' | 'snooze'
 type Run = (act: Act, value?: string, name?: string) => void
 type Props = { frame: Frame; place: string; labels: string[][]; unread: boolean; muted: boolean; stars: boolean[]; asked: Asked; ask: (asked: Asked) => void; run: Run; teller: Teller; here: string; narrow: boolean }
 type MenuItems = Parameters<typeof Menu>[0]['items']
@@ -33,28 +32,13 @@ function MovePicker({ frame, place, asked, ask, run }: Picking) {
   return <CommandPicker label={t('act.move')} open={asked === 'move'} options={options} onChoose={choose} onClose={() => ask('')} />
 }
 
-function useSnoozes({ run, ask }: Pick<Props, 'run' | 'ask'>) {
+function Snooze({ run, open, onClose }: { run: Run; open?: boolean; onClose?: () => void }) {
   const t = useT()
-  const moments = snoozes(t)
-  const options = [...moments.map(({ id, label, at }) => ({ id, label: `${label} · ${soon(t, at.toISOString())}` })), { id: 'other', label: t('when.other') }]
-  const choose = (id: string) => {
-    const found = moments.find((one) => one.id === id)
-    ask(found ? '' : 'moment')
-    if (found) run('snooze', found.at.toISOString(), soon(t, found.at.toISOString()))
+  const choose = (at: string) => {
+    onClose?.()
+    run('snooze', at, soon(t, at))
   }
-  return { options, choose }
-}
-
-function SnoozeMenu(props: Pick<Props, 'run' | 'ask'>) {
-  const t = useT()
-  const { options, choose } = useSnoozes(props)
-  return <Menu label={t('act.snooze')} icon="clock" items={options.map((option) => ({ ...option, separator: option.id === 'other' }))} onChoose={choose} />
-}
-
-function SnoozePicker(props: Picking) {
-  const t = useT()
-  const { options, choose } = useSnoozes(props)
-  return <CommandPicker label={t('act.snooze')} open={props.asked === 'snooze'} options={options} onChoose={choose} onClose={() => props.ask('')} />
+  return <MomentPicker label={t('act.snooze')} icon="clock" choices={snoozes(t)} open={open} onChoose={choose} onClose={onClose} />
 }
 
 export function DeedBar({ frame, place, unread, muted, stars, asked, ask, run, narrow }: Omit<Props, 'labels' | 'teller' | 'here'>) {
@@ -82,7 +66,7 @@ export function DeedBar({ frame, place, unread, muted, stars, asked, ask, run, n
       ))}
       {isAway || narrow ? null : <IconButton icon="spam" label={t('act.spam')} onPress={() => run('spam')} />}
       <IconButton icon="eye" label={unread ? t('act.read') : t('act.unread')} onPress={() => run(unread ? 'read' : 'unread')} />
-      {isAway || narrow || place === 'snoozed' ? null : <SnoozeMenu run={run} ask={ask} />}
+      {isAway || narrow || place === 'snoozed' ? null : <Snooze run={run} />}
       {narrow ? null : <IconButton icon="folder" label={t('act.move')} pressed={asked === 'move'} onPress={() => ask(asked === 'move' ? '' : 'move')} />}
       {narrow ? null : <IconButton icon="tag" label={t('act.label')} pressed={asked === 'label'} onPress={() => ask(asked === 'label' ? '' : 'label')} />}
       <Menu label={t('more')} icon="more" items={more} onChoose={(id) => (id === 'snooze' || id === 'move' || id === 'label' ? ask(id) : run(id as Act))} />
@@ -98,18 +82,7 @@ export function DeedAsks({ labels, teller, here, ...picking }: Omit<Props, 'unre
     <>
       {asked === 'label' ? <LabelPicker frame={picking.frame} labels={labels} run={run} teller={teller} here={here} onClose={close} /> : null}
       <MovePicker {...picking} />
-      <SnoozePicker {...picking} />
-      {asked === 'moment' ? (
-        <MomentDialog
-          title={t('act.snooze')}
-          done={t('act.snooze')}
-          onClose={close}
-          onChoose={(at) => {
-            close()
-            run('snooze', at.toISOString(), soon(t, at.toISOString()))
-          }}
-        />
-      ) : null}
+      <Snooze run={run} open={asked === 'snooze'} onClose={close} />
     </>
   )
 }

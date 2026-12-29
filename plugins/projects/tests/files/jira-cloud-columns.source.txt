@@ -1,0 +1,1 @@
+Column names and cell formats follow https://github.com/softloud/good-enough at commit 8e475fb566e1 ("Jira Export CSV (all fields) 20250305205856.csv", MIT); every entry in tests/common/jira.rs is invented.

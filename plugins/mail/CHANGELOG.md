@@ -1,0 +1,58 @@
+# Changelog
+
+## [0.8.12](https://github.com/a-cloud-dev/plugins/compare/mail-v0.8.11...mail-v0.8.12) (2026-12-28)
+
+
+### Features
+
+* a draft discarded while writing comes back with Undo ([cbe4707](https://github.com/a-cloud-dev/plugins/commit/cbe47074c63802b362c85fe6a80cae7196c9dc06))
+* a search takes chosen dates ([7f4a6ad](https://github.com/a-cloud-dev/plugins/commit/7f4a6adbba42d57c8a20f69347cbb39095992286))
+* drafts are discarded from their list ([22724f3](https://github.com/a-cloud-dev/plugins/commit/22724f359448a16e44e552b6efdaae12917cfaed))
+* **mail:** a result shows the place where the word stands, also deep in a mail ([912ad57](https://github.com/a-cloud-dev/plugins/commit/912ad57c5af28a6622ef321399ccc89b92b9c1d9))
+* **mail:** a search loads on past fifty hits, and excluded words are judged for certain ([50ff28d](https://github.com/a-cloud-dev/plugins/commit/50ff28dec33756b1229f383362cb405065d4f530))
+* **mail:** a search shows the words of the mail that was found ([eb4db96](https://github.com/a-cloud-dev/plugins/commit/eb4db96163c35ee1f7d52b9f31082f2dac0bce96))
+* **mail:** an invitation from another time zone says the reader's time first ([7b8eaa4](https://github.com/a-cloud-dev/plugins/commit/7b8eaa41bdb27fa7eded59963a2d1179d5367c28))
+* **mail:** an invitation says when, where and by whom without the calendar app ([49d0d3f](https://github.com/a-cloud-dev/plugins/commit/49d0d3f34b4005b897b0fbfda9e26e40cdbbd16b))
+* **mail:** an invitation with a length instead of an end shows its end ([ce7aefa](https://github.com/a-cloud-dev/plugins/commit/ce7aefa93699340f81ce55dbc033a64e3b220b93))
+* **mail:** an open conversation has one row above its subject ([c97973c](https://github.com/a-cloud-dev/plugins/commit/c97973c1bf8a770e995e17a34023012a8d007c61))
+* **mail:** files of a mail are the kit's, with the next picture one key away ([2f5ea81](https://github.com/a-cloud-dev/plugins/commit/2f5ea81e51788507b7038dc280ffe018f98897fa))
+* **mail:** on a phone a face stands where the box was ([3ca00fa](https://github.com/a-cloud-dev/plugins/commit/3ca00fa89e33f221f1752505f75e0a2674771988))
+* **mail:** one row to send with, one press for copies ([2ac0ac9](https://github.com/a-cloud-dev/plugins/commit/2ac0ac9540a9fb65e1c8a25edc8693e9c614d9fd))
+* **mail:** one window for the keys, every key by its name ([4b2f485](https://github.com/a-cloud-dev/plugins/commit/4b2f485022849a2f6ff35c92857f0fe49e091b51))
+* **mail:** several labels at once ([d81eb42](https://github.com/a-cloud-dev/plugins/commit/d81eb423e4a3e5790fb2bcdb3f78da4ba07c35f0))
+* **mail:** the blue edge belongs to the keyboard ([8fc82b7](https://github.com/a-cloud-dev/plugins/commit/8fc82b7e963cff9dd2d4b122ed7a64ec872d1cd6))
+* **mail:** the kit's bar for chosen mails ([a957a13](https://github.com/a-cloud-dev/plugins/commit/a957a13dae32c8d645ba029cee5b1a2cc42ed71d))
+* **mail:** the menu of a row is the kit's, with signs and keys ([1edde91](https://github.com/a-cloud-dev/plugins/commit/1edde91de9cb19ddc9289a6126491dec04eb3850))
+* **mail:** the search says while old mail is still being read ([5ef8ad0](https://github.com/a-cloud-dev/plugins/commit/5ef8ad0c4a671e8b041c0465bad9034f57c9b396))
+* **mail:** the search window holds what was searched ([8f56886](https://github.com/a-cloud-dev/plugins/commit/8f56886c7e498f1f7a50a1477084b14e6e251a5d))
+* **mail:** the window for writing has its foot ([5c9e3bd](https://github.com/a-cloud-dev/plugins/commit/5c9e3bdf0e0221181419b4ad862302d8b874d14a))
+* newsletters are left from the list ([864f0c0](https://github.com/a-cloud-dev/plugins/commit/864f0c0e2bfd20293bc268d0e76ea20cbf1003cb))
+* the actions of an open mail stay in sight, and a phone leads back from the bar ([3803135](https://github.com/a-cloud-dev/plugins/commit/3803135e774d8fb9449f74949103892491539486))
+
+
+### Bug Fixes
+
+* a longer word of a search is marked inside a compound too ([206d8e1](https://github.com/a-cloud-dev/plugins/commit/206d8e1ec66492f1f6448a6c231f025601fb2ee1))
+* a mail brought back elsewhere is seen again far down the list ([3549c74](https://github.com/a-cloud-dev/plugins/commit/3549c74c3e2b55f060db5f29fd41eff02cd83626))
+* a muted conversation has a sign of its own ([e4e9283](https://github.com/a-cloud-dev/plugins/commit/e4e928364ec85b4de7c17a99334d5bc5a7ae1d41))
+* a search marks words only where they were asked for ([35e2c95](https://github.com/a-cloud-dev/plugins/commit/35e2c95b835c03a7693e93cbbbf05ecbaecb456c))
+* an import on the phone has its name on one line ([ad4352e](https://github.com/a-cloud-dev/plugins/commit/ad4352eccb83f42aa5396c4e43661882fbaaa887))
+* Cc/Bcc stands on the line of To ([8c4e05a](https://github.com/a-cloud-dev/plugins/commit/8c4e05a549d86caa4e0310b9991f407e656e39e1))
+* deleting in the drafts list throws away the draft only ([eaaf68c](https://github.com/a-cloud-dev/plugins/commit/eaaf68ce3732d22085116733a90197ee639fd4b8))
+* imported mail keeps the day it came ([c00e757](https://github.com/a-cloud-dev/plugins/commit/c00e757f792685abe2b5f6188b89154bcb6e2e76))
+* list and mail are drawn with the look of the kit ([57eaeb8](https://github.com/a-cloud-dev/plugins/commit/57eaeb8f567dc90177478f0346ff86ca6f9d0dc6))
+* mail says a new person where mail arrives and where imports went ([c563716](https://github.com/a-cloud-dev/plugins/commit/c563716b87acad8ac25b3fb87db9962e1a98897b))
+* **mail:** a long conversation shows its first and its last mail ([470f277](https://github.com/a-cloud-dev/plugins/commit/470f277f3ecd4a8486b626d5e84c03a980dbc5f6))
+* **mail:** a search that left mails out says so at the end of the list ([f2816c7](https://github.com/a-cloud-dev/plugins/commit/f2816c7ec4763eedea2f3fb655a55daa8a602bff))
+* **mail:** a wide table keeps its words whole and scrolls in its own frame ([0183cec](https://github.com/a-cloud-dev/plugins/commit/0183ceccae12ea90bbcb36416e0c9eee6aeac313))
+* **mail:** Arabic and Hebrew read from the right, in the list and in the mail ([abe03ed](https://github.com/a-cloud-dev/plugins/commit/abe03ed925f0bd2901c97a950d280a8af08a8db7))
+* **mail:** Escape in the label window changes nothing ([c5a3d89](https://github.com/a-cloud-dev/plugins/commit/c5a3d89e289670d5d4844378caabadec9d784c5a))
+* **mail:** newsletters keep their place, sizes and buttons and fit a phone ([3294da8](https://github.com/a-cloud-dev/plugins/commit/3294da81864f883c67f821796b22b3066bca372b))
+* **mail:** nothing a sender writes stops the page ([43fe3f9](https://github.com/a-cloud-dev/plugins/commit/43fe3f9a2b9ee7ac3931e4950ccfce26473ff59e))
+* **mail:** nothing is done to all mails of a search whose excluded words are unsure ([74e2685](https://github.com/a-cloud-dev/plugins/commit/74e2685fb75a180cd8c2f1f0d59e8f955698580e))
+* **mail:** only the star entry that changes something ([f02fa76](https://github.com/a-cloud-dev/plugins/commit/f02fa760076d6d6b715a1fbf1a1443fc42a08b43))
+* **mail:** Sent has no button for unread mails ([eff4a02](https://github.com/a-cloud-dev/plugins/commit/eff4a0288d1b7f29f8b3cf3c6604cf3261ab70d8))
+* Projects and Mail are named in German in the bar and among the apps ([7965291](https://github.com/a-cloud-dev/plugins/commit/796529178de7775925a2b4a40df10e469e1d7246))
+* rows further down the list keep what was done to them ([4f05e06](https://github.com/a-cloud-dev/plugins/commit/4f05e06789e4f84024d5bb82cab3dbec4d866dc4))
+* the keyboard starts at the first thing that is missing ([1d0039e](https://github.com/a-cloud-dev/plugins/commit/1d0039eaee9cfcd69771a3b0d1ee494e19fadb29))
+* the list stays still when a mail is ticked ([3c56796](https://github.com/a-cloud-dev/plugins/commit/3c567964a43012358668804ade91a19f4ab59906))

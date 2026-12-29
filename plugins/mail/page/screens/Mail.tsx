@@ -85,7 +85,7 @@ export function Mail(view: View) {
   const [filter, setFilter] = useState<Conditions | null>(null)
   const [hear] = useState(listener)
   const narrow = useNarrow()
-  useLearning(frame.person)
+  const isReading = useLearning(frame.person, view.query !== '', () => void box.refresh())
 
   useArrival(view, useReturn(frame, windows, compose.writing ?? { draft: '', line: '' }, opener), opener, teller)
 
@@ -116,7 +116,8 @@ export function Mail(view: View) {
   const list = (
     <Stack gap={2}>
       <ListBar view={view} box={box} teller={teller} bar={open ? null : bar} narrow={narrow} onDates={search.openDates} onFilter={() => setFilter({ ...NOTHING, words: view.query })} />
-      {box.rows.length === 0 ? <Nothing view={view} /> : <MessageList height={isBelow ? BELOW : undefined} frame={frame} box={box} marked={view.marked} open={open?.id ?? ''} onOpen={openRow} menu={menu.entries} onMenu={menu.choose} onAct={(act, id) => menu.act(id, act)} onKey={(key) => hear(keys, key)} />}
+      {isReading && view.query !== '' ? <Text tone="muted">{t('search.reading')}</Text> : null}
+      {box.rows.length === 0 ? <Nothing view={view} onSearch={box.more ? () => void box.loadMore() : undefined} /> : <MessageList height={isBelow ? BELOW : undefined} frame={frame} box={box} marked={view.marked} open={open?.id ?? ''} onOpen={openRow} menu={menu.entries} onMenu={menu.choose} onAct={(act, id) => menu.act(id, act)} onKey={(key) => hear(keys, key)} />}
     </Stack>
   )
   const { writing } = compose
@@ -142,11 +143,18 @@ export function Mail(view: View) {
   )
 }
 
-function Nothing({ view }: { view: View }) {
+function Nothing({ view, onSearch }: { view: View; onSearch: (() => void) | undefined }) {
   const t = useT()
   const visit = useGoing()
   const { query, place, unread } = view
   const [kind = ''] = place.split(':')
+  if (onSearch) {
+    return (
+      <Empty title={t('empty.search.on')} body={t('empty.search.on.body')} icon="search">
+        <Button onPress={onSearch}>{t('empty.search.on.do')}</Button>
+      </Empty>
+    )
+  }
   if (query !== '') {
     return (
       <Empty title={t('empty.search')} body={t('empty.search.body')} icon="search">

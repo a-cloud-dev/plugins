@@ -22,7 +22,7 @@ const FIRST: SlidesState = {
     ruler: null, colours: [], layout: null, transition: null, hidden: false, background: false, graphics: true, notes: '',
     show: { loopUntilEsc: false, showType: 'speaker', useTimings: true, withoutAnimation: false, range: null, customShow: null },
     footer: { date: false, dateText: '', footer: false, footerText: '', slideNumber: false, hideOnTitle: false },
-    shape: null, count: 0,
+    shape: null, diagram: null, count: 0,
   },
   disabled: new Set(),
   refused: null,

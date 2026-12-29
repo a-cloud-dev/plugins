@@ -3,7 +3,8 @@ use std::collections::HashSet;
 use acloud::prelude::*;
 
 use super::kinds::Kinds;
-use super::sheet::{self, Sheet};
+use super::levels::TypeChoice;
+use super::sheet::Sheet;
 use super::{belongings, columns, past};
 use crate::planning::sprints;
 use crate::project::boards;
@@ -25,18 +26,13 @@ fn names(sheet: &Sheet, field: &str, held: impl Iterator<Item = String>) -> Vec<
     new.take(MOST).collect()
 }
 
-fn types(project: i64, sheet: &Sheet) -> Result<()> {
+fn types(project: i64, sheet: &Sheet, chosen: &[TypeChoice]) -> Result<()> {
     if !sheet.is_jira() {
         return Ok(());
     }
-    let kinds = Kinds::new(config::types(project)?, sheet);
-    let held = std::iter::empty();
-    for name in names(sheet, "type", held).into_iter().take(MOST_TYPES) {
-        let row = (0..sheet.rows.len()).find(|row| sheet.read(*row, "type") == name);
-        let Some(row) = row.filter(|_| !kinds.is_known(&name)) else {
-            continue;
-        };
-        let level = kinds.of(sheet, row)?.level;
+    let kinds = Kinds::new(config::types(project)?, sheet, chosen);
+    for TypeChoice { name, level } in kinds.unknown.into_iter().take(MOST_TYPES) {
+        let name = belongings::name(&name);
         let (icon, color) = (TYPE_ICON.to_owned(), TYPE_COLOR.to_owned());
         change::apply(
             project,
@@ -94,7 +90,7 @@ fn kind_of(sheet: &Sheet, title: &str) -> &'static str {
     if cells.iter().all(|cell| cell.parse::<f64>().is_ok()) {
         return "number";
     }
-    if cells.iter().all(|cell| sheet::date(cell).is_ok()) {
+    if cells.iter().all(|cell| sheet.days.is_read(cell)) {
         return "date";
     }
     "text"
@@ -140,8 +136,8 @@ fn times(project: i64, sheet: &Sheet) -> Result<()> {
     }
 }
 
-pub fn add(project: i64, sheet: &Sheet) -> Result<()> {
-    types(project, sheet)?;
+pub fn add(project: i64, sheet: &Sheet, chosen: &[TypeChoice]) -> Result<()> {
+    types(project, sheet, chosen)?;
     catalogue(project, sheet)?;
     fields(project, sheet)?;
     times(project, sheet)

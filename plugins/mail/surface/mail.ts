@@ -6,22 +6,14 @@ import { drawBlocks, hasOwnLook, type Hands } from './mail/blocks.ts'
 import type { MailData } from './mail/types.ts'
 import { isKey, markWithin } from './list/parts.ts'
 
-const TALLEST = 4000
-
 export default function draw(surface: SurfaceArea<MailData>): void {
   const root = document.createElement('main')
   document.body.append(root)
   const pictures = new Map<string, Promise<string>>()
-  let told = 0
   let shown = ''
 
-  const measure = () => {
+  const stack = () => {
     for (const table of root.querySelectorAll<HTMLTableElement>('table[data-room]')) table.classList.toggle('stacked', Number(table.dataset.room) > innerWidth)
-    const height = Math.ceil(root.getBoundingClientRect().height) + (document.documentElement.scrollWidth > innerWidth ? 14 : 0)
-    if (height === told) return
-    told = height
-    document.body.style.overflowY = height > TALLEST ? 'auto' : 'hidden'
-    surface.send('height', height)
   }
   const sourceOf = (key: string): Promise<string> => {
     const known = pictures.get(key)
@@ -35,7 +27,6 @@ export default function draw(surface: SurfaceArea<MailData>): void {
     for (const image of root.querySelectorAll<HTMLImageElement>('img:not([src])')) {
       const key = image.dataset.key ?? ''
       if (!surface.files.includes(key)) continue
-      image.addEventListener('load', measure, { once: true })
       void sourceOf(key).then((source) => (image.src = source), () => undefined)
     }
   }
@@ -53,11 +44,10 @@ export default function draw(surface: SurfaceArea<MailData>): void {
     const more = root.querySelector('details')
     if (more?.querySelector('mark') && !root.querySelector(':scope > :not(details) mark, :scope > mark')) more.open = true
     dress()
-    measure()
+    stack()
   }
 
-  new ResizeObserver(measure).observe(root)
-  root.addEventListener('toggle', measure, true)
+  addEventListener('resize', stack)
   addEventListener('keydown', (event) => {
     if (isKey(event) && event.key.length === 1) surface.send('key', event.key)
   })

@@ -11,6 +11,7 @@ export type Teller = {
   busy: boolean
   undo: Offered | null
   say: (message: string) => void
+  add: (message: string) => void
   offer: (undo: Undo) => void
   takeBack: (undo?: Offered) => Promise<void>
   ask: <T extends Json>(method: Method, path: string, data?: object, options?: { files?: string[] }) => Promise<T | null>
@@ -79,6 +80,7 @@ export function useTeller(): Teller {
   const call = useCall()
   const visit = useGoing()
   const [message, say] = useState('')
+  const add = (more: string) => say((told) => (told === '' ? more : `${told.replace(/\.$/, '')}. ${more}`))
   const { undo, offer, takeBack } = useUndo(say)
   const [busy, setBusy] = useState(0)
 
@@ -104,5 +106,5 @@ export function useTeller(): Teller {
     say(done)
     return true
   }
-  return { message, busy: busy > 0, undo, say, offer, takeBack, ask, reload, run }
+  return { message, busy: busy > 0, undo, say, add, offer, takeBack, ask, reload, run }
 }

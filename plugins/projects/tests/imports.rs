@@ -1,3 +1,5 @@
+use acloud::http::Method;
+use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
 use crate::common::*;
@@ -122,15 +124,15 @@ fn files_of_gitlab_linear_and_asana_fit_as_they_are() {
     let linear = "ID,Team,Title,Description,Status,Estimate,Priority,Assignee,Labels,Due Date,Parent issue\n\
         SEA-1,Sea,Winch,,Backlog,5,Urgent,,tools,Tue Mar 02 2027,\n\
         SEA-2,Sea,Rope,,In Progress,,No priority,,,,SEA-1\n";
-    assert_eq!(rows(&sent(&mut w, "ALL", linear, false)), [2, 2]);
+    assert_eq!(rows(&sent(&mut w, "ALL", linear, false)), [0, 2, 2]);
     assert_eq!(w.found("priority = highest AND points = 5"), ["ALL-3"]);
     assert_eq!(
         w.found("parent = ALL-3 AND status = \"In Progress\""),
         ["ALL-4"]
     );
     let asana = "Task ID,Created At,Completed At,Name,Section/Column,Assignee,Due Date,Tags,Notes,Parent task\n\
-        77,2027-01-01,2027-01-09,Paint the hull,,ben,2027-01-08,\"dry dock,hull\",Blue,\n\
-        78,2027-01-01,,Sand it first,,,,,,Paint the hull\n";
+        77,2026-01-01,2026-01-09,Paint the hull,,ben,2027-01-08,\"dry dock,hull\",Blue,\n\
+        78,2026-01-01,,Sand it first,,,,,,Paint the hull\n";
     assert_eq!(rows(&sent(&mut w, "ALL", asana, false)), [0_u64; 0]);
     assert_eq!(w.found("status = Done AND labels = dry-dock"), ["ALL-5"]);
     assert_eq!(w.found("parent = ALL-5"), ["ALL-6"]);
@@ -249,4 +251,23 @@ fn english_statuses_find_their_german_columns() {
         assert_eq!(found, [format!("HAFEN-{key}")], "{name}");
     }
     assert_eq!(w.found("type = Fehler"), ["HAFEN-1"]);
+}
+
+#[test]
+fn the_summary_tells_imported_changes_in_the_order_of_time() {
+    let mut w = World::new();
+    w.project("OLD");
+    let file = "Summary,Created\nLater,2026-10-02\nEarlier,2026-10-01\n";
+    sent(&mut w, "OLD", file, false);
+    let Answer::Page(screen) = w.app.visit(Method::Get, "/OLD/summary", &json!({})) else {
+        panic!("not a page");
+    };
+    let shown: Value = acloud::serde_json::from_str(&screen.props).unwrap();
+    let told: Vec<&Value> = shown["overview"]["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| &entry["summary"])
+        .collect();
+    assert_eq!(told, ["Later", "Earlier"]);
 }

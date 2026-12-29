@@ -2,10 +2,12 @@ use std::collections::HashMap;
 
 use acloud::prelude::*;
 
+use super::import::ImportNote;
+use super::levels::TypeChoice;
 use super::sheet::Sheet;
 use crate::fail;
 
-const FIELDS: [&str; 30] = [
+const FIELDS: [&str; 31] = [
     "summary",
     "description",
     "type",
@@ -35,11 +37,12 @@ const FIELDS: [&str; 30] = [
     "remaining",
     "work",
     "link",
+    "attachment",
     "own",
 ];
 const SHOWN: usize = 80;
 
-const OTHER_NAMES: [(&str, &str); 79] = [
+const OTHER_NAMES: [(&str, &str); 83] = [
     ("issue type", "type"),
     ("issue key", "key"),
     ("issue id", "id"),
@@ -119,6 +122,10 @@ const OTHER_NAMES: [(&str, &str); 79] = [
     ("verbleibende schätzung", "remaining"),
     ("arbeit protokollieren", "work"),
     ("kommentare", "comment"),
+    ("attachments", "attachment"),
+    ("anhang", "attachment"),
+    ("anhänge", "attachment"),
+    ("anlage", "attachment"),
 ];
 const OUR_HEAD: [&str; 3] = ["Key", "Type", "Title"];
 
@@ -145,10 +152,14 @@ pub struct ImportColumn {
 }
 
 #[acloud::data]
+#[serde(rename_all = "camelCase")]
 pub struct ImportColumns {
     pub columns: Vec<ImportColumn>,
     pub rows: usize,
     pub strangers: Vec<String>,
+    pub notes: Vec<ImportNote>,
+    pub types: Vec<TypeChoice>,
+    pub open_date: Option<String>,
 }
 
 pub fn bare(title: &str) -> &str {
@@ -239,9 +250,9 @@ pub fn read(titles: &[String], wishes: &Wishes<'_>) -> Result<Columns> {
 
 pub fn shown(sheet: &Sheet) -> ImportColumns {
     let mut columns: Vec<ImportColumn> = Vec::new();
-    for (at, title) in sheet.titles.iter().enumerate() {
+    let examples = sheet.examples().into_iter();
+    for (at, (title, example)) in sheet.titles.iter().zip(examples).enumerate() {
         let title = title.trim();
-        let example = sheet.example(at);
         if example.is_empty() || columns.iter().any(|column| column.title == title) {
             continue;
         }
@@ -257,5 +268,8 @@ pub fn shown(sheet: &Sheet) -> ImportColumns {
         columns,
         rows: sheet.rows.len(),
         strangers: Vec::new(),
+        notes: Vec::new(),
+        types: Vec::new(),
+        open_date: sheet.days.open.clone(),
     }
 }

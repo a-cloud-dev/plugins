@@ -1,6 +1,6 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { askedOf, queryOf } from './shared/query.ts'
-import { mail } from './testkit.ts'
+import { list, mail, row } from './testkit.ts'
 
 test.each<[string, object, string?]>([
   ['boat keys', { words: 'boat keys' }],
@@ -71,4 +71,37 @@ test('chosen days are named, and fall with any time', async () => {
   const page = await mail({ query: 'mira after:2026-11-01 before:2026-12-01' })
   await page.fire(page.find('Menu', 'Chosen dates'), 'choose', 'all')
   expect(page.visits.at(-1)?.path).toBe('/?q=mira')
+})
+
+test('a page of hits without a mail goes on by itself, and only the last one says that nothing was found', async () => {
+  const pages: Record<string, object> = { one: { rows: [], next: 'two', unsure: false }, two: { rows: [row('80', 'Far boat')], next: null, unsure: false } }
+  const start = { query: 'boat', list: { ...list, rows: [], next: 'one' } }
+  const answer = (path: string) => pages[new URL(path, 'http://a').searchParams.get('after') ?? '']
+  const page = await mail(start, ({ path }) => (path.startsWith('/more') ? { value: JSON.parse(JSON.stringify(answer(path))) } : {}))
+  await vi.waitFor(() => expect(page.find('Surface', 'Messages').props.data).toMatchObject({ order: ['80'] }))
+  const waiting = await mail(start, ({ path }) => (path.startsWith('/more') ? { errors: { call: 'Too many requests' } } : {}))
+  expect(waiting.find('Empty').props.title).toBe('Nothing found so far')
+  const before = waiting.visits.length
+  await waiting.press(waiting.find('Button', 'Search on'))
+  expect(waiting.visits.slice(before).map(({ path }) => path)).toEqual(['/more?q=boat&after=one'])
+  const nothing = await mail({ query: 'boat', list: { ...list, rows: [], next: null } })
+  expect(nothing.find('Empty').props.title).toBe('Nothing found')
+})
+
+test('a later page that brings nothing new is followed too', async () => {
+  const pages: Record<string, object> = { one: { rows: [row('5', 'Boat keys')], next: 'two', unsure: false }, two: { rows: [], next: 'three', unsure: false }, three: { rows: [row('80', 'Far boat')], next: null, unsure: false } }
+  const answer = (path: string) => pages[new URL(path, 'http://a').searchParams.get('after') ?? '']
+  const page = await mail({ query: 'boat', list: { ...list, next: 'one' } }, ({ path }) => (path.startsWith('/more') ? { value: JSON.parse(JSON.stringify(answer(path))) } : {}))
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'more', data: '' })
+  await vi.waitFor(() => expect(page.find('Surface', 'Messages').props.data).toMatchObject({ order: ['5', '6', '80'] }))
+})
+
+test('while old mail is still being read the search says so, and looks again when it is done', async () => {
+  let steps = 0
+  const page = await mail({ query: 'boat' }, ({ path }) => (path === '/index' ? { value: { complete: ++steps > 2 } } : {}))
+  const says = () => page.all('Text').some((node) => String(node.children).includes('still reading your mail'))
+  await vi.waitFor(() => expect(says()).toBe(true), 2000)
+  const before = page.visits.filter(({ method }) => method === 'get').length
+  await vi.waitFor(() => expect(says()).toBe(false), 4000)
+  expect(page.visits.filter(({ method }) => method === 'get').length).toBe(before + 1)
 })

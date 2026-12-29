@@ -148,6 +148,7 @@ fn assembled(
             draft.security_id,
         )?,
         team_id: teams::known(draft.team_id)?,
+        old_key: None,
     };
     Ok(new)
 }

@@ -10,7 +10,7 @@ use crate::planning::setup::{self, BoardInput, BoardRef, BoardView};
 use crate::planning::sprints::{self, Renaming, SprintStart, SprintView};
 use crate::project::directory::resolve;
 use crate::rules::{self, RuleInput, RuleView, RunView};
-use crate::transfer::import::{self, ImportPart, ImportResult};
+use crate::transfer::import::{self, ImportColumns, ImportPart, ImportResult};
 
 #[acloud::data]
 struct Range {
@@ -171,14 +171,23 @@ fn delete_rule(id: i64) -> Result<()> {
     rules::remove(id)
 }
 
-#[post("/{project}/import")]
-fn import_issues(project: String, body: Blob) -> Result<Json<ImportResult>> {
-    let id = resolve(&project)?;
+fn read_import(body: &Blob) -> Result<(String, ImportPart)> {
     let bytes = body.bytes()?;
     let text = String::from_utf8_lossy(&bytes).into_owned();
-    let (text, part) = match acloud::serde_json::from_str::<CsvBody>(&text) {
+    Ok(match acloud::serde_json::from_str::<CsvBody>(&text) {
         Ok(wrapped) => (wrapped.csv, wrapped.part),
         Err(_) => (text, ImportPart::default()),
-    };
-    import::import(id, &text, &part).map(Json)
+    })
+}
+
+#[post("/{project}/import/columns")]
+fn preview_import(project: String, body: Blob) -> Result<Json<ImportColumns>> {
+    let (text, part) = read_import(&body)?;
+    import::preview(resolve(&project)?, &text, &part).map(Json)
+}
+
+#[post("/{project}/import")]
+fn import_issues(project: String, body: Blob) -> Result<Json<ImportResult>> {
+    let (text, part) = read_import(&body)?;
+    import::import(resolve(&project)?, &text, &part).map(Json)
 }

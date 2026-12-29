@@ -86,9 +86,9 @@ export function Fields({ model, onClose }: { model: Model; onClose: () => void }
   const { session, state, readOnly } = model
   const [report, setReport] = useState<Report | null>(null)
   const { revision } = state.view
-  const { pivot } = state.status
+  const pivot = state.status.pivot?.name
   useEffect(() => void session.ask<Report>('pivot.fields').then(setReport), [session, revision, pivot])
-  const act = (id: string, params: object) => void session.run(id, { ...params, replace: true })
+  const act = (id: string, params: object) => void session.run(id, { ...params })
   const drop = (to: Area) => (event: DragEvent) => {
     event.preventDefault()
     const { field, from } = JSON.parse(event.dataTransfer.getData('text/plain') || '{}') as { field?: string; from?: Area }

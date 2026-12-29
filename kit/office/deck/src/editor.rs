@@ -105,6 +105,9 @@ impl Editor {
         if let Some(done) = self.of_cells(id, params) {
             return done.map(|value| json!({ "value": value, "requests": [] }));
         }
+        let before = self.state().map(|state| state.doc.clone());
+        let params = &*self.complete(id, params);
+        let stood = self.stood(id);
         let mut value = match self.touch(id, params) {
             Some(result) => result?,
             None if reserved(id) => return Err(format!("{id} is not available here")),
@@ -113,6 +116,9 @@ impl Editor {
                 .execute(id, params)
                 .map_err(|error| error.to_string())?,
         };
+        self.points_follow(before.as_ref());
+        self.stays_dressed(id, params, before.as_ref());
+        self.stays_there(stood, &value);
         self.date_shown(id, params)?;
         if MOTIONS.contains(&id) {
             self.coloured()?;
@@ -178,7 +184,7 @@ impl Editor {
         answer
     }
 
-    fn kept<T>(&mut self, act: impl FnOnce(&mut Self) -> T) -> T {
+    pub(crate) fn kept<T>(&mut self, act: impl FnOnce(&mut Self) -> T) -> T {
         let kept = self.state().map(|state| {
             (
                 state.doc.clone(),

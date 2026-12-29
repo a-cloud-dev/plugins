@@ -14,7 +14,6 @@ test('a conversation of 200 messages opens folded and shows more when asked', as
   await page.press(page.find('Button', 'Show 97 more messages'))
   await page.press(page.find('Button', 'Show 47 more messages'))
   expect(closed()).toHaveLength(199)
-  expect(drawn().every((one) => Number(one.height) <= 4000)).toBe(true)
 })
 
 test('four closed messages fold, three stand there', async () => {

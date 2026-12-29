@@ -103,8 +103,8 @@ fn checked(input: &GadgetInput) -> Result<Checked> {
         ),
         _ => {
             return Err(fail::invalid(
-                "Choose a kind of gadget.",
-                "Bitte eine Art von Gadget wählen.",
+                "Choose what the tile shows.",
+                "Bitte wählen, was die Kachel zeigt.",
             ));
         }
     };
@@ -180,8 +180,8 @@ pub fn add_gadget(dashboard: Option<i64>, input: &GadgetInput) -> Result<GadgetV
     let gadgets = held(&dashboard)?;
     if gadgets.len() >= GADGET_LIMIT {
         return Err(fail::invalid(
-            "A dashboard holds at most 20 gadgets.",
-            "Ein Dashboard hat höchstens 20 Gadgets.",
+            "A dashboard holds at most 20 tiles.",
+            "Ein Dashboard hat höchstens 20 Kacheln.",
         ));
     }
     let Checked {

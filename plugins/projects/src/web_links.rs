@@ -76,13 +76,17 @@ impl Place {
     }
 }
 
-fn address(text: &str) -> Result<String> {
-    let text = text.trim();
+pub fn is_address(text: &str) -> bool {
     let host = text
         .strip_prefix("https://")
         .and_then(|rest| rest.split(['/', '?', '#']).next());
     let is_clean = text.chars().all(|c| !c.is_whitespace() && !c.is_control());
-    if host.is_none_or(str::is_empty) || !is_clean || text.len() > LONGEST_ADDRESS {
+    host.is_some_and(|host| !host.is_empty()) && is_clean && text.len() <= LONGEST_ADDRESS
+}
+
+fn address(text: &str) -> Result<String> {
+    let text = text.trim();
+    if !is_address(text) {
         return Err(fail::invalid(
             "The address starts with https://.",
             "Die Adresse beginnt mit https://.",

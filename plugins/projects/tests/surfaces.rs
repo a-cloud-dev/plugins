@@ -73,7 +73,7 @@ fn an_export_from_elsewhere_keeps_people_status_and_parents() {
     assert_eq!(imported["failed"], json!([]));
     let rows: Vec<&Value> = imported["notes"].as_array().unwrap().iter().collect();
     let rows: Vec<&Value> = rows.iter().map(|note| &note["row"]).collect();
-    assert_eq!(rows, [&json!(4), &json!(5), &json!(6)]);
+    assert_eq!(rows, [&json!(0), &json!(4), &json!(5), &json!(6)]);
     assert_eq!(
         w.found(
             "status = Done AND assignee = ben AND labels = blue AND points = 5 AND due = 2026-12-24"

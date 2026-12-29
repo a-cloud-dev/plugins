@@ -36,6 +36,7 @@ function Everything({ view, box, teller }: Pick<Props, 'view' | 'box' | 'teller'
     box.choose([])
     await box.refresh()
     if (!refused) teller.say(many(t, 'everything.done', changed))
+    else if (changed > 0) teller.add(many(t, 'everything.done', changed))
   }
   if (progress >= 0) return <Text tone="muted">{many(t, 'everything.done', progress)}</Text>
   const items = view.place === 'drafts' ? [{ id: 'trash', label: t('drafts.discard') }] : (['read', 'archive', 'trash'] as const).map((id) => ({ id, label: t(`act.${id}`) }))
@@ -102,7 +103,7 @@ function Tools({ view, box, teller, narrow, onFilter, onDates }: Pick<Props, 'vi
       <Spacer />
       {narrow ? null : <UndoLine teller={teller} />}
       {isChoosable && rows.length > 0 ? <Button variant="text" onPress={() => box.choose(rows.map((row) => row.id))}>{t('choose.all')}</Button> : null}
-      {(isChoosable && place !== 'drafts' && rows.length > 0) || unread ? <ToggleChip label={t('unread')} pressed={unread} onChange={(on) => void visit('get', mailPath({ place, query: '', unread: on }))} /> : null}
+      {(isChoosable && !['drafts', 'sent'].includes(place) && rows.length > 0) || unread ? <ToggleChip label={t('unread')} pressed={unread} onChange={(on) => void visit('get', mailPath({ place, query: '', unread: on }))} /> : null}
     </>
   )
 }
@@ -118,7 +119,7 @@ export function ListBar({ view, box, teller, bar, narrow, onFilter, onDates }: P
     <Stack gap={2}>
       <SelectionBar count={canAct(place) ? chosen.length : 0} total={rows.length} onAll={() => box.choose(rows.map((row) => row.id))} onClear={() => box.choose([])} resting={tools}>
         {bar}
-        {chosen.length === rows.length && box.more ? <Everything view={view} box={box} teller={teller} /> : null}
+        {chosen.length === rows.length && box.more && !view.list.unsure ? <Everything view={view} box={box} teller={teller} /> : null}
       </SelectionBar>
       {narrow && view.query === '' ? <UndoLine teller={teller} /> : null}
       {isBin && rows.length > 0 ? <Text tone="muted" size="small">{t('bin.note')}</Text> : null}

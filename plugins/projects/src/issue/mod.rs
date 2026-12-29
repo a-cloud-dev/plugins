@@ -76,7 +76,30 @@ pub fn parse_key(text: &str) -> Option<(String, i64)> {
     plain.then_some((project, number))
 }
 
+fn once_called(key: &str) -> Result<Option<(Issue, Project)>> {
+    let Some((prefix, number)) = parse_key(key) else {
+        return Ok(None);
+    };
+    let old = format!("{prefix}-{number}");
+    let held = Issue::query().filter(Issue::OLD_KEY.eq(old));
+    for issue in held.order_by_desc("id").all()? {
+        let is_open = access::level(issue.project_id)?.is_some();
+        if is_open && secrecy::sees(&issue)? {
+            let project = Project::get(Id::from(issue.project_id))?;
+            return Ok(Some((issue, project)));
+        }
+    }
+    Ok(None)
+}
+
 pub fn find_by_key(key: &str) -> Result<Option<(Issue, Project)>> {
+    match called(key)? {
+        Some(found) => Ok(Some(found)),
+        None => once_called(key),
+    }
+}
+
+fn called(key: &str) -> Result<Option<(Issue, Project)>> {
     let Some((prefix, number)) = parse_key(key) else {
         return Ok(None);
     };

@@ -8,7 +8,6 @@ import type { ImportRow } from '../shared/types.ts'
 import { useGoing } from '../shared/visit.ts'
 import type { TabProps } from './tab.ts'
 
-const HEIGHT = 96
 const HALTED = ['stopped', 'full']
 
 function told(t: ReturnType<typeof useT>, row: ImportRow, isActive: boolean): string {
@@ -66,7 +65,7 @@ export function ImportTab({ view, teller, here }: TabProps) {
         <Stack gap={3}>
           <Select label={t('import.target')} value={target} options={['archive', 'inbox'].map((value) => ({ value, label: t(`import.to.${value}`) }))} onChange={setTarget} />
           <Checkbox label={t('import.label')} checked={label} onChange={setLabel} />
-          <Surface name="bring" label={t('import.choose')} surface={surface} data={data} height={HEIGHT} onMessage={({ type, data: sent }) => (type === 'active' ? setActive(sent as number | null) : void take(sent as Sent))} />
+          <Surface name="bring" label={t('import.choose')} surface={surface} data={data} height="content" onMessage={({ type, data: sent }) => (type === 'active' ? setActive(sent as number | null) : void take(sent as Sent))} />
           <Text tone="muted" size="small">{t('import.note')}</Text>
         </Stack>
       </Section>

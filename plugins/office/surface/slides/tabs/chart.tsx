@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChartColumn, ChartNoAxesColumn, FileSpreadsheet, Network, Paintbrush, Plus, Shapes, Table2, Type, UnfoldHorizontal } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChartColumn, ChartNoAxesColumn, FileSpreadsheet, Network, Paintbrush, Plus, RotateCcw, Shapes, Table2, Type, UnfoldHorizontal } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { button, menu, type Entry, type Tab } from '../../ui/ribbon.ts'
 import { DIAGRAM_GROUPS, DIAGRAMS } from '../diagrams.ts'
@@ -74,8 +74,13 @@ const COLOURS: readonly (readonly [string, Words])[] = [
 ]
 
 const layouts = (model: Model): readonly Choice[] => {
-  const now = model.state.status.shape?.data.diagram?.kind
-  return DIAGRAMS.map(({ kind, words, group }, at) => ({ key: kind, id: 'smartArt.layout', params: { kind }, words, on: now === kind, area: around(model), heading: DIAGRAMS[at - 1]?.group === group ? undefined : DIAGRAM_GROUPS[group] }))
+  const now = model.state.status.diagram?.kind
+  return DIAGRAMS.map(({ kind, words, group }, at) => ({ key: kind, id: 'smartArt.layout', params: { kind }, words, on: now === kind, area: around(model, model.state.status.diagram?.place), heading: DIAGRAMS[at - 1]?.group === group ? undefined : DIAGRAM_GROUPS[group] }))
+}
+
+const paints = (model: Model, id: string, key: 'style' | 'colors', usual: string, list: readonly (readonly [string, Words])[]): readonly Choice[] => {
+  const now = model.state.status.diagram?.[key] || usual
+  return list.map(([value, words]) => ({ key: value, id, params: { [key]: value }, words, on: now === value, area: around(model, model.state.status.diagram?.place) }))
 }
 
 export const diagramTools = (model: Model): Tab => ({
@@ -109,11 +114,11 @@ export const diagramTools = (model: Model): Tab => ({
       words: ['Styles', 'Formatvorlagen'],
       icon: Paintbrush,
       blocks: [
-        { big: menu('', ['Change colours', 'Farben ändern'], Paintbrush, [looks({ model, width: 86, columns: 5, choices: COLOURS.map(([colors, words]) => ({ key: colors, id: 'smartArt.colors', params: { colors }, words, area: around(model) })) }, 'colours')]) },
-        { big: menu('', ['Styles', 'Formatvorlagen'], Shapes, [looks({ model, width: 104, columns: 3, choices: STYLES.map(([style, words]) => ({ key: style, id: 'smartArt.style', params: { style }, words, area: around(model) })) }, 'styles')]) },
+        { big: menu('', ['Change colours', 'Farben ändern'], Paintbrush, [looks({ model, width: 86, columns: 5, choices: paints(model, 'smartArt.colors', 'colors', 'colorful', COLOURS) }, 'colours')]) },
+        { big: menu('', ['Styles', 'Formatvorlagen'], Shapes, [looks({ model, width: 104, columns: 3, choices: paints(model, 'smartArt.style', 'style', 'flat', STYLES) }, 'styles')]) },
       ],
     },
-    { key: 'convert', words: ['Convert', 'Konvertieren'], icon: Shapes, blocks: [{ stack: [button('smartArt.toText', ['Convert to text', 'In Text konvertieren'], Type), button('smartArt.toShapes', ['Convert to shapes', 'In Formen konvertieren'], Shapes)] }] },
+    { key: 'reset', words: ['Reset', 'Zurücksetzen'], icon: RotateCcw, blocks: [{ big: button('ui.resetDiagram', ['Reset graphic', 'Grafik zurücksetzen'], RotateCcw) }, { stack: [button('smartArt.toText', ['Convert to text', 'In Text konvertieren'], Type), button('smartArt.toShapes', ['Convert to shapes', 'In Formen konvertieren'], Shapes)] }] },
     described,
     arrangeFrame,
     sizeGroup(model),

@@ -1,3 +1,4 @@
+html { overflow: hidden auto; }
 body { overflow-x: auto; }
 main { min-height: 21px; line-height: 1.5; padding-bottom: 2px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .dark .own { padding: 16px; border-radius: var(--radius-lg); color: #1f2328; background: #fff; color-scheme: light; }

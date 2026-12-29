@@ -75,6 +75,7 @@ test('the summary adds up and leads to the issues behind a number', async () => 
   const bars = (label: string) => page.all('Chart').find((chart) => chart.props.label === label)!
   expect(row('Unassigned').props.meta).toBe('3 · 75 %')
   const shown = page.find('Surface', 'Summary')
+  expect(shown.props.height).toBe('content')
   expect(shown.props.data).toMatchObject({ numbers: [{ id: 'completed', count: '0' }, { count: '8' }, { count: '0' }, { count: '0' }] })
   expect(bars('Status').props).toMatchObject({ kind: 'ring', x: { values: ['To Do', 'Done'], signals: ['gray', 'green'] }, series: [{ values: [4, 4] }] })
   expect(bars('Priorities').props.series[0]!.values).toEqual([4])

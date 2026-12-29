@@ -1,3 +1,4 @@
+use acloud::ErrorKind;
 use acloud::prelude::*;
 use acloud::search::{self, Entry};
 
@@ -11,11 +12,14 @@ use crate::people::Me;
 use crate::prefs;
 use crate::subscriptions;
 
-const HITS: u32 = 50;
+const SIFTED_AT_ONCE: usize = 100;
 const LONGEST_PEOPLE: usize = 1000;
 const TALKS_A_STEP: u32 = 10;
 const NEWS_A_STEP: u32 = 40;
-const LONGEST: usize = 16 * 1024;
+pub const LONGEST: usize = 16 * 1024;
+pub const GOES_ON: &str = "mailtextgoeson";
+pub const FILE_WAITS: &str = "mailfilewaits";
+const LONGEST_READ: usize = LONGEST - 64;
 const LONGEST_TITLE: usize = 280;
 const FILES_READ: usize = 3;
 const LARGEST_FILE: u64 = 1024 * 1024;
@@ -23,6 +27,8 @@ const LARGEST_FILE: u64 = 1024 * 1024;
 pub struct Hit {
     pub message: String,
     pub talk: String,
+    pub piece: String,
+    pub at: i64,
 }
 
 #[data]
@@ -34,17 +40,39 @@ pub fn subject(id: Id) -> Subject {
     Subject::new("preference", id)
 }
 
-pub fn find(person: &str, words: &str) -> Result<Vec<Hit>> {
-    let about = subject(prefs::load(person)?.id);
-    let found = search::find(words, Some(&about), HITS)?;
-    let hits = found.into_iter().filter_map(|hit| {
+pub fn newest(
+    about: &Subject,
+    query: &str,
+    after: Option<&str>,
+    limit: u32,
+) -> Result<(Vec<Hit>, Option<String>)> {
+    let found = search::newest(query)
+        .about(about)
+        .after(after)
+        .page(limit)?;
+    let hits = found.hits.into_iter().filter_map(|hit| {
         let (_, talk) = hit.path.split_once("open=")?;
         Some(Hit {
             message: hit.id,
             talk: talk.to_owned(),
+            piece: hit.snippet.replace(GOES_ON, "").replace(FILE_WAITS, ""),
+            at: hit.changed_at.unix_micros(),
         })
     });
-    Ok(hits.collect())
+    Ok((hits.collect(), found.next))
+}
+
+pub fn sift(query: &str, ids: &[String]) -> Result<Vec<(String, bool)>> {
+    let mut known = Vec::new();
+    for some in ids.chunks(SIFTED_AT_ONCE) {
+        let found = match search::sift(query, some) {
+            Err(error) if error.kind() == ErrorKind::Invalid => return Ok(Vec::new()),
+            found => found?,
+        };
+        known.extend(found.matching.into_iter().map(|id| (id, true)));
+        known.extend(found.not_matching.into_iter().map(|id| (id, false)));
+    }
+    Ok(known)
 }
 
 pub fn forget(messages: &[String]) -> Result<()> {
@@ -60,6 +88,17 @@ fn cut(text: &str, most: usize) -> &str {
         end -= 1;
     }
     &text[..end]
+}
+
+fn apart(text: &str) -> String {
+    let is_sign = |letter: char| !letter.is_alphanumeric();
+    let glued = text.split_whitespace().filter(|word| {
+        let word = word.trim_end_matches(is_sign);
+        word.contains(is_sign)
+    });
+    let words = glued.flat_map(|word| word.split(is_sign));
+    let words = words.filter(|word| !word.is_empty());
+    words.collect::<Vec<&str>>().join(" ")
 }
 
 fn is_text(part: &Part) -> bool {
@@ -107,19 +146,26 @@ fn entry(about: &Subject, letter: &Letter, is_deep: bool) -> Entry {
     }
     for part in &letter.parts {
         text.push_str(&part.name);
-        text.push(' ');
-        text.push_str(&part.name.replace(['.', '_', '-'], " "));
         text.push('\n');
     }
     text.push_str(crate::doc::split(&letter.text).0);
     text.push('\n');
     text.push_str(&inside(letter, is_deep));
+    text.push('\n');
+    text.push_str(&apart(&text));
+    let mut open = String::new();
+    if text.len() > LONGEST_READ {
+        open = format!("\n{GOES_ON}");
+    }
+    if !is_deep && letter.parts.iter().any(is_document) {
+        open = format!("{open}\n{FILE_WAITS}");
+    }
     let title = cut(&letter.head.subject, LONGEST_TITLE);
     Entry {
         id: letter.head.id.clone(),
         about: vec![about.clone()],
         title: if title.is_empty() { "–" } else { title }.to_owned(),
-        text: cut(&text, LONGEST).to_owned(),
+        text: format!("{}{open}", cut(&text, LONGEST_READ)),
         path: format!("/?in=all&open={}", letter.head.talk),
         changed_at: letter.head.at,
     }
@@ -202,4 +248,20 @@ pub fn step() -> Result<Progress> {
     Ok(Progress {
         complete: complete && !news.more,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::apart;
+
+    #[test]
+    fn words_glued_by_signs_stand_apart_too() {
+        let text = "See Glider_hangar.pdf, red/hangar and https://a.example/dock?x=1 now.";
+        assert_eq!(
+            apart(text),
+            "Glider hangar pdf red hangar https a example dock x 1"
+        );
+        assert_eq!(apart("-22 lena@example.com"), "22 lena example com");
+        assert_eq!(apart("Nothing glued here, really!"), "");
+    }
 }

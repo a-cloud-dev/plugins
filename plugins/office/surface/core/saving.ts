@@ -19,6 +19,7 @@ const AGAIN_MS = 15_000
 export class Saving {
   readonly store: Store<Shown>
   live: { readonly on: boolean; readonly parting: unknown; save: () => Promise<string>; relock: (set: Turn, back: Turn) => Promise<Relocked>; outside: (version: string) => void } | null = null
+  joining: Promise<void> = Promise.resolve()
   onStuck: () => void = () => undefined
   private changedAt = 0
   private typed = 0
@@ -223,6 +224,8 @@ export class Saving {
     await this.check()
     if (['held', 'gone', 'conflict'].includes(this.store.get().state)) return
     this.store.set({ state: 'saving' })
+    await this.joining
+    if (this.store.get().state === 'gone') return
     const began = Date.now()
     const outcome = await this.send()
     if (!this.store.get().cut) this.freeAt = Math.min(began + SHARE * (Date.now() - began), Date.now() + LONGEST_PAUSE_MS)

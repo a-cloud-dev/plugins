@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use super::draft;
-use super::sheet::{self, Sheet};
+use super::sheet::Sheet;
 use super::stages;
 use crate::dates;
 use crate::planning::sprints::Past;
@@ -34,7 +34,7 @@ fn seen(sheet: &Sheet) -> Vec<(String, Seen)> {
     for row in 0..sheet.rows.len() {
         let points = draft::points(sheet, row).ok().flatten().unwrap_or(0.0);
         let is_done = stages::is_done(sheet, row);
-        let resolved = sheet::moment(sheet.read(row, "resolved"));
+        let resolved = sheet.days.moment(sheet.read(row, "resolved"));
         let names = names(sheet, row);
         for (place, name) in names.iter().enumerate() {
             let place_of = *at.entry(name.to_lowercase()).or_insert_with(|| {

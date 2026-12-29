@@ -3,11 +3,11 @@ use acloud::serde_json::{Value, json};
 
 use super::draft;
 use super::people::People;
-use super::sheet::{self, Sheet};
+use super::sheet::Sheet;
+use crate::rich;
 use crate::tables::NewComment;
-use crate::{access, dates, rich};
 
-const MOST: usize = 100;
+pub const MOST: usize = 500;
 const LONGEST_NAME: usize = 60;
 const ACCOUNT: usize = 20;
 
@@ -29,8 +29,11 @@ fn heading(name: &str, day: Option<&str>) -> Option<String> {
 fn one(sheet: &Sheet, people: &People, cell: &str) -> Option<Said> {
     let mut parts = cell.splitn(3, ';');
     let (day, name, rest) = (parts.next(), parts.next(), parts.next());
-    let day = day.and_then(|day| sheet::date(day).ok());
-    let at = cell.split(';').next().and_then(sheet::moment);
+    let day = day.and_then(|day| sheet.days.date(day));
+    let at = cell
+        .split(';')
+        .next()
+        .and_then(|day| sheet.days.moment(day));
     let (name, words) = match (&day, name, rest) {
         (Some(_), Some(name), Some(rest)) => (people.name(name.trim()), rest),
         _ => ("", cell),
@@ -48,8 +51,18 @@ fn one(sheet: &Sheet, people: &People, cell: &str) -> Option<Said> {
     Some(Said {
         text: rich::plain_text(&body).ok()?,
         body,
-        at: at.unwrap_or_else(dates::now),
+        at: at.unwrap_or(sheet.days.now),
     })
+}
+
+pub fn undated(sheet: &Sheet, row: usize) -> impl Iterator<Item = &str> {
+    let cells = sheet.all(row, "comment").filter(|_| sheet.is_jira());
+    let days = cells.filter_map(|cell| {
+        let mut parts = cell.splitn(3, ';');
+        let day = parts.next()?;
+        parts.nth(1).map(|_| day.trim())
+    });
+    days.filter(|day| !sheet.days.is_open(day) && !sheet.days.is_read(day))
 }
 
 pub fn read(sheet: &Sheet, people: &People, row: usize) -> Vec<Said> {
@@ -63,10 +76,10 @@ pub fn read(sheet: &Sheet, people: &People, row: usize) -> Vec<Said> {
 }
 
 impl Said {
-    pub fn comment(self, issue: i64) -> NewComment {
+    pub fn comment(self, issue: i64, person: &str) -> NewComment {
         NewComment {
             issue_id: issue,
-            author_id: access::person(),
+            author_id: person.to_owned(),
             body: Json(self.body),
             body_text: self.text,
             created_at: self.at,

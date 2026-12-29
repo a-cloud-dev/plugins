@@ -1,4 +1,4 @@
-import { Chart, List, Section, Stack, Surface, Text, useNarrow, useState, type Mark, type Signal } from '@a-cloud/ui'
+import { Chart, List, Section, Stack, Surface, Text, useState, type Mark, type Signal } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { About } from './about.tsx'
 import { issueAddress, listAddress } from './address.ts'
@@ -52,8 +52,6 @@ function Bars({ title, hint, lines, onOpen }: { title: string; hint?: string; li
   )
 }
 
-const HEIGHT = { phone: 240, wide: 80 }
-
 function Ring({ title, lines, onOpen }: { title: string; lines: Line[]; onOpen: (q: string) => void }) {
   const t = useText()
   if (lines.length === 0) return <Shares title={title} lines={lines} onOpen={onOpen} />
@@ -70,18 +68,15 @@ type Counts = Record<(typeof COUNTS)[number]['id'], number>
 function Overview({ counts, onOpen }: { counts: Counts; onOpen: (q: string) => void }) {
   const t = useText()
   const amount = useAmount()
-  const isNarrow = useNarrow()
-  const [height, setHeight] = useState(isNarrow ? HEIGHT.phone : HEIGHT.wide)
   const queries = new Map<string, string>(COUNTS.map(({ id, q }) => [id, q]))
   const data = {
     numbers: COUNTS.map(({ id, sign, signal }) => ({ id, sign, signal, count: amount(counts[id]), words: t(`prj.summary.${id}`) })),
   }
   const heard = ({ type, data: value }: { type: string; data: unknown }) => {
-    if (type === 'height' && typeof value === 'number') setHeight(Math.min(4000, Math.max(80, value)))
     const q = type === 'open' && typeof value === 'string' ? queries.get(value) : undefined
     if (q) onOpen(q)
   }
-  return <Surface name="overview" label={t('prj.tab.summary')} height={height} data={data} onMessage={heard} />
+  return <Surface name="overview" label={t('prj.tab.summary')} height="content" most={800} data={data} onMessage={heard} />
 }
 
 function linesOf(cells: OverviewData['cells'], config: Config, t: ReturnType<typeof useText>) {
@@ -94,7 +89,7 @@ function linesOf(cells: OverviewData['cells'], config: Config, t: ReturnType<typ
     statuses: filled(config.statuses.map((status) => ({ key: String(status.id), title: status.name, count: count((cell) => cell.status === status.id), q: `status = ${quoted(status.name)}`, mark: { kind: 'icon', icon: 'check', label: t(`prj.summary.${status.category}`), signal: statusSignal(status, config.statuses) }, signal: statusSignal(status, config.statuses) }))),
     priorities: filled(PRIORITIES.map(({ value, key, signal }) => ({ key, signal, title: t(key), count: open.reduce((sum, cell) => (cell.priority === value ? sum + cell.count : sum), 0), q: `priority = ${key.split('.').at(-1)} AND resolved is empty`, mark: priorityMark(value, t(key)) }))),
     types: filled(config.types.map((type) => ({ key: String(type.id), title: type.name, count: count((cell) => cell.kind === type.id), q: `type = ${quoted(type.name)}`, mark: typeMark(type) }))),
-    people: filled(people.map(([person, name]): Line => ({ key: person, title: person === '' ? t('prj.unassigned') : (name ?? t('prj.deletedUser')), count: open.reduce((sum, cell) => (cell.person === person ? sum + cell.count : sum), 0), q: person === '' ? 'assignee is empty AND resolved is empty' : `assignee = ${quoted(name ?? person)} AND resolved is empty`, mark: { kind: 'avatar', ...(name ? { name } : {}), label: name ?? t('prj.unassigned') } }))).sort((a, b) => b.count - a.count).slice(0, MOST_PEOPLE),
+    people: filled(people.map(([person, name]): Line => ({ key: person, title: person === '' ? t('prj.unassigned') : (name ?? t('prj.deletedUser')), count: open.reduce((sum, cell) => (cell.person === person ? sum + cell.count : sum), 0), q: person === '' ? 'assignee is empty AND resolved is empty' : `assignee = ${quoted(name ?? person)} AND resolved is empty`, mark: { kind: 'avatar', ...(name ? { name } : {}), label: name ?? t('prj.unassigned') } }))).sort((a, b) => Number(a.key === '') - Number(b.key === '') || b.count - a.count).filter((line, at) => line.key === '' || at < MOST_PEOPLE),
   }
 }
 

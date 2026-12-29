@@ -51,7 +51,7 @@ A test run covers the page tests, formatting, the Rust tests, clippy and the che
 
 ## Releases
 
-Every app has its own version and its own release, tagged like `mail-v1.2.3`. [release-please](https://github.com/googleapis/release-please) reads the commit messages (`fix: ...`, `feat: ...`) and keeps one pull request open with the next versions and changelogs. Merging it makes the releases, and each gets its package. A package is signed only if the repository has the secret `ACLOUD_SIGNING_KEY`; otherwise the release says that it is unsigned.
+Every app has its own version and its own release, tagged like `mail-v1.2.3`. [release-please](https://github.com/googleapis/release-please) reads the commit messages (`fix: ...`, `feat: ...`) and keeps one pull request open with the next versions and changelogs. Merging it makes the releases, and each gets its package, unsigned. A package that is attached is never replaced. The [registry](https://github.com/a-cloud-dev/registry) signs it after a review, and only then does the store offer it.
 
 What the app store says about a new version is written by hand in the app's `listing.toml`, together with the change. Add one block above the others, or a line to the block that is already waiting:
 

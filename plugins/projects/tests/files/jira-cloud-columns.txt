@@ -1,0 +1,108 @@
+Summary
+Issue key
+Issue id
+Issue Type
+Status
+Project key
+Project name
+Project type
+Project lead
+Project lead id
+Project description
+Priority
+Resolution
+Assignee
+Assignee Id
+Reporter
+Reporter Id
+Creator
+Creator Id
+Created
+Updated
+Last Viewed
+Resolved
+Due date
+Votes
+Labels
+Labels
+Description
+Environment
+Watchers
+Watchers Id
+Original estimate
+Remaining Estimate
+Time Spent
+Work Ratio
+Σ Original Estimate
+Σ Remaining Estimate
+Σ Time Spent
+Security Level
+Inward issue link (Blocks)
+Inward issue link (Blocks)
+Inward issue link (Blocks)
+Inward issue link (Blocks)
+Outward issue link (Blocks)
+Inward issue link (Polaris issue link)
+Inward issue link (Polaris issue link)
+Inward issue link (Polaris issue link)
+Outward issue link (Polaris issue link)
+Inward issue link (Relates)
+Inward issue link (Relates)
+Outward issue link (Relates)
+Attachment
+Custom field (Actual Size)
+Custom field (Actual end)
+Custom field (Actual start)
+Custom field (Attachment count)
+Custom field (Bugs of Epic count)
+Custom field (Bugs of Epic in Done status category count)
+Custom field (Bugs of Epic in In Progress status category count)
+Custom field (Bugs of Epic in To Do status category count)
+Custom field (Category)
+Custom field (Change reason)
+Custom field (Change risk)
+Custom field (Change type)
+Custom field (Children of Epic count)
+Custom field (Children of Epic in Done status category count)
+Custom field (Children of Epic in In Progress status category count)
+Custom field (Children of Epic in To Do status category count)
+Custom field (Comment count)
+Custom field (Development)
+Custom field (Epic Color)
+Custom field (Epic Name)
+Custom field (Epic Status)
+Custom field (Goals)
+Custom field (Impact)
+Custom field (Issue color)
+Custom field (Issue link count)
+Custom field (Locked forms)
+Custom field (Open forms)
+Custom field (Project overview key)
+Custom field (Project overview status)
+Custom field (Rank)
+Custom field (Request Type)
+Custom field (Sentiment)
+Custom field (Size Estimate)
+Custom field (Start date)
+Custom field (Stories of Epic count)
+Custom field (Stories of Epic in Done status category count)
+Custom field (Stories of Epic in In Progress status category count)
+Custom field (Stories of Epic in To Do status category count)
+Custom field (Story Points)
+Custom field (Story point estimate)
+Custom field (Submitted forms)
+Custom field (Subtask count)
+Custom field (Target end)
+Custom field (Target start)
+Custom field (Team)
+Custom field (Total forms)
+Custom field (Updated by users count)
+Custom field (Vulnerability)
+Custom field ([CHART] Date of First Response)
+Custom field ([CHART] Time in Status)
+Comment
+Comment
+Parent
+Parent summary
+Status Category
+Status Category Changed

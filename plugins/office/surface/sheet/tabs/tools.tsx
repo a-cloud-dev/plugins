@@ -1,4 +1,4 @@
-import { BarChart3, Database, Eraser, Expand, Eye, Layers, LayoutTemplate, ListX, Minimize2, Move, PaintBucket, Palette, Plus, RefreshCw, Rows3, Shapes, Sigma, Subtitles, Table, TableProperties, Tag, Trash2, Type, Undo2 } from 'lucide-react'
+import { BarChart3, Database, Eraser, Expand, Eye, Layers, LayoutTemplate, ListX, Minimize2, Move, PaintBucket, Palette, Plus, RefreshCw, Rows3, Shapes, Sigma, Subtitles, Table, TableProperties, Tag, Trash2, Type, Undo2, type LucideIcon } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { colourEntry } from '../../ui/look.tsx'
 import { NameBox } from '../../ui/NameBox.tsx'
@@ -7,7 +7,7 @@ import { Tick } from '../../ui/Tick.tsx'
 import { CHART_KINDS } from '../charts.ts'
 import { TableLooks } from '../grids/Looks.tsx'
 import type { Model } from '../model.ts'
-import type { Table as Held } from '../types.ts'
+import type { Pivot, Table as Held } from '../types.ts'
 import { arrange } from './page.tsx'
 
 const tick = (model: Model, id: string, words: Words, on: boolean): Control => ({ kind: 'own', key: id, words, draw: () => <Tick words={words} on={on} onChange={(value) => model.run({ id, params: { on: value }, words })} /> })
@@ -124,7 +124,28 @@ export function objectTools(model: Model): Tab {
   return { key: 'objectTools', words: equation ? ['Equation', 'Formel'] : shape ? ['Shape Format', 'Formformat'] : ['Picture Format', 'Bildformat'], context: true, groups: [...(chosen?.kind === 'image' ? [ADJUST] : []), ...(shape && thing?.shape !== 'WordArt' ? [looks] : []), ...(equation ? [] : [described]), arrange(model), size, removal(model)] }
 }
 
-export const pivotTools = (model: Model): Tab => ({
+type Choice = readonly [value: string, words: Words]
+
+const SUBTOTALS: readonly Choice[] = [
+  ['none', ['None', 'Keine']],
+  ['top', ['Above the group', 'Oben in der Gruppe']],
+  ['bottom', ['Below the group', 'Unten in der Gruppe']],
+]
+const GRAND_TOTALS: readonly Choice[] = [
+  ['on', ['Rows and columns', 'Zeilen und Spalten']],
+  ['off', ['None', 'Keine']],
+  ['rows', ['Rows only', 'Nur Zeilen']],
+  ['columns', ['Columns only', 'Nur Spalten']],
+]
+const LAYOUTS: readonly Choice[] = [
+  ['compact', ['Compact', 'Kurzformat']],
+  ['outline', ['Outline', 'Gliederungsformat']],
+  ['tabular', ['Tabular', 'Tabellenformat']],
+]
+const choices = (id: string, param: string, words: Words, icon: LucideIcon, all: readonly Choice[], now: string): Control =>
+  menu(id, words, icon, all.map(([value, each]) => ({ id, params: { [param]: value }, words: each, on: () => value === now })))
+
+export const pivotTools = (model: Model, pivot: Pivot): Tab => ({
   key: 'pivotTools',
   words: ['PivotTable', 'PivotTable'],
   context: true,
@@ -138,12 +159,12 @@ export const pivotTools = (model: Model): Tab => ({
       blocks: [
         {
           stack: [
-            menu('pivot.subtotals', ['Subtotals', 'Teilergebnisse'], Sigma, (['none', 'top', 'bottom'] as const).map((mode) => ({ id: 'pivot.subtotals', params: { mode }, words: { none: ['None', 'Keine'], top: ['Above the group', 'Oben in der Gruppe'], bottom: ['Below the group', 'Unten in der Gruppe'] }[mode] as unknown as Words }))),
-            menu('pivot.grandTotals', ['Grand totals', 'Gesamtergebnisse'], Sigma, (['on', 'off', 'rows', 'columns'] as const).map((mode) => ({ id: 'pivot.grandTotals', params: { mode }, words: { on: ['Rows and columns', 'Zeilen und Spalten'], off: ['None', 'Keine'], rows: ['Rows only', 'Nur Zeilen'], columns: ['Columns only', 'Nur Spalten'] }[mode] as unknown as Words }))),
-            menu('pivot.reportLayout', ['Report layout', 'Berichtslayout'], Layers, (['compact', 'outline', 'tabular'] as const).map((layout) => ({ id: 'pivot.reportLayout', params: { layout }, words: { compact: ['Compact', 'Kurzformat'], outline: ['Outline', 'Gliederungsformat'], tabular: ['Tabular', 'Tabellenformat'] }[layout] as unknown as Words }))),
+            choices('pivot.subtotals', 'mode', ['Subtotals', 'Teilergebnisse'], Sigma, SUBTOTALS, pivot.subtotals),
+            choices('pivot.grandTotals', 'mode', ['Grand totals', 'Gesamtergebnisse'], Sigma, GRAND_TOTALS, pivot.grandTotals),
+            choices('pivot.reportLayout', 'layout', ['Report layout', 'Berichtslayout'], Layers, LAYOUTS, pivot.layout),
           ],
         },
-        { big: menu('pivot.style', ['Styles', 'Formate'], Palette, [{ key: 'looks', draw: (close) => <TableLooks prefix="Pivot" value={null} onChoose={(style) => (close(), model.run({ id: 'pivot.style', params: { style }, words: ['Styles', 'Formate'] }))} /> }]) },
+        { big: menu('pivot.style', ['Styles', 'Formate'], Palette, [{ key: 'looks', draw: (close) => <TableLooks prefix="Pivot" value={pivot.style} onChoose={(style) => (close(), model.run({ id: 'pivot.style', params: { style }, words: ['Styles', 'Formate'] }))} /> }]) },
         { big: button('pivot.delete', ['Delete', 'Löschen'], Eraser) },
       ],
     },

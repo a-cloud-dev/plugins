@@ -14,7 +14,7 @@ use crate::proof::Proof;
 
 const LONGEST_LINE: usize = 2000;
 const PREVIEW: usize = 256;
-const MOST_NAMED: usize = 20;
+pub const MOST_NAMED: usize = 20;
 const LONGEST_NAME: usize = 80;
 const READ_FOR_PREVIEW: u64 = 16 * 1024;
 

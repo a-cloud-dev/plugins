@@ -318,6 +318,7 @@ impl Seed<'_> {
             archived_at: None,
             security_id: None,
             team_id: None,
+            old_key: None,
         })
     }
 

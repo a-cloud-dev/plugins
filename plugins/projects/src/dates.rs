@@ -78,9 +78,12 @@ pub fn parse_date(text: &str) -> Option<i64> {
             .then(|| part.parse::<i64>().ok())
             .flatten()
     };
-    let (year, month, day) = (number(year)?, number(month)?, number(day)?);
-    let seconds = days_from_civil(year, month, day) * DAY;
-    (civil_from_days(seconds / DAY) == (year, month, day)).then_some(seconds)
+    of_parts(number(year)?, number(month)?, number(day)?)
+}
+
+pub fn of_parts(year: i64, month: i64, day: i64) -> Option<i64> {
+    let days = days_from_civil(year, month, day);
+    (civil_from_days(days) == (year, month, day)).then_some(days * DAY)
 }
 
 pub fn moment_text(at: i64) -> String {

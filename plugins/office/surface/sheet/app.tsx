@@ -68,6 +68,7 @@ function useParts(session: SheetSession, readOnly: boolean, latest: { current: {
       },
       readOnly,
     )
+    session.onTaken = (id, params) => latest.current?.run({ id: 'ui.pivotOver', params: { id, params }, words: ['Replace', 'Ersetzen'] })
     return { stage, editing, pointer }
   }, [session, readOnly, latest])
 }

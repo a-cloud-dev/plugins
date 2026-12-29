@@ -5,6 +5,7 @@ use serde_json::{Value as Json, json};
 
 use crate::editor::Editor;
 use crate::look::{described, look};
+use crate::pivoted;
 use crate::sparks;
 use crate::window::{frame, window};
 
@@ -192,7 +193,7 @@ impl Editor {
                 .pivots
                 .iter()
                 .find(|pivot| pivot.last_range.is_some_and(|range| range.contains(active)))
-                .map(|pivot| &pivot.name),
+                .map(pivoted::told),
             "spark": sparks::told(sheet, active, &wb.theme),
             "filter": sheet.autofilter.is_some(),
             "frozen": sheet.freeze.is_some(),

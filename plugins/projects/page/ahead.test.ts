@@ -53,14 +53,26 @@ test('an update to a goal sends its state with the note', async () => {
 
 const bar = (id: number, startDate: string | null, dueDate: string | null, resolved = false) => ({ id, key: `WEB-${id}`, projectId: 1, summary: `Issue ${id}`, startDate, dueDate, parentId: id === 1 ? null : 1, sprintId: null, resolved })
 
-test('open only hides done issues, a done one is never too early and undated ones are named', () => {
+test('open only hides done issues and a done one is never too early', () => {
   const roadmap = { epics: [bar(1, '2026-03-01', '2026-03-31')], progress: [], milestones: [], children: [bar(2, '2026-03-01', '2026-03-10'), bar(3, '2026-03-08', '2026-03-12'), bar(4, '2026-03-02', '2026-03-05', true), bar(5, null, null)], links: [{ source: 2, target: 3 }, { source: 2, target: 4 }] }
 
   const all = linesOf(roadmap, roadmap.epics, [])
   expect(all.links).toEqual([{ source: '2', target: '3' }])
   expect(all.overlaps.map(({ second, days }) => [second.key, days])).toEqual([['WEB-3', 3]])
-  expect(all.undated.map((issue) => issue.key)).toEqual(['WEB-5'])
   expect(linesOf(roadmap, roadmap.epics, [], true).rows.map((row) => row.id)).toEqual(['1', '2', '3', '5'])
+})
+
+test('an epic without days spans what is known of its issues, and only one without any is named', () => {
+  const inside = (id: number, parentId: number, startDate: string | null, dueDate: string | null, sprintId: number | null = null) => ({ ...bar(id, startDate, dueDate), parentId, sprintId })
+  const sprints = [{ id: 7, startsAt: Date.UTC(2026, 2, 16) / 1000, endsAt: Date.UTC(2026, 2, 29) / 1000 }]
+  const roadmap = { epics: [bar(1, null, null), bar(8, null, null), bar(9, '2026-05-01', '2026-05-02')], progress: [], milestones: [], children: [inside(2, 1, null, '2026-03-04'), inside(3, 1, null, null, 7), inside(4, 1, null, null), inside(5, 8, null, null), inside(6, 9, '2026-06-01', '2026-06-09')], links: [] }
+
+  const { rows, undated } = linesOf(roadmap, roadmap.epics, sprints)
+  const span = (id: string) => rows.filter((row) => row.id === id).map(({ start, end }) => [start, end])[0]
+  expect(span('1')).toEqual(['2026-03-04', '2026-03-29'])
+  expect(span('8')).toEqual([undefined, undefined])
+  expect(span('9')).toEqual(['2026-05-01', '2026-05-02'])
+  expect(undated.map((issue) => issue.key)).toEqual(['WEB-8'])
 })
 
 test('a new issue shows the start values of its type and a person can take them away', async () => {

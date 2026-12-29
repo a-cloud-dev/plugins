@@ -1,6 +1,8 @@
 mod judge;
 mod marked;
 pub mod parse;
+mod trust;
+mod walk;
 
 #[cfg(test)]
 mod tests;
@@ -9,19 +11,21 @@ use std::collections::HashSet;
 
 use acloud::prelude::*;
 
-use crate::doc;
-use crate::index::{self, Hit};
+use crate::index;
+use crate::language::refuse;
 use crate::listing::{Listing, Row, Sight, grouped};
 use crate::mailbox::{self, Head, Kind, Narrow};
 use crate::places::Place;
+use crate::prefs;
 pub use judge::Judge;
+use judge::{LONGEST_QUERY, asked};
 pub use marked::{Sought, marked};
 pub use parse::{Expr, Term, parse};
+use walk::{Step, Walk};
 
-const TALKS_AT_ONCE: u32 = 400;
-const TALKS_A_STEP: usize = 50;
-const AWAY_AT_ONCE: u32 = 50;
+const STEPS_AT_ONCE: usize = 8;
 const ENOUGH: usize = 30;
+const ENOUGH_FOR_ALL: usize = 100;
 const LONGEST: usize = 500;
 const MOST_HITS: usize = 5;
 
@@ -38,6 +42,15 @@ fn names_place(expr: &Expr) -> bool {
         Expr::All(parts) | Expr::Any(parts) => parts.iter().any(names_place),
         Expr::Not(part) => names_place(part),
         Expr::Is(term) => matches!(term, Term::In(_)),
+    }
+}
+
+fn is_exact(expr: &Expr, is_excluded: bool) -> bool {
+    match expr {
+        Expr::All(parts) | Expr::Any(parts) => parts.iter().any(|part| is_exact(part, is_excluded)),
+        Expr::Not(part) => is_exact(part, true),
+        Expr::Is(Term::Words(_)) => is_excluded,
+        Expr::Is(term) => matches!(term, Term::Filename(_)),
     }
 }
 
@@ -64,129 +77,176 @@ fn narrowed(terms: &[&Term], judge: &Judge<'_>) -> Narrow {
     narrow
 }
 
-fn says(head: &Head, words: &[String]) -> bool {
-    let lead = doc::lead(&head.preview).to_lowercase();
-    words.iter().any(|word| lead.contains(&word.to_lowercase()))
+struct Search<'s> {
+    judge: Judge<'s>,
+    expr: Expr,
+    query: Option<String>,
+    marks: Vec<String>,
+    anywhere: bool,
+    is_exact: bool,
+    is_unsure: bool,
+    rows: Vec<Row>,
 }
 
-fn gather(
-    judge: &Judge<'_>,
-    expr: &Expr,
-    talks: &[String],
-    seen: &mut HashSet<String>,
-    into: &mut Vec<Row>,
-) -> Result<Vec<String>> {
-    let fresh: Vec<String> = talks
-        .iter()
-        .filter(|talk| seen.insert((*talk).clone()))
-        .cloned()
-        .collect();
-    let mut vanished = Vec::new();
-    if fresh.is_empty() {
-        return Ok(vanished);
-    }
-    let heads = mailbox::heads(&fresh)?;
-    judge.learn_names(expr, &heads)?;
-    let grouped = grouped(&heads);
-    let anywhere = names_place(expr);
-    let words = marked(expr).text;
-    for talk in &fresh {
-        let Some(heads) = grouped.get(talk.as_str()) else {
-            vanished.push(talk.clone());
-            continue;
-        };
-        let fits = heads
+impl Search<'_> {
+    fn gather(
+        &mut self,
+        talks: &[String],
+        hits: Option<&HashSet<&str>>,
+    ) -> Result<HashSet<String>> {
+        let heads = mailbox::heads(talks)?;
+        let judge = &self.judge;
+        let near = heads
             .iter()
-            .filter(|head| (anywhere || !judge.sight.is_away(head)) && judge.fits(expr, head));
-        let fits: Vec<&Head> = fits.rev().copied().collect();
-        let told = fits.iter().find(|head| says(head, &words));
-        let Some(told) = told.or_else(|| fits.first()).copied() else {
-            continue;
-        };
-        let others = fits.iter().copied().filter(|head| head.id != told.id);
-        let found = std::iter::once(told).chain(others).take(MOST_HITS);
-        let away = heads.iter().all(|head| judge.sight.is_away(head));
-        let place = match away {
-            false => Place::All,
-            true if heads.iter().any(|head| judge.in_kind(head, Kind::Trash)) => Place::Trash,
-            true => Place::Spam,
-        };
-        let row = judge.sight.row(heads, &place);
-        into.extend(row.map(|row| Row {
-            hits: found.map(|head| head.id.clone()).collect(),
-            preview: doc::lead(&told.preview).to_owned(),
-            ..row
-        }));
+            .filter(|head| self.anywhere || !judge.sight.is_away(head));
+        let near: Vec<&Head> = near.collect();
+        judge.learn(&self.expr, &near, self.is_exact)?;
+        let is_open = |head: &&Head| judge.fits(&self.expr, head).is_none();
+        self.is_unsure |= self.is_exact && near.iter().any(is_open);
+        let mut fitting = near;
+        fitting.retain(|head| judge.fits(&self.expr, head) == Some(true));
+        if let Some(query) = &self.query {
+            judge.sift(query, &fitting)?;
+        }
+        let grouped = grouped(&heads);
+        let mut gone = HashSet::new();
+        for talk in talks {
+            let Some(heads) = grouped.get(talk.as_str()) else {
+                gone.insert(talk.clone());
+                continue;
+            };
+            let is_fit = |head: &&&Head| fitting.iter().any(|one| one.id == head.id);
+            let fits: Vec<&Head> = heads.iter().rev().filter(is_fit).copied().collect();
+            let found = self.query.as_ref().and_then(|query| {
+                let mut fits = fits.iter();
+                fits.find(|head| judge.is_indexed(query, head) == Some(true))
+            });
+            let is_turn = match hits {
+                Some(hits) => found.is_some_and(|head| hits.contains(head.id.as_str())),
+                None => found.is_none() && self.rows.iter().all(|row| row.id != *talk),
+            };
+            if is_turn {
+                self.rows.extend(row(judge, heads, &fits, &self.marks));
+            }
+        }
+        Ok(gone)
     }
-    Ok(vanished)
+
+    fn take(&mut self, step: Step) -> Result<()> {
+        let hits = match step {
+            Step::Talks(talks) => return self.gather(&talks, None).map(drop),
+            Step::Hits(hits) => hits,
+        };
+        self.judge
+            .met(self.query.as_deref().unwrap_or_default(), &hits);
+        let mut talks: Vec<String> = Vec::new();
+        for hit in &hits {
+            if !talks.contains(&hit.talk) {
+                talks.push(hit.talk.clone());
+            }
+        }
+        let ids = hits.iter().map(|hit| hit.message.as_str()).collect();
+        let gone = self.gather(&talks, Some(&ids))?;
+        let gone = hits.iter().filter(|hit| gone.contains(&hit.talk));
+        index::forget(&gone.map(|hit| hit.message.clone()).collect::<Vec<_>>())
+    }
 }
 
-fn from_index(hits: &[Hit]) -> Vec<String> {
-    let mut talks: Vec<String> = Vec::new();
-    for hit in hits {
-        if !talks.contains(&hit.talk) {
-            talks.push(hit.talk.clone());
+fn row(judge: &Judge<'_>, heads: &[&Head], fits: &[&Head], marks: &[String]) -> Option<Row> {
+    let (told, preview) = judge.telling(fits, marks)?;
+    let others = fits.iter().filter(|head| head.id != told.id);
+    let found = std::iter::once(&told).chain(others).take(MOST_HITS);
+    let away = heads.iter().all(|head| judge.sight.is_away(head));
+    let place = match away {
+        false => Place::All,
+        true if heads.iter().any(|head| judge.in_kind(head, Kind::Trash)) => Place::Trash,
+        true => Place::Spam,
+    };
+    let row = judge.sight.row(heads, &place)?;
+    Some(Row {
+        hits: found.map(|head| head.id.clone()).collect(),
+        at: fits.first()?.at,
+        preview,
+        ..row
+    })
+}
+
+fn required(terms: &[&Term]) -> Option<String> {
+    let mut query = String::new();
+    for term in terms {
+        let Term::Words(words) = term else { continue };
+        let Some(words) = asked(words) else { continue };
+        if query.chars().count() + words.chars().count() < LONGEST_QUERY {
+            query = format!("{query} {words}");
         }
     }
-    talks
+    let query = query.trim();
+    (!query.is_empty()).then(|| query.to_owned())
 }
 
-fn look_away(judge: &Judge<'_>, narrow: &Narrow) -> Result<Vec<String>> {
-    let mut talks = Vec::new();
-    for kind in [Kind::Spam, Kind::Trash] {
-        let within = Narrow {
-            folder: Some(judge.sight.folders.of(kind)?.to_owned()),
-            ..narrow.clone()
-        };
-        let page = mailbox::talks(&within, None, AWAY_AT_ONCE)?;
-        talks.extend(page.talks);
+fn shelves(judge: &Judge<'_>, terms: &[&Term]) -> Result<Vec<Narrow>> {
+    let narrow = narrowed(terms, judge);
+    let mut found = vec![narrow.clone()];
+    if terms.contains(&&Term::In("anywhere".to_owned())) {
+        for kind in [Kind::Spam, Kind::Trash] {
+            found.push(Narrow {
+                folder: Some(judge.sight.folders.of(kind)?.to_owned()),
+                ..narrow.clone()
+            });
+        }
     }
-    Ok(talks)
+    Ok(found)
 }
 
-pub fn run(sight: &Sight<'_>, person: &str, text: &str, after: Option<&str>) -> Result<Listing> {
+fn walk(sight: &Sight<'_>, text: &str, after: Option<&str>, is_for_all: bool) -> Result<Listing> {
     let text: String = text.chars().take(LONGEST).collect();
     let expr = parse(&text);
-    let terms = leading(&expr);
-    let mut judge = Judge::new(sight, person);
+    let mut judge = Judge::new(sight, &sight.me.id);
     judge.learn_labels(&expr)?;
-    let narrow = narrowed(&terms, &judge);
-    let mut seen = HashSet::new();
-    let mut rows = Vec::new();
-    let words = judge.learn_words(&expr)?;
-    if after.is_none() {
-        let gone = gather(&judge, &expr, &from_index(&words), &mut seen, &mut rows)?;
-        let gone = words.iter().filter(|hit| gone.contains(&hit.talk));
-        index::forget(&gone.map(|hit| hit.message.clone()).collect::<Vec<_>>())?;
-    }
-    if after.is_none()
-        && terms
-            .iter()
-            .any(|term| **term == Term::In("anywhere".to_owned()))
-    {
-        gather(
-            &judge,
-            &expr,
-            &look_away(&judge, &narrow)?,
-            &mut seen,
-            &mut rows,
-        )?;
-    }
-    let page = mailbox::talks(&narrow, after, TALKS_AT_ONCE)?;
-    let mut next = page.next;
-    let steps = page.talks.chunks(TALKS_A_STEP);
-    for (talks, places) in steps.zip(page.places.chunks(TALKS_A_STEP)) {
-        gather(&judge, &expr, talks, &mut seen, &mut rows)?;
-        if rows.len() >= ENOUGH {
-            let is_last = places.last() == page.places.last();
-            next = if is_last {
-                next
-            } else {
-                places.last().cloned()
-            };
+    let terms = leading(&expr);
+    let query = required(&terms);
+    let shelves = shelves(&judge, &terms)?;
+    let prefs = prefs::load(&sight.me.id)?;
+    let texts = query.clone().map(|query| (index::subject(prefs.id), query));
+    let is_exact = is_exact(&expr, false);
+    let enough = if is_for_all { ENOUGH_FOR_ALL } else { ENOUGH };
+    let mut walk = Walk::new(texts, shelves).go_on(after)?;
+    let mut search = Search {
+        judge,
+        query,
+        marks: marked(&expr).text,
+        anywhere: names_place(&expr),
+        is_exact,
+        is_unsure: is_for_all && is_exact && !prefs.indexed_all,
+        rows: Vec::new(),
+        expr,
+    };
+    for _ in 0..STEPS_AT_ONCE {
+        let Some(step) = walk.step()? else { break };
+        search.take(step)?;
+        if search.rows.len() >= enough {
             break;
         }
     }
-    rows.sort_by_key(|row| std::cmp::Reverse(row.at));
-    Ok(Listing { rows, next })
+    search.rows.sort_by_key(|row| std::cmp::Reverse(row.at));
+    Ok(Listing {
+        rows: search.rows,
+        next: walk.next(),
+        unsure: search.is_unsure,
+    })
+}
+
+pub fn run(sight: &Sight<'_>, text: &str, after: Option<&str>) -> Result<Listing> {
+    walk(sight, text, after, false)
+}
+
+pub fn for_all(sight: &Sight<'_>, text: &str, after: Option<&str>) -> Result<Listing> {
+    let found = walk(sight, text, after, true)?;
+    if found.unsure {
+        return Err(refuse(
+            "The search cannot say yet whether some mails have the excluded words, so they were left as they are.",
+            "Die Suche kann bei einigen E-Mails noch nicht sagen, ob die ausgeschlossenen Wörter darin stehen. Darum bleiben sie, wie sie sind.",
+        ));
+    }
+    Ok(found)
 }

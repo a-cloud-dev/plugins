@@ -2,12 +2,13 @@ use std::collections::HashMap;
 
 use acloud::prelude::*;
 
+use super::levels::{self, TypeChoice};
 use super::sheet::Sheet;
 use super::stages::plain_name;
 use crate::fail;
 use crate::tables::IssueType;
 
-const LOWEST: i32 = 2;
+pub const LOWEST: i32 = 2;
 const SAME: [[&str; 2]; 4] = [
     ["task", "aufgabe"],
     ["subtask", "teilaufgabe"],
@@ -19,10 +20,11 @@ pub struct Kinds {
     types: Vec<IssueType>,
     keys: HashMap<String, usize>,
     names: HashMap<String, Option<usize>>,
+    pub unknown: Vec<TypeChoice>,
 }
 
 impl Kinds {
-    pub fn new(types: Vec<IssueType>, sheet: &Sheet) -> Self {
+    pub fn new(types: Vec<IssueType>, sheet: &Sheet, chosen: &[TypeChoice]) -> Self {
         let mut keys = HashMap::new();
         let mut names = HashMap::new();
         for row in 0..sheet.rows.len() {
@@ -37,7 +39,14 @@ impl Kinds {
                 .and_modify(|held| *held = None)
                 .or_insert(Some(row));
         }
-        Self { types, keys, names }
+        let mut kinds = Self {
+            types,
+            keys,
+            names,
+            unknown: Vec::new(),
+        };
+        kinds.unknown = levels::unknown(&kinds, sheet, chosen);
+        kinds
     }
 
     pub fn parent_key(sheet: &Sheet, row: usize) -> String {
@@ -81,11 +90,25 @@ impl Kinds {
         task.or_else(|| fitting.min_by_key(|kind| kind.id))
     }
 
+    pub fn level_named(&self, name: &str) -> Option<i32> {
+        self.named(name).map(|kind| kind.level)
+    }
+
+    fn told(&self, name: &str) -> Option<i32> {
+        let name = plain_name(name);
+        let mut unknown = self.unknown.iter();
+        let found = unknown.find(|choice| plain_name(&choice.name) == name);
+        found.map(|choice| choice.level)
+    }
+
     fn assumed(&self, sheet: &Sheet, row: usize) -> Option<&IssueType> {
         let above = self.row_of(sheet, row).filter(|above| *above != row);
-        let level = above.map_or(1, |above| {
-            let kind = self.named(sheet.read(above, "type"));
-            kind.map_or(LOWEST, |kind| (kind.level + 1).min(LOWEST))
+        let level = self.told(sheet.read(row, "type")).unwrap_or_else(|| {
+            above.map_or(1, |above| {
+                let name = sheet.read(above, "type");
+                let level = self.level_named(name).or_else(|| self.told(name));
+                level.map_or(LOWEST, |level| (level + 1).min(LOWEST))
+            })
         });
         self.plain(level).or_else(|| self.plain(1))
     }
@@ -103,8 +126,8 @@ impl Kinds {
         };
         found.ok_or_else(|| {
             fail::invalid(
-                &format!("Unknown type {name}."),
-                &format!("Unbekannter Typ {name}."),
+                &format!("Unknown type “{name}”."),
+                &format!("Unbekannter Typ „{name}“."),
             )
         })
     }

@@ -81,7 +81,7 @@ export function BulkFields({ project = '', config, people, scrum, onApply, onClo
     const value = String(draft[id] ?? '')
     const field = config.fields.find((entry) => `${OWN}${entry.id}` === id)
     if (field && !TYPED.includes(field.kind)) return <OwnInput key={id} field={field} people={people} value={draft[id]} onChange={(next) => set(id, next)} />
-    if (id === 'labels') return <Labels key={id} plain value={[draft.labels ?? []].flat().map(String)} known={known?.labels ?? []} disabled={false} onChange={(next) => set(id, next)} />
+    if (id === 'labels') return <Labels key={id} plain value={[draft.labels ?? []].flat().map(String)} known={known?.labels ?? []} onChange={(next) => set(id, next)} />
     const many = several[id]
     if (many) return <MultiSelectField key={id} label={label} values={[draft[id] ?? []].flat().map(String)} options={many} onChange={(next) => set(id, next)} />
     const list = lists[id]

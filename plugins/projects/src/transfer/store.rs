@@ -5,14 +5,17 @@ use acloud::prelude::*;
 use acloud::{live, search};
 
 use super::belongings;
+use super::files::File;
 use super::said::Said;
 use super::work::Work;
 use crate::issue::create;
 use crate::tables::{Activity, Comment, Issue, IssueComponent, IssueValue, IssueVersion};
 use crate::tables::{IssueAffected, NewIssueAffected};
 use crate::tables::{NewActivity, NewIssue, NewIssueComponent, NewIssueValue, NewIssueVersion};
-use crate::tables::{NewStatusLog, NewWatcher, Project, Status, StatusLog, Watcher, Worklog};
-use crate::{access, rank, rules, signals};
+use crate::tables::{
+    NewStatusLog, NewWatcher, Project, Status, StatusLog, Watcher, WebLink, Worklog,
+};
+use crate::{access, dates, rank, rules, signals};
 
 const SEARCH_AT_ONCE: usize = 200;
 const ROWS_AT_ONCE: usize = 5000;
@@ -25,6 +28,7 @@ pub struct Ready {
     pub comments: Vec<Said>,
     pub work: Vec<Work>,
     pub held: belongings::Held,
+    pub files: Vec<File>,
 }
 
 fn placed(project: &Project, issues: &mut [Ready]) -> Result<()> {
@@ -174,24 +178,35 @@ pub fn all(project: &Project, statuses: &[Status], mut issues: Vec<Ready>) -> Re
     let mut plain = Vec::new();
     for one in issues {
         starts.insert(one.issue.number, one.start);
-        rest.insert(one.issue.number, (one.comments, one.work, one.held));
+        rest.insert(
+            one.issue.number,
+            (one.comments, one.work, one.held, one.files),
+        );
         plain.push(one.issue);
     }
+    let (person, now) = (access::person(), dates::now());
     let stored = Issue::insert_all(plain)?;
     let mut comments = Vec::new();
     let mut work = Vec::new();
     let mut held = Vec::new();
+    let mut links = Vec::new();
     for issue in &stored {
         let id = issue.id.get();
-        let Some((said, worked, belongings)) = rest.remove(&issue.number) else {
+        let Some((said, worked, belongings, files)) = rest.remove(&issue.number) else {
             continue;
         };
-        comments.extend(said.into_iter().map(|one| one.comment(id)));
-        work.extend(worked.into_iter().map(|one| one.entry(id)));
+        comments.extend(said.into_iter().map(|one| one.comment(id, &person)));
+        work.extend(worked.into_iter().map(|one| one.entry(id, &person)));
+        links.extend(
+            files
+                .into_iter()
+                .filter_map(|file| file.link(id, &person, now)),
+        );
         held.push((id, belongings));
     }
     Comment::insert_all(comments)?;
     Worklog::insert_all(work)?;
+    WebLink::insert_all(links)?;
     belong(&held)?;
     history(statuses, &stored, &starts)?;
     announce(project, &stored)

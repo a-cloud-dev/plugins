@@ -50,5 +50,4 @@ export default function draw(surface: SurfaceArea<Data>): void {
   document.body.append(root)
   show(surface.data)
   surface.onData(show)
-  new ResizeObserver(() => surface.send('height', Math.ceil(root.getBoundingClientRect().height))).observe(root)
 }
