@@ -9,8 +9,32 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Step 1, "Write
    - **LaTeX**: says what it is, like "PDF" and "Wiki" in the suite.
    - **Typeset** / **Satz**
    - **Papers**
-3. **One licence is not stated.** XeTeX contains `pplib`, which reads PDF pictures. Neither its folder in TeX Live nor its repository names a licence. TeX Live ships it as free software. Please decide whether that is enough; without it XeTeX could not take PDF files as pictures.
+3. `pplib` is out, see the answers of the evening. Nothing to decide unless you accept what Debian says.
 4. `.release-please-manifest.json` has no line for `latex`. It is outside what I may change.
+
+## Your answers of 2026-12-29, evening, one by one
+
+1. **Size:** the package has 49.8 MB. A package that is not there is named at its line: "tudscrbase.sty is not part of this app. Check the name, or put the file into the project."
+
+   ![A missing package is named at its line](latex/missing.webp)
+2. **pplib is out.** Its folder in TeX Live, its repository (https://github.com/contextgarden/pplib) and the announcement on the LuaTeX list name no licence. The only statement found is by Debian, not by the author: "Files: libs/pplib/* Copyright: Copyright (C) 2019-2023 Paweł Jackowski License: GPL-2+" (https://metadata.ftp-master.debian.org/changelogs/main/t/texlive-bin/unstable_copyright). So XeTeX is built without it. XeLaTeX with a PDF as a picture says at the line that pdfLaTeX takes it.
+3. **"ß" under XeLaTeX with T1:** marked as an error at the line, see below.
+4. **Phone:** the tabs of the kit, one line high.
+5. **Links in the PDF** lead to their target, web addresses open in the browser. The way to the source is the double press.
+6. **Engine script:** every Perl source has its address and SHA-256 (`engine/programs/perl-sources.txt`), and each of the 1,531 Perl files that ship, except the two or three the build writes itself, is compared with `perl-files.txt`. The run from start to end is **not finished yet**.
+7. **a.cloud 0.8.2:** the image was not there yet when I looked at 18:33 UTC. All runs so far are against 0.8.1, with a private copy of the tool that is not in the branch.
+8. **Other browsers**, same computer, seconds. The first run includes loading.
+
+   | | Chromium | Firefox 162 | WebKitGTK 2.52 |
+   |---|---|---|---|
+   | Article, first | 7.6 | 7.9 | 9.7 |
+   | Article, after a change | 0.9 / 0.7 / 0.9 | 1.0 / 0.9 / 0.9 | 1.0 / 1.1 |
+   | Thesis, first | 13.4 | 16.6 | 20.9 |
+   | Thesis, after a change | 2.5 / 2.6 / 2.8 | 3.9 / 3.1 / 3.0 | 6.9 / 3.7 |
+
+   The WebKit numbers are read from the line below the text and leave out the opening of the page, one to two seconds. WebKitGTK is not Safari; Safari and a real phone were not tried.
+
+   ![The article in WebKit](latex/webkit.webp)
 
 ## Your answers of 2026-12-29, one by one
 
