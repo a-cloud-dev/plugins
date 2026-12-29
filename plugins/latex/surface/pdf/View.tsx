@@ -8,7 +8,7 @@ import { opened, type Opened } from './pages.ts'
 import { Sheet } from './Sheet.tsx'
 import { useZoom } from './zooming.ts'
 
-const NEAR = '900px 0px'
+const NEAR = '60% 0px'
 const NONE: Opened = { document: null, pages: [] }
 
 function useDocument(bytes: Uint8Array<ArrayBuffer> | null, assets: string): Opened {

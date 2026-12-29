@@ -21,7 +21,7 @@ function valuesOf(said: string): Map<string, string>[] {
 export class Places {
   private readonly tools: Tools
   private work: Work = new Map()
-  private stem = ''
+  stem = ''
 
   constructor(tools: Tools) {
     this.tools = tools
@@ -30,6 +30,15 @@ export class Places {
   hold(stem: string, synctex: Uint8Array | undefined): void {
     this.stem = stem
     this.work = new Map(synctex ? [[`${stem}.synctex.gz`, synctex], [`${stem}.pdf`, new Uint8Array()]] : [])
+  }
+
+  get kept(): Work {
+    return this.work
+  }
+
+  resume(stem: string, work: Work): void {
+    this.stem = stem
+    this.work = work
   }
 
   private async ask(args: readonly string[]): Promise<Map<string, string>[]> {

@@ -7,6 +7,7 @@ import makeindex from '../built/programs/makeindex.mjs'
 import synctex from '../built/programs/synctex.mjs'
 import biber from '../built/programs/biber.mjs'
 import type { Glue } from './glue.ts'
+import { lending } from './memory.ts'
 import { partOf, type Part } from './parts.ts'
 import type { Program } from './program.ts'
 import { Shelves, type Index } from './shelves.ts'
@@ -52,11 +53,12 @@ export async function toolsFrom(address: string): Promise<Tools> {
   const opened = async (name: string): Promise<Uint8Array> => decompress(new Uint8Array(await (await fetched(name)).arrayBuffer()))
   const index: Index = JSON.parse(new TextDecoder().decode(await opened('index.bin')))
   const code = once(async (name) => WebAssembly.compile(new Uint8Array(await opened(`${name}.bin`)).buffer))
+  const memory = lending()
   const part = once(async (name) => partOf(await opened(`${name}.bin`)))
   const base = once(async (name): Promise<Part> => new Map([...(await part('base')), ...(await part(name))]))
   return {
     shelves: new Shelves(index, (at) => shelf(place(`${at}.bin`))),
-    program: async (name): Promise<Program> => ({ glue: GLUES[name], code: await code(name) }),
+    program: async (name): Promise<Program> => ({ glue: GLUES[name], code: await code(name), memory }),
     base: (format: FormatName) => base(format),
     biber: async () => ({ glue: biber, code: await code('biber'), library: await part('perl') }),
   }

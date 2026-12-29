@@ -6,7 +6,7 @@ into=$2
 work=$built/linked
 mkdir -p "$work" "$into"
 
-flags=(-O3 -sMODULARIZE -sEXPORT_ES6 -sENVIRONMENT=worker,node -sALLOW_MEMORY_GROWTH -sMAXIMUM_MEMORY=2GB
+flags=(-O3 -sMODULARIZE -sEXPORT_ES6 -sENVIRONMENT=worker,node -sALLOW_MEMORY_GROWTH -sMAXIMUM_MEMORY=2GB -sIMPORTED_MEMORY
   -sINVOKE_RUN=0 -sEXIT_RUNTIME=1 -sFORCE_FILESYSTEM -sSTACK_SIZE=8MB -sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain)
 search=$built/texk/kpathsea/.libs/libkpathsea.a
 

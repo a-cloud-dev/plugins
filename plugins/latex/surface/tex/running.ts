@@ -7,7 +7,7 @@ import { troublesIn, troublesOf, type Trouble } from './log.ts'
 import { isQuiet, plainly } from './plain.ts'
 import { oldLetters } from './letters.ts'
 import { areSame } from './same.ts'
-import { Typesetter, wasStopped, type Order, type Outcome, type Source, type Spot } from './typesetter.ts'
+import { Typesetter, wasShort, wasStopped, type Order, type Outcome, type Source, type Spot } from './typesetter.ts'
 
 export type Running = {
   isBusy: boolean
@@ -16,7 +16,7 @@ export type Running = {
   isOld: boolean
   log: string
   troubles: readonly Trouble[]
-  fault: 'unloaded' | 'broken' | null
+  fault: 'unloaded' | 'broken' | 'short' | null
   took: number
   isAuto: boolean
   isDraft: boolean
@@ -81,7 +81,8 @@ export class Runner {
     try {
       this.finished(await this.typesetter.typeset(sources, order, isFresh, (step) => this.state.change({ step })), performance.now() - start)
     } catch (cause) {
-      const fault = this.isStopping ? null : this.state.get().step === '' && !wasStopped(cause) ? 'unloaded' : 'broken'
+      const fault = this.isStopping ? null : wasShort(cause) ? 'short' : this.state.get().step === '' && !wasStopped(cause) ? 'unloaded' : 'broken'
+      if (fault === 'short') this.typesetter.stop()
       this.state.change({ isBusy: false, fault, isOld: this.state.get().pdf !== null })
     } finally {
       clearTimeout(end)

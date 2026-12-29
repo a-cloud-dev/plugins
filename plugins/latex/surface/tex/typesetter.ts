@@ -16,6 +16,16 @@ export type Line = { path: string; line: number }
 export type Source = { path: string; blob: string } | { path: string; text: Text }
 export type Order = { main: string; format: 'pdflatex' | 'xelatex'; isDraft: boolean; stopsAtFirst: boolean }
 
+const REST_MS = 10_000
+const SMALL_GB = 4
+
+const memoryOf = (device: object): number | null => ('deviceMemory' in device && typeof device.deviceMemory === 'number' ? device.deviceMemory : null)
+
+function isSmall(): boolean {
+  const memory = memoryOf(navigator)
+  return memory === null ? matchMedia('(pointer: coarse)').matches : memory <= SMALL_GB
+}
+
 const encoder = new TextEncoder()
 
 function outcomeOf(value: unknown): Outcome {
@@ -36,6 +46,8 @@ export class Typesetter {
   private readonly surface: SurfaceArea
   private engine: Promise<Engine> | null = null
   private there = new Map<string, Text | string>()
+  private rested: unknown = null
+  private uses = 0
 
   constructor(surface: SurfaceArea) {
     this.surface = surface
@@ -44,10 +56,30 @@ export class Typesetter {
   private started(): Promise<Engine> {
     if (this.engine) return this.engine
     this.there = new Map()
-    const made = Engine.start('tex', this.surface.assets, () => this.forget(made), ['json'])
+    const made = this.fresh(() => this.forget(made))
     made.catch(() => this.forget(made))
     this.engine = made
     return made
+  }
+
+  private async fresh(crashed: () => void): Promise<Engine> {
+    const engine = await Engine.start('tex', this.surface.assets, crashed, ['json'])
+    if (this.rested !== null) await engine.call('resume', this.rested)
+    this.rested = null
+    return engine
+  }
+
+  private async rest(): Promise<void> {
+    if (!isSmall()) return
+    const { uses, engine } = this
+    await new Promise((resolve) => setTimeout(resolve, REST_MS))
+    if (!engine || uses !== this.uses || this.engine !== engine) return
+    const running = await engine
+    const rested = await running.call('kept')
+    if (uses !== this.uses || this.engine !== engine) return
+    this.rested = rested
+    this.engine = null
+    running.stop()
   }
 
   private forget(engine: Promise<Engine>): void {
@@ -61,14 +93,18 @@ export class Typesetter {
   stop(): void {
     const running = this.engine
     this.engine = null
+    this.rested = null
     void running?.then((engine) => engine.stop()).catch(() => undefined)
   }
 
   async typeset(sources: readonly Source[], order: Order, isFresh: boolean, tell: (step: string) => void): Promise<Outcome> {
+    this.uses += 1
     const engine = await this.started()
     await this.bring(engine, sources)
     if (isFresh) await engine.call('clear')
-    return outcomeOf(await engine.each<string>('typeset', tell, order))
+    const outcome = outcomeOf(await engine.each<string>('typeset', tell, order))
+    void this.rest().catch(() => undefined)
+    return outcome
   }
 
   private async bring(engine: Engine, sources: readonly Source[]): Promise<void> {
@@ -95,13 +131,17 @@ export class Typesetter {
   }
 
   private async ask<Answer>(method: string, ...args: unknown[]): Promise<Answer | null> {
-    if (!this.engine) return null
+    if (!this.engine && this.rested === null) return null
+    this.uses += 1
     try {
-      return await (await this.engine).call<Answer>(method, ...args)
+      const answer = await (await this.started()).call<Answer>(method, ...args)
+      void this.rest().catch(() => undefined)
+      return answer
     } catch {
       return null
     }
   }
 }
 
+export const wasShort = (cause: unknown): boolean => cause instanceof EngineError && cause.message === 'memory'
 export const wasStopped = (cause: unknown): boolean => cause instanceof EngineError && cause.crashed

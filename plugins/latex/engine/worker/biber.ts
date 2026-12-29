@@ -7,9 +7,9 @@ const DESK = '/home/web_user/biber'
 
 export type Biber = { glue: Glue; code: WebAssembly.Module; library: Part }
 
-function put(module: Module, path: string, bytes: Uint8Array): void {
+function put(module: Module, path: string, bytes: Uint8Array, canOwn = false): void {
   module.FS.mkdirTree(path.slice(0, path.lastIndexOf('/')))
-  module.FS.writeFile(path, bytes, { canOwn: false })
+  module.FS.writeFile(path, bytes, { canOwn })
 }
 
 function called(module: Module, args: readonly string[]): number {
@@ -25,7 +25,7 @@ export async function cited({ glue, code, library }: Biber, stem: string, work: 
   const lines: string[] = []
   const say = (line: string): number => lines.push(line)
   const before = (module: Module): void => {
-    for (const [path, bytes] of library) put(module, `${HOME}/${path}`, bytes)
+    for (const [path, bytes] of library) put(module, `${HOME}/${path}`, bytes, true)
     for (const [path, bytes] of work) if (/\.(bib|bcf|ris|xml|conf)$/i.test(path)) put(module, `${DESK}/${path}`, bytes)
   }
   const module = await glue({

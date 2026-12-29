@@ -20,6 +20,8 @@ export type Outcome = {
 const same = (one: Uint8Array | undefined, other: Uint8Array): boolean =>
   one !== undefined && one.length === other.length && one.every((byte, at) => byte === other[at])
 
+export type Kept = { left: Work; seen: [string, string][]; room: number; last: string }
+
 export const stemOf = (main: string): string => main.slice(main.lastIndexOf('/') + 1).replace(/\.[^.]*$/, '')
 
 export class Desk {
@@ -40,6 +42,17 @@ export class Desk {
     for (const path of gone) this.project.delete(path)
   }
 
+  get kept(): Kept {
+    return { left: this.left, seen: this.helpers.kept, room: this.room, last: this.last }
+  }
+
+  resume({ left, seen, room, last }: Kept): void {
+    this.left = left
+    this.room = room
+    this.last = last
+    this.helpers.resume(seen)
+  }
+
   clear(): void {
     this.left = new Map()
     this.helpers.forget()
@@ -50,10 +63,14 @@ export class Desk {
     if (kind !== this.last) this.clear()
     this.last = kind
     const wasClean = this.left.size === 0
-    const first = await this.attempt(order, tell)
-    if (first.pdf !== undefined || wasClean || !first.hasFailed) return first
-    this.clear()
-    return this.attempt(order, tell)
+    try {
+      const first = await this.attempt(order, tell)
+      if (first.pdf !== undefined || wasClean || !first.hasFailed) return first
+      this.clear()
+      return await this.attempt(order, tell)
+    } finally {
+      this.tools.shelves.rest()
+    }
   }
 
   private async attempt(order: Order, tell: (step: string) => void): Promise<Outcome> {

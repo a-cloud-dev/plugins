@@ -8,6 +8,7 @@ export type Loading = (shelf: number) => Uint8Array
 export class Shelves {
   private readonly places = new Map<string, Map<string, Found>>()
   private readonly open = new Map<number, Uint8Array>()
+  private readonly files = new Map<string, Uint8Array>()
   private readonly load: Loading
   private readonly used = new Set<number>()
 
@@ -43,10 +44,19 @@ export class Shelves {
   }
 
   read({ kind, shelf, at, size }: Found): Uint8Array {
+    const name = `${shelf} ${at}`
+    const known = this.files.get(name)
+    if (known) return known
     this.used.add(shelf)
     const bytes = this.open.get(shelf) ?? this.load(shelf)
     this.open.set(shelf, bytes)
-    const file = bytes.subarray(at, at + size)
-    return kind === 'type1' ? closed(file) : file
+    const file = bytes.slice(at, at + size)
+    const made = kind === 'type1' ? closed(file) : file
+    this.files.set(name, made)
+    return made
+  }
+
+  rest(): void {
+    this.open.clear()
   }
 }

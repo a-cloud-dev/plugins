@@ -38,6 +38,7 @@ export type Module = {
 }
 export type Settings = {
   noInitialRun: true
+  wasmMemory?: WebAssembly.Memory
   thisProgram: string
   print: (line: string) => void
   printErr: (line: string) => void

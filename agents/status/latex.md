@@ -18,7 +18,19 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Steps 1 to 3 a
 12. **Accept and refuse can be undone** from the message that appears. If the passage was changed since, the undo says so and changes nothing.
 13. **Typing as suggestions.** Whoever may only comment simply types; whoever may write switches it on with "Type as suggestions" in the menu. The own changes stand in the text in green and red, and each passage is one suggestion, by whole words, that grows while the person goes on typing. The text itself stays unchanged until somebody accepts. Checked with two people: both write at once, one suggestion accepted while the other stays open, refused, typed and taken back, the page loaded again.
 10. The line under a message shows file and line only; the original wording is in the raw log.
-9. Memory, and 6 (the engine from start to end) and 7 (the image of a.cloud 0.8.2, not there at 18:50 UTC) are still open; memory is next.
+9. **Memory.** What held it: every pass of LaTeX left its own 122 MB (XeLaTeX 304 MB) for the browser to collect some time later, so they piled up. Now all passes share one memory, handed in from outside and emptied each time; opened package bundles are let go after a run and only the files that were read stay; only pages in sight and a little around them are drawn. Where the device has little (4 GB or less, or a touch device that does not say), the typesetter ends 10 seconds after a run and gives its helper files back first, so the next run is still one pass.
+
+| Whole page in Chromium, of which about 105 MB are the browser's own program | before | now |
+| --- | --- | --- |
+| article, highest during the first run | 496 MB | 464 MB |
+| thesis, highest during the first run | 599 MB | 568 MB |
+| thesis, highest over five runs | 758 MB | 568 MB |
+| article, highest over five runs | 678 MB | 659 MB |
+| 390 px, device with 2 GB: article, thesis at rest | not measured | 274, 292 MB |
+| the same, highest | not measured | 431, 551 MB |
+
+   After a rest the next run takes 5.3 s (thesis) instead of about 3. The engine by itself, outside a browser, stays at 388 MB from the third pass on, where it grew by 30 MB with each before. The first run is still the highest point, mostly Biber beside LaTeX; if a phone needs less, Biber is the next thing to put into the shared memory. XeLaTeX needs about 180 MB more than pdfLaTeX. If the memory does not suffice, a plain message says so and the last PDF stays readable; this was tested only on the words the programs say, not by filling a device. No real phone was tried.
+6. The engine from start to end is still running, 7. the image of a.cloud 0.8.2 was not there at 18:50 UTC.
 
 ![Suggestions by typing, as the one who may only comment sees them](latex/suggest-ben.webp)
 ![The same for the one who decides](latex/suggest.webp)

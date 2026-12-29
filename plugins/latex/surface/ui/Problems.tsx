@@ -22,6 +22,7 @@ const counted = (count: number, one: Words, many: Words): Words => (count === 1 
 function summary({ isBusy, step, fault, troubles, pdf, took }: Running, locale: string): Words {
   if (isBusy) return STEPS[step] ?? ['Getting ready', 'Wird vorbereitet']
   if (fault === 'unloaded') return ['The typesetter could not be loaded', 'Der Setzer ließ sich nicht laden']
+  if (fault === 'short') return ['This device has too little free memory to typeset. Close other pages and try again.', 'Dieses Gerät hat zu wenig freien Speicher zum Setzen. Schließ andere Seiten und versuch es noch einmal.']
   if (fault === 'broken') return ['The typesetting was cut short', 'Das Setzen ist abgebrochen']
   const errors = troubles.filter(({ level }) => level === 'error').length
   const others = troubles.length - errors

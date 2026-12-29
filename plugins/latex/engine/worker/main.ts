@@ -1,6 +1,7 @@
 import { toolsFrom, UNLOADED } from './loading.ts'
 import { Places } from './places.ts'
-import { Desk, stemOf, type Order } from './typeset.ts'
+import type { Work } from './program.ts'
+import { Desk, stemOf, type Kept, type Order } from './typeset.ts'
 
 type Asked = { id: number; method: string; args: unknown[] }
 type Held = { desk: Desk; places: Places }
@@ -13,10 +14,14 @@ const desk = (): Held => {
   return held
 }
 
+type Rested = { desk: Kept; places: Work; stem: string }
+
 type Methods = {
   start: (address: string) => Promise<void>
   put: (files: [string, Uint8Array][], gone: string[]) => void
   clear: () => void
+  kept: () => Rested
+  resume: (rested: Rested) => void
   typeset: (order: Order) => Promise<unknown>
   spots: (path: string, line: number) => Promise<unknown>
   line: (page: number, x: number, y: number) => Promise<unknown>
@@ -30,6 +35,11 @@ function methods(tell: (step: string) => void): Methods {
     },
     put: (files, gone) => desk().desk.put(new Map(files), gone),
     clear: () => desk().desk.clear(),
+    kept: () => ({ desk: desk().desk.kept, places: desk().places.kept, stem: desk().places.stem }),
+    resume({ desk: kept, places, stem }) {
+      desk().desk.resume(kept)
+      desk().places.resume(stem, places)
+    },
     async typeset(order) {
       const { desk: one, places } = desk()
       const { synctex, ...outcome } = await one.typeset(order, tell)

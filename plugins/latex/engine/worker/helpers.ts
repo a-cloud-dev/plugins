@@ -24,6 +24,14 @@ export class Helpers {
     this.tools = tools
   }
 
+  get kept(): [string, string][] {
+    return [...this.seen]
+  }
+
+  resume(kept: [string, string][]): void {
+    for (const [name, given] of kept) this.seen.set(name, given)
+  }
+
   forget(): void {
     this.seen.clear()
     this.said.clear()

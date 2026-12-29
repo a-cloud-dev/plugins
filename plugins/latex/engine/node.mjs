@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { zstdDecompressSync } from 'node:zlib'
+import { lending } from './worker/memory.ts'
 import { partOf } from './worker/parts.ts'
 import { Shelves } from './worker/shelves.ts'
 
@@ -8,7 +9,8 @@ export function toolsOf(assets, programs) {
   const held = new Map()
   const once = (name, make) => held.get(name) ?? held.set(name, make()).get(name)
   const program = (name) =>
-    once(name, async () => ({ glue: (await import(`${programs}/${name}.mjs`)).default, code: await WebAssembly.compile(opened(name)) }))
+    once(name, async () => ({ glue: (await import(`${programs}/${name}.mjs`)).default, code: await WebAssembly.compile(opened(name)), memory }))
+  const memory = lending()
   const base = (format) => once(format, async () => new Map([...partOf(opened('base')), ...partOf(opened(format))]))
   return {
     shelves: new Shelves(JSON.parse(new TextDecoder().decode(opened('index'))), opened),

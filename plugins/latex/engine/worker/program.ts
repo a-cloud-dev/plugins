@@ -1,9 +1,10 @@
 import type { Files, Glue, Module } from './glue.ts'
+import { isShort, SHORT } from './memory.ts'
 import type { Shelves } from './shelves.ts'
 import { settingsOf } from './settings.ts'
 import { mounted, type Extra } from './tree.ts'
 
-export type Program = { glue: Glue; code: WebAssembly.Module }
+export type Program = { glue: Glue; code: WebAssembly.Module; memory: () => WebAssembly.Memory }
 export type Work = Map<string, Uint8Array>
 export type Ran = { code: number; said: string; files: Work }
 export type Job = { name: string; args: readonly string[]; work: Work; extra?: Extra; room?: number; env?: Record<string, string> }
@@ -32,7 +33,7 @@ function gathered(files: Files, folder: string, into: Work): void {
   }
 }
 
-export async function ran({ glue, code }: Program, shelves: Shelves, job: Job): Promise<Ran> {
+export async function ran({ glue, code, memory }: Program, shelves: Shelves, job: Job): Promise<Ran> {
   const lines: string[] = []
   const say = (line: string): number => lines.push(line)
   const settings = new TextEncoder().encode(settingsOf(ROOT, job.room ?? 0))
@@ -45,6 +46,7 @@ export async function ran({ glue, code }: Program, shelves: Shelves, job: Job): 
   }
   const module = await glue({
     noInitialRun: true,
+    wasmMemory: memory(),
     thisProgram: `/bin/${job.name}`,
     print: say,
     printErr: say,
@@ -61,6 +63,7 @@ export async function ran({ glue, code }: Program, shelves: Shelves, job: Job): 
     say(String(cause))
     end = -1
   }
+  if (end !== 0 && lines.some(isShort)) throw new Error(SHORT)
   const files: Work = new Map()
   gathered(module.FS, '', files)
   return { code: end, said: lines.join('\n'), files }
