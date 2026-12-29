@@ -1,13 +1,21 @@
 mod albums;
+mod consent;
 mod content;
 mod days;
+mod eyes;
 mod following;
+mod gallery;
 mod glance;
+mod grouping;
 mod indexing;
 mod kinds;
+mod knowledge;
+mod looking;
 mod marks;
 mod movie;
 mod open;
+mod parts;
+mod people;
 mod reading;
 mod rights;
 mod shelf;
@@ -19,15 +27,20 @@ mod walking;
 
 pub use albums::{AlbumRow, Folder};
 pub use marks::Picture;
+pub use people::{Alike, Known, People, PersonRow};
 pub use rights::{Party, Role, Shared};
 pub use sight::Named;
 pub use sources::Place;
-pub use tables::{Album, Kept, Photo, Sight, Source, Walk, Within};
+pub use tables::{
+    Album, Apart, Consent, Face, Kept, Knowledge, Looked, Photo, Sight, Someone, Source, Walk,
+    Within,
+};
 pub use timeline::{Cell, Lens, Timeline, Work};
 
 const WORK: &str = "work";
+const FACES: &str = "faces";
 
-#[acloud::pages(with = [crate::shelf::handlers])]
+#[acloud::pages(with = [crate::shelf::handlers, crate::gallery::handlers])]
 mod screens {
     use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
@@ -47,6 +60,7 @@ mod screens {
         most: i64,
         lens: Lens,
         album: Option<i64>,
+        someone: Option<i64>,
         whole: Vec<i64>,
     }
 
@@ -54,6 +68,7 @@ mod screens {
     struct Range {
         lens: Lens,
         album: Option<i64>,
+        someone: Option<i64>,
         from: i64,
         to: i64,
     }
@@ -101,6 +116,7 @@ mod screens {
             most,
             lens,
             album,
+            someone,
             whole,
         } = sight.0;
         sources::forget_lost()?;
@@ -111,12 +127,13 @@ mod screens {
             whole,
             album,
         })?;
-        Ok(match (lens, album) {
+        Ok(match (lens, album.or(someone)) {
+            (Lens::Person, Some(id)) => redirect(format!("/people/{id}")),
             (Lens::Album, Some(id)) => redirect(format!("/albums/{id}")),
             (Lens::Favourites, _) => redirect("/favourites"),
             (Lens::Archive, _) => redirect("/archive"),
             (Lens::Memories, _) => redirect("/memories"),
-            (Lens::All | Lens::Album, _) => redirect("/"),
+            (Lens::All | Lens::Album | Lens::Person, _) => redirect("/"),
         })
     }
 
@@ -125,12 +142,13 @@ mod screens {
         let Range {
             lens,
             album,
+            someone,
             from,
             to,
         } = range.0;
         data(&match album {
             Some(id) => timeline::album_range(id, from, to)?,
-            None => timeline::range(lens, from, to)?,
+            None => timeline::range((lens, someone), from, to)?,
         })
     }
 
@@ -164,84 +182,6 @@ mod screens {
         let Marked { ids, on } = marked.0;
         marks::archive(ids, on)?;
         Ok(done())
-    }
-}
-
-#[acloud::service]
-mod parts {
-    use std::time::Duration;
-
-    use acloud::prelude::*;
-    use acloud::service::News;
-
-    use crate::{WORK, indexing, walking};
-
-    const ROUNDS_BETWEEN_NEWS: u32 = 10;
-    const PAUSE: Duration = Duration::from_secs(5);
-
-    #[step]
-    fn walk_on() -> Result<bool> {
-        walking::go_on()
-    }
-
-    #[step]
-    fn claim() -> Result<Vec<i64>> {
-        indexing::claim()
-    }
-
-    #[step]
-    fn read(id: i64) -> Result<bool> {
-        indexing::read(id)
-    }
-
-    #[step]
-    fn glance(id: i64) -> Result<()> {
-        indexing::glance(id)
-    }
-
-    #[step]
-    fn announce(ids: Vec<i64>) -> Result<()> {
-        indexing::tell(ids)
-    }
-
-    async fn look_at(id: i64) {
-        let seen = match read(id).await {
-            Ok(true) => glance(id).await,
-            Ok(false) => Ok(()),
-            Err(error) => Err(error),
-        };
-        if let Err(error) = seen {
-            acloud::log::warn!("a picture could not be read: {error}");
-        }
-    }
-
-    async fn work(news: &News) -> Result<()> {
-        let mut untold = Vec::new();
-        for round in 0_u32.. {
-            let is_walking = walk_on().await?;
-            let ids = claim().await?;
-            let is_last = (ids.is_empty() && !is_walking) || news.is_ending();
-            if !untold.is_empty() && (is_last || round % ROUNDS_BETWEEN_NEWS == 1) {
-                announce(std::mem::take(&mut untold)).await?;
-            }
-            if is_last {
-                break;
-            }
-            for id in ids.clone() {
-                look_at(id).await;
-            }
-            untold.extend(ids);
-        }
-        Ok(())
-    }
-
-    #[worker]
-    async fn reader(mut news: News) -> Result<()> {
-        news.listen(WORK)?;
-        while news.next(PAUSE).await? {
-            work(&news).await?;
-        }
-        Ok(())
     }
 }
 

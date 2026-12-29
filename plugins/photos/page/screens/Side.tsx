@@ -1,7 +1,7 @@
 import { Dialog, FilePicker, NavAction, NavItem, NavSection, useState, useT, useVisit } from '@a-cloud/ui'
 import { post, remove, type AlbumRow, type Lens, type Place } from '../generated.ts'
 
-type Props = { lens: Lens; canAdd: boolean; sources: readonly Place[]; albums: readonly AlbumRow[]; album: AlbumRow | null; picking: boolean; onPick: (on: boolean) => void; onRemoved: () => void }
+type Props = { lens: Lens | 'people'; faces: boolean; canAdd: boolean; sources: readonly Place[]; albums: readonly AlbumRow[]; album: AlbumRow | null; picking: boolean; onPick: (on: boolean) => void; onRemoved: () => void }
 
 const VIEWS = [
   { lens: 'all', to: '/', icon: 'picture' },
@@ -10,7 +10,7 @@ const VIEWS = [
   { lens: 'archive', to: '/archive', icon: 'archive' },
 ] as const
 
-export function Side({ lens, canAdd, sources, albums, album, picking, onPick, onRemoved }: Props) {
+export function Side({ lens, faces, canAdd, sources, albums, album, picking, onPick, onRemoved }: Props) {
   const t = useT()
   const visit = useVisit()
   const [picked, setPicked] = useState(0)
@@ -32,6 +32,7 @@ export function Side({ lens, canAdd, sources, albums, album, picking, onPick, on
         {VIEWS.map(({ lens: name, to, icon }) => (
           <NavItem key={name} label={t(name)} icon={icon} to={to} active={lens === name} />
         ))}
+        {faces ? <NavItem label={t('people')} icon="user" to="/people" active={lens === 'people' || lens === 'person'} /> : null}
       </NavSection>
       {albums.length > 0 ? (
         <NavSection title={t('albums')}>

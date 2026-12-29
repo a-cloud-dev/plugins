@@ -6,6 +6,25 @@ CREATE TABLE "album" (
     PRIMARY KEY ("tenant", "id")
 );
 
+CREATE TABLE "consent" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "person" text NOT NULL,
+    "since" timestamptz NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "consent_person_key" UNIQUE ("tenant", "person")
+);
+
+CREATE TABLE "knowledge" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "name" text NOT NULL,
+    "sum" text NOT NULL,
+    "blob" text NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "knowledge_name_key" UNIQUE ("tenant", "name")
+);
+
 CREATE TABLE "photo" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
@@ -53,6 +72,20 @@ CREATE TABLE "kept" (
 
 CREATE INDEX "kept_photo_idx" ON "kept" ("tenant", "photo");
 
+CREATE TABLE "looked" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "photo" bigint NOT NULL,
+    "version" text NOT NULL,
+    "tries" integer NOT NULL,
+    "due" timestamptz,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "looked_photo_key" UNIQUE ("tenant", "photo"),
+    CONSTRAINT "looked_photo_fkey" FOREIGN KEY ("tenant", "photo") REFERENCES "photo" ("tenant", "id") ON DELETE CASCADE
+);
+
+CREATE INDEX "looked_due_id_idx" ON "looked" ("tenant", "due", "id");
+
 CREATE TABLE "sight" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
@@ -64,6 +97,51 @@ CREATE TABLE "sight" (
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "sight_person_key" UNIQUE ("tenant", "person")
 );
+
+CREATE TABLE "someone" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "owner" text NOT NULL,
+    "name" text NOT NULL,
+    "hidden" boolean NOT NULL,
+    "count" bigint NOT NULL,
+    "middle" bytea NOT NULL,
+    PRIMARY KEY ("tenant", "id")
+);
+
+CREATE INDEX "someone_owner_idx" ON "someone" ("tenant", "owner");
+
+CREATE TABLE "apart" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "one" bigint NOT NULL,
+    "other" bigint NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "apart_one_fkey" FOREIGN KEY ("tenant", "one") REFERENCES "someone" ("tenant", "id") ON DELETE CASCADE,
+    CONSTRAINT "apart_other_fkey" FOREIGN KEY ("tenant", "other") REFERENCES "someone" ("tenant", "id") ON DELETE CASCADE,
+    CONSTRAINT "apart_one_other_key" UNIQUE ("tenant", "one", "other")
+);
+
+CREATE INDEX "apart_other_idx" ON "apart" ("tenant", "other");
+
+CREATE TABLE "face" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "photo" bigint NOT NULL,
+    "someone" bigint NOT NULL,
+    "left" double precision NOT NULL,
+    "top" double precision NOT NULL,
+    "width" double precision NOT NULL,
+    "height" double precision NOT NULL,
+    "traits" bytea NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "face_photo_fkey" FOREIGN KEY ("tenant", "photo") REFERENCES "photo" ("tenant", "id") ON DELETE CASCADE,
+    CONSTRAINT "face_someone_fkey" FOREIGN KEY ("tenant", "someone") REFERENCES "someone" ("tenant", "id") ON DELETE CASCADE
+);
+
+CREATE INDEX "face_photo_idx" ON "face" ("tenant", "photo");
+
+CREATE INDEX "face_someone_idx" ON "face" ("tenant", "someone");
 
 CREATE TABLE "source" (
     "tenant" text NOT NULL,

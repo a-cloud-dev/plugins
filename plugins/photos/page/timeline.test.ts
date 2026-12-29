@@ -26,7 +26,7 @@ test('the timeline asks for the part in sight and hands over only what it was gi
   await say(page, 'sight', { start: 40, most: 360, lens: 'all', whole: [] })
 
   expect(Object.keys(page.find('Surface').props.files ?? {})).toEqual(['1', '2'])
-  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 40, most: 360, lens: 'all', album: null, whole: [] } }])
+  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 40, most: 360, lens: 'all', album: null, someone: null, whole: [] } }])
   page.close()
 })
 
@@ -92,6 +92,6 @@ test('the part in sight of an album is asked for with the album', async () => {
 
   await say(page, 'sight', { start: 0, most: 360, whole: [] })
 
-  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 0, most: 360, lens: 'album', album: 3, whole: [] } }])
+  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 0, most: 360, lens: 'album', album: 3, someone: null, whole: [] } }])
   page.close()
 })

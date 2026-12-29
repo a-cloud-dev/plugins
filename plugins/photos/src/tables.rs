@@ -100,3 +100,70 @@ pub struct Sight {
     pub whole: Json<Vec<i64>>,
     pub album: Option<i64>,
 }
+
+#[derive(Table)]
+pub struct Knowledge {
+    pub id: Id,
+    #[unique]
+    pub name: String,
+    pub sum: String,
+    pub blob: String,
+}
+
+#[derive(Table)]
+pub struct Consent {
+    pub id: Id,
+    #[unique]
+    pub person: String,
+    pub since: Timestamp,
+}
+
+#[derive(Table)]
+#[table(index(due, id))]
+pub struct Looked {
+    pub id: Id,
+    #[references(Photo, on_delete = cascade)]
+    #[unique]
+    pub photo: Id,
+    pub version: String,
+    pub tries: i32,
+    pub due: Option<Timestamp>,
+}
+
+#[derive(Table)]
+pub struct Someone {
+    pub id: Id,
+    #[index]
+    pub owner: String,
+    pub name: String,
+    pub hidden: bool,
+    pub count: i64,
+    pub middle: Vec<u8>,
+}
+
+#[derive(Table)]
+#[table(unique(one, other))]
+pub struct Apart {
+    pub id: Id,
+    #[references(Someone, on_delete = cascade)]
+    pub one: Id,
+    #[references(Someone, on_delete = cascade)]
+    #[index]
+    pub other: Id,
+}
+
+#[derive(Table)]
+pub struct Face {
+    pub id: Id,
+    #[references(Photo, on_delete = cascade)]
+    #[index]
+    pub photo: Id,
+    #[references(Someone, on_delete = cascade)]
+    #[index]
+    pub someone: Id,
+    pub left: f64,
+    pub top: f64,
+    pub width: f64,
+    pub height: f64,
+    pub traits: Vec<u8>,
+}

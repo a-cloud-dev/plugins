@@ -24,6 +24,7 @@ function actionsOf(lens: Lens, editable: boolean, words: Words): SurfaceBar['act
     { id: 'gather', label: words.gather, icon: 'plus' },
     lens === 'favourites' ? { id: 'unfavourite', label: words.unfavourite, icon: 'star' } : { id: 'favourite', label: words.favourite, icon: 'star' },
     download,
+    ...(lens === 'person' ? [{ id: 'part', label: words.notHere, icon: 'close' } as const] : []),
     lens === 'archive' ? { id: 'unarchive', label: words.unarchive, icon: 'inbox' } : { id: 'archive', label: words.archive, icon: 'archive' },
   ]
 }

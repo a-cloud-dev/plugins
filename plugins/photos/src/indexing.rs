@@ -7,6 +7,7 @@ use acloud::prelude::*;
 
 use crate::content::Content;
 use crate::glance;
+use crate::grouping;
 use crate::reading::{self, Facts};
 use crate::sources;
 use crate::tables::Photo;
@@ -115,5 +116,5 @@ pub fn forget(file: &str) -> Result<()> {
     statement(r#"DELETE FROM "photo" WHERE "file" = $1"#)
         .bind(file.to_owned())
         .execute()?;
-    Ok(())
+    grouping::forget_empty()
 }

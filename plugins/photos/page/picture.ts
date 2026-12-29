@@ -27,12 +27,14 @@ export const pictureOf = (data: unknown): Picture | null => (isPicture(data) ? d
 
 export const idsOf = (data: unknown): number[] => (Array.isArray(data) ? data.map(Number) : [])
 
-export function sightOf(data: Json, lens: Lens, album: number | null): { start: number; most: number; lens: Lens; album: number | null; whole: number[] } {
+type Where = { lens: Lens; album: number | null; someone: number | null }
+
+export function sightOf(data: Json, { lens, album, someone }: Where): Where & { start: number; most: number; whole: number[] } {
   const { start, most, whole } = fieldsOf(data)
-  return { start: Number(start), most: Number(most), lens, album, whole: idsOf(whole) }
+  return { start: Number(start), most: Number(most), lens, album, someone, whole: idsOf(whole) }
 }
 
-export function spanOf(data: Json, lens: Lens, album: number | null): { from: number; to: number; lens: Lens; album: number | null } {
+export function spanOf(data: Json, { lens, album, someone }: Where): Where & { from: number; to: number } {
   const { from, to } = fieldsOf(data)
-  return { from: Number(from), to: Number(to), lens, album }
+  return { from: Number(from), to: Number(to), lens, album, someone }
 }

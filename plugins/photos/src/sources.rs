@@ -3,7 +3,7 @@ use acloud::files;
 use acloud::prelude::*;
 
 use crate::tables::Source;
-use crate::walking;
+use crate::{grouping, walking};
 
 const MOST: usize = 50;
 
@@ -105,7 +105,7 @@ pub fn forget_strays(person: &str) -> Result<()> {
     )
     .bind(person.to_owned())
     .execute()?;
-    Ok(())
+    grouping::forget_empty()
 }
 
 pub fn withdrawn(folder: &str) -> Result<()> {
@@ -138,6 +138,8 @@ pub fn walk_all_again() -> Result<()> {
 
 pub fn person_gone(person: &str) -> Result<()> {
     for table in [
+        r#"DELETE FROM "consent" WHERE "person" = $1"#,
+        r#"DELETE FROM "someone" WHERE "owner" = $1"#,
         r#"DELETE FROM "album" WHERE "owner" = $1"#,
         r#"DELETE FROM "photo" WHERE "person" = $1"#,
         r#"DELETE FROM "source" WHERE "person" = $1"#,

@@ -11,9 +11,9 @@ export function useTold(): { told: Told | null; tell: Tell } {
   return { told, tell }
 }
 
-type Place = { canvas: SurfaceHandle; lens: Lens; album: number | null; tell: Tell }
+type Place = { canvas: SurfaceHandle; lens: Lens; album: number | null; someone: number | null; tell: Tell }
 
-function useMarks({ canvas, album, tell }: Place) {
+function useMarks({ canvas, album, someone, tell }: Place) {
   const t = useT()
   const call = useCall()
   const change = async (path: ReturnType<typeof post>, data: object) => {
@@ -37,15 +37,20 @@ function useMarks({ canvas, album, tell }: Place) {
     canvas.send('clear')
     tell(t('album.dropped'))
   }
-  return { star, hide, drop }
+  const part = async (ids: number[]) => {
+    if (someone === null || !(await change(`/people/${someone}/without`, { ids }))) return
+    canvas.send('clear')
+    tell(t('person.parted'))
+  }
+  return { star, hide, drop, part }
 }
 
 export function useActs(place: Place) {
-  const { canvas, lens, album, tell } = place
+  const { canvas, tell } = place
   const t = useT()
   const visit = useVisit()
   const call = useCall()
-  const { star, hide, drop } = useMarks(place)
+  const { star, hide, drop, part } = useMarks(place)
   const [picture, setPicture] = useState<Picture | null>(null)
   const [isOpened, setOpened] = useState(false)
   const [gathered, gather] = useState<number[]>([])
@@ -61,8 +66,8 @@ export function useActs(place: Place) {
     setPicture(pictureOf(data))
   }
   const acts: Readonly<Record<string, (data: Json) => void>> = {
-    sight: (data) => void visit('post', post('/sight'), sightOf(data, lens, album), { background: true }),
-    range: (data) => void answer('range', spanOf(data, lens, album)),
+    sight: (data) => void visit('post', post('/sight'), sightOf(data, place), { background: true }),
+    range: (data) => void answer('range', spanOf(data, place)),
     download: (data) => void answer('save', { ids: idsOf(data) }),
     favourite: (data) => void star(idsOf(data), true),
     unfavourite: (data) => void star(idsOf(data), false),
@@ -70,6 +75,7 @@ export function useActs(place: Place) {
     unarchive: (data) => void hide(idsOf(data), false),
     gather: (data) => gather(idsOf(data)),
     drop: (data) => void drop(idsOf(data)),
+    part: (data) => void part(idsOf(data)),
     details: (data) => void show(idsOf(data)),
     opened: () => setOpened(true),
     closed: () => setOpened(false),

@@ -1,13 +1,14 @@
 # Photos: status
 
-Branch `app/photos`. Written 29 December 2026 after the proof, most of step 1 and step 2.
+Branch `app/photos`. Written 29 December 2026 after the proof, most of step 1, step 2 and the first run of the face models inside the app.
 
 | Step | State |
 | --- | --- |
-| Proof of the models | decided for faces and the picture side of search; the German and English word side is still being trained |
+| Proof of the models | decided for faces and the picture side of search; the word side is trained and **not good enough to show** |
 | 1 See everything | usable; deleting is missing because the platform has no way for it (see Needs) |
 | 2 Albums and sharing | usable; a shared picture needs its file shared in Files too (see Needs) |
-| 3 People, 4 Search, 5 Map | not started |
+| 3 People | works on the test server behind the switch; its privacy tests are not written yet, so not finished |
+| 4 Search, 5 Map | not started |
 
 ![Timeline at 1440 px](../../plugins/photos/assets/timeline.webp)
 ![Large view](../../plugins/photos/assets/large.webp)
@@ -32,7 +33,7 @@ My reading of the public documentation of Immich and Google Photos, not a survey
 | Find faces | YuNet | MIT | 0.2 MB |
 | Tell faces apart | SFace, 8 bit | Apache-2.0 | 9.8 MB |
 | What is in a picture | PE-Core S 224, 8 bit, in two parts | Apache-2.0 | 27.9 MB |
-| Words, German and English | own small text model taught by PE-Core | in training | about 13 MB planned |
+| Words, German and English | own small text model taught by PE-Core | not shown | about 13 MB |
 | First glance | ThumbHash, no model | MIT | 25 bytes per picture |
 
 About 51 MB with the text model at 13 MB, and the limit is 50 MB for the whole package. **It does not fit yet**; the text model has to become smaller, or the models go into a package of data (see Needs). **For the lead: this is more than 5 MB to deliver.** Nothing of it is in git.
@@ -70,7 +71,7 @@ Weak: **small children.** Two different children of 0 to 2 years are taken for t
 | PE-Core S 224 | .713 | .918 | .957 |
 | **PE-Core S 224, 8 bit** | .697 | .914 | .962 |
 
-These use the original English text model. It is large and knows no German. The own text model after 2,000 of 2,746 steps reaches .441 / .743 / .847 in English and .430 / .723 / .817 in German: behind the English original, still learning, and not yet made small (8 bit).
+These use the original English text model. It is large and knows no German. The own text model, finished: .452 / .757 / .849 in English, .451 / .735 / .824 in German. Both are below the .55 you set for first place, so **the first version goes without search by words**. Size and quality in 8 bit were not measured.
 
 ### Time and memory
 wasmtime 48, one thread, this machine with other work beside it:
@@ -81,11 +82,32 @@ wasmtime 48, one thread, this machine with other work beside it:
 | SFace, per face | 189 | 1.9e9 | 0.29e9 | 24 MiB |
 | PE-Core S, both parts | 870 | 11.1e9 | 0.54e9 | 30 MiB |
 
-A step may use 1e9 fuel and 64 MiB, so every model is cut into pieces that fit. **Reckoned, not run:** about 1.3 s of computing per picture with one face; at the allowed half core about 2.6 s, so 7 hours for 10,000 pictures. I have not run the models inside the app, nor measured how quick the server stays meanwhile.
+A step may use 1e9 fuel and 64 MiB, so every model is cut into pieces that fit. **Reckoned, not run:** about 1.3 s of computing per picture with one face; at the allowed half core about 2.6 s, so 7 hours for 10,000 pictures. This was the forecast of the proof; the real run is below.
 
 In Chromium, one thread: YuNet 126 to 203 ms, SFace 113 to 443 ms, first part of PE-Core 181 to 384 ms, depending on runtime and format. No big gain, so no second way. ONNX Runtime Web is 14.8 MB of wasm, `rten` about 3 MB. `tract` 0.23 is out: built the same way it is 21.5 MB of wasm, and a component may have 8 MiB. I did not measure its speed.
 
 JPEG over about 20 megapixels does not decode within one step.
+
+## Faces inside the app: the real run
+a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the middle of the work:
+
+| | |
+| --- | --- |
+| Pictures done | 36, with 53 faces: **2.1 s per picture**, so about 6 hours for 10,000 of this size (reckoned) |
+| Sign-in page meanwhile, 1,351 calls | middle 4.8 ms, 95 % within 8.0 ms, longest 43.5 ms. I did not measure the same page at rest, so I cannot say how much the work adds |
+| Processor and memory of the server at the end | 118 % of one core, 87 MiB |
+
+- **A mistake the real run found:** finding faces took 1.5 to 1.6e9 fuel in one piece, over the limit of 1e9, so the running part ended at every picture. It is now six pieces of at most 0.46e9, with the same result to the bit. The server wrote nothing about it into its log; I found it with wasmtime and the same limits.
+- Large photos, in my test program and not in the app: 12 megapixels unfold in 25 pieces with 1.9e9 fuel, 48 megapixels in 49 pieces with 7.0e9, at most 34 MiB.
+- **The same models outside the component,** ONNX Runtime 1.32, one thread, against `rten` in wasmtime: finding 9 ms against 151 ms (the 151 include about 10 ms of preparing the picture); telling one face apart 39 ms with the full weights and 112 ms with the 8 bit ones, against 147 ms.
+- **Grouping in the app's own code,** the same NASA faces in four random orders: 92 to 96 % of a person in the main group, groups 93 to 95 % pure, 1.4 to 1.5 groups per person. The names still come from AuraFace, not from a person who checked.
+- **Small children are not grouped by the app itself.** A small sum over the face numbers says "child", learnt from one half of FairFace (CC BY 4.0) and measured on the other: right for 98 % at 0 to 2 years and 91 % at 3 to 9. It also says so for 31 % at 10 to 19 and 0.5 to 2.5 % of adults. Among people of 20 and over it differs by group of origin, 0.4 % to 4.5 %, highest for Black faces. For them the app asks more often; it does not group wrongly because of it.
+- **Weights:** 10 MB, not in git, fetched from pinned sources with checksums by `models/models.sh`. A component cannot read its own package, so the page hands them over when somebody switches faces on; the server takes only files with the right checksum. To be replaced by the package of data.
+- **Not in a published version:** without `PHOTOS_FACES` set while building, the app neither offers nor accepts faces. I saw this by accident on the test server, there is no test for it.
+- Only JPEG so far.
+
+## HEIC
+Of the public sample files whose maker I could tell, a small JPEG lies inside for Xiaomi (1 of 1) and Sony cameras (2 of 2), and for none of Apple (about 5), Samsung (2) and Canon (1). So **most phone pictures in HEIC show a tile that says what they are**, not a picture. The sample is small. Seen in Chromium: Xiaomi and Sony with their small picture and a note, iPhone and Samsung with the tile.
 
 ## Step 1: what was checked
 On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
@@ -112,17 +134,20 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 ![An album and who it is shared with](../../plugins/photos/assets/album.webp)
 
 - Choose pictures, add them to an album, rename it, take pictures out, delete it. Share it with people, groups or everyone, to see or to add and take out. Whoever got it can leave it.
-- "In earlier years" shows the pictures of the seven days around today from all years before. "Today" is the day in UTC.
+- "In earlier years" shows the pictures of the seven days around today from all years before. "Today" is the day where the person lives (tested).
 - **An album holds references, no copies.** Each reader sees only pictures whose files they may open. Of the others the app says nothing, not even that there are any. Favourite and archive marks of the owner are not shown to readers.
 - Tested: a reader without the files gets no days, count, name, detail, range or download; a stranger gets the same answer for a real album as for none, at eight addresses; a reader cannot change, an editor cannot add pictures of others or share on; taking back the folder empties the album.
 - Tried on the real server with two accounts: before the folder was shared in Files the second person saw an empty album with a sentence, afterwards all ten pictures.
-- **A mistake found by measuring:** asking the platform about one file takes about 11 ms, so an album of 1,000 pictures took 11 s. Now each folder is asked once and the answer takes about 0.1 s. This rests on rights in Files only adding up on the way down, which I read in `share_bits_at` and `docs/iam.md` of a.cloud.
-- Limits: 1,000 pictures in an album. Of files shared one by one, not through their folder, at most 60 are checked and shown per album.
+- **Each picture is asked for, as you wrote.** The check is one function (`src/open.rs`), ready for `files::still`. An album gives out days, names and the total only of pictures that were checked, 60 at first and more while scrolling. Until the new call is there this costs about 11 ms per picture: reckoned 0.7 s for the first 60, 11 s for a whole album of 1,000. I have not measured it on the server.
+- The test of a closed file below a shared folder ties the file to the folder by hand, because the test kit knows no rule that forbids. A real rule on a real server is not tried.
+- **The timeline of a person's own folders still asks per folder**, not per picture. A rule that closes a part of an own folder later is not seen there until `files::still` is used.
+- The share dialog names the folders of the pictures and leads to them in Files. The app cannot find out who may already see a folder, so it names all of them and does not say which is still missing. Not looked at in the browser yet.
+- Limit: 1,000 pictures in an album.
 - Not checked: groups and "everyone" on the real server, two people changing one album at the same time.
 
 ## Not checked or known to be missing
 - Deleting. Swiping and zooming with real fingers. Firefox and Safari. A real phone. Real photos of 12 to 48 megapixels in the app.
-- HEIC has no small picture, and the large view says "This browser cannot show the file" with a download (seen in Chromium). A HEIC picture that is cut to size in the file is noted with its coded size.
+- A HEIC picture that is cut to size in the file is noted with its coded size.
 - Videos have no small picture and are read whole before they play (at most 256 MB).
 - The line in the README and in `release-please-config.json` follow when step 1 is finished.
 
@@ -134,10 +159,13 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 5. **Share files with the people of a thing**, asked by a person who may share them. Without it sharing an album means sharing the folder in Files as well.
 6. **An address for a large video in a surface** that loads in parts.
 7. **"This app may read all my photos"**, as planned.
+8. **Run a model outside the component** (wish of the owner). a.cloud lists ONNX Runtime 1.31.0 for its own embed image; apps have no way to it. Smallest general form: `models::run(model, inputs) -> outputs`, where the model is a file of the package of data (2) with a checksum, tensors go in and out, the server runs it natively with its own limits on time, memory and how many at once, and it does not count as fuel of the app. Nothing leaves the server. It would make finding faces about 15 times and telling them apart about 1.3 to 3.8 times quicker (numbers above), save about 3 MB of component, and serve OCR in Documents too. Open for you: a model file is untrusted input for a native library, so perhaps only signed packages, in a process of its own. If it comes, only `src/eyes/net.rs` changes here.
+9. **A timer is missed in the running part.** In `crates/acloud/src/service/runner.rs`, `turn` works out the next timer before the ready tasks run, so a pause begun right after the answer of a step is not seen and the worker sleeps until something else happens. Smallest repair: work it out after the loop. The app no longer depends on it: a new file now appears after 1.1 to 1.9 s.
+10. **Say in the log why a running part ended**, at least "over the computing limit".
 
 ## Needs from the kit
 - `surface.preview(file, { size })`: the large view loads the whole file today.
 - `build.sh` lists the apps by name (`apps=…`); `photos` has to be added by the lead.
 
 ## Next
-Finish the text model and fit the package below 50 MB, then step 3, people.
+Tests for every privacy rule of the faces and a look at the people pages in the browser, then `files::still` as soon as 0.8.4 is there, then what is left of step 1.

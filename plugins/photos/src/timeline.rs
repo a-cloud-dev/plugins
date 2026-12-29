@@ -3,7 +3,9 @@ use acloud::pages::{Answer, Presentation, show};
 use acloud::prelude::*;
 
 use crate::albums::{self, AlbumRow};
+use crate::consent;
 use crate::days::{self, DAY};
+use crate::people::{self, Known, PersonRow};
 use crate::sight::{self, InSight};
 use crate::sources::{self, Place, Reach};
 
@@ -33,7 +35,10 @@ pub enum Lens {
     Archive,
     Memories,
     Album,
+    Person,
 }
+
+type View = (Lens, Option<i64>);
 
 #[data]
 #[derive(Clone)]
@@ -69,6 +74,9 @@ pub struct Timeline {
     pub work: Work,
     pub albums: Vec<AlbumRow>,
     pub album: Option<AlbumRow>,
+    pub person: Option<PersonRow>,
+    pub others: Vec<Known>,
+    pub faces: bool,
 }
 
 struct Part {
@@ -97,13 +105,14 @@ impl Lens {
     }
 }
 
-fn days(lens: Lens, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
+fn days((lens, someone): View, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
     let mut all = Vec::new();
     let mut before = i64::MAX;
     loop {
         let page: Vec<(i64, i64)> = statement(seen!(
             r#"SELECT ("taken" - mod(mod("taken", $6) + $6, $6)) / $6 AS "day", count(*)"#,
-            r#"AND "archived" = $3 AND ("favourite" OR NOT $4) AND "taken" < $5
+            r#"AND ($9 = 0 OR "id" IN (SELECT "photo" FROM "face" WHERE "someone" = $9))
+           AND "archived" = $3 AND ("favourite" OR NOT $4) AND "taken" < $5
                AND (jsonb_array_length($8) = 0 OR ("taken" - mod(mod("taken", $6) + $6, $6)) / $6 IN (
                    SELECT cast(jsonb_array_elements_text($8) AS bigint)))
                GROUP BY "day" ORDER BY "day" DESC LIMIT $7"#
@@ -116,6 +125,7 @@ fn days(lens: Lens, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
         .bind(DAY)
         .bind(MOST_DAYS)
         .bind(lens.days()?)
+        .bind(someone.unwrap_or_default())
         .rows()?;
         let is_last = i64::try_from(page.len()).unwrap_or(i64::MAX) < MOST_DAYS;
         before = page.last().map_or(before, |(day, _)| day * DAY);
@@ -128,10 +138,11 @@ fn days(lens: Lens, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
 
 type Row = (Id, String, String, String, String, i32, i64, bool, String);
 
-fn cells(lens: Lens, lost: &[i64], (start, most): (i64, i64)) -> Result<Vec<Cell>> {
+fn cells((lens, someone): View, lost: &[i64], (start, most): (i64, i64)) -> Result<Vec<Cell>> {
     let rows: Vec<Row> = statement(seen!(
         r#"SELECT "id", "file", "version", "name", "media_type", "seconds", "taken", "favourite", "glance""#,
-        r#"AND "archived" = $3 AND ("favourite" OR NOT $4)
+        r#"AND ($9 = 0 OR "id" IN (SELECT "photo" FROM "face" WHERE "someone" = $9))
+           AND "archived" = $3 AND ("favourite" OR NOT $4)
            AND (jsonb_array_length($8) = 0 OR ("taken" - mod(mod("taken", $7) + $7, $7)) / $7 IN (
                SELECT cast(jsonb_array_elements_text($8) AS bigint)))
            ORDER BY "taken" DESC, "id" DESC OFFSET $5 LIMIT $6"#
@@ -144,6 +155,7 @@ fn cells(lens: Lens, lost: &[i64], (start, most): (i64, i64)) -> Result<Vec<Cell
     .bind(most)
     .bind(DAY)
     .bind(lens.days()?)
+        .bind(someone.unwrap_or_default())
     .rows()?;
     Ok(rows
         .into_iter()
@@ -163,10 +175,11 @@ fn cells(lens: Lens, lost: &[i64], (start, most): (i64, i64)) -> Result<Vec<Cell
         .collect())
 }
 
-pub fn range(lens: Lens, from: i64, to: i64) -> Result<Vec<i64>> {
+pub fn range((lens, someone): View, from: i64, to: i64) -> Result<Vec<i64>> {
     let rows: Vec<(Id,)> = statement(seen!(
         r#"SELECT "id""#,
-        r#"AND "archived" = $3 AND ("favourite" OR NOT $4)
+        r#"AND ($9 = 0 OR "id" IN (SELECT "photo" FROM "face" WHERE "someone" = $9))
+           AND "archived" = $3 AND ("favourite" OR NOT $4)
            AND (jsonb_array_length($8) = 0 OR ("taken" - mod(mod("taken", $7) + $7, $7)) / $7 IN (
                SELECT cast(jsonb_array_elements_text($8) AS bigint)))
            ORDER BY "taken" DESC, "id" DESC OFFSET $5 LIMIT $6"#
@@ -179,6 +192,7 @@ pub fn range(lens: Lens, from: i64, to: i64) -> Result<Vec<i64>> {
     .bind((to - from).clamp(0, MOST_CHOSEN))
     .bind(DAY)
     .bind(lens.days()?)
+    .bind(someone.unwrap_or_default())
     .rows()?;
     Ok(rows.into_iter().map(|(id,)| id.get()).collect())
 }
@@ -213,8 +227,8 @@ fn start_of(wanted: &InSight, total: i64) -> i64 {
     }
 }
 
-fn own_part(lens: Lens, reach: &Reach, wanted: &InSight) -> Result<Part> {
-    let days = days(lens, &reach.lost)?;
+fn own_part(view: View, reach: &Reach, wanted: &InSight) -> Result<Part> {
+    let days = days(view, &reach.lost)?;
     let total = days.iter().map(|(_, count)| count).sum();
     let start = start_of(wanted, total);
     Ok(Part {
@@ -222,7 +236,7 @@ fn own_part(lens: Lens, reach: &Reach, wanted: &InSight) -> Result<Part> {
         total,
         more: false,
         start,
-        cells: cells(lens, &reach.lost, (start, wanted.most))?,
+        cells: cells(view, &reach.lost, (start, wanted.most))?,
     })
 }
 
@@ -254,19 +268,23 @@ fn album_part(album: i64, wanted: &InSight) -> Result<Part> {
 }
 
 pub fn screen(lens: Lens) -> Result<Answer> {
-    shown(lens, None)
+    shown(lens, None, None)
 }
 
 pub fn album(id: i64) -> Result<Answer> {
-    shown(Lens::Album, Some(id))
+    shown(Lens::Album, Some(id), None)
 }
 
-fn shown(lens: Lens, album: Option<i64>) -> Result<Answer> {
+pub fn person(id: i64) -> Result<Answer> {
+    shown(Lens::Person, None, Some(people::one(id)?))
+}
+
+fn shown(lens: Lens, album: Option<i64>, person: Option<PersonRow>) -> Result<Answer> {
     let reach = sources::reach()?;
     let wanted = sight::kept(album)?;
     let part = match album {
         Some(id) => album_part(id, &wanted)?,
-        None => own_part(lens, &reach, &wanted)?,
+        None => own_part((lens, person.as_ref().map(|one| one.id)), &reach, &wanted)?,
     };
     let whole = sight::files_of(&wanted.whole, &reach.lost)?;
     let work = work(&reach)?;
@@ -287,6 +305,13 @@ fn shown(lens: Lens, album: Option<i64>) -> Result<Answer> {
         work,
         album: albums.iter().find(|row| Some(row.id) == album).cloned(),
         albums,
+        faces: consent::IS_OFFERED,
+        others: if person.is_some() {
+            people::known()?
+        } else {
+            Vec::new()
+        },
+        person,
     })?;
     let answer = part
         .cells

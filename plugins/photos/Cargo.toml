@@ -9,8 +9,12 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 acloud = { path = "../../.sdk/crates/acloud" }
+base64 = { version = "0.22", default-features = false, features = ["alloc"] }
 imagesize = "0.15.0"
 kamadak-exif = "0.6.1"
+rten = { version = "0.28.0", default-features = false, features = ["onnx_format", "contrib"] }
+rten-tensor = "0.28.0"
+sha2 = { version = "0.10", default-features = false }
 thumbhash = "0.1.0"
 zune-jpeg = { version = "0.5.19", default-features = false, features = ["std", "scaled"] }
 
