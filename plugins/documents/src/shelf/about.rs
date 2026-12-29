@@ -18,6 +18,7 @@ pub struct About {
     pub proposed: Vec<Field>,
     pub doubted: Vec<Field>,
     pub checked: bool,
+    pub dated: bool,
 }
 
 #[data]
@@ -42,12 +43,14 @@ type Row = (
     Option<i64>,
     Option<Json<Vec<i64>>>,
     Option<Json<Facts>>,
+    bool,
 );
 
 pub fn about(ids: &[i64]) -> Result<BTreeMap<i64, About>> {
     let rows: Vec<Row> = statement(
         r#"SELECT d."id", d."settled", d."amount", d."currency", d."number", d."guessed_sender",
-                  d."guessed_kind", d."guessed_tags", w."facts"
+                  d."guessed_kind", d."guessed_tags", w."facts",
+                  CASE WHEN strpos(d."settled", 'd') > 0 THEN d."date" ELSE w."day" END IS NOT NULL
            FROM "document" d JOIN "paper" w ON w."id" = d."paper"
            WHERE d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($1) AS e)"#,
     )
@@ -56,7 +59,8 @@ pub fn about(ids: &[i64]) -> Result<BTreeMap<i64, About>> {
     Ok(rows.into_iter().map(one).collect())
 }
 
-fn one((id, settled, amount, currency, number, sender, kind, tags, facts): Row) -> (i64, About) {
+fn one(row: Row) -> (i64, About) {
+    let (id, settled, amount, currency, number, sender, kind, tags, facts, dated) = row;
     let facts = facts.map(|facts| facts.0).unwrap_or_default();
     let is_open = |letter: char| !settled.contains(letter);
     let maybe = tags.map(|tags| tags.0).filter(|_| is_open('t'));
@@ -102,6 +106,7 @@ fn one((id, settled, amount, currency, number, sender, kind, tags, facts): Row) 
         proposed,
         doubted,
         checked: settled.len() == ALL.len(),
+        dated,
     };
     (id, about)
 }

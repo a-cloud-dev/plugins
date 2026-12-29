@@ -27,9 +27,16 @@ export function useMoney() {
   }
 }
 
-export function useNames() {
+export function useKinds() {
   const t = useT()
-  return (): Record<string, string> => Object.fromEntries(CLASSES.map((one) => [one, t(`class.${one}`)]))
+  const byName = (one: Named, other: Named) => one.name.localeCompare(other.name, t('language'))
+  return {
+    named: (kinds: Named[]): Named[] => kinds.map((kind) => (kind.code && !kind.name ? { ...kind, name: t(`class.${kind.code}`) } : kind)).sort(byName),
+    offered: (kinds: Named[]): Named[] => {
+      const missing = CLASSES.filter((code) => !kinds.some((kind) => kind.code === code))
+      return [...kinds, ...missing.map((code, at) => ({ id: -1 - at, name: t(`class.${code}`), code }))].sort(byName)
+    },
+  }
 }
 
 export function useFields({ senders, kinds }: Pick<Shelf, 'senders' | 'kinds'>) {

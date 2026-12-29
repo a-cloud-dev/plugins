@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use crate::facts::Facts;
+use crate::inbox::Before;
 use crate::shelf::Wanted;
 
 #[derive(Table)]
@@ -105,6 +106,18 @@ pub struct Document {
     pub taught: Option<Timestamp>,
     #[index]
     pub is_stale: bool,
+    pub aside: bool,
+    pub before: Option<Json<Before>>,
+}
+
+#[derive(Table)]
+pub struct Desk {
+    pub id: Id,
+    #[unique]
+    #[person(goes)]
+    pub person: String,
+    pub folder: String,
+    pub name: String,
 }
 
 #[derive(Table)]
@@ -128,6 +141,7 @@ pub struct Label {
     pub sort: String,
     pub name: String,
     pub folded: String,
+    pub code: Option<String>,
 }
 
 #[derive(Table)]

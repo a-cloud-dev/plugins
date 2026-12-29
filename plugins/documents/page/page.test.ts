@@ -4,7 +4,7 @@ import type { Row, Shelf } from './generated.ts'
 import './index.tsx'
 import { addressOf, NOTHING } from './screens/wanted.ts'
 
-const ABOUT = { amount: null, currency: null, number: null, named: null, class: null, maybe: [], proposed: [], doubted: [], checked: false }
+const ABOUT = { amount: null, currency: null, number: null, named: null, class: null, maybe: [], proposed: [], doubted: [], checked: false, dated: true }
 
 const row = (id: number, more: Partial<Row> = {}): Row => ({ id, file: String(id + 100), version: 'v1', name: `Letter ${id}.pdf`, date: '2026-03-01', state: 'read', reason: null, pages: 2, sender: null, kind: null, tags: [], about: ABOUT, copies: 1, passage: null, ...more })
 
@@ -13,14 +13,15 @@ const shelf = (more: Partial<Shelf> = {}): Shelf => ({
   rows: [row(1), row(2)],
   total: 2,
   shown: 50,
-  state: { all: 2, waiting: 0, unread: 0, twice: 0, open: 0, looking: false, ordering: false },
+  state: { all: 2, waiting: 0, unread: 0, twice: 0, open: 0, aside: 0, looking: false, ordering: false },
   checking: false,
   folders: [{ id: 5, source: 9, name: 'Post', root: true }],
-  senders: [{ id: 3, name: 'Hafenwerk' }],
+  senders: [{ id: 3, name: 'Hafenwerk', code: null }],
   kinds: [],
-  tags: [{ id: 4, name: 'Tax' }, { id: 6, name: 'House' }],
+  tags: [{ id: 4, name: 'Tax', code: null }, { id: 6, name: 'House', code: null }],
   views: [],
   rules: [],
+  desk: null,
   ...more,
 })
 
@@ -99,7 +100,7 @@ test('one press confirms every proposal of a document', async () => {
   expect(page.all('Callout')).toHaveLength(1)
   await page.fire(page.find('Button', 'Confirm all'), 'press', null)
 
-  expect(page.visits.findLast(({ method }) => method === 'post')).toMatchObject({ path: '/confirmed', data: { ids: [1], names: { invoice: 'Invoice' } } })
+  expect(page.visits.findLast(({ method }) => method === 'post')).toMatchObject({ path: '/confirmed', data: { ids: [1] } })
   page.close()
 })
 
@@ -138,7 +139,7 @@ test('a folder is taken out only after the question', async () => {
 })
 
 test('while documents are waiting the page says how many are done', async () => {
-  const page = await open(shelf({ state: { all: 10, waiting: 4, unread: 0, twice: 0, open: 0, looking: false, ordering: false } }))
+  const page = await open(shelf({ state: { all: 10, waiting: 4, unread: 0, twice: 0, open: 0, aside: 0, looking: false, ordering: false } }))
 
   expect(page.find('ProgressBar').props).toMatchObject({ value: 0.6, label: '6 of 10 documents read' })
   page.close()
@@ -147,4 +148,76 @@ test('while documents are waiting the page says how many are done', async () => 
 test('the address holds what is asked for and nothing else', () => {
   expect(addressOf(NOTHING)).toBe('/')
   expect(addressOf({ ...NOTHING, words: 'a & b', tag: 4 })).toBe('/?words=a%20%26%20b&tag=4')
+})
+
+const inbox = (more: Partial<Shelf> = {}) => shelf({ wanted: { ...NOTHING, show: 'open' }, rows: [row(1, { about: PROPOSED }), row(2, { about: PROPOSED }), row(3)], total: 3, state: { all: 3, waiting: 0, unread: 0, twice: 0, open: 3, aside: 0, looking: false, ordering: false }, ...more })
+type Opened = Awaited<ReturnType<typeof open>>
+const press = (page: Opened, keys: string) => {
+  const key = page.all('Hotkey').find(({ props }) => props.keys === keys)
+  if (!key) throw new Error(`no key ${keys}`)
+  return page.fire(key, 'press', null)
+}
+const paperOf = (page: Opened) => page.find('Surface').props
+
+test('the inbox shows the page of the first document and has the next one ready', async () => {
+  const page = await open(inbox())
+
+  expect(paperOf(page)).toMatchObject({ files: { 'paper-1': 'paper-1', 'paper-2': 'paper-2' }, data: { file: 'paper-1', next: 'paper-2' } })
+  page.close()
+})
+
+test('keys confirm a document, go on to the next and take it back', async () => {
+  const page = await open(inbox())
+
+  await press(page, 'enter')
+  expect(page.visits.at(-1)).toMatchObject({ path: '/confirmed', data: { ids: [1] } })
+  expect(paperOf(page)).toMatchObject({ data: { file: 'paper-2' } })
+  expect(page.find('Toast').props).toMatchObject({ message: '1 confirmed', action: 'Undo' })
+  await press(page, 'mod+z')
+
+  expect(page.visits.at(-1)).toMatchObject({ path: '/reopened', data: { ids: [1] } })
+  expect(paperOf(page)).toMatchObject({ data: { file: 'paper-1' } })
+  page.close()
+})
+
+test('with several chosen the keys work on all of them', async () => {
+  const page = await open(inbox())
+
+  await press(page, 'x')
+  await press(page, 'j')
+  await press(page, 'x')
+  await press(page, 'n')
+  const typed = page.all('TextField').filter(({ props }) => props.label === 'Number').at(0)
+  if (!typed) throw new Error('no field to type in')
+  await page.fire(typed, 'change', '7')
+  await page.fire(page.find('Dialog', 'Change: Number'), 'confirm', null)
+  expect(page.visits.at(-1)).toMatchObject({ path: '/fields', data: { ids: [1, 2], fields: { number: '7' } } })
+  await press(page, 'e')
+
+  expect(page.visits.at(-1)).toMatchObject({ path: '/aside', data: { ids: [1, 2], on: true } })
+  expect(paperOf(page)).toMatchObject({ data: { file: 'paper-3' } })
+  page.close()
+})
+
+test('a letter leads to a field, and a built-in kind has the word of the reader', async () => {
+  const page = await open(inbox({ kinds: [{ id: 8, name: '', code: 'reminder' }] }))
+
+  await press(page, 'y')
+  const options = page.find('CommandPicker').props.options
+  expect(options).toContainEqual({ id: '8', label: 'Reminder' })
+  expect(options).toHaveLength(13)
+  await page.fire(page.find('CommandPicker'), 'choose', '8')
+
+  expect(page.visits.at(-1)).toMatchObject({ path: '/fields', data: { ids: [1], fields: { kind: 'Reminder' } } })
+  page.close()
+})
+
+test('the first upload asks for a folder', async () => {
+  const page = await open(shelf())
+
+  await page.fire(page.find('DropArea'), 'drop', [{ id: 'u1', name: 'a.pdf', size: 3 }])
+
+  expect(page.visits).toEqual([])
+  expect(page.find('FilePicker', 'Folder for uploads').props).toMatchObject({ open: true, write: 'needed' })
+  page.close()
 })

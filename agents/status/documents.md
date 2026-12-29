@@ -1,6 +1,74 @@
 # Documents: status
 
-Branch `app/documents`, folder `plugins/documents`. Written 2026-12-29. **Step 1 is accepted. Step 2 is finished and ready for review.**
+Branch `app/documents`, folder `plugins/documents`. Written 2026-12-29. **Steps 1 and 2 are accepted. Step 3, the inbox, is finished and ready for review.**
+
+## Against paperless-ngx
+
+From its public documentation, ordered by how often I think people need it. "Order" is the number in your list.
+
+| Function of paperless-ngx | Here | If not, when |
+|---|---|---|
+| Search the text of everything, scans too | yes | |
+| Sender, kind, tags, day on every document | yes | |
+| Learns from what was confirmed | yes | how much it helps is not measured |
+| Inbox: go through what is new | yes | |
+| Upload and drop | yes, PDF only | pictures and Office: order 3 |
+| Watched folder | partly: every folder a person added is watched | one folder as inbox with filing: order 2 |
+| Views kept | partly: in the side bar | columns of one's own, on the start page: order 5 and 11 |
+| Matching: any word, all words, exact, pattern, similar | partly: all words, plus the sender | grows into workflows: order 4 |
+| Several documents at once | partly: confirm, set aside, tag, sender, kind; by keys also day, amount, number | the rest: order 9 |
+| Where the file lies and what it is called | no | next after the tools: order 1. It needs 7 below |
+| Mail | no | order 2, by the general way of the platform; mail accounts of its own are left out, Mail does that |
+| Own fields | partly: amount and number are built in | order 5 |
+| Tags in tags, colours, a tag for the inbox | no | order 5. "To check" does the work of the inbox tag |
+| Search with and, or, not, phrases, fields | partly: all words, phrases, "not" | "or", fields, suggestions: order 6 |
+| More like this | no | order 6 |
+| Notes, history | no | order 9 |
+| Bin with a way back | no | order 9; the file itself has the bin of Files |
+| Workflows | no | order 4 |
+| Split, join, turn, remove pages | no | order 7 |
+| Archive number, separator pages, barcodes | no | order 7 and 8 |
+| Searchable copy as PDF/A | no | order 12 |
+| Programs through its API | no | order 14 |
+| Share links | left out | sharing goes through the file in Files |
+| Users, groups, rights | left out | the cloud does that; working together is order 10 |
+| Taking over from it | no | order 13 |
+| Many languages of recognition | no, German, which reads English too | when the core lets the server part read files of the package, need 6 |
+| Duplicates | yes, shown, never refused | |
+| Statistics, overview | no | order 11 |
+
+**What I think is missing in your list:** export of a selection as zip with a table (step 4 of the first brief); links between documents without own fields; a due date with a reminder, also without a workflow; a password for a locked PDF, so that it can at least be read; the languages of recognition; documents that shall be read again on request.
+
+## Step 3: the inbox
+
+What a person can do now: "To check" shows the list, the page itself and the fields side by side. Enter confirms and goes on, E sets aside, J and K move, S Y D A N T change sender, kind, day, amount, number and tags, X chooses, and then every key works on all that are chosen. `?` lists them, Ctrl+Z takes the last one back with everything it had set. PDFs are uploaded or dropped anywhere on the page; the first time the app asks for the folder in Files, and the choice is remembered.
+
+| | |
+|---|---|
+| ![The inbox](documents/inbox.webp) | ![Several at once, dark, English](documents/inbox-several-dark.webp) |
+
+<img src="documents/phone-inbox.webp" width="260" alt="The inbox on a phone">
+
+- **Set aside** is for people who begin with a full folder: all old documents leave the inbox unconfirmed with one press, after a question. They stay findable and wait under "Set aside". What is set aside teaches nothing.
+- **The page is drawn by the suite's own PDF engine**, `view.wasm` of the PDF app. `engine/engine.sh` copies it from `plugins/pdf/surface/assets` when building, nothing of it is in git twice. **It makes the package larger: 3.9 MB before, 6.6 MB now.** You asked to be told. A shared place in `kit/pdf` instead of the folder of the PDF app would be cleaner; that is yours to decide.
+- **Kinds** are codes now, with words in both languages; only own kinds are text. "Mahnung" and "Reminder" are the same kind, whoever types it. Existing names are changed over by the migration.
+- **The model** of the recognition is read in one function, `model()` in `engine/src/lib.rs`.
+- A day that was not read is shown as empty. Before, the day of the file stood there as if it had been read.
+- The server part is 7,790,833 bytes, 597 KB left.
+
+### Measured in a real a.cloud 0.8.3 with about 500 documents
+
+From the key press to the next page being drawn, 30 documents one after the other, on this computer: **middle 40 ms, slowest 98 ms**. The next document is always fetched ahead. Nothing slower than this computer and no large scan was measured.
+
+### Privacy, each with a test
+
+The folder of another person can neither be chosen nor filled, and its name is not told. If the right to change the folder is taken back, the app forgets it as a target and asks again. A page is handed only the files of the rows it shows, each checked again when the browser fetches it. Nobody can confirm, take back or set aside a document of somebody else by its number.
+
+### Checked and not checked
+
+Checked: 63 tests against a real PostgreSQL, 18 page tests, clippy, `acloud-plugin check` and `package`; by hand in Chromium: confirming, setting aside, taking back, moving, choosing, enlarging and opening the windows for sender, kind, day and amount with the keys, moving also while the page itself has the keyboard; upload, drop and the folder picker; 1440 and 390 px, light and dark, German and English.
+Not checked: the keys for tags, number and turning pages and "Set all aside" in the browser (only by tests of the parts), Firefox and Safari, a real phone, files that are too large for the store or a full store, more than 20 files dropped at once, the migration of kinds with a person who has both words already.
+Known: on a phone, after confirming, the next document opens at the height where one was, so its page has to be scrolled to.
 
 ## Step 2: order by itself
 
@@ -58,7 +126,6 @@ There is no store of learned words. For each guess the app compares the document
 
 Checked: 55 tests against a real PostgreSQL, 13 page tests, clippy, `acloud-plugin check` and `package`; by hand in Chromium at 1440 and 390 px, light and dark, German and English.
 Not checked: Firefox and Safari, a real phone, real letters, scans in other languages than German and English, step 2 with 10,000 documents, the whole of step 2 by keyboard alone.
-Known: a kind is a name of the person. Whoever confirms in German and then switches to English still sees "Mahnung".
 
 ## Step 1: find everything
 
@@ -185,10 +252,16 @@ From its public documentation. The documentation counts nothing, so the order is
 
 6. **Files that belong to the server part.** The owner wants the languages of the recognition as a setting of the administrator. One language model is about 1.5 MB, and the server part has 625 KB left, so models cannot be built in. The guide shows no way for the server part to read a file of its own package; only pages and templates have that. Smallest general form: a folder in the package whose files the server part may read in pieces, such as `acloud::package::read("models/fra", from, many)`. It works without internet, and the package stays below 50 MB.
 
+7. **Moving and renaming a file.** For filing, the app has to put a file into another folder and give it another name, as the same file with the same number, shares and versions. Today an app can only create and replace. Smallest general form: `files::move_to(id, folder, name)`, allowed when the person gave both the file and the folder for changes, refused when the name is taken, and told as an ordinary change.
+8. **Addresses the platform keeps for itself.** `/uploads` below an app belongs to a.cloud. An app that has a page handler there builds, passes `check` and all tests, and fails only in the real cloud with "the name of this file is not usable". `check` should refuse such an address, and the guide should list them.
+9. **Two versions of one package in the list of licences.** The view engine and my server part bring different versions of `hayro-interpret` and `hayro-jpeg2000`. An entry with a version is refused as soon as another version is there too, and `include` of the list of `kit/pdf` fails for the same reason, so I copied its entries. Smallest form: an entry with a version counts for that version only.
+
 ## Needs from the kit
 
 1. **The test stand-in for files should refuse an answer of 1 MiB or more**, as a.cloud does. Tests were green while the real reading failed.
 2. **Larger touch areas on phones.** Filter buttons are 32 px high, the switch to tiles 28 px, the boxes for choosing react on about 24 px. The aim is 44.
+3. **`autoFocus` for `MultiSelectField` and `DateField`**, so that a key leads straight into the field in the panel. Today the app opens a small window instead.
+4. **Back to the top.** A way to say that the content is a new one, so that a phone starts at its top.
 
 ## Checked and not checked
 
@@ -197,4 +270,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-Step 3: the inbox. Page on one side, fields on the other, quickly with the keyboard, and dropping files straight into a folder the person chooses.
+The tools for assistants (15), then filing (1), as you ordered. Before the tools I look whether the platform tells an app which folders an assistant may read; if not, it goes under needs and the tools stay off. Amounts come first when I return to the reading.

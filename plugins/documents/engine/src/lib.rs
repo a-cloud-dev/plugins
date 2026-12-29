@@ -1,7 +1,6 @@
 use std::ffi::{c_char, c_int, c_uchar, c_void};
 use std::ptr::NonNull;
 
-static MODEL: &[u8] = include_bytes!("../target/reading/deu.traineddata");
 const LONGEST: usize = 16 * 1024;
 const LARGEST_SIDE: usize = 20_000;
 
@@ -58,6 +57,10 @@ pub struct Reader {
     page: Option<(usize, usize)>,
 }
 
+fn model() -> &'static [u8] {
+    include_bytes!("../target/reading/deu.traineddata")
+}
+
 fn whole(value: usize) -> Option<c_int> {
     c_int::try_from(value).ok()
 }
@@ -66,8 +69,9 @@ impl Reader {
     #[must_use]
     pub fn start() -> Option<Self> {
         prepare();
-        let size = whole(MODEL.len())?;
-        let engine = unsafe { reading_start(MODEL.as_ptr().cast(), size) };
+        let model = model();
+        let size = whole(model.len())?;
+        let engine = unsafe { reading_start(model.as_ptr().cast(), size) };
         NonNull::new(engine).map(|engine| Self { engine, page: None })
     }
 

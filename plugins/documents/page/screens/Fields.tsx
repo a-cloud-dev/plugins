@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { DateField, IconButton, MultiSelectField, Properties, Property, Text, TextField, useT } from '@a-cloud/ui'
 import { post, type Field, type Named, type Row, type Shelf } from '../generated.ts'
-import { isProposed, useFields, useMoney } from './said.ts'
+import { isProposed, useFields, useKinds, useMoney } from './said.ts'
 import type { Browsing } from './useShelf.ts'
 
 type One = { label: string; value: number | null; proposed?: string; options: Named[]; onName: (name: string) => void }
@@ -36,6 +36,7 @@ function Proposed({ row, field, onConfirm, children }: { row: Row; field: Field;
 export function Fields({ row, shelf, browsing }: { row: Row; shelf: Shelf; browsing: Browsing }) {
   const t = useT()
   const money = useMoney()
+  const { offered } = useKinds()
   const { senderOf, kindOf } = useFields(shelf)
   const { act } = browsing
   const { about } = row
@@ -57,10 +58,10 @@ export function Fields({ row, shelf, browsing }: { row: Row; shelf: Shelf; brows
         <OneOf label={t('sender')} value={row.sender} proposed={about.named ?? ''} options={shelf.senders} onName={(sender) => set({ sender })} />
       </Proposed>
       <Proposed row={row} field="kind" onConfirm={() => set({ kind: kindOf(row) })}>
-        <OneOf label={t('kind')} value={row.kind} proposed={row.kind === null ? kindOf(row) : ''} options={shelf.kinds} onName={(kind) => set({ kind })} />
+        <OneOf label={t('kind')} value={row.kind} proposed={row.kind === null ? kindOf(row) : ''} options={offered(shelf.kinds)} onName={(kind) => set({ kind })} />
       </Proposed>
       <Proposed row={row} field="date" onConfirm={() => set({ date: row.date })}>
-        <DateField label={t('date')} value={row.date} onChange={(date) => set({ date })} />
+        <DateField label={t('date')} value={about.dated ? row.date : ''} onChange={(date) => set({ date })} />
       </Proposed>
       <Proposed row={row} field="amount" onConfirm={() => set({ amount })}>
         <TextField label={t('amount')} value={amount} onCommit={(next) => (next === amount ? undefined : set({ amount: next }))} />

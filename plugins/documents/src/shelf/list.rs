@@ -38,7 +38,7 @@ type Found = (
 );
 
 const FIND: &str = r#"WITH "mine" AS (
-        SELECT d."id", d."paper", d."settled", d."added",
+        SELECT d."id", d."paper", d."settled", d."added", d."aside",
                CASE WHEN strpos(d."settled", 's') > 0 THEN d."sender" ELSE d."guessed_sender" END AS "sender",
                CASE WHEN strpos(d."settled", 'k') > 0 THEN d."kind" ELSE d."guessed_kind" END AS "kind", p."name" AS "place", p."source",
                coalesce(CASE WHEN strpos(d."settled", 'd') > 0 THEN d."date" ELSE w."day" END,
@@ -73,7 +73,8 @@ const FIND: &str = r#"WITH "mine" AS (
       AND ($10::bigint IS NULL OR EXISTS (SELECT 1 FROM "place" c WHERE c."id" = $10
                AND c."person" = $1 AND c."source" = m."source"
                AND (m."place" = c."name" OR starts_with(m."place", concat(c."name", ' / ')))))
-      AND CASE $11 WHEN 'open' THEN m."state" = 'done' AND length(m."settled") < 6
+      AND CASE $11 WHEN 'open' THEN m."state" = 'done' AND length(m."settled") < 6 AND NOT m."aside"
+                   WHEN 'aside' THEN m."aside" AND length(m."settled") < 6
                    WHEN 'unread' THEN m."state" = 'failed' OR m."reason" IS NOT NULL
                    WHEN 'twice' THEN m."copies" > 1 ELSE true END
       AND ((SELECT count(*) FROM "word" WHERE "wanted") = 0 OR m."id" IN (SELECT "id"
@@ -92,8 +93,14 @@ pub fn find(person: &str, wanted: &Wanted, words: &Words) -> Result<Vec<Hit>> {
         Show::Open => "open",
         Show::Unread => "unread",
         Show::Twice => "twice",
+        Show::Aside => "aside",
     };
-    let order = match wanted.order.unwrap_or_default() {
+    let usual = if show == "open" {
+        Order::Added
+    } else {
+        Order::Newest
+    };
+    let order = match wanted.order.unwrap_or(usual) {
         Order::Newest => "newest",
         Order::Oldest => "oldest",
         Order::Name => "name",
@@ -144,14 +151,15 @@ pub struct State {
     pub unread: i64,
     pub twice: i64,
     pub open: i64,
+    pub aside: i64,
     pub looking: bool,
     pub ordering: bool,
 }
 
 pub fn state(person: &str) -> Result<State> {
-    let counted: Option<(i64, i64, i64, i64, i64, bool)> = statement(
+    let counted: Option<(i64, i64, i64, i64, i64, i64, bool)> = statement(
         r#"WITH "mine" AS (SELECT w."state", w."reason", w."print",
-                  length(d."settled") < 6 AS "open", d."taught" IS NOT NULL
+                  length(d."settled") < 6 AS "open", d."aside", d."taught" IS NOT NULL
                       OR (d."is_stale" AND w."state" = 'done') AS "stale",
                   count(*) OVER (PARTITION BY w."print") AS "many"
                FROM "document" d JOIN "place" p ON p."id" = d."place"
@@ -161,7 +169,8 @@ pub fn state(person: &str) -> Result<State> {
            SELECT count(*), count(*) FILTER (WHERE "state" IN ('waiting', 'reading')),
                   count(*) FILTER (WHERE "state" = 'failed' OR "reason" IS NOT NULL),
                   count(*) FILTER (WHERE "print" IS NOT NULL AND "many" > 1),
-                  count(*) FILTER (WHERE "state" = 'done' AND "open"),
+                  count(*) FILTER (WHERE "state" = 'done' AND "open" AND NOT "aside"),
+                  count(*) FILTER (WHERE "open" AND "aside"),
                   coalesce(bool_or("stale"), false) FROM "mine""#,
     )
     .bind(person.to_owned())
@@ -173,13 +182,14 @@ pub fn state(person: &str) -> Result<State> {
     )
     .bind(person.to_owned())
     .one::<(bool,)>()?;
-    let (all, waiting, unread, twice, open, ordering) = counted.unwrap_or_default();
+    let (all, waiting, unread, twice, open, aside, ordering) = counted.unwrap_or_default();
     Ok(State {
         all,
         waiting,
         unread,
         twice,
         open,
+        aside,
         ordering,
         looking: looking.is_some_and(|(looking,)| looking),
     })

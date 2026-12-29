@@ -1,19 +1,16 @@
-use std::collections::BTreeMap;
-
 use acloud::db::statement;
 use acloud::files;
 use acloud::prelude::*;
 
-use super::labels::{Group, label};
+use super::labels::{Group, built_in, label};
 use crate::facts::{Facts, typed};
+use crate::inbox::Before;
 use crate::order::{ALL, ORDER, Rule, add_rule};
 use crate::parts;
 use crate::source::is_missing;
 
 const LONGEST: usize = 100;
 const AT_ONCE: usize = 200;
-
-pub type Names = BTreeMap<String, String>;
 
 #[data]
 #[derive(Clone, Debug, Default)]
@@ -75,7 +72,7 @@ fn settle(person: &str, ids: &[i64], settled: Settled) -> Result<()> {
                "settled" = (SELECT coalesce(string_agg(e.letter, ''), '')
                    FROM jsonb_array_elements_text('["d", "s", "k", "a", "n", "t"]'::jsonb) AS e(letter)
                    WHERE strpos("document"."settled", e.letter) > 0 OR strpos($3, e.letter) > 0),
-               "taught" = $10
+               "taught" = $10, "before" = NULL
            WHERE "person" = $1
              AND "id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)"#,
     )
@@ -146,7 +143,7 @@ type Waiting = (
     Option<Json<Vec<i64>>>,
 );
 
-pub fn confirm(ids: &[i64], names: &Names) -> Result<()> {
+pub fn confirm(ids: &[i64]) -> Result<()> {
     if ids.len() > AT_ONCE {
         return Err(Error::invalid("these are too many at once"));
     }
@@ -164,7 +161,7 @@ pub fn confirm(ids: &[i64], names: &Names) -> Result<()> {
     .rows()?;
     for row in rows {
         match files::get(&row.2) {
-            Ok(_) => confirm_one(&person, row, names)?,
+            Ok(_) => confirm_one(&person, row)?,
             Err(error) if is_missing(&error) => {}
             Err(error) => return Err(error),
         }
@@ -172,7 +169,7 @@ pub fn confirm(ids: &[i64], names: &Names) -> Result<()> {
     parts::tell(ORDER, "")
 }
 
-fn confirm_one(person: &str, row: Waiting, names: &Names) -> Result<()> {
+fn confirm_one(person: &str, row: Waiting) -> Result<()> {
     let (id, before, _, facts, sender, kind, tags) = row;
     let facts = facts.map(|facts| facts.0).unwrap_or_default();
     let is_open = |letter: char| !before.contains(letter);
@@ -180,15 +177,15 @@ fn confirm_one(person: &str, row: Waiting, names: &Names) -> Result<()> {
         (None, Some(name)) if is_open('s') => label(person, Group::Sender, name)?,
         (sender, _) => sender,
     };
-    let kind = match (kind, facts.kind.and_then(|class| names.get(class.name()))) {
-        (None, Some(name)) if is_open('k') => label(person, Group::Kind, name)?,
+    let kind = match (kind, facts.kind) {
+        (None, Some(class)) if is_open('k') => Some(built_in(person, class)?),
         (kind, _) => kind,
     };
-    if is_open('t') {
-        for tag in tags.map(|tags| tags.0).unwrap_or_default() {
-            put_tag(person, &[id], tag)?;
-        }
-    }
+    let tags = tags.map(|tags| tags.0).filter(|_| is_open('t'));
+    let held = Before {
+        tags: put_tags(person, id, &tags.unwrap_or_default())?,
+        settled: before.clone(),
+    };
     let settled = Settled {
         letters: ALL.chars().filter(|letter| is_open(*letter)).collect(),
         sender,
@@ -198,10 +195,26 @@ fn confirm_one(person: &str, row: Waiting, names: &Names) -> Result<()> {
         currency: facts.currency,
         number: facts.number,
     };
-    settle(person, &[id], settled)
+    settle(person, &[id], settled)?;
+    statement(r#"UPDATE "document" SET "before" = $2 WHERE "id" = $1 AND length($3) < 6"#)
+        .bind(id)
+        .bind(Json(held))
+        .bind(before)
+        .execute()
+        .map(|_| ())
 }
 
-fn put_tag(person: &str, ids: &[i64], tag: i64) -> Result<()> {
+fn put_tags(person: &str, document: i64, tags: &[i64]) -> Result<Vec<i64>> {
+    let mut put = Vec::new();
+    for tag in tags {
+        if put_tag(person, &[document], *tag)? > 0 {
+            put.push(*tag);
+        }
+    }
+    Ok(put)
+}
+
+fn put_tag(person: &str, ids: &[i64], tag: i64) -> Result<u64> {
     statement(
         r#"INSERT INTO "tagged" ("document", "label")
            SELECT d."id", l."id" FROM "document" d JOIN "label" l ON l."person" = d."person"
@@ -213,7 +226,6 @@ fn put_tag(person: &str, ids: &[i64], tag: i64) -> Result<()> {
     .bind(Json(ids.to_vec()))
     .bind(tag)
     .execute()
-    .map(|_| ())
 }
 
 pub fn tag(ids: &[i64], name: &str, is_on: bool) -> Result<()> {

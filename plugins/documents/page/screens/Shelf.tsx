@@ -1,11 +1,15 @@
-import { Button, Empty, FilePicker, Page, ProgressBar, Stack, Text, Toast, useFormat, useRemember, useState, useT } from '@a-cloud/ui'
+import { Button, DropArea, Empty, FilePicker, Page, ProgressBar, Stack, Text, Toast, useFormat, useNarrow, useRemember, useState, useT } from '@a-cloud/ui'
 import { post, type Shelf as Props } from '../generated.ts'
 import { Chosen } from './Chosen.tsx'
 import { Details } from './Details.tsx'
 import { Filters } from './Filters.tsx'
+import { Inbox } from './Inbox.tsx'
 import { Rows } from './Rows.tsx'
 import { Side } from './Side.tsx'
-import { useShelf } from './useShelf.ts'
+import { useFields, useKinds } from './said.ts'
+import { useQueue, type Queue } from './useQueue.ts'
+import { useShelf, type Browsing } from './useShelf.ts'
+import { PDFS, useUploads } from './useUploads.ts'
 import { isNarrowed, usedIn } from './wanted.ts'
 
 function Going({ state, checking }: Pick<Props, 'state' | 'checking'>) {
@@ -24,14 +28,47 @@ function Going({ state, checking }: Pick<Props, 'state' | 'checking'>) {
   return state.looking || checking ? <Text tone="muted">{t(state.looking ? 'looking' : 'checking')}</Text> : null
 }
 
-export function Shelf(shelf: Props) {
+function Toasts({ browsing, queue }: { browsing: Browsing; queue: Queue }) {
   const t = useT()
-  const { wanted, rows, state, folders } = shelf
-  const browsing = useShelf(shelf)
-  const { act, open, seek } = browsing
-  const [adding, setAdding] = useState(false)
+  const { fill } = useFormat()
+  const { act } = browsing
+  const { undo } = queue
+  if (act.message) return <Toast key={act.message} message={act.message} />
+  return undo ? <Toast key={undo.at} message={fill(`done.${undo.what}`, { count: String(undo.ids.length) })} action={t('undo')} onAction={() => void queue.takeBack()} /> : null
+}
+
+function Library({ shelf, browsing, queue }: { shelf: Props; browsing: Browsing; queue: Queue }) {
+  const t = useT()
+  const { wanted, rows, state } = shelf
   const [look, setLook] = useRemember('look', 'rows')
-  const row = rows.find(({ id }) => id === open)
+  const row = rows.find(({ id }) => id === browsing.open)
+  const isBlank = rows.length === 0
+  const isAllChecked = wanted.show === 'open' && wanted.words === '' && usedIn(wanted) === 1
+  return (
+    <>
+      <Stack gap={3}>
+        <Going state={state} checking={shelf.checking} />
+        <Chosen shelf={shelf} browsing={browsing} queue={queue} resting={<Filters shelf={shelf} browsing={browsing} tiles={look === 'tiles'} onTiles={(on) => setLook(on ? 'tiles' : 'rows')} />} />
+        {isBlank && isNarrowed(wanted) ? <Empty icon={isAllChecked ? 'check' : 'search'} title={t(isAllChecked ? 'empty.open' : 'empty')} body={t(isAllChecked ? 'empty.open.text' : 'empty.text')} /> : null}
+        {isBlank && !isNarrowed(wanted) && !browsing.isBusy ? <Empty icon="folder" title={t('empty.folder')} body={t('empty.folder.text')} /> : null}
+        {isBlank ? null : <Rows shelf={shelf} browsing={browsing} tiles={look === 'tiles'} />}
+      </Stack>
+      {row ? <Details row={row} shelf={shelf} browsing={browsing} queue={queue} /> : null}
+    </>
+  )
+}
+
+export function Shelf(given: Props) {
+  const t = useT()
+  const { named } = useKinds()
+  const shelf = { ...given, kinds: named(given.kinds) }
+  const { wanted, rows, folders } = shelf
+  const isNarrow = useNarrow()
+  const browsing = useShelf(shelf)
+  const queue = useQueue(shelf, browsing)
+  const uploads = useUploads(shelf, browsing)
+  const { act, seek } = browsing
+  const [adding, setAdding] = useState(false)
   const add = async (folder: string) => {
     setAdding(false)
     const added = await act.ask<string>('post', post('/folders'), { folder })
@@ -39,27 +76,26 @@ export function Shelf(shelf: Props) {
     act.say(t(added === 'known' ? 'folder.known' : 'folder.added'))
     seek(wanted.words)
   }
-  const isBlank = rows.length === 0
-  const isAllChecked = wanted.show === 'open' && wanted.words === '' && usedIn(wanted) === 1
+  const isInbox = wanted.show === 'open' && rows.length > 0
+  const { titleOf } = useFields(shelf)
+  const row = isInbox && isNarrow ? rows.find(({ id }) => id === browsing.open) : undefined
+  const title = row ? titleOf(row) : wanted.show ? t(`show.${wanted.show}`) : t('all')
   return (
-    <Page title={wanted.show ? t(`show.${wanted.show}`) : t('all')} search={{ placeholder: t('search'), value: wanted.words }} onSearch={seek} onSearchChange={seek}>
-      <Side shelf={shelf} browsing={browsing} onAdd={() => setAdding(true)} />
+    <Page title={title} fill={isInbox && !isNarrow} search={{ placeholder: t('search'), value: wanted.words }} onSearch={seek} onSearchChange={seek}>
+      <Side shelf={shelf} browsing={browsing} uploads={uploads} onAdd={() => setAdding(true)} />
+      <DropArea label={t('upload.drop')} accept={PDFS} onDrop={uploads.take} />
       {folders.length === 0 ? (
         <Empty icon="folder" title={t('start')} body={t('start.text')}>
           <Button variant="filled" onPress={() => setAdding(true)}>{t('folder.add')}</Button>
         </Empty>
+      ) : isInbox ? (
+        <Inbox shelf={shelf} browsing={browsing} queue={queue} />
       ) : (
-        <Stack gap={3}>
-          <Going state={state} checking={shelf.checking} />
-          <Chosen shelf={shelf} browsing={browsing} resting={<Filters shelf={shelf} browsing={browsing} tiles={look === 'tiles'} onTiles={(on) => setLook(on ? 'tiles' : 'rows')} />} />
-          {isBlank && isNarrowed(wanted) ? <Empty icon={isAllChecked ? 'check' : 'search'} title={t(isAllChecked ? 'empty.open' : 'empty')} body={t(isAllChecked ? 'empty.open.text' : 'empty.text')} /> : null}
-          {isBlank && !isNarrowed(wanted) && !browsing.isBusy ? <Empty icon="folder" title={t('empty.folder')} body={t('empty.folder.text')} /> : null}
-          {isBlank ? null : <Rows shelf={shelf} browsing={browsing} tiles={look === 'tiles'} />}
-        </Stack>
+        <Library shelf={shelf} browsing={browsing} queue={queue} />
       )}
-      {row ? <Details row={row} shelf={shelf} browsing={browsing} /> : null}
       <FilePicker label={t('folder.add')} kind="folder" open={adding} onClose={() => setAdding(false)} onChoose={({ id }) => void add(String(id))} />
-      {act.message ? <Toast key={act.message} message={act.message} /> : null}
+      <FilePicker label={t('desk')} kind="folder" write="needed" open={uploads.isAsking} onClose={uploads.leave} onChoose={({ id, write }) => void uploads.choose(String(id), write !== false)} />
+      <Toasts browsing={browsing} queue={queue} />
     </Page>
   )
 }

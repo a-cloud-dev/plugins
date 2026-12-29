@@ -22,7 +22,7 @@ fn the_files_of_a_folder_and_what_is_in_it_are_read() -> acloud::Result<()> {
 
     assert_eq!(
         shelf["state"],
-        json!({ "all": 2, "waiting": 0, "unread": 0, "twice": 0, "open": 2, "looking": false, "ordering": false })
+        json!({ "all": 2, "waiting": 0, "unread": 0, "twice": 0, "open": 2, "aside": 0, "looking": false, "ordering": false })
     );
     let mut found = names(&shelf);
     found.sort();

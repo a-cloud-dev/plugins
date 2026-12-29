@@ -8,8 +8,6 @@ use acloud::testing::TestApp;
 
 use super::world::{all_done, folder_with, give, names, settle, shelf, started, written};
 
-const NAMES: &str = r#"{"invoice": "Rechnung", "reminder": "Mahnung"}"#;
-
 fn bill(from: &str, day: &str, number: &str, thing: &str) -> Vec<u8> {
     written(&[
         from,
@@ -73,8 +71,7 @@ fn post(app: &mut TestApp, path: &str, body: &Value) -> Answer {
 
 fn confirm(app: &mut TestApp, name: &str) {
     let id = row(app, name)["id"].clone();
-    let words: Value = acloud::serde_json::from_str(NAMES).unwrap_or_default();
-    post(app, "/confirmed", &json!({ "ids": [id], "names": words }));
+    post(app, "/confirmed", &json!({ "ids": [id] }));
 }
 
 #[test]
@@ -87,7 +84,7 @@ fn the_letter_proposes_its_fields_and_is_sorted_by_its_own_day() -> acloud::Resu
     assert_eq!(one["date"], "2025-08-18");
     let about = json!({
         "amount": 130_900, "currency": "EUR", "number": "HW-2041", "named": "Hafenwerk GmbH",
-        "class": "invoice", "maybe": [], "doubted": [], "checked": false,
+        "class": "invoice", "maybe": [], "doubted": [], "checked": false, "dated": true,
         "proposed": ["date", "sender", "kind", "amount", "number"],
     });
     assert_eq!(one["about"], about);
@@ -120,7 +117,8 @@ fn what_is_confirmed_is_a_fact_and_stays_one() -> acloud::Result<()> {
     assert_eq!(one["about"]["checked"], true);
     assert_eq!(one["sender"], all["senders"][0]["id"]);
     assert_eq!(all["senders"][0]["name"], "Hafenwerk GmbH");
-    assert_eq!(all["kinds"][0]["name"], "Rechnung");
+    assert_eq!(all["kinds"][0]["code"], "invoice");
+    assert_eq!(all["kinds"][0]["name"], "");
     assert_eq!(all["state"]["open"], 2);
     Ok(())
 }
@@ -305,7 +303,7 @@ fn a_document_of_another_person_cannot_be_changed_by_its_number() -> acloud::Res
         "/fields",
         &json!({ "ids": [id], "fields": fields }),
     );
-    post(&mut app, "/confirmed", &json!({ "ids": [id], "names": {} }));
+    post(&mut app, "/confirmed", &json!({ "ids": [id] }));
     post(
         &mut app,
         "/tags",

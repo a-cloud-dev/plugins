@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use super::lines::Line;
+use crate::folded::folded;
 
 #[data]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -37,7 +38,49 @@ impl Class {
             Self::Letter => "letter",
         }
     }
+
+    pub fn words(self) -> [&'static str; 2] {
+        match self {
+            Self::Invoice => ["Invoice", "Rechnung"],
+            Self::Reminder => ["Reminder", "Mahnung"],
+            Self::Contract => ["Contract", "Vertrag"],
+            Self::Notice => ["Notice", "Bescheid"],
+            Self::Offer => ["Offer", "Angebot"],
+            Self::Termination => ["Termination", "Kündigung"],
+            Self::Statement => ["Statement", "Kontoauszug"],
+            Self::Payslip => ["Payslip", "Gehaltsabrechnung"],
+            Self::Policy => ["Policy", "Versicherungsschein"],
+            Self::Receipt => ["Receipt", "Quittung"],
+            Self::Certificate => ["Certificate", "Bescheinigung"],
+            Self::Letter => ["Letter", "Brief"],
+        }
+    }
+
+    pub fn coded(code: &str) -> Option<Self> {
+        CLASSES.into_iter().find(|class| class.name() == code)
+    }
+
+    pub fn named(word: &str) -> Option<Self> {
+        let word = folded(word);
+        let is_it = |class: &Self| class.words().iter().any(|one| folded(one) == word);
+        CLASSES.into_iter().find(is_it)
+    }
 }
+
+const CLASSES: [Class; 12] = [
+    Class::Invoice,
+    Class::Reminder,
+    Class::Contract,
+    Class::Notice,
+    Class::Offer,
+    Class::Termination,
+    Class::Statement,
+    Class::Payslip,
+    Class::Policy,
+    Class::Receipt,
+    Class::Certificate,
+    Class::Letter,
+];
 
 const WORDS: &[(Class, &[&str])] = &[
     (

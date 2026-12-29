@@ -1,5 +1,6 @@
 pub mod facts;
 mod folded;
+mod inbox;
 mod model;
 mod order;
 mod parts;
@@ -11,7 +12,7 @@ mod shelf;
 mod source;
 mod words;
 
-pub use model::{Document, Label, Paper, Place, Rule, Sheet, Source, Tagged, View};
+pub use model::{Desk, Document, Label, Paper, Place, Rule, Sheet, Source, Tagged, View};
 pub use shelf::Shelf;
 
 #[acloud::pages]
@@ -19,8 +20,9 @@ mod screens {
     use acloud::pages::{Answer, data, done};
     use acloud::prelude::*;
 
+    use crate::inbox;
     use crate::order;
-    use crate::shelf::{self, Fields, Names, NewRule, Wanted};
+    use crate::shelf::{self, Fields, NewRule, Wanted};
     use crate::source;
 
     #[data]
@@ -85,15 +87,43 @@ mod screens {
     }
 
     #[data]
-    struct Confirmed {
+    struct Ids {
         ids: Vec<i64>,
-        names: Names,
     }
 
     #[post("/confirmed")]
-    fn confirm(confirmed: Json<Confirmed>) -> Result<Answer> {
-        shelf::confirm(&confirmed.ids, &confirmed.names)?;
+    fn confirm(chosen: Json<Ids>) -> Result<Answer> {
+        shelf::confirm(&chosen.ids)?;
         Ok(done())
+    }
+
+    #[post("/reopened")]
+    fn reopen(chosen: Json<Ids>) -> Result<Answer> {
+        inbox::reopen(&chosen.ids)?;
+        Ok(done())
+    }
+
+    #[data]
+    struct Aside {
+        ids: Option<Vec<i64>>,
+        on: bool,
+    }
+
+    #[post("/aside")]
+    fn set_aside(aside: Json<Aside>) -> Result<Answer> {
+        let Aside { ids, on } = aside.0;
+        inbox::set_aside(ids, on)?;
+        Ok(done())
+    }
+
+    #[post("/desk")]
+    fn choose_desk(chosen: Json<Chosen>) -> Result<Answer> {
+        data(&inbox::choose(&chosen.folder)?)
+    }
+
+    #[post("/brought")]
+    fn bring() -> Result<Answer> {
+        data(&inbox::bring()?)
     }
 
     #[post("/rules")]

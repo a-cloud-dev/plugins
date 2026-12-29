@@ -8,6 +8,9 @@ leptonica=1.85.0
 compiler=27
 state=$work/built
 
+mkdir -p ../surface/assets
+cp ../../pdf/surface/assets/view.js ../../pdf/surface/assets/view.wasm ../surface/assets/
+
 sum() { if command -v sha256sum > /dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 
 wanted() { sum engine.sh sources.sha256 compilers.sha256 $(find reading -type f | LC_ALL=C sort); }

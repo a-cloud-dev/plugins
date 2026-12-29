@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
-import { Dialog, IconButton, SelectionBar, TextField, useState, useT} from '@a-cloud/ui'
+import { Dialog, IconButton, SelectionBar, TextField, useState, useT } from '@a-cloud/ui'
 import { post, type Shelf } from '../generated.ts'
-import { useNames } from './said.ts'
+import type { Queue } from './useQueue.ts'
 import type { Browsing } from './useShelf.ts'
 
 type What = 'sender' | 'kind' | 'tag'
@@ -12,7 +12,7 @@ const WAYS = [
   { what: 'kind', icon: 'note', label: 'set.kind' },
 ] as const
 
-export function Chosen({ shelf, browsing, resting }: { shelf: Shelf; browsing: Browsing; resting: ComponentProps<typeof SelectionBar>['resting'] }) {
+export function Chosen({ shelf, browsing, queue, resting }: { shelf: Shelf; browsing: Browsing; queue: Queue; resting: ComponentProps<typeof SelectionBar>['resting'] }) {
   const t = useT()
   const { act, chosen, setChosen } = browsing
   const [asking, setAsking] = useState<What | null>(null)
@@ -23,9 +23,8 @@ export function Chosen({ shelf, browsing, resting }: { shelf: Shelf; browsing: B
     const done = asking === 'tag' ? act.run('post', post('/tags'), { ids, tag: name, on: true }) : act.run('post', post('/fields'), { ids, fields: { [String(asking)]: name } })
     if (await done) setAsking(null)
   }
-  const namesOf = useNames()
-  const confirm = async () => {
-    if (await act.run('post', post('/confirmed'), { ids: chosen.map(Number), names: namesOf() })) setChosen([])
+  const bringBack = async () => {
+    if (await act.run('post', post('/aside'), { ids: chosen.map(Number), on: false })) setChosen([])
   }
   const ask = (what: What) => {
     setName('')
@@ -34,7 +33,9 @@ export function Chosen({ shelf, browsing, resting }: { shelf: Shelf; browsing: B
   return (
     <>
       <SelectionBar count={chosen.length} total={shelf.rows.length} onAll={() => setChosen(shelf.rows.map(({ id }) => String(id)))} onClear={() => setChosen([])} resting={resting}>
-        <IconButton icon="check" label={t('confirm.all')} onPress={() => void confirm()} />
+        <IconButton icon="check" label={t('confirm.all')} onPress={() => void queue.confirm(chosen.map(Number))} />
+        {shelf.wanted.show === 'open' ? <IconButton icon="clock" label={t('aside')} onPress={() => void queue.setAside(chosen.map(Number))} /> : null}
+        {shelf.wanted.show === 'aside' ? <IconButton icon="undo" label={t('aside.back')} onPress={() => void bringBack()} /> : null}
         {WAYS.map(({ what, icon, label }) => (
           <IconButton key={what} icon={icon} label={t(label)} onPress={() => ask(what)} />
         ))}

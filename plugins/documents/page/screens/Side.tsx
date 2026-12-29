@@ -1,14 +1,16 @@
-import { Dialog, NavAction, NavItem, NavSection, Text, useState, useT } from '@a-cloud/ui'
+import { Dialog, NavAction, NavItem, NavSection, Text, useFormat, useState, useT } from '@a-cloud/ui'
 import { remove, type Shelf } from '../generated.ts'
 import { BLANK, Rule } from './Rule.tsx'
 import { nameOf } from './said.ts'
 import type { Browsing } from './useShelf.ts'
+import { PDFS, type Uploads } from './useUploads.ts'
 import { addressOf, isSame, NOTHING } from './wanted.ts'
 
 type Asking = { path: `/folders/${string}` | `/views/${string}` | `/rules/${string}`; title: string; text: string; label: string }
 
-export function Side({ shelf, browsing, onAdd }: { shelf: Shelf; browsing: Browsing; onAdd: () => void }) {
+export function Side({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsing: Browsing; uploads: Uploads; onAdd: () => void }) {
   const t = useT()
+  const { fill } = useFormat()
   const { wanted, state, folders, views } = shelf
   const [asking, setAsking] = useState<Asking | null>(null)
   const entry = (next: typeof wanted) => ({ to: addressOf(next), active: isSame({ ...wanted, order: null }, { ...next, order: null }), onPress: () => browsing.show(next) })
@@ -21,10 +23,21 @@ export function Side({ shelf, browsing, onAdd }: { shelf: Shelf; browsing: Brows
   }
   return (
     <>
-      <NavAction label={t('folder.add')} icon="plus" onPress={onAdd} />
+      <NavAction
+        label={t('add')}
+        icon="plus"
+        items={[
+          { id: 'upload', label: t('upload'), icon: 'upload', file: { accept: PDFS, multiple: true } },
+          { id: 'folder', label: t('folder.add'), icon: 'folder' },
+          { id: 'desk', label: shelf.desk === null ? t('desk') : fill('desk.now', { name: shelf.desk }), icon: 'settings', separator: true },
+        ]}
+        onChoose={(id) => (id === 'folder' ? onAdd() : uploads.ask())}
+        onFile={({ files }) => uploads.take(files)}
+      />
       <NavSection>
         <NavItem label={t('all')} icon="folder" count={state.all} {...entry(NOTHING)} />
         {state.open > 0 ? <NavItem label={t('open.proposals')} icon="check" count={state.open} {...entry({ ...NOTHING, show: 'open' })} /> : null}
+        {state.aside > 0 ? <NavItem label={t('show.aside')} icon="clock" count={state.aside} {...entry({ ...NOTHING, show: 'aside' })} /> : null}
         {state.twice > 0 ? <NavItem label={t('twice')} icon="copy" count={state.twice} {...entry({ ...NOTHING, show: 'twice' })} /> : null}
         {state.unread > 0 ? <NavItem label={t('unread')} icon="warning" count={state.unread} {...entry({ ...NOTHING, show: 'unread' })} /> : null}
       </NavSection>

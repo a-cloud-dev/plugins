@@ -7,7 +7,7 @@ const ORDERS: Order[] = ['newest', 'oldest', 'name', 'added']
 
 const MANY = 12
 
-type Given = { label: string; value: number | null; options: Named[]; onChange: (value: number | null) => void }
+type Given = { label: string; value: number | null; options: Pick<Named, 'id' | 'name'>[]; onChange: (value: number | null) => void }
 type Shown = { shelf: Shelf; browsing: Browsing }
 
 function One({ label, value, options, onChange }: Given) {
@@ -60,16 +60,17 @@ function Choices({ shelf, browsing }: Shown) {
 
 function Sorting({ shelf, browsing }: Shown) {
   const t = useT()
-  return <Select label={t('order')} compact value={shelf.wanted.order ?? 'newest'} onChange={(order) => browsing.narrow({ order: ORDERS.find((one) => one === order) ?? null })} options={ORDERS.map((value) => ({ value, label: t(`order.${value}`) }))} />
+  return <Select label={t('order')} compact value={shelf.wanted.order ?? (shelf.wanted.show === 'open' ? 'added' : 'newest')} onChange={(order) => browsing.narrow({ order: ORDERS.find((one) => one === order) ?? null })} options={ORDERS.map((value) => ({ value, label: t(`order.${value}`) }))} />
 }
 
-export function Filters({ shelf, browsing, tiles, onTiles }: Shown & { tiles: boolean; onTiles: (tiles: boolean) => void }) {
+export function Filters({ shelf, browsing, tiles, onTiles }: Shown & { tiles?: boolean; onTiles?: (tiles: boolean) => void }) {
   const t = useT()
   const { fill, when } = useFormat()
   const isNarrow = useNarrow()
   const { wanted } = shelf
   const { show } = browsing
-  const used = usedIn(wanted)
+  const isInbox = wanted.show === 'open'
+  const used = usedIn(wanted) - (isInbox ? 1 : 0)
   const day = (value: string | null) => (value ? when(value, 'date') : '…')
   const isShort = isNarrow || browsing.open !== null
   const period = wanted.from || wanted.to ? `${day(wanted.from)} – ${day(wanted.to)}` : t('period')
@@ -90,9 +91,9 @@ export function Filters({ shelf, browsing, tiles, onTiles }: Shown & { tiles: bo
           <Sorting shelf={shelf} browsing={browsing} />
         </>
       )}
-      <IconButton icon={tiles ? 'list' : 'board'} label={t(tiles ? 'rows' : 'tiles')} onPress={() => onTiles(!tiles)} />
-      {isNarrowed(wanted) ? <KeepView shelf={shelf} browsing={browsing} /> : null}
-      {used > 0 ? <IconButton icon="close" label={t('clear')} onPress={() => show({ ...NOTHING, words: wanted.words, order: wanted.order })} /> : null}
+      {onTiles ? <IconButton icon={tiles ? 'list' : 'board'} label={t(tiles ? 'rows' : 'tiles')} onPress={() => onTiles(!tiles)} /> : null}
+      {isNarrowed(wanted) && (!isInbox || used > 0) ? <KeepView shelf={shelf} browsing={browsing} /> : null}
+      {used > 0 ? <IconButton icon="close" label={t('clear')} onPress={() => show({ ...NOTHING, show: isInbox ? 'open' : null, words: wanted.words, order: wanted.order })} /> : null}
     </Row>
   )
 }

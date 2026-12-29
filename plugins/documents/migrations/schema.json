@@ -1,7 +1,36 @@
 {
-  "migration": 2,
+  "migration": 3,
   "floor": 0,
   "tables": [
+    {
+      "name": "desk",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "folder",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
     {
       "name": "document",
       "columns": [
@@ -157,6 +186,22 @@
           "unique": false,
           "index": true,
           "references": null
+        },
+        {
+          "name": "aside",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "before",
+          "type": "json",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ],
       "unique": [
@@ -203,6 +248,14 @@
           "name": "folded",
           "type": "text",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "code",
+          "type": "text",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null

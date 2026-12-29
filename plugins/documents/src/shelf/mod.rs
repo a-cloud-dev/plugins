@@ -9,7 +9,7 @@ mod views;
 
 use acloud::prelude::*;
 
-pub use fields::{Fields, Names, NewRule, confirm, keep_rule, set_fields, tag};
+pub use fields::{Fields, NewRule, confirm, keep_rule, set_fields, tag};
 pub use labels::{change_label, drop_label};
 pub use screen::{Shelf, screen};
 pub use text::text;
@@ -24,13 +24,13 @@ pub enum Show {
     Open,
     Unread,
     Twice,
+    Aside,
 }
 
 #[data]
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Order {
-    #[default]
     Newest,
     Oldest,
     Name,

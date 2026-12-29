@@ -2,7 +2,8 @@ import { Button, Callout, FileLink, List, ListItem, Row as Line, SidePanel, Stac
 import { get, post, type Row, type Shelf } from '../generated.ts'
 import { Fields } from './Fields.tsx'
 import { BLANK, Rule, type Draft } from './Rule.tsx'
-import { useFields, useNames, useSaid } from './said.ts'
+import { useFields, useSaid } from './said.ts'
+import type { Queue } from './useQueue.ts'
 import type { Browsing } from './useShelf.ts'
 import { NOTHING } from './wanted.ts'
 
@@ -29,45 +30,55 @@ function Reading({ row, browsing }: { row: Row; browsing: Browsing }) {
   )
 }
 
-export function Details({ row, shelf, browsing }: { row: Row; shelf: Shelf; browsing: Browsing }) {
+type Shown = { row: Row; shelf: Shelf; browsing: Browsing; queue: Queue }
+
+export function About({ row, shelf, browsing, queue }: Shown) {
   const t = useT()
   const { fill } = useFormat()
   const said = useSaid()
-  const namesOf = useNames()
-  const { titleOf, senderOf } = useFields(shelf)
+  const { senderOf } = useFields(shelf)
   const [rule, setRule] = useState<Draft | null>(null)
   const trouble = said(row)
-  const isOpen = row.about.proposed.length > 0
-  const confirm = async () => {
-    const { rows, wanted } = shelf
-    const next = rows[rows.findIndex(({ id }) => id === row.id) + 1]
-    const isDone = await browsing.act.run('post', post('/confirmed'), { ids: [row.id], names: namesOf() })
-    if (isDone && wanted.show === 'open') browsing.setOpen(next?.id ?? null)
-  }
+  const isInbox = shelf.wanted.show === 'open'
+  const isOpen = isInbox || row.about.proposed.length > 0
+  return (
+    <Stack gap={4}>
+      {trouble ? <Callout tone={row.state === 'failed' || row.reason ? 'warning' : 'info'}>{trouble}</Callout> : null}
+      {row.copies > 1 ? (
+        <Callout tone="info">
+          <Line gap={2} wrap>
+            {fill('copies', { count: String(row.copies) })}
+            <Button onPress={() => browsing.show({ ...NOTHING, show: 'twice' })}>{t('copies.show')}</Button>
+          </Line>
+        </Callout>
+      ) : null}
+      <Line gap={2} wrap>
+        {isOpen ? <Button variant="filled" onPress={() => void queue.confirm([row.id])}>{t('confirm.all')}</Button> : null}
+        {isInbox ? <Button onPress={() => void queue.setAside([row.id])}>{t('aside')}</Button> : null}
+        <FileLink label={t('open')} node={Number(row.file)} name={row.name} variant={isOpen ? undefined : 'filled'} />
+      </Line>
+      {row.about.proposed.length > 0 && !isInbox ? <Text tone="muted">{t('proposed.text')}</Text> : null}
+      {row.about.doubted.length > 0 ? <Callout tone="warning">{`${t('proposed.doubted')}: ${row.about.doubted.map((field) => t(field)).join(', ')}`}</Callout> : null}
+      <Fields key={`${row.id} ${row.about.checked}`} row={row} shelf={shelf} browsing={browsing} />
+      <Button onPress={() => setRule({ ...BLANK, sender: senderOf(row) })}>{t('rule.from')}</Button>
+      <Reading key={row.id} row={row} browsing={browsing} />
+      {rule ? <Rule start={rule} shelf={shelf} browsing={browsing} onClose={() => setRule(null)} /> : null}
+    </Stack>
+  )
+}
+
+export function Details(shown: Shown) {
+  const t = useT()
+  const { row, shelf, browsing } = shown
+  const { titleOf } = useFields(shelf)
   return (
     <SidePanel label={titleOf(row)} onClose={() => browsing.setOpen(null)}>
       <Stack gap={4}>
         <List label={t('document')} tiles>
           <ListItem title={row.name} leading={[{ kind: 'preview', file: row.file, version: row.version }]} trailing={[{ kind: 'place', file: row.file }]} />
         </List>
-        {trouble ? <Callout tone={row.state === 'failed' || row.reason ? 'warning' : 'info'}>{trouble}</Callout> : null}
-        {row.copies > 1 ? (
-          <Callout tone="info">
-            {fill('copies', { count: String(row.copies) })}
-            <Button onPress={() => browsing.show({ ...NOTHING, show: 'twice' })}>{t('copies.show')}</Button>
-          </Callout>
-        ) : null}
-        <Line gap={2} wrap>
-          {isOpen ? <Button variant="filled" onPress={() => void confirm()}>{t('confirm.all')}</Button> : null}
-          <FileLink label={t('open')} node={Number(row.file)} name={row.name} variant={isOpen ? undefined : 'filled'} />
-        </Line>
-        {isOpen ? <Text tone="muted">{t('proposed.text')}</Text> : null}
-        {row.about.doubted.length > 0 ? <Callout tone="warning">{`${t('proposed.doubted')}: ${row.about.doubted.map((field) => t(field)).join(', ')}`}</Callout> : null}
-        <Fields key={`${row.id} ${row.about.checked}`} row={row} shelf={shelf} browsing={browsing} />
-        <Button onPress={() => setRule({ ...BLANK, sender: senderOf(row) })}>{t('rule.from')}</Button>
-        <Reading key={row.id} row={row} browsing={browsing} />
+        <About {...shown} />
       </Stack>
-      {rule ? <Rule start={rule} shelf={shelf} browsing={browsing} onClose={() => setRule(null)} /> : null}
     </SidePanel>
   )
 }

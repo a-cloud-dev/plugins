@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use acloud::db::statement;
 use acloud::files;
-use acloud::pages::{Answer, show};
+use acloud::pages::{Answer, Presentation, show};
 use acloud::prelude::*;
 
 use super::Wanted;
@@ -11,6 +11,7 @@ use super::labels::{Groups, Named, groups};
 use super::list::{Hit, SHOWN, State, find, state};
 use super::passage::{Passage, passages};
 use super::views::{Kept, views};
+use crate::inbox::desk;
 use crate::order::{Rule, rules};
 use crate::source::{is_missing, look, look_again};
 use crate::words::Words;
@@ -57,6 +58,7 @@ pub struct Shelf {
     pub tags: Vec<Named>,
     pub views: Vec<Kept>,
     pub rules: Vec<Rule>,
+    pub desk: Option<String>,
 }
 
 pub fn screen(wanted: Wanted) -> Result<Answer> {
@@ -69,7 +71,8 @@ pub fn screen(wanted: Wanted) -> Result<Answer> {
         kinds,
         tags,
     } = groups(&person)?;
-    show(&Shelf {
+    let papers: Vec<(i64, String)> = hits.iter().map(|hit| (hit.id, hit.file.clone())).collect();
+    let page = show(&Shelf {
         total: hits.first().map_or(0, |hit| hit.total),
         rows: rows(hits, &versions, &words)?,
         shown: SHOWN,
@@ -81,8 +84,13 @@ pub fn screen(wanted: Wanted) -> Result<Answer> {
         tags,
         views: views(&person)?,
         rules: rules(&person)?,
+        desk: desk(&person)?,
         wanted,
-    })
+    })?;
+    let give = |page: Answer, (id, file): &(i64, String)| {
+        page.drive_file(&format!("paper-{id}"), file, Presentation::Inline)
+    };
+    Ok(papers.iter().fold(page, give))
 }
 
 type Versions = BTreeMap<String, String>;

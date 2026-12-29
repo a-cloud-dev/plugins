@@ -1,6 +1,7 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
+use crate::facts::Class;
 use crate::folded::folded;
 use crate::order::ORDER;
 use crate::parts;
@@ -31,6 +32,7 @@ impl Group {
 pub struct Named {
     pub id: i64,
     pub name: String,
+    pub code: Option<Class>,
 }
 
 pub struct Groups {
@@ -40,16 +42,17 @@ pub struct Groups {
 }
 
 pub fn groups(person: &str) -> Result<Groups> {
-    let rows: Vec<(i64, String, String)> = statement(
-        r#"SELECT "id", "sort", "name" FROM "label" WHERE "person" = $1 ORDER BY "folded""#,
+    let rows: Vec<(i64, String, String, Option<String>)> = statement(
+        r#"SELECT "id", "sort", "name", "code" FROM "label" WHERE "person" = $1 ORDER BY "folded""#,
     )
     .bind(person.to_owned())
     .rows()?;
     let of = |group: Group| {
-        let mine = rows.iter().filter(|(_, sort, _)| sort == group.name());
-        mine.map(|(id, _, name)| Named {
+        let mine = rows.iter().filter(|(_, sort, ..)| sort == group.name());
+        mine.map(|(id, _, name, code)| Named {
             id: *id,
             name: name.clone(),
+            code: code.as_deref().and_then(Class::coded),
         })
         .collect()
     };
@@ -78,19 +81,41 @@ pub fn label(person: &str, group: Group, name: &str) -> Result<Option<i64>> {
     if let Some((id,)) = known {
         return Ok(Some(id));
     }
+    match Class::named(name).filter(|_| group == Group::Kind) {
+        Some(class) => built_in(person, class).map(Some),
+        None => make(person, group, name, &folded(name), None).map(Some),
+    }
+}
+
+pub fn built_in(person: &str, class: Class) -> Result<i64> {
+    let code = class.name();
+    let known = statement(
+        r#"SELECT "id" FROM "label" WHERE "person" = $1 AND "sort" = 'kind' AND "code" = $2"#,
+    )
+    .bind(person.to_owned())
+    .bind(code.to_owned())
+    .one::<(i64,)>()?;
+    match known {
+        Some((id,)) => Ok(id),
+        None => make(person, Group::Kind, "", &format!(":{code}"), Some(code)),
+    }
+}
+
+fn make(person: &str, group: Group, name: &str, folded: &str, code: Option<&str>) -> Result<i64> {
     let made = statement(
-        r#"INSERT INTO "label" ("person", "sort", "name", "folded")
-           SELECT $1, $2, $3, $4 WHERE (SELECT count(*) FROM "label" WHERE "person" = $1) < $5
+        r#"INSERT INTO "label" ("person", "sort", "name", "folded", "code")
+           SELECT $1, $2, $3, $4, $6::text WHERE (SELECT count(*) FROM "label" WHERE "person" = $1) < $5
            ON CONFLICT ("person", "sort", "folded") DO UPDATE SET "name" = excluded."name"
            RETURNING "id""#,
     )
     .bind(person.to_owned())
     .bind(group.name().to_owned())
     .bind(name.to_owned())
-    .bind(folded(name))
+    .bind(folded.to_owned())
     .bind(MOST)
+    .bind(code.map(str::to_owned))
     .one::<(i64,)>()?;
-    made.map(|(id,)| Some(id))
+    made.map(|(id,)| id)
         .ok_or_else(|| Error::invalid("there are too many names already"))
 }
 
@@ -103,11 +128,13 @@ pub fn change_label(id: i64, name: &str) -> Result<()> {
     let taken = statement(
         r#"SELECT count(*) FROM "label" a JOIN "label" b
                ON b."person" = a."person" AND b."sort" = a."sort" AND b."id" <> a."id"
-           WHERE a."id" = $1 AND a."person" = $2 AND b."folded" = $3"#,
+           WHERE a."id" = $1 AND a."person" = $2 AND (b."folded" = $3
+               OR (a."sort" = 'kind' AND b."name" = '' AND b."code" = $4))"#,
     )
     .bind(id)
     .bind(person.clone())
     .bind(folded(name))
+    .bind(Class::named(name).map(|class| class.name().to_owned()))
     .one::<(i64,)>()?;
     if taken.is_some_and(|(count,)| count > 0) {
         return Err(Error::invalid("this name is there already"));
