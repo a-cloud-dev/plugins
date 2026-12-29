@@ -20,7 +20,7 @@ export type Listed = { id: number; title: string; owner: string; is_mine: boolea
 export type Named = { id: string; title: string; group: boolean; role: Role | null }
 
 export type GetPath = '/' | '/people' | `/projects/${string}` | `/projects/${string}/entries/${string}` | `/projects/${string}/versions` | `/projects/${string}/versions/${string}` | `/projects/${string}/versions/${string}/changes` | `/projects/${string}/versions/${string}/text`
-export type PostPath = '/projects' | '/projects/zip' | `/projects/${string}/copy` | `/projects/${string}/entries` | `/projects/${string}/files` | `/projects/${string}/remarks` | `/projects/${string}/restore` | `/projects/${string}/save` | `/projects/${string}/versions`
+export type PostPath = '/projects' | '/projects/zip' | `/projects/${string}/copy` | `/projects/${string}/entries` | `/projects/${string}/files` | `/projects/${string}/late` | `/projects/${string}/remarks` | `/projects/${string}/restore` | `/projects/${string}/save` | `/projects/${string}/versions`
 export type PutPath = `/projects/${string}` | `/projects/${string}/entries/${string}` | `/projects/${string}/remarks/${string}` | `/projects/${string}/sharing` | `/projects/${string}/starred` | `/projects/${string}/trashed`
 export type DeletePath = `/projects/${string}` | `/projects/${string}/entries/${string}` | `/projects/${string}/remarks/${string}`
 

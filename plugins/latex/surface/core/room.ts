@@ -7,6 +7,7 @@ import { Shared, type Arrived } from './shared.ts'
 const PAUSE_MS = 400
 const PLACE_MS = 600
 const HOLD_MS = 150
+const STILL_MS = 3000
 const AGAIN_MS = 3000
 const SETTLE_MS = 1500
 const SETTLE_MS_PER_CHAR = 1 / 800
@@ -15,6 +16,7 @@ const MOST_LAST = 50_000
 type Place = { file: string; from: number; to: number } | null
 
 type Told = {
+  me: () => string
   onArrived: (arrived: readonly Arrived[]) => void
   onState: () => void
   onPeople: (members: readonly LiveMember[]) => void
@@ -36,6 +38,7 @@ export class Room {
   private timer: ReturnType<typeof setTimeout> | null = null
   private settling: ReturnType<typeof setTimeout> | null = null
   private isUnsettled = false
+  private touched = new Set<string>()
   private hasFailed = false
   private write = false
   private place: Place = null
@@ -65,7 +68,8 @@ export class Room {
         this.soon()
       },
       onOps: (operations) => {
-        const arrived = operations.flatMap(({ seq, batch, data }) => {
+        const arrived = operations.flatMap(({ seq, by, batch, data }) => {
+          this.shared.wrote(by, seq)
           if (seq <= this.shared.version) return []
           const one = this.shared.receive({ batch, data })
           this.shared.version = seq
@@ -104,6 +108,7 @@ export class Room {
 
   edit(file: string, changes: ChangeSet): void {
     this.shared.edit(file, changes)
+    this.touched.add(file)
     this.isUnsettled = true
     this.hold()
     this.soon()
@@ -120,6 +125,7 @@ export class Room {
     const how = await answer
     if (how === 'done') {
       this.isUnsettled = true
+      this.touched.add(decision.file)
       this.after()
     }
     return how
@@ -159,8 +165,11 @@ export class Room {
     this.isAsking = true
     try {
       const { outcome, version } = await this.room.send(operations, { after, batch })
-      if (outcome === 'stored') this.shared.stored(batch, version)
-      else if (this.shared.isSending(batch)) this.shared.refused()
+      if (outcome === 'stored') {
+        this.shared.stored(batch, version)
+        this.shared.wrote(this.told.me(), version)
+      }
+      if (outcome !== 'stored' && this.shared.isSending(batch)) this.shared.refused()
       if (outcome === 'full') await this.room.snapshot(this.shared.version, this.shared.snapshot())
       this.hasFailed = false
       this.after()
@@ -200,14 +209,28 @@ export class Room {
 
   private async settle(): Promise<void> {
     if (!this.room || this.shared.isWaiting || this.shared.hasMore) return
+    const { touched } = this
+    this.touched = new Set()
     try {
       await this.room.snapshot(this.shared.version, this.shared.snapshot())
       this.isUnsettled = false
       this.told.onSettled()
     } catch (cause) {
+      for (const file of touched) this.touched.add(file)
       this.hasFailed = !isBusy(cause)
       this.after()
     }
     this.told.onState()
+  }
+
+  async still(): Promise<void> {
+    const end = Date.now() + STILL_MS
+    while ((this.shared.isWaiting || this.shared.hasMore) && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 50))
+    if (this.settling) clearTimeout(this.settling)
+    await this.settle()
+  }
+
+  get unkept(): string[] {
+    return [...this.touched]
   }
 }

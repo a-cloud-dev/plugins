@@ -15,6 +15,8 @@ pub struct State {
     pub files: BTreeMap<String, String>,
     #[serde(default)]
     pub decided: BTreeMap<String, bool>,
+    #[serde(default)]
+    pub writers: BTreeMap<String, i64>,
 }
 
 #[data]
@@ -36,8 +38,13 @@ pub fn state(project: Id) -> Result<State> {
     }
     Ok(State {
         files,
-        decided: BTreeMap::new(),
+        ..State::default()
     })
+}
+
+pub fn has_more(project: Id) -> Result<bool> {
+    let room = Project::item(project).live().read()?;
+    Ok(room.version != room.snapshot_version)
 }
 
 pub fn begin(project: Id) -> Result<()> {
@@ -69,8 +76,9 @@ pub fn save(held: &Held) -> Result<Saved> {
     let state: State = from_str(&state)
         .map_err(|_| Error::invalid("the state of the room is not what this app writes"))?;
     remarks::agree(id, &state.decided)?;
+    let writers = since(project.saved, &state, &held.me);
     if write(&project, state)? {
-        people::wrote(id)?;
+        people::wrote_by(id, writers)?;
     }
     statement("UPDATE project SET saved = $2 WHERE id = $1")
         .bind(id)
@@ -79,6 +87,16 @@ pub fn save(held: &Held) -> Result<Saved> {
     Ok(Saved {
         version: room.snapshot_version,
     })
+}
+
+fn since(saved: i64, state: &State, me: &str) -> Vec<String> {
+    let new = state.writers.iter().filter(|(_, last)| **last > saved);
+    let people: Vec<String> = new.map(|(person, _)| person.clone()).collect();
+    if people.is_empty() {
+        vec![me.to_owned()]
+    } else {
+        people
+    }
 }
 
 fn write(project: &Project, state: State) -> Result<bool> {

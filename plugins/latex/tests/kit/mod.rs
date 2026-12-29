@@ -132,7 +132,7 @@ impl Desk {
         self.stored(project, "1", json!({"files": files, "decided": decided}));
     }
 
-    fn stored(&mut self, project: i64, person: &str, state: Value) {
+    pub fn stored(&mut self, project: i64, person: &str, state: Value) {
         let state = to_string(&state).expect("a state");
         let item = Project::item(project);
         self.app.stand_ins().page_stored(&item, person, &state);

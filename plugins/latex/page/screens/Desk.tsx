@@ -71,13 +71,14 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     if (type === 'again') void visit('get', get(`/projects/${id}`)).then(() => setTurn((before) => before + 1))
     if (type === 'pane') setPane(String(data))
     if (type === 'home') void visit('get', get('/'))
+    if (type === 'left') say(t('left.late'))
     if (type === 'news') setNews(newsIn(data))
   }
   const run = (action: string) => (action === 'share' || action === 'settings' ? setOpen(action) : surface.send('run', action))
   const close = () => (setOpen(null), surface.focus())
   const files = Object.fromEntries(entries.flatMap(({ blob }) => (blob ? [[blob, blob]] : [])))
   return (
-    <Page title={title} fill nav="none" unsaved={told.losing}>
+    <Page title={title} fill nav="none" unsaved={told.losing || (told.suggesting && told.state === 'saving')}>
       <Bar title={title} told={told} open={remarks.filter(({ parent, state }) => parent == null && state === 'open').length} mayWrite={mayWrite} mayShare={role === 'owner'} onAction={run} onRename={(next) => void set({ title: next })} onSearch={(words) => surface.send('find', words)} onBack={() => void visit('get', get('/'))} />
       {isNarrow ? <Tabs label={title} active={pane} items={PANES.map((name) => ({ id: name, label: t(`pane.${name}`) }))} onChange={(name) => surface.send('pane', name)} /> : null}
       <Surface key={`${id}.${turn}`} name="desk" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ id, title, main, program, language, role, me, entries: entries.map((entry) => ({ ...entry, id: String(entry.id) })), remarks: remarks.map((one) => ({ ...one, id: String(one.id), entry: String(one.entry), parent: one.parent == null ? null : String(one.parent) })) }} files={files} onMessage={hear} />

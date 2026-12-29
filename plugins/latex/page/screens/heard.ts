@@ -45,18 +45,22 @@ export function noteIn(data: unknown): Note {
   return { key: words(key), act: oneOf(act, ['add', 'change', 'delete'], 'none'), remark: words(id), body }
 }
 
-export type Look = { key: string; act: 'list' | 'changes' | 'text' | 'label' | 'restore' | 'none'; version: string; path: string; before: number; own: boolean; label: string }
+export type Look = { key: string; act: 'list' | 'changes' | 'text' | 'label' | 'restore' | 'left' | 'none'; version: string; path: string; before: number; own: boolean; label: string; text: string; after: string; more: boolean; anyway: boolean }
 
 export function pastIn(data: unknown): Look {
-  const { key, do: act, version, path, before, own, label } = fields(data)
+  const { key, do: act, version, path, before, own, label, text, after, more, anyway } = fields(data)
   return {
     key: words(key),
-    act: oneOf(act, ['list', 'changes', 'text', 'label', 'restore'], 'none'),
+    act: oneOf(act, ['list', 'changes', 'text', 'label', 'restore', 'left'], 'none'),
     version: words(version),
     path: words(path),
     before: typeof before === 'number' ? before : 0,
     own: own === true,
     label: words(label),
+    text: words(text),
+    after: words(after),
+    more: more === true,
+    anyway: anyway === true,
   }
 }
 

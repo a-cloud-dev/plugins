@@ -36,6 +36,7 @@ export const de: Record<keyof typeof en, string> = {
   'remove.sure': '„{name}“ endgültig löschen?',
   'remove.about': 'Alle Dateien und Versionen gehen mit. Das lässt sich nicht rückgängig machen.',
   'refused': 'Das hat nicht geklappt. Versuch es noch einmal.',
+  'left.late': 'Jemand hat eine frühere Fassung zurückgeholt. Was du gerade geschrieben hattest, liegt im Verlauf.',
   'left.one': 'Eine Datei konnte nicht übernommen werden, weil ihr Name nicht geht.',
   'left.many': '{count} Dateien konnten nicht übernommen werden, weil ihre Namen nicht gehen.',
   editor: 'Editor',

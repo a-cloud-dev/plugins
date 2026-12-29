@@ -34,6 +34,7 @@ export const en = {
   'remove.sure': 'Delete “{name}” for good?',
   'remove.about': 'All files and versions go with it. This cannot be undone.',
   'refused': 'That did not work. Try again.',
+  'left.late': 'Somebody brought back an earlier version. What you had just written is in the history.',
   'left.one': 'One file could not be brought in, as its name cannot be used.',
   'left.many': '{count} files could not be brought in, as their names cannot be used.',
   editor: 'Editor',

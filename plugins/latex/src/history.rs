@@ -4,12 +4,13 @@ use acloud::db::statement;
 use acloud::prelude::*;
 use sha2::{Digest, Sha256};
 
+use crate::access::Held;
 use crate::entries::{self, Holds};
 use crate::people::Names;
 use crate::tables::{Entry, Kept, NewVersion, Project, Version};
 use crate::{people, room};
 
-type Held = (Id, i32, String, String, Json<Vec<String>>, Timestamp);
+type Row = (Id, i32, String, String, Json<Vec<String>>, Timestamp);
 
 const PAUSE: Duration = Duration::from_secs(5 * 60);
 const LONGEST: Duration = Duration::from_secs(15 * 60);
@@ -25,6 +26,18 @@ pub struct Moment {
     pub people: Vec<String>,
     pub made_at: Timestamp,
 }
+
+#[data]
+pub struct Late {
+    pub path: String,
+    pub text: String,
+    #[serde(default)]
+    pub after: Option<Id>,
+    #[serde(default)]
+    pub more: bool,
+}
+
+const LEFT: &str = "left";
 
 fn latest(project: Id) -> Result<Option<Version>> {
     Version::query()
@@ -100,6 +113,65 @@ pub fn keep(project: &Project, reason: &str) -> Result<Id> {
     Ok(made.id)
 }
 
+pub fn left(held: &Held, input: &Late) -> Result<Option<Id>> {
+    let project = held.project.id;
+    if let Some(id) = input.after {
+        return more_left(held, id, input).map(Some);
+    }
+    let _: Vec<(Id,)> = statement("SELECT id FROM project WHERE id = $1 FOR UPDATE")
+        .bind(project)
+        .rows()?;
+    let Some(last) = latest(project)? else {
+        return Ok(None);
+    };
+    let mut kept = last.kept.0.clone();
+    let made = Kept {
+        path: input.path.clone(),
+        kind: "text".to_owned(),
+        content: Some(content(project, &input.text)?),
+        blob: None,
+        media_type: "text/plain".to_owned(),
+        size: i64::try_from(input.text.len())?,
+    };
+    match kept.iter_mut().find(|kept| kept.path == input.path) {
+        Some(kept) if kept.content == made.content && !input.more => return Ok(None),
+        Some(kept) => *kept = made,
+        None => kept.push(made),
+    }
+    let version = Version::insert(NewVersion {
+        project,
+        number: last.number + 1,
+        label: String::new(),
+        reason: LEFT.to_owned(),
+        people: Json(vec![held.me.clone()]),
+        made_at: last.made_at,
+        main: last.main,
+        program: last.program,
+        kept: Json(kept),
+    })?;
+    Ok(Some(version.id))
+}
+
+fn more_left(held: &Held, id: Id, input: &Late) -> Result<Id> {
+    let project = held.project.id;
+    let version = get(project, id)?;
+    let mut kept = version.kept.0;
+    let found = kept.iter_mut().find(|kept| kept.path == input.path);
+    let is_own = version.reason == LEFT && version.people.0 == [held.me.clone()];
+    let Some(one) = found.filter(|_| is_own) else {
+        return Err(Error::not_found());
+    };
+    let before = one.content.map(|id| body(project, id)).transpose()?;
+    let whole = before.unwrap_or_default() + &input.text;
+    one.size = i64::try_from(whole.len())?;
+    one.content = Some(content(project, &whole)?);
+    statement("UPDATE version SET kept = $2 WHERE id = $1")
+        .bind(id)
+        .bind(Json(kept))
+        .execute()?;
+    Ok(id)
+}
+
 pub fn before_change(project: &Project) -> Result<()> {
     let now = Timestamp::now();
     let Some(last) = latest(project.id)? else {
@@ -115,7 +187,7 @@ pub fn before_change(project: &Project) -> Result<()> {
 }
 
 pub fn list(project: Id, before: Option<i32>) -> Result<Vec<Moment>> {
-    let rows: Vec<Held> = statement(
+    let rows: Vec<Row> = statement(
         "SELECT id, number, label, reason, people, made_at FROM version
          WHERE project = $1 AND number < $2 ORDER BY number DESC LIMIT $3",
     )

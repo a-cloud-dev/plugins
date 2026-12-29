@@ -31,6 +31,7 @@ export class Shared {
   private readonly begun = new Map<string, string>()
   private readonly mine = new Set<string>()
   private readonly decisions = new Map<string, boolean>()
+  private readonly writers = new Map<string, number>()
   private batch: string | null = null
   version = 0
 
@@ -52,6 +53,10 @@ export class Shared {
 
   decided(id: string): boolean {
     return this.decisions.get(id) === true
+  }
+
+  wrote(person: string, version: number): void {
+    this.writers.set(person, Math.max(version, this.writers.get(person) ?? 0))
   }
 
   has(file: string): boolean {
@@ -157,6 +162,8 @@ export class Shared {
     this.batch = null
     this.decisions.clear()
     if (isRecord(state) && isRecord(state.decided)) this.decide(state.decided)
+    this.writers.clear()
+    if (isRecord(state) && isRecord(state.writers)) for (const [person, last] of Object.entries(state.writers)) if (typeof last === 'number') this.wrote(person, last)
     const arrived: Arrived[] = []
     for (const [file, words] of Object.entries(files)) {
       if (typeof words !== 'string') continue
@@ -180,6 +187,6 @@ export class Shared {
 
   snapshot(): string {
     const files = Object.fromEntries([...this.files].map(([file, { base }]) => [file, base.toString()]))
-    return JSON.stringify({ files, decided: Object.fromEntries(this.decisions) })
+    return JSON.stringify({ files, decided: Object.fromEntries(this.decisions), writers: Object.fromEntries(this.writers) })
   }
 }

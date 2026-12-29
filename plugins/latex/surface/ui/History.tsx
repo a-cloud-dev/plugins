@@ -10,22 +10,28 @@ export type Looked = { path: string; title: string; before: string; after: strin
 type Props = { looked: Looked | null; onLook: (looked: Looked | null) => void; onOpen: () => void; onClose: () => void }
 
 const PAGE = 200
+const STORED_MS = 3500
 const WHAT: Record<Change['what'], Words> = { added: ['new', 'neu'], changed: ['changed', 'geändert'], removed: ['deleted', 'gelöscht'] }
 
 function Changed({ moment, past, looked, onLook, onOpen, onBack }: { moment: Moment; past: Past; onBack: (path: string | null) => void } & Omit<Props, 'onClose'>) {
   const { work } = useAround()
   const say = useWords()
-  const { role } = useStore(work.seen)
+  const { role, turn } = useStore(work.seen)
   const [isOwn, setOwn] = useState(false)
   const [found, setFound] = useState<Changes | null>(null)
+  const [stored, setStored] = useState(0)
+  useEffect(() => {
+    const waiting = setTimeout(() => setStored(turn), STORED_MS)
+    return () => clearTimeout(waiting)
+  }, [turn])
+  useEffect(() => setFound(null), [moment.id, isOwn])
   useEffect(() => {
     let isLatest = true
-    setFound(null)
     void past.changes(moment.id, isOwn).then((next) => isLatest && setFound(next), () => undefined)
     return () => {
       isLatest = false
     }
-  }, [past, moment.id, isOwn])
+  }, [past, moment.id, isOwn, stored])
   const look = async ({ path, what }: Change) => {
     const from = isOwn ? found?.before : moment.id
     const before = what === 'added' || !from ? '' : await past.text(from, path)
@@ -53,7 +59,7 @@ function Changed({ moment, past, looked, onLook, onOpen, onBack }: { moment: Mom
           </li>
         ))}
       </ul>
-      {mayWrite({ role }) ? <button type="button" className="ac-button" disabled={isOwn || !found || found.changes.length === 0} onClick={() => onBack(null)}>{say(['Bring back everything', 'Alles zurückholen'])}</button> : null}
+      {mayWrite({ role }) ? <button type="button" className="ac-button" disabled={isOwn} onClick={() => onBack(null)}>{say(['Bring back everything', 'Alles zurückholen'])}</button> : null}
     </div>
   )
 }
@@ -85,7 +91,7 @@ export function History({ looked, onLook, onOpen, onClose }: Props) {
     await load(null)
   }
   const back = async (path: string | null) => {
-    if (!chosen || !(await past.restore(chosen, path))) return
+    if (!chosen || !(await past.restore(chosen, path, () => work.room.still()))) return
     onLook(null)
     tell(path ? say([`${path} is back as it was.`, `${path} ist wieder wie damals.`]) : say(['Everything is back as it was. The state before is in the history.', 'Alles ist wieder wie damals. Der Stand davor liegt im Verlauf.']))
   }
@@ -110,7 +116,7 @@ export function History({ looked, onLook, onOpen, onClose }: Props) {
             {at > 0 && day(moments[at - 1]?.at ?? '') === day(moment.at) ? null : <h3>{day(moment.at)}</h3>}
             <button type="button" className="moment" aria-expanded={chosen === moment.id} onClick={() => choose(moment.id)}>
               <strong>{moment.label || new Date(moment.at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}</strong>
-              <small>{[moment.label ? new Date(moment.at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }) : '', moment.people.join(', ')].filter(Boolean).join(' · ')}</small>
+              <small>{[moment.isLeft ? say(['Written while something was brought back', 'Geschrieben, während etwas zurückgeholt wurde']) : '', moment.label ? new Date(moment.at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }) : '', moment.people.join(', ')].filter(Boolean).join(' · ')}</small>
             </button>
             {chosen === moment.id ? <Changed moment={moment} past={past} looked={looked} onLook={onLook} onOpen={onOpen} onBack={(path) => void back(path)} /> : null}
           </li>

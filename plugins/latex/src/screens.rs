@@ -40,6 +40,7 @@ mod handlers {
     use super::{Desk, Past, Projects};
     use crate::access::{Role, any, current};
     use crate::entries::{self, Holds};
+    use crate::history::Late;
     use crate::language::refuse;
     use crate::people::{self, wrote};
     use crate::projects::{self, ProjectInput};
@@ -116,6 +117,8 @@ mod handlers {
         version: Id,
         #[serde(default)]
         path: Option<String>,
+        #[serde(default)]
+        anyway: bool,
     }
 
     #[data]
@@ -329,9 +332,18 @@ mod handlers {
 
     #[post("/projects/{id}/restore")]
     fn restore(id: Id, input: Json<RestoreInput>) -> Result<Answer> {
+        room::save(&current(id, Role::Edit)?)?;
+        if !input.anyway && room::has_more(id)? {
+            return Err(Error::conflict("busy"));
+        }
         let project = current(id, Role::Edit)?.project;
         history::restore(&project, input.version, input.path.as_deref())?;
         Ok(done())
+    }
+
+    #[post("/projects/{id}/late")]
+    fn late(id: Id, input: Json<Late>) -> Result<Answer> {
+        data(&history::left(&current(id, Role::Edit)?, &input)?)
     }
 
     #[post("/projects/{id}/remarks")]

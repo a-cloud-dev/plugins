@@ -14,13 +14,14 @@ import { given, mayRemark, mayWrite, type Entry, type Given } from './given.ts'
 import { rebased, type Proposal } from './hunks.ts'
 import { Asking } from './asking.ts'
 import { factsIn, sourcesIn } from './sources.ts'
+import { savingOf, type Saving } from './saving.ts'
+import { handOver } from './late.ts'
 import { Room } from './room.ts'
 import { Proposing } from './proposing.ts'
 import { difference, type Arrived } from './shared.ts'
 import { Store } from './store.ts'
 import { Talk } from './talk.ts'
 
-export type Saving = 'saved' | 'saving' | 'offline' | 'read'
 export type Seen = Given & { active: string | null; saving: Saving; isLosing: boolean; canUndo: boolean; canRedo: boolean; turn: number; isReady: boolean; isSuggesting: boolean }
 
 const theirs = Annotation.define<boolean>()
@@ -37,6 +38,7 @@ export class Workspace {
   private readonly edited = new Set<() => void>()
   private view: EditorView | null = null
   private shown: string | null = null
+  isClosed = false
 
   constructor(surface: SurfaceArea) {
     this.surface = surface
@@ -44,6 +46,7 @@ export class Workspace {
     const held = given(surface.data)
     this.seen = new Store<Seen>({ ...held, active: null, saving: mayWrite(held) ? 'saved' : 'read', isLosing: false, canUndo: false, canRedo: false, turn: 0, isReady: false, isSuggesting: held.role === 'comment' })
     this.room = new Room(surface, {
+      me: () => this.seen.get().me,
       onArrived: (arrived) => this.arrived(arrived),
       onState: () => this.tellSaving(),
       onPeople: (members) => {
@@ -51,7 +54,10 @@ export class Workspace {
         this.showPeople()
       },
       onSettled: () => surface.send('save'),
-      onClosed: () => surface.send('again'),
+      onClosed: () => {
+        this.isClosed = true
+        void handOver(this).finally(() => surface.send('again'))
+      },
     })
     surface.onData((data) => this.told(given(data)))
   }
@@ -76,9 +82,7 @@ export class Workspace {
     return this.seen.get().entries.find((entry) => entry.id === id)
   }
 
-  text(id: string): Text | undefined {
-    return this.room.text(id)
-  }
+  readonly text = (id: string): Text | undefined => this.room.text(id)
 
   facts(): Facts[] {
     return factsIn(this.seen.get().entries, (id) => this.text(id))
@@ -286,11 +290,7 @@ export class Workspace {
   }
 
   tellSaving(): void {
-    const { isDone: isStill, isOffline, isLosing } = this.room.state
-    const { isReady, isSuggesting } = this.seen.get()
-    const isDone = (isStill || !this.room.mayWrite) && !this.proposing.isWaiting
-    const saving = !this.room.mayWrite && isReady && !isSuggesting ? 'read' : isOffline ? 'offline' : isDone ? 'saved' : 'saving'
-    this.seen.change({ saving, isLosing: isLosing && !isDone })
+    this.seen.change(savingOf(this))
   }
 
   private changed(): void {

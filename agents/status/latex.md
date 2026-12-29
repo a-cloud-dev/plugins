@@ -12,6 +12,15 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Steps 1 to 3 a
 3. `pplib` is out, see the answers of the evening. Nothing to decide unless you accept what Debian says.
 4. `.release-please-manifest.json` has no line for `latex`. It is outside what I may change.
 
+## Your answers to 68ad58e3 and 1f4b1d43
+
+15. **Bringing back while somebody types.** Bringing back now waits until everything in the room is stored, and asks again if somebody wrote in between (at most twelve times, then it goes on). What still falls into the gap is handed over by the browser of the one who typed: it becomes a version of its own, "Written while something was brought back", with their name, and they are told where it is. The editor takes no letters from the moment the room closes until it opens again. Checked in the app: one person types numbered words without a pause, the other brings everything back, 13 times; every word that had been on the screen was afterwards in the text or in a version. Not covered: the browser of the writer ends in that same second.
+- **Who wrote.** While testing this I saw that a version named whoever stored it, not whoever wrote. It now names the authors of the changes.
+- **The last words while suggesting.** a.cloud asks before the page is left while a suggestion is not stored yet (1.2 s after the last key and while it is sent). A browser that is killed still loses them.
+- The list of changed files in the history now follows the text while others write; before, it stood still and could block "Bring back everything".
+
+**Open points of your list:** done are 1 to 5, 8 to 13 and 15. Open: 6, the engine from start to end. The first try stopped for ever: with several jobs, two scripts of TeX Live wait for each other when the first fails, which my earlier build by hand had hidden. The order in `engine/programs/build.sh` is changed and is being tried. 7, a.cloud 0.8.2, is there now and comes next.
+
 ## Your answers of 2026-12-29, late
 
 11. **An accepted suggestion cannot lose its text.** The change and the decision now go to the room as one operation, so there is no state between them; the server takes the decision from the saved room. Tested without a browser: two people at once put it in once; a break after the room took it and before the answer neither loses nor doubles it; somebody who comes later finds both. Tested in the app: the browser closed 0, 60, 150 and 400 ms after the press, and with every message to the server cut off, closed after 0.8, 1.5 and 3 s. Text and decision agreed each time.

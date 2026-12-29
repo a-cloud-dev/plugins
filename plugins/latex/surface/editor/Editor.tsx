@@ -16,6 +16,7 @@ export function Editor({ isHidden }: { isHidden: boolean }) {
     const view = new EditorView({
       parent: place.current,
       dispatchTransactions: (transactions, target) => {
+        if (work.isClosed && transactions.some(({ docChanged }) => docChanged)) return
         target.update(transactions)
         work.heard(transactions)
       },

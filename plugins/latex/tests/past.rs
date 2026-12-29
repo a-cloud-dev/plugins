@@ -109,3 +109,53 @@ fn a_version_tells_which_files_changed() {
     let first = desk.data(&format!("{path}/versions/{one}/changes?own=true"));
     assert_eq!(first["before"], json!(null));
 }
+
+#[test]
+fn words_that_came_too_late_become_a_version_of_their_own() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let main = desk.entry(project, "main.tex").to_string();
+    let path = format!("/projects/{project}");
+    desk.typed(project, "1", json!({main.clone(): "First"}));
+    desk.post(&format!("{path}/versions"), json!({"label": "Good"}));
+    let good = desk.data(&format!("{path}/versions"))["versions"][0]["id"].clone();
+    desk.typed(project, "1", json!({main: "Second"}));
+    desk.post(&format!("{path}/restore"), json!({"version": good}));
+
+    let left = format!("{path}/late");
+    desk.post(&left, json!({"path": "main.tex", "text": "Second"}));
+    let count = |desk: &mut Desk| {
+        let past = desk.data(&format!("{path}/versions"));
+        past["versions"].as_array().map_or(0, Vec::len)
+    };
+    let before = count(&mut desk);
+    let late = json!({"path": "main.tex", "text": "Second and ", "more": true});
+    desk.post(&left, late);
+    let made = desk.data(&format!("{path}/versions"))["versions"][0].clone();
+    let rest = json!({"path": "main.tex", "text": "late", "after": made["id"]});
+    desk.post(&left, rest);
+    assert_eq!(count(&mut desk), before + 1);
+    assert_eq!(made["reason"], "left");
+    let id = &made["id"];
+    assert_eq!(
+        desk.data(&format!("{path}/versions/{id}/text?path=main.tex")),
+        "Second and late"
+    );
+    assert_eq!(
+        desk.state(project)["files"][desk.entry(project, "main.tex").to_string()],
+        "First"
+    );
+}
+
+#[test]
+fn a_version_names_who_wrote_not_who_stored() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let main = desk.entry(project, "main.tex").to_string();
+    let path = format!("/projects/{project}");
+    let state = |words: &str, writers| json!({"files": {main.clone(): words}, "writers": writers});
+    desk.stored(project, "1", state("Ben was here", json!({"2": 1_000_000})));
+    desk.post(&format!("{path}/versions"), json!({"label": "First"}));
+    let past = desk.data(&format!("{path}/versions"));
+    assert_eq!(past["versions"][0]["people"], json!(["Ben Cole"]));
+}

@@ -66,7 +66,14 @@ for_the_browser() {
   sed -i -E '/^(MAKE_SUBDIRS|CONF_SUBDIRS)/ s/\<(mpfr|mpfi|cairo|pixman|potrace|gmp|freetype2|icu)\>//g' libs/Makefile
   local calls=(emmake make "MAKEINFO=true" CC_FOR_BUILD=gcc BUILD_CC=gcc -j"$JOBS")
   "${calls[@]}" -C libs > libs.log 2>&1
-  "${calls[@]}" -k > top.log 2>&1 || true
+  {
+    "${calls[@]}" recurse
+    "${calls[@]}" -C texk/kpathsea
+    "${calls[@]}" -C texk recurse
+    for name in bibtex-x dvipdfm-x makeindexk; do
+      "${calls[@]}" -k -C "texk/$name" || true
+    done
+  } > top.log 2>&1
   sed -i -e "s#\./web2c/\(web2c\|fixwrites\|splitup\)#$n/web2c/\1#g" "$source_/texk/web2c/web2c/convert"
   for script in ctangleboot tangle web2c tangleboot; do
     [ -f "$w/$script-sh" ] || continue

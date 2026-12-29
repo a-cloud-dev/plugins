@@ -49,14 +49,20 @@ impl Names {
 }
 
 pub fn wrote(project: Id) -> Result<()> {
+    wrote_by(project, vec![me()?.id])
+}
+
+pub fn wrote_by(project: Id, people: Vec<String>) -> Result<()> {
     let me = me()?.id;
     let writers: Option<(Json<Vec<String>>,)> =
         statement("SELECT writers FROM project WHERE id = $1 FOR UPDATE")
             .bind(project)
             .one()?;
     let mut writers = writers.map(|(held,)| held.0).unwrap_or_default();
-    if !writers.contains(&me) {
-        writers.push(me.clone());
+    for person in people {
+        if !writers.contains(&person) {
+            writers.push(person);
+        }
     }
     statement("UPDATE project SET writers = $2, changed_at = $3, changed_by = $4 WHERE id = $1")
         .bind(project)
