@@ -214,3 +214,27 @@ fn the_backup_keeps_the_better_key() {
     let foreign = town.asked(&ben, &question("GET /room_keys/version", &Value::Null));
     assert_eq!(foreign.status, 404);
 }
+
+#[test]
+fn a_sealed_change_reaches_other_programs_and_does_not_ring() {
+    let mut pier = sealed();
+    let event = seal(&mut pier, "one");
+    let line = format!("PUT /rooms/{}/send/m.room.encrypted/two", pier.room);
+    let about = json!({"rel_type": "m.replace", "event_id": event});
+    let content =
+        json!({"algorithm": "m.megolm.v1.aes-sha2", "ciphertext": "AwgNEW", "m.relates_to": about});
+    let ada = pier.ada.clone();
+    let change = pier.town.does(&ada, &line, &content);
+    assert_eq!(pier.town.does(&ada, &line, &content), change);
+
+    let (room, _) = pier.news("");
+    let heard = room["timeline"]["events"].as_array().expect("events");
+    let last = heard.last().expect("the change");
+    assert_eq!(last["type"], "m.room.encrypted");
+    assert_eq!(last["event_id"], change["event_id"]);
+    assert_eq!(last["content"]["m.relates_to"], about);
+    assert_eq!(room["unread_notifications"]["notification_count"], 1);
+    let edits = format!("GET /rooms/{}/relations/{event}/m.replace", pier.room);
+    let edits = pier.town.does(&ada, &edits, &Value::Null);
+    assert_eq!(edits["chunk"][0]["event_id"], change["event_id"]);
+}

@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use crate::messenger::{Details, Entry, Member};
+use crate::messenger::{Change, Details, Entry, Member};
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 
@@ -65,6 +65,7 @@ pub struct MessageView {
     pub poll: Option<PollView>,
     pub origin: Option<OriginView>,
     pub sealed: Option<String>,
+    pub change: Option<Change>,
 }
 
 #[derive(Default)]
@@ -175,6 +176,7 @@ pub fn shown(entry: Entry, around: &Around) -> MessageView {
             .cloned()
             .unwrap_or_default(),
         sealed: entry.sealed().map(str::to_owned),
+        change: entry.change.clone(),
         text: entry.text().to_owned(),
         file: entry.file.as_ref().map(file_of),
         key: entry.key.unwrap_or_default(),

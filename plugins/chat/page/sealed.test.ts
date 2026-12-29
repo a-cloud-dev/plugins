@@ -62,6 +62,18 @@ test('a changed message is found by its new words only, a deleted one not at all
   expect(found(third, 'broken')).toEqual([1])
 })
 
+test('words that were changed or deleted do not stay in what is kept', async () => {
+  const { shelf, index } = await filled()
+  await index.save()
+  const again = await WordIndex.open(shelf, 3)
+  again.add([said(1, 'The lift is ready')])
+  again.forget({ room: 'yard', position: 4 })
+  await again.save()
+  const kept = await Promise.all([...shelf.kept].filter(([key]) => /\d$/.test(key)).map(async ([, bytes]) => new Response(new Blob([new Uint8Array(bytes)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()))
+  expect(kept.join()).toContain('lift')
+  for (const word of ['broken', 'buoy']) expect(kept.join()).not.toContain(word)
+})
+
 test('the same message told twice is found once', async () => {
   const { index } = await filled()
   index.add([said(3, 'crane and rope')])

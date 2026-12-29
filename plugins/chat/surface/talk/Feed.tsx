@@ -1,6 +1,6 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { dayOf, timeOf } from '../../page/shared/clock.ts'
-import { isSaid, linesOf, toldOf, type Line } from '../../page/shared/feed.ts'
+import { isLocked, isSaid, linesOf, toldOf, type Line } from '../../page/shared/feed.ts'
 import { pathOf } from '../../page/shared/rooms.ts'
 import { useLink } from './context.ts'
 import { Icon } from './icons.tsx'
@@ -44,6 +44,13 @@ function Happened({ line }: { line: Line }) {
   )
 }
 
+function Unread({ line }: { line: Line }) {
+  const { t, sealed: { marks, state } } = useLink()
+  const isOpening = (state.stage === 'opening' || state.stage === 'ready') && line.folded.some((one) => marks.get(one.id) === 'waits')
+  const told = t(isOpening ? 'sealed.opens' : line.folded.length === 1 ? 'sealed.unread.one' : 'sealed.unread.many').replace('{count}', String(line.folded.length))
+  return <p className="happened" data-id={line.message.id}><Icon name="lock" /> {told}</p>
+}
+
 function step(event: KeyboardEvent<HTMLElement>) {
   if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
   const from = event.target instanceof HTMLElement ? event.target.closest('.message') : null
@@ -70,10 +77,10 @@ export function Feed({ messages, start, fresh, pending, around, hasOlder, hasNew
         <div className="lines">
           {hasOlder ? (around.inThread ? <p className="happened">{t('thread.older')}</p> : <button type="button" className="link center" onClick={() => (around.plain ? tell('go', pathOf(data.room)) : tell('older'))}>{t(around.plain ? 'feed.whole' : 'feed.older')}</button>) : around.inThread ? null : <p className="begin">{t(data.kind === 'channel' ? 'feed.begin' : 'feed.beginDirect')}</p>}
           {lines.map((line) => (
-            <div key={line.message.id} className={line.message.id === start.at ? 'aimed' : undefined}>
+            <div key={line.message.id} className={line.folded.some((one) => one.id === start.at) ? 'aimed' : undefined}>
               {line.day ? <div className="day"><span>{dayOf(line.message.at, locale)}</span></div> : null}
               {line.fresh ? <div className="fresh"><span>{t('feed.fresh')}</span></div> : null}
-              {!isSaid(line.message) ? <Happened line={line} /> : asPosts ? <Post line={line} around={around} /> : <Message line={line} around={around} />}
+              {isLocked(line.message) ? <Unread line={line} /> : !isSaid(line.message) ? <Happened line={line} /> : asPosts ? <Post line={line} around={around} /> : <Message line={line} around={around} />}
             </div>
           ))}
           <Waiting pending={pending} />

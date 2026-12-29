@@ -169,6 +169,7 @@ pub struct Letter {
     pub words: Words,
     pub root: Option<String>,
     pub quoted: Option<String>,
+    pub about: Option<String>,
     pub mentions: Vec<String>,
 }
 

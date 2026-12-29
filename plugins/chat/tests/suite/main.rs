@@ -12,6 +12,9 @@ mod calendar;
 mod calls;
 #[cfg(test)]
 mod closed;
+#[cfg(test)]
+mod closed_changes;
+#[cfg(test)]
 mod closed_files;
 #[cfg(test)]
 mod commands;

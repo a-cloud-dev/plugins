@@ -2,7 +2,7 @@ import type { MessageView, SealedRoom } from '../../page/generated.ts'
 import type { Arrival } from './arrivals.ts'
 
 export const EMPTY: Omit<MessageView, 'id' | 'person' | 'name' | 'at' | 'room'> = {
-  cursor: 0, kind: 'newDevice', about: '', text: '', file: null, edited: false, mine: false, to_me: false, key: '', thread: null, replies: 0, quote: null, reactions: [], saved: false, pinned: false, level: '', poll: null, origin: null, sealed: null,
+  cursor: 0, kind: 'newDevice', about: '', text: '', file: null, edited: false, mine: false, to_me: false, key: '', thread: null, replies: 0, quote: null, reactions: [], saved: false, pinned: false, level: '', poll: null, origin: null, sealed: null, change: null,
 }
 
 export function withArrivals(messages: MessageView[], arrivals: Arrival[], { me, room, people }: SealedRoom): MessageView[] {

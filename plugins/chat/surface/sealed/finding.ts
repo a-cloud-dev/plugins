@@ -1,19 +1,21 @@
 import type { MessageView } from '../../page/generated.ts'
-import { eventOf, readable } from './content.ts'
-import type { Event, Hall, SealedDesk } from './desk.ts'
+import { eventsOf, readable } from './content.ts'
+import type { Hall, SealedDesk } from './desk.ts'
 import { Refused, type Ask } from './post.ts'
 import { keep, kept, wordsOn, type SurfaceStore } from './shelf.ts'
 import { EMPTY } from './tidings.ts'
-import { WordIndex, type Reach } from './words.ts'
+import { isIn, WordIndex, type Reach, type Told } from './words.ts'
 
 export const SOUGHT = 'sealed-search'
 
-type Sent = Pick<MessageView, 'id' | 'person' | 'cursor' | 'at'> & { sealed: string }
+type Sent = Pick<MessageView, 'id' | 'person' | 'cursor' | 'at' | 'change'> & { sealed: string }
 type Step = { messages: Sent[]; before: string | null }
 export type Found = { id: string; person: string; at: string; text: string }
 
 const MOST = 50
+const FULL_STEP = 100
 const topAt = (room: string): string => `words/top/${room}`
+const changedAt = (room: string): string => `words/changed/${room}`
 
 export class Finder {
   private constructor(
@@ -43,15 +45,21 @@ export class Finder {
 
   private async read(sent: Sent[]): Promise<MessageView[]> {
     const messages = sent.map((one): MessageView => ({ ...EMPTY, ...one, room: this.room, kind: 'encrypted', name: '' }))
-    const opened = await this.desk.opens(this.hall.room, messages.flatMap((message): Event | Event[] => eventOf(message, this.hall.room) ?? []))
+    const opened = await this.desk.opens(this.hall.room, messages.flatMap((message) => eventsOf(message, this.hall.room)))
     const byId = new Map([...opened].map(([event, one]) => [event.slice(1), one]))
     return readable(messages, byId).messages.flatMap((message) => (message.kind === 'encrypted' ? [] : [{ ...message, text: [message.file?.name, message.text].filter(Boolean).join(' ') }]))
   }
 
+  private async tells(sent: Sent[]): Promise<MessageView[]> {
+    const read = await this.read(sent)
+    for (const { cursor } of sent) if (!read.some((one) => one.cursor === cursor)) this.index.forget({ room: this.room, position: cursor })
+    this.index.add(read.map(({ cursor, at, text }): Told => ({ room: this.room, position: cursor, at: Date.parse(at), text })))
+    return read
+  }
+
   private async takes({ messages, before }: Step, floor: number): Promise<boolean> {
     const fresh = messages.filter((one) => one.cursor > floor)
-    const read = await this.read(fresh)
-    this.index.add(read.map(({ cursor, at, text }) => ({ room: this.room, position: cursor, at: Date.parse(at), text })))
+    await this.tells(fresh)
     const known = this.reach
     const [first] = fresh
     const isLower = first !== undefined && (known === undefined || first.cursor < known.position)
@@ -61,13 +69,25 @@ export class Finder {
     return before !== null && fresh.length === messages.length
   }
 
+  private async takesChanges(): Promise<number> {
+    let after = (await kept<number>(this.store, changedAt(this.room))) ?? 0
+    for (;;) {
+      const { messages } = await this.wants('/sealed/changed', { after })
+      await this.tells(messages)
+      after = Math.max(after, ...messages.map((one) => one.change?.cursor ?? 0))
+      if (messages.length < FULL_STEP) return after
+    }
+  }
+
   private async catchesUp(): Promise<void> {
     const top = (await kept<number>(this.store, topAt(this.room))) ?? 0
     let step = await this.wants('/sealed/back', { before: null })
     const newest = step.messages.at(-1)?.cursor ?? top
     while ((await this.takes(step, top)) && top > 0) step = await this.wants('/sealed/back', { before: step.before })
+    const changed = await this.takesChanges()
     await this.index.save()
     await keep(this.store, topAt(this.room), newest)
+    await keep(this.store, changedAt(this.room), changed)
   }
 
   async goesBack(): Promise<void> {
@@ -82,7 +102,8 @@ export class Finder {
     if (places.length === 0) return []
     const { messages } = await this.wants('/sealed/found', { places: places.map((place) => place.position) })
     for (const { position } of places) if (!messages.some((one) => one.cursor === position)) this.index.forget({ room: this.room, position })
-    const read = await this.read(messages)
+    const read = (await this.tells(messages)).filter((one) => isIn(one.text, query))
+    await this.index.save()
     return read.sort((one, other) => other.cursor - one.cursor).map(({ id, person, at, text }) => ({ id, person, at, text }))
   }
 }

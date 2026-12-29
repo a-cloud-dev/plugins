@@ -64,6 +64,7 @@ fn letter(content: &Value, server: &str, words: Words) -> Answered<Letter> {
         words,
         root: root.map(str::to_owned),
         quoted: quoted.map(str::to_owned),
+        about: None,
         mentions: mentions
             .filter_map(Value::as_str)
             .filter_map(|user| names::person_of(user, server).ok())
@@ -95,6 +96,8 @@ pub fn send(
             only_sealed(&content)?;
             let mut sealed = letter(&content, &house.server(), Words::Sealed(content.clone()))?;
             sealed.quoted = None;
+            let about = relation(&content, "m.replace").map(names::event_of);
+            sealed.about = about.transpose()?.map(str::to_owned);
             house.send(room, &sealed, transaction)?
         }
         "m.reaction" => {

@@ -20,6 +20,15 @@ pub struct Given {
 
 #[data]
 #[derive(Clone)]
+pub struct Change {
+    pub id: String,
+    pub cursor: u64,
+    pub at: u64,
+    pub sealed: String,
+}
+
+#[data]
+#[derive(Clone)]
 pub struct Entry {
     pub id: String,
     pub room: String,
@@ -32,6 +41,7 @@ pub struct Entry {
     pub whom_name: String,
     pub text: String,
     pub file: Option<Blob>,
+    pub change: Option<Change>,
     pub edited: bool,
     pub redacted: bool,
     #[serde(skip, default = "Timestamp::now")]

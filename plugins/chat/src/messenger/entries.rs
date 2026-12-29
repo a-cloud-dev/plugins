@@ -14,7 +14,11 @@ macro_rules! entry {
             'kind', CASE WHEN s."emote" THEN 'emote' ELSE s."kind" END, 'whom', s."whom",
             'text', s."text", 'file', coalesce(s."file", (SELECT b."file" FROM "brought" b
                 WHERE b."event" = s."event" AND s."kind" = 'encrypted' AND NOT s."redacted"
-                ORDER BY (b."file" ->> 'size')::bigint DESC NULLS LAST LIMIT 1)), 'edited', s."edited", 'redacted', s."redacted",
+                ORDER BY (b."file" ->> 'size')::bigint DESC NULLS LAST LIMIT 1)),
+            'change', CASE WHEN s."kind" = 'encrypted' THEN (SELECT jsonb_build_object('id', c."event", 'cursor',
+                c."position", 'at', floor(extract(epoch FROM c."at") * 1000)::bigint, 'sealed', c."text")
+                FROM "said" c WHERE c."about" = s."event" AND c."kind" = 'change' AND NOT c."redacted"
+                ORDER BY c."position" DESC LIMIT 1) END, 'edited', s."edited", 'redacted', s."redacted",
             'thread', s."root", 'reply_to', s."quoted", 'replies', s."replies",
             'key', CASE WHEN s."person" = $1 THEN s."key" END,
             'to_me', EXISTS (SELECT 1 FROM "mention" n WHERE n."event" = s."event" AND n."person" = $1),
@@ -60,6 +64,11 @@ const NAMED: &str = said!(
 const PLACED: &str = said!(
     r#"WHERE s."room" = $2 AND s."kind" = 'encrypted' AND NOT s."redacted"
         AND s."position" = ANY(ARRAY(SELECT jsonb_array_elements_text($3::jsonb)::bigint))"#
+);
+const CHANGED: &str = said!(
+    r#"JOIN (SELECT c."about", max(c."position") AS "last" FROM "said" c WHERE c."room" = $2 AND c."kind" = 'change'
+            AND NOT c."redacted" AND c."position" > $3 GROUP BY c."about") n ON n."about" = s."event"
+        WHERE s."room" = $2 AND NOT s."redacted" ORDER BY n."last" LIMIT $4"#
 );
 const FILES: &str = said!(
     r#"WHERE s."room" = $2 AND s."kind" = 'message' AND s."blob" IS NOT NULL AND s."position" < $3
@@ -118,6 +127,16 @@ pub fn placed(caller: &Caller, room: &str, places: Vec<i64>) -> Result<Vec<Entry
         .bind(caller.id.clone())
         .bind(room.to_owned())
         .bind(Json(places))
+        .rows()?;
+    Ok(all(&caller.id, rows))
+}
+
+pub fn changed(caller: &Caller, room: &str, after: i64) -> Result<Vec<Entry>> {
+    let rows = acloud::db::statement(CHANGED)
+        .bind(caller.id.clone())
+        .bind(room.to_owned())
+        .bind(after)
+        .bind(i64::from(MOST))
         .rows()?;
     Ok(all(&caller.id, rows))
 }

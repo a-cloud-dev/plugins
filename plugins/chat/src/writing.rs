@@ -197,6 +197,11 @@ pub fn edit(caller: &Caller, room: &str, event: &str, text: &str, key: &str) -> 
     live::room_changed(room)
 }
 
+pub fn reseal(caller: &Caller, room: &str, event: &str, content: &str, key: &str) -> Result<()> {
+    chat::reseal(caller, room, event, content, key)?;
+    live::room_changed(room)
+}
+
 pub fn remove(caller: &Caller, room: &str, event: &str, key: &str) -> Result<()> {
     chat::redact(caller, room, event, key)?;
     tidy(room, event)

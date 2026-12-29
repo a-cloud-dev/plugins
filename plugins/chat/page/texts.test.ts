@@ -25,7 +25,6 @@ const FAMILIES: Record<string, string[]> = {
   'later.': ['open', 'archived', 'done'],
   'later.none.': ['open', 'archived', 'done'],
   'meeting.repeat.': ['never', 'daily', 'workdays', 'weekly', 'monthly'],
-  'message.': ['deleted', 'encrypted'],
   'nav.': ['chat', 'teams'],
   'notify.': ['everything', 'mentions', 'nothing'],
   'panel.': ['members', 'pins', 'about'],

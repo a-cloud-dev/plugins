@@ -18,7 +18,7 @@ mod write;
 
 pub use access::seated;
 pub use bell::{Rung, ring, tell_available};
-pub use entries::{answered_by, blobs, events, files, placed, read};
+pub use entries::{answered_by, blobs, changed, events, files, placed, read};
 pub use finding::{Sought, find};
 pub use folders::{
     Order, Span, add_folder, filed, folders, put_away, remove_folder, rename_folder, unfile,
@@ -35,7 +35,7 @@ pub use rest::rest;
 pub use rooms::{open, rooms, summaries};
 pub use tally::hold;
 pub use types::{
-    Details, Entry, Mark, Member, MembershipChange, Message, NewRoom, Notify, Position, Role, Room,
-    Settings, Timeline,
+    Change, Details, Entry, Mark, Member, MembershipChange, Message, NewRoom, Notify, Position,
+    Role, Room, Settings, Timeline,
 };
-pub use write::{edit, react, send};
+pub use write::{edit, react, reseal, send};

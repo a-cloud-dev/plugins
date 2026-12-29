@@ -110,11 +110,11 @@ const BEFORE: &str = seen!(r#"AND s."position" < $3 ORDER BY s."position" DESC L
 const AFTER: &str = seen!(r#"AND s."position" >= $3 ORDER BY s."position" LIMIT $4"#);
 const ONE: &str = seen!(r#"AND s."event" = $3"#);
 const ABOUT_BEFORE: &str = seen!(
-    r#"AND (s."about" = $5 OR s."root" = $5) AND ($6 = '' OR s."kind" = $6)
+    r#"AND (s."about" = $5 OR s."root" = $5) AND ($6 = '' OR s."kind" = $6 OR ($6 = 'edit' AND s."kind" = 'change'))
         AND s."position" < $3 ORDER BY s."position" DESC LIMIT $4"#
 );
 const ABOUT_AFTER: &str = seen!(
-    r#"AND (s."about" = $5 OR s."root" = $5) AND ($6 = '' OR s."kind" = $6)
+    r#"AND (s."about" = $5 OR s."root" = $5) AND ($6 = '' OR s."kind" = $6 OR ($6 = 'edit' AND s."kind" = 'change'))
         AND s."position" >= $3 ORDER BY s."position" LIMIT $4"#
 );
 const PARTING: &str = concat!(

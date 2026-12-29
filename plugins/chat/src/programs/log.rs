@@ -48,7 +48,7 @@ fn what(line: Line) -> What {
         );
         let was = match line.kind.as_str() {
             "reaction" => Was::Reaction,
-            "encrypted" => Was::Sealed,
+            "encrypted" | "change" => Was::Sealed,
             _ => Was::Message,
         };
         return What::Gone { was, by };
@@ -72,7 +72,7 @@ fn what(line: Line) -> What {
         },
         "role" => What::Power,
         "sealed" => What::Sealing,
-        "encrypted" => What::Sealed(from_str(&line.text).unwrap_or_default()),
+        "encrypted" | "change" => What::Sealed(from_str(&line.text).unwrap_or_default()),
         "named" => What::Name(line.text),
         "topic" => What::Topic(line.text),
         _ => match line.file {
@@ -144,6 +144,10 @@ impl Desk {
         letter: &Letter,
         key: String,
     ) -> Answered<String> {
+        if let Some(about) = &letter.about {
+            writing::reseal(&self.caller, room, about, &content.to_string(), &key).told()?;
+            return self.written(&key);
+        }
         let mut message = Message::sealed(room, content.to_string(), key);
         message.thread.clone_from(&letter.root);
         let event = writing::sealed(&self.caller, message).told()?;

@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 
 use crate::context::Caller;
-use crate::messenger::{self as chat, Entry, Position};
+use crate::messenger::{self as chat, Change, Entry, Position};
 
 const STEP: u32 = 100;
 const MOST: usize = 50;
@@ -19,12 +19,19 @@ pub struct Named {
 }
 
 #[data]
+pub struct After {
+    room: String,
+    after: i64,
+}
+
+#[data]
 pub struct Sent {
     id: String,
     person: String,
     cursor: u64,
     at: Timestamp,
     sealed: String,
+    change: Option<Change>,
 }
 
 #[data]
@@ -40,6 +47,7 @@ fn sent(entry: Entry) -> Option<Sent> {
         person: entry.person,
         cursor: entry.cursor,
         at: entry.at,
+        change: entry.change,
         sealed,
     })
 }
@@ -51,6 +59,15 @@ pub fn step(caller: &Caller, asked: Asked) -> Result<Step> {
     Ok(Step {
         messages: line.events.into_iter().filter_map(sent).collect(),
         before: line.previous,
+    })
+}
+
+pub fn changed(caller: &Caller, since: &After) -> Result<Step> {
+    chat::seated(caller, &since.room)?;
+    let found = chat::changed(caller, &since.room, since.after)?;
+    Ok(Step {
+        messages: found.into_iter().filter_map(sent).collect(),
+        before: None,
     })
 }
 

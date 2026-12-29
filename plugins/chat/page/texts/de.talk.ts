@@ -137,7 +137,6 @@ export const talk = {
   'home.more': 'Nur die neuesten Unterhaltungen stehen hier. Die Suche findet die anderen.',
   'message.more': 'Mehr zu dieser Nachricht',
   'message.edited': '(bearbeitet)',
-  'message.encrypted': 'Diese Nachricht lässt sich auf diesem Gerät nicht lesen.',
   'write.to': 'Nachricht an {room}',
   'write.send': 'Senden',
   'write.again': 'Erneut senden',

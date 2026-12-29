@@ -1,13 +1,13 @@
 import { expect, test } from 'vitest'
 import type { MessageView } from './generated.ts'
 import { arrivalsIn } from '../surface/sealed/arrivals.ts'
-import { changeOf, eventOf, readable, wordsOf } from '../surface/sealed/content.ts'
+import { changeOf, eventOf, eventsOf, readable, wordsOf } from '../surface/sealed/content.ts'
 import { contentOf } from '../surface/sealed/files.ts'
 import type { Opened } from '../surface/sealed/keys.ts'
 
 const message = (id: string, more: Partial<MessageView> = {}): MessageView => ({
   id, room: 'quay', cursor: 1, person: 'ben', name: 'Ben', at: '2026-12-28T10:00:00Z', kind: 'encrypted', about: '', text: '', file: null, edited: false, mine: false, to_me: false, key: '', thread: null, replies: 0,
-  quote: null, reactions: [], saved: false, pinned: false, level: '', poll: null, origin: null, sealed: '{"algorithm":"m.megolm.v1.aes-sha2","ciphertext":"AwgAEn"}', ...more,
+  quote: null, reactions: [], saved: false, pinned: false, level: '', poll: null, origin: null, sealed: '{"algorithm":"m.megolm.v1.aes-sha2","ciphertext":"AwgAEn"}', change: null, ...more,
 })
 const said = (content: object, trust: Opened['trust'] = 'vouched'): Opened => ({ type: 'm.room.message', content: { ...content }, trust })
 
@@ -19,10 +19,24 @@ test('opened messages read like any other, with the words they answer', () => {
   expect(marks.size).toBe(0)
 })
 
-test('a change shows the new words, and only its writer can change a message', () => {
-  const opened = new Map([['one', said(wordsOf('At nine', null))], ['two', said(changeOf('At ten', 'one'))], ['three', said(changeOf('Never', 'one'))]])
-  const { messages } = readable([message('one'), message('two'), message('three', { person: 'ada' })], opened)
+const changing = (id: string) => ({ id, cursor: 9, at: 1_800_000_000_000, sealed: JSON.stringify({ algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'AwgNEW', 'm.relates_to': { rel_type: 'm.replace', event_id: '$one' } }) })
+
+test('a changed message shows the new words, wherever the change was written', () => {
+  const opened = new Map([['one', said(wordsOf('At nine', null))], ['new', said(changeOf('At ten', 'one'))]])
+  const { messages } = readable([message('one', { change: changing('new') })], opened)
   expect(messages.map(({ text, edited }) => [text, edited])).toEqual([['At ten', true]])
+  expect(eventsOf(message('one', { change: changing('new') }), '!quay:cloud.example').map((event) => [event.event_id, event.sender])).toEqual([['$one', '@ben:cloud.example'], ['$new', '@ben:cloud.example']])
+})
+
+test('old words are never shown as the last ones', () => {
+  const first = said(wordsOf('At nine', null))
+  const read = (change: Opened | string) => readable([message('one', { change: changing('new') })], new Map([['one', first], ['new', change]]))
+  for (const change of ['noKey', said(wordsOf('Another message', null)), said(changeOf('At ten', 'other'))]) {
+    const { messages, marks } = read(change)
+    expect(messages.map(({ kind, text }) => [kind, text])).toEqual([['encrypted', '']])
+    expect(marks.get('one')).toBe('lost')
+  }
+  expect(read(said(changeOf('At ten', 'one'), 'nobody')).marks.get('one')).toBe('nobody')
 })
 
 test('what cannot be trusted or read is marked, never hidden', () => {

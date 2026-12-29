@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import type { MessageView } from '../../page/generated.ts'
 import type { DeskData, Link, TalkData } from '../talk/link.ts'
 import { draftAt, guardedCall, sealedCall, type Draft } from './calls.ts'
-import { eventOf, readable, type Mark } from './content.ts'
+import { eventsOf, readable, type Mark } from './content.ts'
 import { SealedDesk, type Event, type Hall, type State } from './desk.ts'
 import type { Opened } from './keys.ts'
 import { browserName } from './label.ts'
@@ -21,6 +21,7 @@ export type Sealed = { state: State; desk: SealedDesk | null; store: SurfaceStor
 
 const openedAll = new Map<string, Opened | string>()
 
+const idsOf = ({ id, change }: MessageView): string[] => (change ? [id, change.id] : [id])
 const isOpened = (id: string): boolean => typeof openedAll.get(id) === 'object'
 
 function useDesk(surface: SurfaceArea<DeskData>, call: Link['call'], me: string | null) {
@@ -53,15 +54,15 @@ function useFresh(desk: SealedDesk | null, state: State, isOn: boolean): void {
 
 function useOpened(desk: SealedDesk | null, state: State, hall: Hall | null, messages: MessageView[]) {
   const [count, setCount] = useState(0)
-  const closed = hall === null ? [] : messages.filter((message) => message.sealed !== null && !isOpened(message.id))
-  const wanted = closed.map((message) => message.id).join()
+  const closed = hall === null ? [] : messages.filter((message) => message.sealed !== null && !idsOf(message).every(isOpened))
+  const wanted = closed.flatMap(idsOf).join()
   const isReady = state.stage === 'ready'
   useEffect(() => {
     if (desk === null || hall === null || !isReady || wanted === '') return
     let isGone = false
-    const events = closed.flatMap((message): Event | Event[] => eventOf(message, hall.room) ?? [])
+    const events = closed.flatMap((message): Event[] => eventsOf(message, hall.room))
     const open = async () => {
-      if (closed.some((message) => !openedAll.has(message.id))) await desk.refresh()
+      if (closed.some((message) => !idsOf(message).every((id) => openedAll.has(id)))) await desk.refresh()
       const found = await desk.opens(hall.room, events)
       for (const [event, opened] of found) openedAll.set(event.slice(1), opened)
       if (found.size > 0) setCount((before) => before + 1)

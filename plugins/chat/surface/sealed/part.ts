@@ -17,6 +17,7 @@ export class Part {
   private readonly known = new Map<string, number>()
   private readonly fresh = new Map<string, number[]>()
   private closed = '\n'
+  private isStale = false
 
   get size(): number {
     return this.places.length
@@ -45,6 +46,7 @@ export class Part {
     if (number === undefined) return false
     this.known.delete(name)
     this.gone.add(number)
+    this.isStale = true
     return true
   }
 
@@ -68,11 +70,7 @@ export class Part {
     while (line >= 0) {
       const tab = this.closed.indexOf('\t', line)
       const end = this.closed.indexOf('\n', line + 1)
-      let number = 0
-      for (const step of this.closed.slice(tab + 1, end).split(' ')) {
-        number += parseInt(step, 36)
-        hits.add(number)
-      }
+      for (const number of numbersIn(this.closed.slice(tab + 1, end))) hits.add(number)
       line = this.closed.indexOf(`\n${start}`, end)
     }
     return hits
@@ -100,21 +98,25 @@ export class Part {
   }
 
   private close(): void {
-    if (this.fresh.size === 0) return
-    const lines = new Map(this.closed.split('\n').filter(Boolean).map((line) => [line.slice(0, line.indexOf('\t')), line] as const))
-    for (const [word, numbers] of this.fresh) {
-      const before = lines.get(word)
-      const steps = before === undefined ? [] : before.slice(before.indexOf('\t') + 1).split(' ')
-      let last = steps.reduce((sum, step) => sum + parseInt(step, 36), 0)
-      for (const number of numbers) {
-        steps.push((number - last).toString(36))
-        last = number
-      }
-      lines.set(word, `${word}\t${steps.join(' ')}`)
-    }
+    if (this.fresh.size === 0 && !this.isStale) return
+    const words = new Map(this.closed.split('\n').filter(Boolean).map((line): [string, number[]] => {
+      const tab = line.indexOf('\t')
+      return [line.slice(0, tab), numbersIn(line.slice(tab + 1))]
+    }))
+    for (const [word, numbers] of this.fresh) words.set(word, [...(words.get(word) ?? []), ...numbers])
+    const lines = [...words].flatMap(([word, all]) => {
+      const numbers = all.filter((number) => !this.gone.has(number))
+      return numbers.length === 0 ? [] : [`${word}\t${numbers.map((number, at) => (number - (numbers[at - 1] ?? 0)).toString(36)).join(' ')}`]
+    })
     this.fresh.clear()
-    this.closed = `\n${[...lines.values()].join('\n')}\n`
+    this.isStale = false
+    this.closed = `\n${lines.map((line) => `${line}\n`).join('')}`
   }
+}
+
+function numbersIn(steps: string): number[] {
+  let number = 0
+  return steps.split(' ').map((step) => (number += parseInt(step, 36)))
 }
 
 async function through(bytes: Uint8Array, change: GenericTransformStream): Promise<Uint8Array> {

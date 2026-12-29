@@ -8,6 +8,8 @@ export type Line = { message: MessageView; day: boolean; fresh: boolean; head: b
 
 export const isSaid = (message: Pick<MessageView, 'kind'>): boolean => SAID.has(message.kind)
 
+export const isLocked = (message: Pick<MessageView, 'kind'>): boolean => message.kind === 'encrypted'
+
 const COMING = new Set(['invited', 'joined'])
 
 export function linesOf(messages: MessageView[], freshFrom: string | null, apart = false, betweenTwo = false, leaving: string[] = []): Line[] {
@@ -15,15 +17,20 @@ export function linesOf(messages: MessageView[], freshFrom: string | null, apart
   const lines: Line[] = []
   for (const [at, message] of shown.entries()) {
     const before = shown[at - 1]
-    const day = before === undefined || !sameDay(before.at, message.at)
-    const fresh = message.id === freshFrom
     const last = lines.at(-1)
+    const fresh = message.id === freshFrom
+    if (last && !fresh && isLocked(message) && isLocked(last.message)) {
+      last.folded.push(message)
+      continue
+    }
+    const dated = last && isLocked(last.message) ? last.message : before
+    const day = dated === undefined || !sameDay(dated.at, message.at)
     if (last && !isSaid(message) && !isSaid(last.message) && !day && !fresh) {
       last.folded.push(message)
       continue
     }
     const isClose = before !== undefined && Date.parse(message.at) - Date.parse(before.at) < TOGETHER_MS
-    const joined = before !== undefined && isSaid(before) && isSaid(message) && before.person === message.person && message.kind !== 'emote' && before.kind !== 'emote' && message.quote === null
+    const joined = before !== undefined && isSaid(before) && !isLocked(before) && isSaid(message) && before.person === message.person && message.kind !== 'emote' && before.kind !== 'emote' && message.quote === null
     lines.push({ message, day, fresh, head: apart || day || fresh || !isClose || !joined, folded: [message] })
   }
   return lines

@@ -30,6 +30,13 @@ fn short_enough(text: &str) -> Result<()> {
     Ok(())
 }
 
+fn sealed_enough(content: &str) -> Result<String> {
+    if content.len() > MOST_SEALED {
+        return Err(Error::invalid("problem.tooLong"));
+    }
+    Ok(content.to_owned())
+}
+
 fn fresh(me: &str, message: &Message) -> Result<Fresh> {
     let mut made = Fresh {
         room: message.room.clone(),
@@ -61,11 +68,8 @@ fn fresh(me: &str, message: &Message) -> Result<Fresh> {
             made.file = Some(blob.clone());
         }
         Content::Sealed(content) => {
-            if content.len() > MOST_SEALED {
-                return Err(Error::invalid("problem.tooLong"));
-            }
             made.kind = "encrypted";
-            made.text.clone_from(content);
+            made.text = sealed_enough(content)?;
         }
     }
     Ok(made)
@@ -168,29 +172,38 @@ fn seen(access: &Access, said: &Said) -> Result<()> {
     Ok(())
 }
 
+fn change(access: Access, (kind, about): (&str, &str), change: Fresh) -> Result<bool> {
+    let said = message_in(&change.room, about)?;
+    seen(&access, &said)?;
+    if said.person != access.me || said.kind != kind {
+        return Err(Error::denied());
+    }
+    let mut numbers = tally::reserve(&change.room, 1)?;
+    let key = change.key.as_deref().unwrap_or_default();
+    if log::known(&access.me, key)?.is_some() {
+        return Ok(false);
+    }
+    let change = Fresh {
+        person: access.me,
+        about: Some(about.to_owned()),
+        ..change
+    };
+    log::append(&mut numbers, &[change]).map(|_| true)
+}
+
 pub fn edit(caller: &Caller, room: &str, event: &str, text: &str, key: &str) -> Result<()> {
     access::key(key)?;
     long_enough(text)?;
-    let access = access::writing(caller, room)?;
-    let said = message_in(room, event)?;
-    seen(&access, &said)?;
-    if said.person != access.me || said.kind != "message" {
-        return Err(Error::denied());
-    }
-    let mut numbers = tally::reserve(room, 1)?;
-    if log::known(&access.me, key)?.is_some() {
-        return Ok(());
-    }
-    let change = Fresh {
+    let edit = Fresh {
         room: room.to_owned(),
-        person: access.me,
         kind: "edit",
         text: text.to_owned(),
-        about: Some(event.to_owned()),
         key: Some(key.to_owned()),
         ..Fresh::default()
     };
-    log::append(&mut numbers, &[change])?;
+    if !change(access::writing(caller, room)?, ("message", event), edit)? {
+        return Ok(());
+    }
     acloud::db::statement(
         r#"UPDATE "said" SET "text" = $2, "edited" = true WHERE "event" = $1 AND NOT "redacted""#,
     )
@@ -198,6 +211,21 @@ pub fn edit(caller: &Caller, room: &str, event: &str, text: &str, key: &str) -> 
     .bind(text.to_owned())
     .execute()?;
     log::announce(room)
+}
+
+pub fn reseal(caller: &Caller, room: &str, event: &str, content: &str, key: &str) -> Result<()> {
+    access::key(key)?;
+    let new = Fresh {
+        room: room.to_owned(),
+        kind: "change",
+        text: sealed_enough(content)?,
+        key: Some(key.to_owned()),
+        ..Fresh::default()
+    };
+    if change(access::changing(caller, room)?, ("encrypted", event), new)? {
+        log::announce(room)?;
+    }
+    Ok(())
 }
 
 pub fn react(caller: &Caller, room: &str, event: &str, sign: &str, key: &str) -> Result<()> {

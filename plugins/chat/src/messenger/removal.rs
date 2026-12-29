@@ -58,7 +58,7 @@ fn count_answer(said: &Said, by: i32) -> Result<()> {
 fn wipe(said: &Said) -> Result<()> {
     acloud::db::statement(
         r#"UPDATE "said" SET "text" = '', "file" = NULL, "blob" = NULL, "redacted" = true
-            WHERE "event" = $1 OR ("about" = $1 AND "kind" = 'edit')"#,
+            WHERE "event" = $1 OR ("about" = $1 AND "kind" IN ('edit', 'change'))"#,
     )
     .bind(said.event.clone())
     .execute()?;
@@ -118,7 +118,7 @@ pub fn hide(caller: &Caller, room: &str, event: &str, key: &str) -> Result<bool>
     }
     let edits = Said::query()
         .filter(Said::ABOUT.eq(Some(event.to_owned())))
-        .filter(Said::KIND.eq("edit"))
+        .filter(Said::KIND.is_in(["edit", "change"].map(str::to_owned)))
         .all()?;
     let kept = std::iter::once(&said).chain(&edits).map(Kept::of);
     let mentions = Mention::query().filter(Mention::EVENT.eq(event)).all()?;

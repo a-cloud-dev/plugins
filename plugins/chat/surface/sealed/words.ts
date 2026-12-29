@@ -11,6 +11,11 @@ const FULL = 5_000
 
 const nameOf = (number: number) => `words/${number}`
 
+export function isIn(text: string, query: string): boolean {
+  const words = wordsOf(text)
+  return wordsOf(query).every((start) => words.some((word) => word.startsWith(start)))
+}
+
 export class WordIndex {
   private readonly changed = new Set<number>()
 

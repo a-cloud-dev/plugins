@@ -4,7 +4,7 @@ pub mod closed {
     use acloud::prelude::*;
 
     use crate::context::caller;
-    use crate::looking_back::{self, Asked, Named};
+    use crate::looking_back::{self, After, Asked, Named};
     use crate::sealing::{self, Since, Wanted};
     use crate::stations::{self, StationView};
 
@@ -41,6 +41,11 @@ pub mod closed {
     #[post("/sealed/found")]
     fn found(named: Json<Named>) -> Result<Answer> {
         data(&looking_back::named(&caller()?, named.0)?)
+    }
+
+    #[post("/sealed/changed")]
+    fn changed(since: Json<After>) -> Result<Answer> {
+        data(&looking_back::changed(&caller()?, &since.0)?)
     }
 
     #[post("/sealed/devices")]

@@ -23,7 +23,7 @@ import { readReminder } from './shared/remind.ts'
 import { suggestions } from './shared/suggest.ts'
 
 const PEOPLE = ['Ada Berg', 'Ada']
-const said = (id: string, more: Partial<MessageView> = {}): MessageView => ({ id, room: '!a', cursor: 1, person: '1', name: 'Ada Berg', at: '2026-05-04T09:00:00Z', kind: 'text', about: '', text: id, file: null, edited: false, mine: false, to_me: false, key: '', thread: null, replies: 0, quote: null, reactions: [], saved: false, pinned: false, level: '', poll: null, origin: null, sealed: null, ...more })
+const said = (id: string, more: Partial<MessageView> = {}): MessageView => ({ id, room: '!a', cursor: 1, person: '1', name: 'Ada Berg', at: '2026-05-04T09:00:00Z', kind: 'text', about: '', text: id, file: null, edited: false, mine: false, to_me: false, key: '', thread: null, replies: 0, quote: null, reactions: [], saved: false, pinned: false, level: '', poll: null, origin: null, sealed: null, change: null, ...more })
 const pressed = (key: string, more: object = {}) => ({ key, code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : /^\d$/.test(key) ? `Digit${key}` : key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...more })
 
 test('words are formatted by signs', () => {
@@ -65,6 +65,15 @@ test('a letter never leaves the room, only shortcuts with a second key do', () =
   expect(keyOf(pressed('2', { ctrlKey: true, shiftKey: true }))).toBe('chat')
   expect(keyOf(pressed('A', { altKey: true, shiftKey: true }))).toBe('accept')
   expect(keyOf(pressed('Escape', { shiftKey: true }))).toBe('readAll')
+})
+
+test('neighbours that cannot be read are one line, over days and people', () => {
+  const locked = (id: string, day: number, person = '1') => said(id, { kind: 'encrypted', person, at: `2026-05-0${day}T09:00:00Z` })
+  const lines = linesOf([locked('a', 4), locked('b', 4, '2'), locked('c', 5), said('d', { at: '2026-05-05T09:01:00Z' }), locked('e', 5)], null)
+  expect(lines.map((line) => line.folded.map((one) => one.id).join(''))).toEqual(['abc', 'd', 'e'])
+  expect(lines.map((line) => line.day)).toEqual([true, true, false])
+  expect(lines[1]?.head).toBe(true)
+  expect(linesOf([locked('a', 4), locked('b', 4)], 'b')).toHaveLength(2)
 })
 
 test('messages of one person stand together and new ones get a line', () => {
