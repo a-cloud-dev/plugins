@@ -26,7 +26,18 @@ unsafe extern "C" {
     fn reading_sureness(reader: *mut c_void) -> c_int;
     fn reading_clear(reader: *mut c_void);
     fn reading_end(reader: *mut c_void);
+    #[cfg(target_arch = "wasm32")]
+    fn __wasm_call_ctors();
 }
+
+#[cfg(target_arch = "wasm32")]
+fn prepare() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| unsafe { __wasm_call_ctors() });
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn prepare() {}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Area {
@@ -54,6 +65,7 @@ fn whole(value: usize) -> Option<c_int> {
 impl Reader {
     #[must_use]
     pub fn start() -> Option<Self> {
+        prepare();
         let size = whole(MODEL.len())?;
         let engine = unsafe { reading_start(MODEL.as_ptr().cast(), size) };
         NonNull::new(engine).map(|engine| Self { engine, page: None })

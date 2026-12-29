@@ -1,0 +1,188 @@
+#[acloud::service]
+mod service {
+    use std::time::Duration;
+
+    use acloud::prelude::*;
+    use acloud::service::News;
+    use base64::Engine as _;
+    use base64::engine::general_purpose::STANDARD;
+    use documents_engine::Reader;
+
+    use crate::queue::{self, Drawn, Sure, Task, Work};
+    use crate::reading::{self, Picture, Sheet};
+    use crate::recital::Recital;
+    use crate::source;
+
+    const LONGEST: Duration = Duration::from_secs(60);
+
+    #[step]
+    fn next_folder() -> Result<Option<i64>> {
+        source::next()
+    }
+
+    #[step]
+    fn walk_folder(source: i64) -> Result<()> {
+        source::walk(source)
+    }
+
+    #[step]
+    fn put_folder_off(source: i64) -> Result<()> {
+        source::put_off(source)
+    }
+
+    #[step]
+    fn take_paper() -> Result<Option<Task>> {
+        queue::take()
+    }
+
+    #[step]
+    fn open_paper(paper: i64) -> Result<()> {
+        queue::open(paper)
+    }
+
+    #[step]
+    fn look_at_pages(paper: i64, version: String, from: i64, many: i64) -> Result<()> {
+        queue::words(paper, &version, (from, many))
+    }
+
+    #[step]
+    fn draw_page(paper: i64, version: String, page: i64) -> Result<Option<Drawn>> {
+        queue::picture(paper, &version, page)
+    }
+
+    #[step]
+    fn fetch_piece(picture: String, number: u64) -> Result<String> {
+        queue::piece(&picture, number)
+    }
+
+    #[step]
+    fn keep_page(paper: i64, version: String, page: i64, text: String, sure: Sure) -> Result<()> {
+        queue::read(paper, &version, (page, &text, sure))
+    }
+
+    #[step]
+    fn skip_page(paper: i64, page: i64) -> Result<()> {
+        queue::skip(paper, page)
+    }
+
+    #[step]
+    fn try_again(paper: i64) -> Result<()> {
+        queue::try_again(paper)
+    }
+
+    #[step]
+    fn close_paper(paper: i64) -> Result<()> {
+        queue::close(paper)
+    }
+
+    #[step]
+    fn breathe() -> Result<()> {
+        Ok(())
+    }
+
+    #[worker]
+    async fn walking(mut news: News) -> Result<()> {
+        news.listen(source::FOLDERS)?;
+        while news.next(LONGEST).await? {
+            while let Some(source) = next_folder().await? {
+                if let Err(error) = walk_folder(source).await {
+                    acloud::log::warn!("a folder is looked at again later: {:?}", error.kind());
+                    put_folder_off(source).await?;
+                }
+                if news.is_ending() {
+                    return Ok(());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[worker]
+    async fn reading(mut news: News) -> Result<()> {
+        news.listen(source::PAPERS)?;
+        let mut reader = None;
+        while news.next(LONGEST).await? {
+            while let Some(task) = take_paper().await? {
+                let paper = task.paper;
+                if let Err(error) = work_on(task, &mut reader).await {
+                    acloud::log::warn!("a page is tried again: {:?}", error.kind());
+                    try_again(paper).await?;
+                }
+                if news.is_ending() {
+                    return Ok(());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    async fn work_on(task: Task, reader: &mut Option<Reader>) -> Result<()> {
+        let Task {
+            paper,
+            version,
+            work,
+        } = task;
+        match work {
+            Work::Open => open_paper(paper).await,
+            Work::Words { from, many } => look_at_pages(paper, version, from, many).await,
+            Work::Scan { page } => scan(paper, &version, page, reader).await,
+            Work::Close => close_paper(paper).await,
+        }
+    }
+
+    async fn scan(paper: i64, version: &str, page: i64, reader: &mut Option<Reader>) -> Result<()> {
+        let Some(drawn) = draw_page(paper, version.to_owned(), page).await? else {
+            return Ok(());
+        };
+        let Some(picture) = fetched(&drawn).await? else {
+            return skip_page(paper, page).await;
+        };
+        let started = reader.take().or_else(Reader::start);
+        let started = started.ok_or_else(|| Error::internal("the reader does not start"))?;
+        let (picture, pieces) = prepared(picture).await?;
+        let mut recital = Recital::new(started, picture);
+        for piece in &pieces {
+            recital.read(piece);
+            breathe().await?;
+        }
+        let (rested, text, sure) = recital.into_reader();
+        *reader = Some(rested);
+        keep_page(paper, version.to_owned(), page, text, sure).await
+    }
+
+    async fn fetched(drawn: &Drawn) -> Result<Option<Picture>> {
+        let size = drawn.width * drawn.height;
+        let mut grey = Vec::with_capacity(size);
+        for number in 0.. {
+            let piece = fetch_piece(drawn.picture.clone(), number).await?;
+            let before = grey.len();
+            STANDARD
+                .decode_vec(&piece, &mut grey)
+                .map_err(|_| Error::internal("a piece of a page is broken"))?;
+            if grey.len() >= size || grey.len() == before {
+                break;
+            }
+        }
+        Ok(Picture::new(grey, drawn.width, drawn.height))
+    }
+
+    async fn prepared(mut picture: Picture) -> Result<(Picture, Vec<reading::Piece>)> {
+        breathe().await?;
+        if let Some(soft) = reading::soft(&mut picture) {
+            breathe().await?;
+            picture = reading::lit(picture, soft);
+        }
+        breathe().await?;
+        picture = reading::straight(picture);
+        breathe().await?;
+        let sheet = Sheet::of(picture);
+        breathe().await?;
+        let sheet = sheet.without_rules();
+        breathe().await?;
+        let read = sheet.pieces();
+        breathe().await?;
+        Ok(read)
+    }
+}
+
+pub(crate) use service::tell;

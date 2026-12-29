@@ -1,0 +1,10 @@
+icon = "assets/icon.svg"
+category = "office"
+
+[names]
+en = "Documents"
+de = "Dokumente"
+
+[summaries]
+en = "Find every PDF by the words in it, also in scans, and keep them in order."
+de = "Findet jedes PDF an den Wörtern darin, auch in Scans, und hält Ordnung."

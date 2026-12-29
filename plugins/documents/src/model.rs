@@ -1,0 +1,117 @@
+use acloud::prelude::*;
+
+use crate::shelf::Wanted;
+
+#[derive(Table)]
+#[table(unique(person, folder))]
+pub struct Source {
+    pub id: Id,
+    pub person: String,
+    pub folder: String,
+    pub name: String,
+    pub run: i64,
+    pub is_open: bool,
+    #[index]
+    pub due: Timestamp,
+    pub walked: Option<Timestamp>,
+}
+
+#[derive(Table)]
+#[table(unique(person, folder), index(source, listed))]
+pub struct Place {
+    pub id: Id,
+    #[references(Source, on_delete = cascade)]
+    pub source: Id,
+    pub person: String,
+    #[index]
+    pub folder: String,
+    pub parent: Option<String>,
+    pub name: String,
+    pub run: i64,
+    pub listed: i64,
+    pub after: Option<String>,
+    pub mixed: bool,
+    pub checked: Timestamp,
+}
+
+#[derive(Table)]
+#[table(index(state, turn, id))]
+pub struct Paper {
+    pub id: Id,
+    #[unique]
+    pub file: String,
+    pub version: String,
+    pub name: String,
+    pub folded: String,
+    pub size: i64,
+    pub changed: Timestamp,
+    pub state: String,
+    pub reason: Option<String>,
+    pub turn: i64,
+    pub due: Timestamp,
+    pub tries: i64,
+    pub pages: i64,
+    #[index]
+    pub print: Option<String>,
+    pub picture: Option<String>,
+}
+
+#[derive(Table)]
+#[table(unique(paper, number))]
+pub struct Sheet {
+    pub id: Id,
+    #[references(Paper, on_delete = cascade)]
+    pub paper: Id,
+    pub number: i64,
+    pub state: String,
+    pub text: String,
+    pub folded: String,
+    pub sure: Option<Json<Vec<(u32, u8)>>>,
+}
+
+#[derive(Table)]
+#[table(unique(person, paper), index(person, place))]
+pub struct Document {
+    pub id: Id,
+    pub person: String,
+    #[index]
+    #[references(Paper, on_delete = cascade)]
+    pub paper: Id,
+    pub place: i64,
+    pub run: i64,
+    pub added: Timestamp,
+    pub lost: Option<Timestamp>,
+    pub date: Option<String>,
+    pub sender: Option<i64>,
+    pub kind: Option<i64>,
+}
+
+#[derive(Table)]
+#[table(unique(person, sort, folded))]
+pub struct Label {
+    pub id: Id,
+    pub person: String,
+    pub sort: String,
+    pub name: String,
+    pub folded: String,
+}
+
+#[derive(Table)]
+#[table(unique(document, label))]
+pub struct Tagged {
+    pub id: Id,
+    #[references(Document, on_delete = cascade)]
+    pub document: Id,
+    #[index]
+    #[references(Label, on_delete = cascade)]
+    pub label: Id,
+}
+
+#[derive(Table)]
+#[table(unique(person, name))]
+pub struct View {
+    pub id: Id,
+    pub person: String,
+    pub name: String,
+    pub wanted: Json<Wanted>,
+}
