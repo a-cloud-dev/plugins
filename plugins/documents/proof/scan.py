@@ -64,7 +64,27 @@ FRESH = {
     "school-en-300": ("school-en", lambda: photo(drawn("school-en-300"))),
     "school-en-200": ("school-en", lambda: paper(drawn("school-en-200"), 60, 215, 9, 0.7)),
 }
-MADE = FRESH if len(sys.argv) > 2 and sys.argv[2] == "fresh" else FIRST
+LOOKS = [
+    lambda page: paper(page),
+    lambda page: paper(page, 80, 200, 11, 0.8),
+    lambda page: paper(crooked(page, 1.4), 60, 210, 9, 0.7),
+    lambda page: paper(page, 95, 185, 13, 0.9),
+    lambda page: paper(crooked(page, -2.2), 40, 235, 7, 0.6),
+    lambda page: photo(page),
+]
+
+
+def bills():
+    made = {}
+    for at, name in enumerate(f"{start}{number:02}" for start in ("tuned", "kept") for number in range(12)):
+        for dots in (200, 300):
+            look = LOOKS[(at * 5 + at // 6 + dots // 100) % len(LOOKS)]
+            made[f"{name}-{dots}"] = (name, lambda page=f"{name}-{dots}", look=look: look(drawn(page)))
+    return made
+
+
+SETS = {"fresh": lambda: FRESH, "bills": bills}
+MADE = SETS.get(sys.argv[2] if len(sys.argv) > 2 else "", lambda: FIRST)()
 
 for name, (text, make) in MADE.items():
     image = make()

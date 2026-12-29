@@ -1,3 +1,4 @@
+mod bars;
 mod clean;
 mod lean;
 mod lines;
@@ -13,6 +14,8 @@ pub use lines::Piece;
 pub const DOTS: usize = 200;
 pub const PAPER: u8 = 255;
 const MARGIN: usize = 4;
+const ROOM: usize = 6;
+const PARTS: usize = 64;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Picture {
@@ -68,8 +71,9 @@ impl Sheet {
 
     #[must_use]
     pub fn pieces(self) -> (Picture, Vec<Piece>) {
-        let Self { picture, ink } = self;
-        (picture, lines::pieces(&parts::of(ink)))
+        let Self { mut picture, ink } = self;
+        let found = parts::of(ink, &mut picture);
+        (picture, lines::pieces(&found))
     }
 }
 
@@ -88,6 +92,38 @@ impl Picture {
         for y in 0..area.height {
             let from = (y + MARGIN) * width + MARGIN;
             grey[from..from + area.width].copy_from_slice(row(area.top + y));
+        }
+        Self {
+            grey,
+            width,
+            height,
+        }
+    }
+
+    #[must_use]
+    pub fn larger(&self) -> Self {
+        let (width, height) = (
+            self.width * 3 / 2 + ROOM * 2,
+            self.height * 3 / 2 + ROOM * 2,
+        );
+        let mut grey = vec![self.grey.first().copied().unwrap_or(PAPER); width * height];
+        let place = |at: usize, most: usize| {
+            let at = (at * 2 * PARTS + PARTS / 2) / 3;
+            let low = at / PARTS;
+            (low.min(most - 1), (low + 1).min(most - 1), at % PARTS)
+        };
+        for y in 0..self.height * 3 / 2 {
+            let (upper, lower, down) = place(y, self.height);
+            for x in 0..self.width * 3 / 2 {
+                let (left, right, over) = place(x, self.width);
+                let row = |y: usize| {
+                    let row = &self.grey[y * self.width..];
+                    usize::from(row[left]) * (PARTS - over) + usize::from(row[right]) * over
+                };
+                let mixed = row(upper) * (PARTS - down) + row(lower) * down;
+                grey[(y + ROOM) * width + x + ROOM] =
+                    u8::try_from(mixed / (PARTS * PARTS)).unwrap_or(PAPER);
+            }
         }
         Self {
             grey,

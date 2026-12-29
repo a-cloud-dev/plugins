@@ -8,6 +8,7 @@ const HOLE: usize = 1;
 
 pub struct Ink {
     pub dark: Vec<bool>,
+    pub faint: Vec<bool>,
     pub width: usize,
     pub height: usize,
 }
@@ -20,8 +21,10 @@ impl Ink {
             depth[at] = around.saturating_sub(picture.grey[at]);
         });
         let line = parting(&depth).max(FAINTEST);
+        let pale = (line / 5 * 3).max(FAINTEST);
         Self {
             dark: depth.iter().map(|depth| *depth >= line).collect(),
+            faint: depth.iter().map(|depth| *depth >= pale).collect(),
             width: picture.width,
             height: picture.height,
         }
@@ -45,11 +48,10 @@ impl Ink {
         for way in [lying, standing] {
             way.mark(&self.dark, &mut rules);
         }
-        for ((is_rule, dark), grey) in rules.iter().zip(&mut self.dark).zip(&mut picture.grey) {
-            if *is_rule {
-                *dark = false;
-                *grey = PAPER;
-            }
+        for at in (0..rules.len()).filter(|at| rules[*at]) {
+            self.dark[at] = false;
+            self.faint[at] = false;
+            picture.grey[at] = PAPER;
         }
         picture
     }

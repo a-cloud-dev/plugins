@@ -35,7 +35,7 @@ These scans are clean prints of my own. They say nothing about real paper.
 ### For the merge
 
 1. `build.sh` and `.release-please-manifest.json` are one commit of their own, 7aa838e5.
-2. Size: package about 3.7 MB. The server part is 7,490,972 bytes, the limit is 8,388,608: 898 KB are left for steps 2 to 5. It was 8,144,125 bytes; the JPEG code was in it twice, and the parts of Tesseract that do not compute the text are now built small. Reading is as quick as before (30 scans in 81 s, before 29 in 80 s). If more room is needed, packing the language model would free about 670 KB.
+2. Size: package about 3.7 MB. The server part is 7,496,376 bytes, the limit is 8,388,608: 892 KB are left for steps 2 to 5. It was 8,144,125 bytes; the JPEG code was in it twice, and the parts of Tesseract that do not compute the text are now built small. Reading is as quick as before (30 scans in 81 s, before 29 in 80 s). If more room is needed, packing the language model would free about 670 KB.
 3. The real run found two faults the test kit cannot show: reading exactly 1 MiB of a file at once fails, and colour photos at 300 dpi used up the computing budget. Both are repaired; photos are now unpacked row by row with pauses.
 
 ## The decision about recognition
@@ -62,7 +62,7 @@ Computer: 4 cores, one used. Server: wasmtime 48.0.12 as in a.cloud, 64 MiB at m
 | Licence of program / model | Apache-2.0 / Apache-2.0 | the same | MIT or Apache-2.0 / Apache-2.0 |
 | Fits the server part (8 MiB) | yes | yes | no, model and program exceed it |
 
-- I built the search for lines while looking at the first 12 pages, so 99.7 % flatters it. The honest number is the 96.6 % on the 8 fresh pages. There it loses tables with frames on grey paper (80 % on that page) and white writing on a dark bar. Both are being worked on.
+- I built the search for lines while looking at the first 12 pages, so 99.7 % flatters it. The honest number is the 96.6 % on the 8 fresh pages. There it lost tables with frames on grey paper (80 % on that page) and white writing on a dark bar; for both see below.
 - `ocrs` with its own model: 71 % on the same lines. It has no ä, ö, ü, ß, and its model is CC-BY-SA-4.0. Out.
 - The German model reads English nearly as well as with the English one added (92.9 against 93.1 % before cleaning), so only one is packed. Other languages are not tried.
 - Without cleaning, a grainy grey page is read at 26 % and takes 47 s. With it: 100 %.
@@ -73,6 +73,24 @@ Computer: 4 cores, one used. Server: wasmtime 48.0.12 as in a.cloud, 64 MiB at m
 **1,000 and 10,000 pages: calculated, not measured.** a.cloud lets the permanent part of one app compute half a second per second, so half of one core stays free for others by design. At about 2 s per page with cleaning that is 4 s of waiting per page: **1,000 scanned pages in about 1.1 hours, 10,000 in about 11 hours.** PDFs that already carry text need no recognition. How quick the server stays for others: see step 1.
 
 The pages: German and English letters, invoices with tables, small print; crooked by up to 3.1°, grey and grainy, 200 and 300 dpi, two phone photos. All made by me with invented names, see `plugins/documents/proof`. **Not tried: real paper, real scanners, handwriting, stamps.**
+
+## Numbers in invoices, before step 2
+
+24 made-up invoices with framed tables (six kinds of frame, dark heads, shaded rows, six typefaces), each at 200 and 300 dpi: clean, grey and grainy, crooked, photographed. 12 were for tuning, **12 were only counted, never looked at**. Exactly right means every sign.
+
+| | Untuned, before | Untuned, now | Tuned, now |
+|---|---|---|---|
+| Words | 97.2 % | **98.1 %** | 99.3 % |
+| Amounts | 96.2 % (354 of 368) | **97.3 %** (358) | 98.9 % (376 of 380) |
+| Dates | 98.0 % (192 of 196) | **99.0 %** (194) | 98.5 % (199 of 202) |
+| IBAN | 87.5 % (21 of 24) | **87.5 %** (21) | 91.7 % (22 of 24) |
+| Invoice numbers | 24 of 24 | **24 of 24** | 24 of 24 |
+
+- The framed page on grey paper that stood at 80 % is at 98.0 %.
+- What changed: slanted frames are taken away, dark table heads are turned light also when crooked, thin type no longer falls apart, and a doubtful place is read a second time, enlarged. In the real a.cloud that costs about a tenth of the speed (27 scans in 80 s, before 30 in 81 s).
+- **Wrong amounts are not always doubted.** Over both halves 2 amounts were read wrong, and the engine was 87 and 91 of 100 sure of them. So "sure" has to mean more than 91, and in step 2 every amount and date stays a proposal until confirmed.
+- One IBAN was read as DES1 instead of DE51. The check digits of an IBAN can find and repair that; this comes with step 2.
+- The untuned half is now counted once. After the next change to the reading I make new pages.
 
 ## What people do most with paperless-ngx
 
@@ -114,10 +132,9 @@ From its public documentation. The documentation counts nothing, so the order is
 
 ## Checked and not checked
 
-Checked for step 1: 32 tests against a real PostgreSQL, 9 page tests, clippy, `acloud-plugin check` and `package`; by hand in Chromium at 1440 and 390 px, light and dark, German; search, opening and closing with the keyboard alone.
+Checked for step 1: 33 tests against a real PostgreSQL, 9 page tests, clippy, `acloud-plugin check` and `package`; by hand in Chromium at 1440 and 390 px, light and dark, German; search, opening and closing with the keyboard alone.
 Not checked: Firefox and Safari, a real phone, real scanned paper, the English page by eye, 10,000 real documents, two people at once in the real a.cloud (the tests cover it), documents in other languages.
 
 ## Next
 
-1. Framed tables on grey paper to 95 %, and amounts, dates, IBAN and invoice numbers counted apart, on new pages I have not tuned on.
-2. Step 2: proposals for sender, kind, date, amount and number, and rules.
+Step 2: proposals for sender, kind, date, amount and number, learning from corrections, and rules.

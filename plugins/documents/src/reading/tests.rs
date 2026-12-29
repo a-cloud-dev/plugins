@@ -66,3 +66,18 @@ fn a_page_without_writing_has_no_pieces() {
         assert_eq!(read(blank).trim(), "");
     }
 }
+
+#[test]
+fn a_framed_table_with_a_dark_head_on_grey_paper_is_read() {
+    let text = read(scanned(include_bytes!("../../tests/sheets/framed.pdf")));
+    for words in [
+        "Leistung",
+        "Menge",
+        "Summe",
+        "26.09.2025",
+        "1.693,55",
+        "3.160,80",
+    ] {
+        assert!(text.contains(words), "{words} is missing in {text}");
+    }
+}

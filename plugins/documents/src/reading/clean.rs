@@ -1,3 +1,4 @@
+use super::bars::turn_bars;
 use super::{DOTS, PAPER, Picture};
 
 const AROUND: usize = DOTS / 5;
@@ -6,9 +7,6 @@ const WEIGHTS: [u32; 5] = [1, 2, 3, 2, 1];
 const DARKEST: u32 = 51;
 const TILE: usize = 24;
 const GRAINY: f64 = 0.02;
-const BLOCK: usize = 8;
-const BAR_WIDE: usize = 12;
-const BAR_HIGH: usize = 2;
 
 pub fn soft(picture: &mut Picture) -> Option<Vec<u8>> {
     turn_bars(picture);
@@ -136,91 +134,4 @@ fn grain(picture: &Picture) -> f64 {
     }
     all.sort_by(f64::total_cmp);
     all.get(all.len() / 4).copied().unwrap_or_default()
-}
-
-struct Blocks {
-    dark: Vec<bool>,
-    across: usize,
-}
-
-fn blocks(picture: &Picture) -> Blocks {
-    let (across, down) = (picture.width / BLOCK, picture.height / BLOCK);
-    let mut means = Vec::with_capacity(across * down);
-    for y in 0..down {
-        for x in 0..across {
-            let sum: u32 = (0..BLOCK)
-                .flat_map(|low| {
-                    let from = (y * BLOCK + low) * picture.width + x * BLOCK;
-                    &picture.grey[from..from + BLOCK]
-                })
-                .map(|grey| u32::from(*grey))
-                .sum();
-            means.push(sum / (BLOCK * BLOCK) as u32);
-        }
-    }
-    let mut sorted = means.clone();
-    sorted.sort_unstable();
-    let paper = sorted
-        .get(sorted.len() * 3 / 4)
-        .copied()
-        .unwrap_or_default();
-    Blocks {
-        dark: means.iter().map(|mean| mean * 5 < paper * 3).collect(),
-        across,
-    }
-}
-
-fn turn_bars(picture: &mut Picture) {
-    let Blocks { mut dark, across } = blocks(picture);
-    for from in 0..dark.len() {
-        if !dark[from] {
-            continue;
-        }
-        let wide = dark[from..from - from % across + across]
-            .iter()
-            .take_while(|dark| **dark)
-            .count();
-        let is_row = |row: usize| {
-            let row = &dark[from + row * across..from + row * across + wide];
-            row.iter().filter(|dark| **dark).count() * 5 >= wide * 3
-        };
-        let rows = (dark.len() - from).div_ceil(across);
-        let high = (1..rows)
-            .take_while(|row| from + row * across + wide <= dark.len() && is_row(*row))
-            .count()
-            + 1;
-        for row in 0..high {
-            dark[from + row * across..from + row * across + wide].fill(false);
-        }
-        if wide >= BAR_WIDE && high >= BAR_HIGH {
-            turn(picture, (from % across, from / across), (wide, high));
-        }
-    }
-}
-
-fn turn(picture: &mut Picture, (left, top): (usize, usize), (wide, high): (usize, usize)) {
-    let middle = {
-        let mut all: Vec<u8> = (top * BLOCK..(top + high) * BLOCK)
-            .step_by(3)
-            .flat_map(|y| {
-                let from = y * picture.width;
-                picture.grey[from + left * BLOCK..from + (left + wide) * BLOCK]
-                    .iter()
-                    .step_by(3)
-            })
-            .copied()
-            .collect();
-        let middle = all.len() / 2;
-        *all.select_nth_unstable(middle).1
-    };
-    let edge = BLOCK - 1;
-    let bottom = ((top + high) * BLOCK + edge).min(picture.height);
-    let right = ((left + wide) * BLOCK + edge).min(picture.width);
-    for y in (top * BLOCK).saturating_sub(edge)..bottom {
-        let row = y * picture.width;
-        let from = row + (left * BLOCK).saturating_sub(edge);
-        for grey in &mut picture.grey[from..row + right] {
-            *grey = PAPER - grey.abs_diff(middle);
-        }
-    }
 }
