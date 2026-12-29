@@ -9,7 +9,7 @@ use crate::people::Names;
 use crate::tables::{Entry, Kept, NewVersion, Project, Version};
 use crate::{people, room};
 
-type Row = (Id, i32, String, String, Json<Vec<String>>, Timestamp);
+type Held = (Id, i32, String, String, Json<Vec<String>>, Timestamp);
 
 const PAUSE: Duration = Duration::from_secs(5 * 60);
 const LONGEST: Duration = Duration::from_secs(15 * 60);
@@ -111,7 +111,7 @@ pub fn before_change(project: &Project) -> Result<()> {
 }
 
 pub fn list(project: Id, before: Option<i32>) -> Result<Vec<Row>> {
-    let rows: Vec<Row> = statement(
+    let rows: Vec<Held> = statement(
         "SELECT id, number, label, reason, people, made_at FROM version
          WHERE project = $1 AND number < $2 ORDER BY number DESC LIMIT $3",
     )
