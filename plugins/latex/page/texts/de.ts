@@ -53,6 +53,7 @@ export const de: Record<keyof typeof en, string> = {
   'bar.find': 'In allen Dateien suchen',
   'bar.log': 'Rohes Protokoll',
   'bar.auto': 'Von selbst setzen',
+  'bar.suggest': 'Als Vorschläge schreiben',
   'bar.draft': 'Entwurf ohne Bilder',
   'bar.fresh': 'Ganz von vorn setzen',
   'bar.more': 'Mehr',

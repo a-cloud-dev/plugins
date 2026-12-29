@@ -1,8 +1,8 @@
 import { FileBar, useNarrow, useT } from '@a-cloud/ui'
 
-export type Told = { state: 'saved' | 'saving' | 'offline' | 'read'; busy: boolean; undo: boolean; redo: boolean; auto: boolean; draft: boolean; losing: boolean }
+export type Told = { state: 'saved' | 'saving' | 'offline' | 'read'; busy: boolean; undo: boolean; redo: boolean; auto: boolean; draft: boolean; losing: boolean; suggesting: boolean }
 
-export const UNTOLD: Told = { state: 'saved', busy: false, undo: false, redo: false, auto: true, draft: false, losing: false }
+export const UNTOLD: Told = { state: 'saved', busy: false, undo: false, redo: false, auto: true, draft: false, losing: false, suggesting: false }
 
 type Props = { title: string; told: Told; open: number; mayWrite: boolean; mayShare: boolean; onAction: (id: string) => void; onRename: (title: string) => void; onSearch: (words: string) => void; onBack: () => void }
 
@@ -39,6 +39,7 @@ export function Bar({ title, told, open, mayWrite, mayShare, onAction, onRename,
           items: [
             { id: 'auto', label: t('bar.auto'), checked: told.auto },
             { id: 'draft', label: t('bar.draft'), checked: told.draft },
+            ...(mayWrite ? [{ id: 'suggest', label: t('bar.suggest'), checked: told.suggesting }] : []),
             { id: 'fresh', label: t('bar.fresh'), icon: 'refresh' },
             { id: 'log', label: t('bar.log'), icon: 'text-box' },
             { id: 'past', label: t('bar.past'), icon: 'clock' },

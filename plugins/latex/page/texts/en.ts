@@ -51,6 +51,7 @@ export const en = {
   'bar.find': 'Search in all files',
   'bar.log': 'Raw log',
   'bar.auto': 'Typeset by itself',
+  'bar.suggest': 'Type as suggestions',
   'bar.draft': 'Draft without pictures',
   'bar.fresh': 'Typeset from scratch',
   'bar.more': 'More',

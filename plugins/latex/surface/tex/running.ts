@@ -1,3 +1,4 @@
+import { lineShown } from '../editor/proposal.ts'
 import { setDiagnostics, type Diagnostic } from '@codemirror/lint'
 import { said } from '../core/words.ts'
 import { Store } from '../core/store.ts'
@@ -115,8 +116,9 @@ export class Runner {
     const { doc } = view.state
     const locale = this.work.surface.theme.locale
     const marks = this.state.get().troubles.flatMap((one): Diagnostic[] => {
-      if (one.path !== path || one.line < 1 || one.line > doc.lines) return []
-      const line = doc.line(one.line)
+      const shown = lineShown(view.state, one.line)
+      if (one.path !== path || shown < 1 || shown > doc.lines) return []
+      const line = doc.line(shown)
       const near = one.near.trim().split(/\s+/).at(-1) ?? ''
       const at = near ? line.text.lastIndexOf(near) : -1
       const from = at < 0 ? line.from + (/^\s*/.exec(line.text)?.[0].length ?? 0) : line.from + at

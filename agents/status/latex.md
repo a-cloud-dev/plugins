@@ -12,6 +12,19 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Steps 1 to 3 a
 3. `pplib` is out, see the answers of the evening. Nothing to decide unless you accept what Debian says.
 4. `.release-please-manifest.json` has no line for `latex`. It is outside what I may change.
 
+## Your answers of 2026-12-29, late
+
+11. **An accepted suggestion cannot lose its text.** The change and the decision now go to the room as one operation, so there is no state between them; the server takes the decision from the saved room. Tested without a browser: two people at once put it in once; a break after the room took it and before the answer neither loses nor doubles it; somebody who comes later finds both. Tested in the app: the browser closed 0, 60, 150 and 400 ms after the press, and with every message to the server cut off, closed after 0.8, 1.5 and 3 s. Text and decision agreed each time.
+12. **Accept and refuse can be undone** from the message that appears. If the passage was changed since, the undo says so and changes nothing.
+13. **Typing as suggestions.** Whoever may only comment simply types; whoever may write switches it on with "Type as suggestions" in the menu. The own changes stand in the text in green and red, and each passage is one suggestion, by whole words, that grows while the person goes on typing. The text itself stays unchanged until somebody accepts. Checked with two people: both write at once, one suggestion accepted while the other stays open, refused, typed and taken back, the page loaded again.
+10. The line under a message shows file and line only; the original wording is in the raw log.
+9. Memory, and 6 (the engine from start to end) and 7 (the image of a.cloud 0.8.2, not there at 18:50 UTC) are still open; memory is next.
+
+![Suggestions by typing, as the one who may only comment sees them](latex/suggest-ben.webp)
+![The same for the one who decides](latex/suggest.webp)
+
+Not checked: typing suggestions on a phone, and text still unsent if the browser ends within 1.2 s after the last key while suggesting.
+
 ## Your answers of 2026-12-29, evening, one by one
 
 1. **Size:** the package has 49.8 MB. A package that is not there is named at its line: "tudscrbase.sty is not part of this app. Check the name, or put the file into the project."
@@ -78,9 +91,9 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Steps 1 to 3 a
 
 **Checked** in a real a.cloud with two people in two browsers: text of somebody who may only comment is refused; comment, answer, resolving and opening again arrive at the other side; the cursor of the other is shown; a suggestion stays at its words while somebody writes above it, and accepting it puts it in once, equal on both sides. On a phone: suggesting, and every button at least 44 px. Tests against PostgreSQL: a suggestion can be decided only once, only its writer changes a comment.
 
-**Not checked:** more than two people at once, groups in the browser, a lost connection while accepting. If the browser ends between accepting and writing, the suggestion counts as accepted and its text is missing.
+**Not checked:** more than two people at once, groups in the browser, a lost connection while accepting. (Both answered above, under 11.)
 
-**Chosen differently from Overleaf:** a suggestion is made for a selected passage; typing with every key recorded as a suggestion does not exist yet.
+**Two ways to suggest:** for a selected passage with a word of explanation, or by typing (above, under 13).
 
 ## Step 1: Write and see
 

@@ -36,13 +36,14 @@ export class Talk {
     const { editor, seen } = this.work
     const { active, me } = seen.get()
     if (!editor || active === null) return
-    const { from, to } = editor.state.selection.main
-    if (from === to) return
-    const quote = quoteOf(editor.state.doc, from, to)
-    const put = kind === 'change' ? editor.state.sliceDoc(from, to) : ''
+    const doc = this.work.text(active)
+    const [from, to] = [this.work.based(editor.state.selection.main.from), this.work.based(editor.state.selection.main.to)]
+    if (from === to || !doc) return
+    const quote = quoteOf(doc, from, to)
+    const put = kind === 'change' ? doc.sliceString(from, to) : ''
     this.state.change({ chosen: DRAFT, draft: { id: DRAFT, entry: active, parent: null, kind, author: me, name: '', body: '', put, quote, from, to, state: 'open', at: '' } })
     this.mark()
-    editor.dispatch({ selection: { anchor: to } })
+    editor.dispatch({ selection: { anchor: editor.state.selection.main.to } })
     for (const listener of this.wanting) listener()
   }
 
@@ -131,7 +132,7 @@ export class Talk {
     const { editor, seen } = this.work
     if (editor && seen.get().active === remark.entry) {
       const mark = markedAt(editor.state, remark.id)
-      if (mark) return mark
+      if (mark) return { from: this.work.based(mark.from), to: this.work.based(mark.to) }
     }
     return placeOf(doc, remark)
   }
@@ -163,7 +164,7 @@ export class Talk {
     const { draft, chosen } = this.state.get()
     if (!editor || active === null) return
     const open = remarks.filter(({ entry, parent, state }) => entry === active && parent === null && state === 'open')
-      .filter(this.isOpen)
+      .filter((one) => this.isOpen(one) && !this.work.proposing.has(one.id))
     editor.dispatch({ effects: [setRemarks.of(draft?.entry === active ? [...open, draft] : open), lookAt.of(chosen)] })
   }
 }

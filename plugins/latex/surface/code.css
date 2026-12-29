@@ -5,8 +5,8 @@
   --tex-comment: var(--muted-foreground);
   --tex-bracket: var(--muted-foreground);
 }
-.editor { position: relative; flex: 1; min-height: 0; }
-.code { height: 100%; }
+.editor { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.code { flex: 1; min-height: 0; }
 .cm-editor { height: 100%; color: var(--foreground); background: var(--background); }
 .cm-editor.cm-focused { outline: none; }
 .cm-editor .cm-scroller { font-family: var(--font-mono); font-size: 14px; line-height: 1.6; scrollbar-width: thin; }

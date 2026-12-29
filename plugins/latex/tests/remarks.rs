@@ -119,3 +119,26 @@ fn a_saved_room_closes_what_it_carries() {
     assert_eq!(desk.put(&one, json!({"state": "open"})), Answer::Done);
     assert_eq!(remarks(&mut desk, project)[0]["state"], "open");
 }
+
+#[test]
+fn an_open_suggestion_is_rewritten_by_its_author_only() {
+    let mut desk = Desk::start();
+    let (project, main) = shared(&mut desk);
+    let path = format!("/projects/{project}/remarks");
+    let entry: i64 = main.parse().expect("an id");
+    desk.ben().post(
+        &path,
+        json!({"entry": entry, "put": "new", "from": 4, "to": 7, "quote": "old"}),
+    );
+    let one = format!("{path}/{}", remarks(&mut desk, project)[0]["id"]);
+    let more = json!({"put": "new quay", "from": 4, "to": 12, "quote": "old quay"});
+    assert_ne!(desk.ada().put(&one, more.clone()), Answer::Done);
+    assert_eq!(desk.ben().put(&one, more.clone()), Answer::Done);
+    let kept = remarks(&mut desk, project)[0].clone();
+    assert_eq!(
+        (&kept["put"], &kept["quote"], &kept["to"]),
+        (&json!("new quay"), &json!("old quay"), &json!(12))
+    );
+    desk.ada().put(&one, json!({"state": "refused"}));
+    assert_ne!(desk.ben().put(&one, more), Answer::Done);
+}

@@ -8,7 +8,7 @@ import { useAround } from '../ui/around.ts'
 export function Editor({ isHidden }: { isHidden: boolean }) {
   const { work, runner } = useAround()
   const say = useWords()
-  const { isReady, active } = useStore(work.seen)
+  const { isReady, active, isSuggesting } = useStore(work.seen)
   const { turn } = useStore(runner.state)
   const place = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -31,6 +31,7 @@ export function Editor({ isHidden }: { isHidden: boolean }) {
   return (
     <section className="editor" hidden={isHidden} aria-label={path ?? say(['Text', 'Text'])}>
       <People />
+      {isSuggesting && active !== null ? <p className="suggesting">{say(['What you type is a suggestion.', 'Was du schreibst, ist ein Vorschlag.'])}</p> : null}
       <div ref={place} className="code" hidden={!isReady || active === null} />
       {isReady && active === null ? <p className="quiet">{say(['Choose a file, or begin a new one.', 'Wähle eine Datei oder beginne eine neue.'])}</p> : null}
       {isReady ? null : <p className="quiet">{say(['Opening…', 'Wird geöffnet …'])}</p>}

@@ -12,9 +12,7 @@
 .side .changed ul { padding: 0; overflow: visible; }
 .side .changed .quiet { padding: 0; }
 .changed .name small { flex: none; margin-inline-start: auto; }
-.compared { display: flex; flex-direction: column; }
 .compared .strip { border-bottom: 1px solid var(--border); }
-.compared .code { flex: 1; min-height: 0; }
 .editor[hidden] { display: none; }
 .cm-editor .cm-changedLine, .cm-editor .cm-insertedLine { background: color-mix(in oklab, var(--signal-green) 14%, transparent); text-decoration: none; }
 .cm-editor .cm-deletedChunk { background: color-mix(in oklab, var(--signal-red) 14%, transparent); padding-inline-start: calc(var(--spacing) * 2); }

@@ -55,6 +55,14 @@ pub struct StateInput {
     pub state: Option<String>,
     #[serde(default)]
     pub body: Option<String>,
+    #[serde(default)]
+    pub put: Option<String>,
+    #[serde(default)]
+    pub quote: String,
+    #[serde(default)]
+    pub from: i32,
+    #[serde(default)]
+    pub to: i32,
 }
 
 pub fn list(project: Id) -> Result<Vec<Said>> {
@@ -94,6 +102,30 @@ fn get(project: Id, id: Id) -> Result<Remark> {
         .ok_or_else(Error::not_found)
 }
 
+fn fitting(put: String) -> Result<String> {
+    if put.len() > MOST_PUT {
+        return Err(refuse(
+            "This change is too long",
+            "Diese Änderung ist zu lang",
+        ));
+    }
+    Ok(put)
+}
+
+fn rewrite(remark: &mut Remark, put: &str, input: &StateInput) -> Result<()> {
+    if remark.kind != "change" || remark.state != "open" {
+        return Err(refuse(
+            "Somebody has already decided this",
+            "Das hat schon jemand entschieden",
+        ));
+    }
+    remark.put = fitting(put.to_owned())?;
+    remark.quote = input.quote.chars().take(MOST_QUOTE).collect();
+    remark.from_at = input.from.max(0);
+    remark.to_at = input.to.max(remark.from_at);
+    Ok(())
+}
+
 pub fn add(held: &Held, input: RemarkInput) -> Result<Id> {
     let project = held.project.id;
     let above = input.parent.map(|id| get(project, id)).transpose()?;
@@ -106,13 +138,7 @@ pub fn add(held: &Held, input: RemarkInput) -> Result<Id> {
     if !is_change && input.body.trim().is_empty() {
         return Err(refuse("Write something first", "Schreib zuerst etwas"));
     }
-    let put = input.put.unwrap_or_default();
-    if put.len() > MOST_PUT {
-        return Err(refuse(
-            "This change is too long",
-            "Diese Änderung ist zu lang",
-        ));
-    }
+    let put = fitting(input.put.unwrap_or_default())?;
     let made = Remark::insert(NewRemark {
         project,
         entry,
@@ -145,6 +171,12 @@ pub fn change(held: &Held, id: Id, input: &StateInput) -> Result<()> {
         }
         remark.body = body.trim().chars().take(MOST_LETTERS).collect();
         remark.changed_at = Some(Timestamp::now());
+    }
+    if let Some(put) = &input.put {
+        if remark.author != held.me {
+            return Err(Error::denied());
+        }
+        rewrite(&mut remark, put, input)?;
     }
     if let Some(state) = &input.state {
         let is_own = remark.author == held.me && state == "refused";

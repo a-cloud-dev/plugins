@@ -18,9 +18,9 @@ const PANES: Pane[] = ['files', 'text', 'page', 'remarks']
 
 function useBar(): void {
   const { work, runner } = useAround()
-  const { saving, isLosing, canUndo, canRedo } = useStore(work.seen)
+  const { saving, isLosing, canUndo, canRedo, isSuggesting } = useStore(work.seen)
   const { isBusy, isAuto, isDraft } = useStore(runner.state)
-  useEffect(() => work.surface.send('bar', { state: saving, losing: isLosing, undo: canUndo, redo: canRedo, busy: isBusy, auto: isAuto, draft: isDraft }), [work, saving, isLosing, canUndo, canRedo, isBusy, isAuto, isDraft])
+  useEffect(() => work.surface.send('bar', { state: saving, losing: isLosing, undo: canUndo, redo: canRedo, busy: isBusy, auto: isAuto, draft: isDraft, suggesting: isSuggesting }), [work, isSuggesting, saving, isLosing, canUndo, canRedo, isBusy, isAuto, isDraft])
 }
 
 function useKeys(find: () => void): void {
@@ -82,6 +82,7 @@ export function App() {
       remarks: () => (setSide((before) => (before === 'remarks' ? 'files' : 'remarks')), setPane('remarks')),
       log: () => setShown((before) => (before === 'log' ? null : 'log')),
       auto: () => runner.state.change({ isAuto: !runner.state.get().isAuto }),
+      suggest: () => void work.turnSuggesting(),
       draft: () => (runner.state.change({ isDraft: !runner.state.get().isDraft }), void runner.run()),
     }
     return work.surface.onMessage(({ type, data }) => {
