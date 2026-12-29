@@ -1,3 +1,4 @@
+use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::access::{Held, Role};
@@ -132,6 +133,9 @@ pub fn add(held: &Held, input: RemarkInput) -> Result<Id> {
 
 pub fn change(held: &Held, id: Id, input: &StateInput) -> Result<()> {
     let project = held.project.id;
+    let _: Vec<(Id,)> = statement("SELECT id FROM remark WHERE id = $1 FOR UPDATE")
+        .bind(id)
+        .rows()?;
     let mut remark = get(project, id)?;
     if let Some(body) = &input.body {
         if remark.author != held.me {
@@ -149,6 +153,12 @@ pub fn change(held: &Held, id: Id, input: &StateInput) -> Result<()> {
         };
         if held.role < need && !is_own {
             return Err(Error::denied());
+        }
+        if remark.kind == "change" && remark.state != "open" {
+            return Err(refuse(
+                "Somebody has already decided this",
+                "Das hat schon jemand entschieden",
+            ));
         }
         remark.state.clone_from(state);
         remark.closed_by = (state != "open").then(|| held.me.clone());

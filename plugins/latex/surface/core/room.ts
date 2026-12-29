@@ -26,6 +26,7 @@ const named = (): string => Array.from(crypto.getRandomValues(new Uint32Array(3)
 const isBusy = (cause: unknown): boolean => cause instanceof Error && cause.message.includes('too many')
 
 export class Room {
+  readonly seat = named()
   private readonly shared = new Shared()
   private readonly surface: SurfaceArea
   private readonly told: Told
@@ -110,7 +111,7 @@ export class Room {
     this.tellPlace()
   }
 
-  private readonly tellPlace = paced(() => void this.room?.presence(this.place).catch(() => undefined), PLACE_MS)
+  private readonly tellPlace = paced(() => void this.room?.presence(this.place && { ...this.place, seat: this.seat }).catch(() => undefined), PLACE_MS)
 
   private readonly hold = paced(() => {
     const more = this.shared.waiting()

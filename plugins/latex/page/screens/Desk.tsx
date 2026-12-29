@@ -1,7 +1,7 @@
 import { Page, Surface, Toast, useCall, useEffect, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { get, post, put, remove, type Desk as Props } from '../generated.ts'
 import { Bar, UNTOLD, type Told } from './Bar.tsx'
-import { toldIn, wishIn, type Wish } from './heard.ts'
+import { noteIn, toldIn, wishIn, type Wish } from './heard.ts'
 import { Settings } from './Settings.tsx'
 import { Sharing } from './Sharing.tsx'
 
@@ -27,7 +27,7 @@ function useEntries(id: string, tell: (wrong: string) => void) {
   }
 }
 
-export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex', language = '', role = 'view', me = '', entries = [], sharing, left_out: left = 0 }: Partial<Props>) {
+export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex', language = '', role = 'view', me = '', entries = [], remarks = [], sharing, left_out: left = 0 }: Partial<Props>) {
   const id = String(given)
   const t = useT()
   const call = useCall()
@@ -52,10 +52,21 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     const { data } = await call('get', get(`/projects/${id}/entries/${entry}`))
     if (typeof data === 'string') surface.send('text', { id: entry, body: data })
   }
+  const remark = async (data: unknown) => {
+    const { key, act, remark: one, body } = noteIn(data)
+    if (act === 'none') return
+    const at = `/projects/${id}/remarks` as const
+    const more = { only: ['remarks'] }
+    const sent = act === 'add' ? visit('post', post(at), body, more) : act === 'change' ? visit('put', put(`${at}/${one}`), body, more) : visit('delete', remove(`${at}/${one}`), {}, more)
+    const wrong = Object.values(await sent)[0]
+    if (wrong !== undefined) setNews(wrong.startsWith('failed') ? t('refused') : wrong)
+    surface.send('remarked', { key, done: wrong === undefined })
+  }
   const hear = ({ type, data }: Message) => {
     if (type === 'bar') setTold(toldIn(data))
     if (type === 'save') void save()
     if (type === 'entry') void change(wishIn(data)).then((isDone) => surface.send('changed', isDone))
+    if (type === 'remark') void remark(data)
     if (type === 'main') void set({ main: String(data) })
     if (type === 'program') void set({ program: String(data) })
     if (type === 'text') void read(String(data))
@@ -68,8 +79,8 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
   const files = Object.fromEntries(entries.flatMap(({ blob }) => (blob ? [[blob, blob]] : [])))
   return (
     <Page title={title} fill nav="none" unsaved={told.losing}>
-      <Bar title={title} told={told} mayWrite={mayWrite} mayShare={role === 'owner'} onAction={run} onRename={(next) => void set({ title: next })} onSearch={(words) => surface.send('find', words)} onBack={() => void visit('get', get('/'))} />
-      <Surface key={`${id}.${turn}`} name="desk" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ id, title, main, program, language, role, me, entries: entries.map((entry) => ({ ...entry, id: String(entry.id) })) }} files={files} onMessage={hear} />
+      <Bar title={title} told={told} open={remarks.filter(({ parent, state }) => parent == null && state === 'open').length} mayWrite={mayWrite} mayShare={role === 'owner'} onAction={run} onRename={(next) => void set({ title: next })} onSearch={(words) => surface.send('find', words)} onBack={() => void visit('get', get('/'))} />
+      <Surface key={`${id}.${turn}`} name="desk" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ id, title, main, program, language, role, me, entries: entries.map((entry) => ({ ...entry, id: String(entry.id) })), remarks: remarks.map((one) => ({ ...one, id: String(one.id), entry: String(one.entry), parent: one.parent == null ? null : String(one.parent) })) }} files={files} onMessage={hear} />
       <Sharing project={id} sharing={sharing} isOpen={open === 'share'} onClose={close} />
       {open === 'settings' ? <Settings main={main} program={program} texts={entries.flatMap(({ kind, path }) => (kind === 'text' ? [path] : []))} onClose={close} onSave={(wanted) => (close(), void set(wanted))} /> : null}
       {news ? <Toast key={news} message={news} /> : null}

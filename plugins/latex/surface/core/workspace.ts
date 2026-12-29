@@ -2,13 +2,17 @@ import type { LiveMember, SurfaceArea } from '@a-cloud/ui/surface'
 import { Annotation, ChangeSet, EditorState, Text, Transaction, type TransactionSpec } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { redoDepth, undoDepth } from '@codemirror/commands'
+import { remarking } from '../editor/choosing.ts'
+import { marked } from '../editor/marked.ts'
+import { others, othersIn, setOthers } from '../editor/others.ts'
 import { factsOf, type Facts } from '../editor/scan.ts'
 import { setup } from '../editor/setup.ts'
 import type { Source } from '../tex/typesetter.ts'
-import { given, mayWrite, type Entry, type Given } from './given.ts'
+import { given, mayRemark, mayWrite, type Entry, type Given } from './given.ts'
 import { Room } from './room.ts'
 import { difference, type Arrived } from './shared.ts'
 import { Store } from './store.ts'
+import { Talk } from './talk.ts'
 
 export type Saving = 'saved' | 'saving' | 'offline' | 'read'
 export type Seen = Given & { active: string | null; saving: Saving; isLosing: boolean; canUndo: boolean; canRedo: boolean; turn: number; isReady: boolean }
@@ -21,6 +25,7 @@ export class Workspace {
   readonly seen: Store<Seen>
   readonly people = new Store<readonly LiveMember[]>([])
   readonly room: Room
+  readonly talk = new Talk(this)
   private readonly states = new Map<string, EditorState>()
   private readonly edited = new Set<() => void>()
   private view: EditorView | null = null
@@ -33,7 +38,10 @@ export class Workspace {
     this.room = new Room(surface, {
       onArrived: (arrived) => this.arrived(arrived),
       onState: () => this.tellSaving(),
-      onPeople: (members) => this.people.set(members),
+      onPeople: (members) => {
+        this.people.set(members)
+        this.showPeople()
+      },
       onSettled: () => surface.send('save'),
       onClosed: () => surface.send('again'),
     })
@@ -90,6 +98,7 @@ export class Workspace {
     this.seen.change({ ...now, ...(isGone ? { active: null } : {}) })
     if (isGone) this.open(this.at(now.main)?.id ?? null)
     this.bringMissing()
+    this.talk.mark()
     this.changed()
   }
 
@@ -126,15 +135,18 @@ export class Workspace {
     this.shown = active
     this.view.setState(state)
     this.tellDepth()
+    this.showPeople()
+    this.talk.mark()
   }
 
   private stateOf(id: string): EditorState | undefined {
     const doc = this.text(id)
     if (!doc) return undefined
+    const { talk } = this
     const project = { facts: () => this.facts(), entries: () => this.seen.get().entries }
     const known = this.states.get(id)
     if (known) return known
-    return EditorState.create({ doc, extensions: setup(project, this.surface.theme.locale, this.room.mayWrite) })
+    return EditorState.create({ doc, extensions: [setup(project, this.surface.theme.locale, this.room.mayWrite), others, marked(talk.choose), mayRemark(this.seen.get()) ? remarking(this.surface.theme.locale, talk.begin) : []] })
   }
 
   readonly heard = (transactions: readonly Transaction[]): void => {
@@ -172,6 +184,11 @@ export class Workspace {
     this.changed()
   }
 
+  put(id: string, from: number, to: number, insert: string): void {
+    const doc = this.text(id)
+    if (doc) this.write(id, ChangeSet.of({ from, to, insert: Text.of(insert.replaceAll('\r\n', '\n').split('\n')) }, doc.length))
+  }
+
   overwrite(id: string, words: string): void {
     const doc = this.text(id)
     if (doc) this.write(id, difference(doc, Text.of(words.replaceAll('\r\n', '\n').split('\n'))))
@@ -188,6 +205,19 @@ export class Workspace {
     const head = target.from + (at < 0 ? 0 : at + near.trim().length)
     view.dispatch({ selection: { anchor: head }, effects: EditorView.scrollIntoView(head, { y: 'center' }) })
     view.focus()
+  }
+
+  point(id: string, head: number): void {
+    this.open(id)
+    const { view } = this
+    if (!view || this.shown !== id) return
+    const at = Math.min(head, view.state.doc.length)
+    view.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: 'center' }) })
+  }
+
+  private showPeople(): void {
+    const there = othersIn(this.people.get()).filter(({ file, seat }) => file === this.shown && seat !== this.room.seat)
+    this.view?.dispatch({ effects: setOthers.of(there) })
   }
 
   place(): { path: string; line: number } | null {

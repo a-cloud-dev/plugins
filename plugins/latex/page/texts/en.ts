@@ -54,6 +54,7 @@ export const en = {
   'bar.draft': 'Draft without pictures',
   'bar.fresh': 'Typeset from scratch',
   'bar.more': 'More',
+  'bar.remarks': 'Comments',
   'bar.share': 'Share',
   'bar.search': 'Search in this project',
   'state.saved': 'Saved',

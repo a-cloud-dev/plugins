@@ -73,6 +73,10 @@ fn a_suggestion_is_accepted_by_who_may_edit() {
         Answer::Done
     );
     assert_eq!(remarks(&mut desk, project), json!([]));
+    assert_ne!(
+        desk.ada().put(&one, json!({"state": "accepted"})),
+        Answer::Done
+    );
 }
 
 #[test]

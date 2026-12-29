@@ -4,7 +4,7 @@ export type Told = { state: 'saved' | 'saving' | 'offline' | 'read'; busy: boole
 
 export const UNTOLD: Told = { state: 'saved', busy: false, undo: false, redo: false, auto: true, draft: false, losing: false }
 
-type Props = { title: string; told: Told; mayWrite: boolean; mayShare: boolean; onAction: (id: string) => void; onRename: (title: string) => void; onSearch: (words: string) => void; onBack: () => void }
+type Props = { title: string; told: Told; open: number; mayWrite: boolean; mayShare: boolean; onAction: (id: string) => void; onRename: (title: string) => void; onSearch: (words: string) => void; onBack: () => void }
 
 const STATES = {
   saved: { icon: 'accept' },
@@ -13,7 +13,7 @@ const STATES = {
   read: { icon: 'lock' },
 } as const
 
-export function Bar({ title, told, mayWrite, mayShare, onAction, onRename, onSearch, onBack }: Props) {
+export function Bar({ title, told, open, mayWrite, mayShare, onAction, onRename, onSearch, onBack }: Props) {
   const t = useT()
   const isNarrow = useNarrow()
   const settings = mayWrite ? [{ id: 'settings', label: t('settings'), icon: 'settings' as const, separator: true }] : []
@@ -30,6 +30,7 @@ export function Bar({ title, told, mayWrite, mayShare, onAction, onRename, onSea
       ]}
       end={[
         { id: told.busy ? 'stop' : 'typeset', label: t(told.busy ? 'bar.stop' : 'bar.typeset'), icon: told.busy ? 'close' : 'play', keys: 'mod+enter', main: true },
+        ...(isNarrow ? [] : [{ id: 'remarks', label: open > 0 ? `${t('bar.remarks')} (${open})` : t('bar.remarks'), icon: 'comment' as const }]),
         ...(mayShare ? [{ id: 'share', label: t('bar.share'), icon: 'share' as const }] : []),
         {
           id: 'more',

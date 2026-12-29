@@ -56,3 +56,21 @@
   .cm-editor :is(.cm-foldGutter, .cm-gutter-lint) { display: none !important; }
   .cm-editor .cm-panel :is(.cm-button, .cm-textfield) { min-height: 44px; }
 }
+
+.offers { display: flex; }
+.offers button { min-height: calc(var(--spacing) * 8); padding-inline: calc(var(--spacing) * 3); font-size: var(--text-sm); }
+.offers button + button { border-inline-start: 1px solid var(--border); }
+.offers button:hover { background: var(--accent); }
+.remark { border-radius: 2px; cursor: pointer; }
+.remark-comment { background: color-mix(in oklab, var(--signal-amber) 25%, transparent); }
+.remark-change { text-decoration: line-through; background: color-mix(in oklab, var(--signal-violet) 20%, transparent); }
+.remark-chosen { box-shadow: 0 0 0 1px var(--ring); }
+.other { position: relative; margin-inline: -1px; border-inline-start: 2px solid var(--other); }
+.other-name { position: absolute; inset-block-end: 100%; inset-inline-start: -2px; z-index: 2; padding: 0 var(--spacing); font: 500 11px / 16px var(--font-sans); color: var(--background); background: color-mix(in oklab, var(--other) 70%, var(--foreground)); border-radius: var(--radius-sm); white-space: nowrap; pointer-events: none; animation: leave 3s ease-in forwards; }
+@keyframes leave { 80% { opacity: 1; } to { opacity: 0; } }
+.other:hover .other-name { animation: none; }
+.cm-line:first-child .other-name { inset-block: 100% auto; }
+.other-choice { background: color-mix(in oklab, var(--other) 25%, transparent); }
+.people { position: absolute; inset: calc(var(--spacing) * 2) calc(var(--spacing) * 4) auto auto; z-index: 4; display: flex; gap: var(--spacing); margin: 0; padding: 0; list-style: none; }
+.people button { width: 28px; height: 28px; font-size: 11px; font-weight: 600; background: var(--background); border: 2px solid; border-radius: 50%; }
+@media (max-width: 760px) { .offers button, .people button { min-width: 44px; min-height: 44px; } }

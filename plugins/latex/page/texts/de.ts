@@ -56,6 +56,7 @@ export const de: Record<keyof typeof en, string> = {
   'bar.draft': 'Entwurf ohne Bilder',
   'bar.fresh': 'Ganz von vorn setzen',
   'bar.more': 'Mehr',
+  'bar.remarks': 'Kommentare',
   'bar.share': 'Teilen',
   'bar.search': 'In diesem Projekt suchen',
   'state.saved': 'Gespeichert',

@@ -1,6 +1,6 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import type { Text } from '@codemirror/state'
-import { isRecord, text } from '../core/given.ts'
+import { isRecord, text } from '../core/fields.ts'
 import { Engine, EngineError } from '../../../../kit/shared/surface/engine.ts'
 
 export type Outcome = {

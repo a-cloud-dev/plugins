@@ -82,7 +82,7 @@ export function View({ onDownload }: { onDownload: () => void }) {
         <Key icon="find" words={['Show the line of the cursor', 'Zeile des Cursors zeigen']} off={!pdf} onPress={() => void runner.show()} />
         <Key icon="zoom-out" words={['Smaller', 'Kleiner']} off={!pdf} onPress={zoom.farther} />
         <button type="button" className="ac-button ac-quiet ac-compact" aria-pressed={zoom.isFit} disabled={!pdf} title={say(['Fit the width', 'An die Breite anpassen'])} onClick={zoom.fit}>
-          {zoom.percent}%
+          {pdf ? `${zoom.percent}%` : '–'}
         </button>
         <Key icon="zoom-in" words={['Larger', 'Größer']} off={!pdf} onPress={zoom.closer} />
         <Key icon="download" words={['Download PDF', 'PDF herunterladen']} off={!pdf} onPress={onDownload} />

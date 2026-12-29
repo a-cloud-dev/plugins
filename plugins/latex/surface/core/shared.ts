@@ -1,5 +1,5 @@
 import { ChangeSet, Text } from '@codemirror/state'
-import { isRecord } from './given.ts'
+import { isRecord } from './fields.ts'
 
 type Held = { base: Text; sent: ChangeSet | null; kept: ChangeSet | null }
 

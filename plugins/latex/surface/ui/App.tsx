@@ -10,12 +10,14 @@ import { Filing } from './filing.ts'
 import { Finder } from './Finder.tsx'
 import { Outline } from './Outline.tsx'
 import { Problems, type Shown } from './Problems.tsx'
+import { Remarks } from './Remarks.tsx'
 import { Tree } from './Tree.tsx'
 
 const PANES: { id: Pane; words: Words }[] = [
   { id: 'files', words: ['Files', 'Dateien'] },
   { id: 'text', words: ['Text', 'Text'] },
   { id: 'page', words: ['Page', 'Seite'] },
+  { id: 'remarks', words: ['Comments', 'Kommentare'] },
 ]
 
 function useBar(): void {
@@ -32,7 +34,8 @@ function useKeys(find: () => void): void {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return
       const isTypeset = event.key === 'Enter' || (event.key === 's' && !event.shiftKey)
       const isFind = event.shiftKey && event.key.toLowerCase() === 'f'
-      if (!isTypeset && !isFind) return
+      const isWriting = event.target instanceof Element && event.target.closest('.composer') !== null
+      if ((!isTypeset && !isFind) || (isTypeset && isWriting)) return
       event.preventDefault()
       event.stopPropagation()
       if (isFind) find()
@@ -72,6 +75,7 @@ export function App() {
       redo: () => void change(redo),
       files: () => setSide((before) => (before === 'files' ? null : 'files')),
       find: () => find(),
+      remarks: () => (setSide((before) => (before === 'remarks' ? 'files' : 'remarks')), setPane('remarks')),
       log: () => setShown((before) => (before === 'log' ? null : 'log')),
       auto: () => runner.state.change({ isAuto: !runner.state.get().isAuto }),
       draft: () => (runner.state.change({ isDraft: !runner.state.get().isDraft }), void runner.run()),
@@ -81,19 +85,27 @@ export function App() {
       if (type === 'find') find(String(data))
     })
   }, [work, runner, find])
+  useEffect(() => work.talk.onWanted(() => (setSide('remarks'), setPane('remarks'))), [work])
   const toText = () => setPane('text')
+  const turnTo = (id: Pane) => {
+    if (id === 'page') return look()
+    if (id !== 'text') setSide(id)
+    setPane(id)
+  }
   const look = () => (setPane('page'), void runner.show())
   return (
     <div className="desk" data-pane={pane} data-side={side ?? 'none'}>
       <nav className="panes" aria-label={say(['Parts', 'Bereiche'])}>
         {PANES.map(({ id, words }) => (
-          <button key={id} type="button" className="ac-chip" aria-pressed={pane === id} onClick={() => (id === 'page' ? look() : (id === 'files' && setSide('files'), setPane(id)))}>
+          <button key={id} type="button" className="ac-chip" aria-pressed={pane === id} onClick={() => turnTo(id)}>
             {say(words)}
           </button>
         ))}
       </nav>
       <aside className="side">
-        {side === 'find' ? (
+        {side === 'remarks' ? (
+          <Remarks onClose={() => (setSide('files'), setPane('text'), work.focus())} onOpen={toText} />
+        ) : side === 'find' ? (
           <Finder given={sought} onClose={() => (setSide('files'), work.focus())} onOpen={toText} />
         ) : (
           <>

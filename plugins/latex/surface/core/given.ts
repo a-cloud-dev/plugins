@@ -1,13 +1,10 @@
+import { isRecord, text } from './fields.ts'
+import { remarksIn, type Remark } from './remarks.ts'
 import type { Json } from '@a-cloud/ui/protocol'
 
 export type Entry = { id: string; path: string; kind: string; size: number; blob: string | null }
 export type Role = 'view' | 'comment' | 'edit' | 'owner'
-export type Given = { id: string; title: string; main: string; program: string; language: string; role: string; me: string; entries: Entry[] }
-
-type Fields = Record<string, unknown>
-
-export const isRecord = (value: unknown): value is Fields => typeof value === 'object' && value !== null && !Array.isArray(value)
-export const text = (value: unknown): string => (typeof value === 'string' ? value : '')
+export type Given = { id: string; title: string; main: string; program: string; language: string; role: string; me: string; entries: Entry[]; remarks: Remark[] }
 
 function entry(value: unknown): Entry[] {
   if (!isRecord(value)) return []
@@ -26,7 +23,9 @@ export function given(value: Json): Given {
     role: text(held.role),
     me: text(held.me),
     entries: Array.isArray(held.entries) ? held.entries.flatMap(entry) : [],
+    remarks: remarksIn(held.remarks),
   }
 }
 
 export const mayWrite = ({ role }: Pick<Given, 'role'>): boolean => role === 'edit' || role === 'owner'
+export const mayRemark = ({ role }: Pick<Given, 'role'>): boolean => role === 'comment' || mayWrite({ role })

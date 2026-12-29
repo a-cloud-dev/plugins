@@ -30,6 +30,21 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Step 1, "Write
    ![The line that makes wrong letters is named](latex/letters.webp)
 6. Understood.
 
+## Step 2: Together
+
+**What is there.** Several people write in one file; each sees where the others are, with name and colour, and a press on the initials goes there. Selecting text offers "Comment" and "Suggest a change" (Ctrl+Alt+M, Ctrl+Alt+S). Comments stand beside the text in one list over all files, take answers, are resolved and opened again. A suggestion shows old and new text; whoever may write accepts or refuses it, its writer can take it back. Who may only comment can do both but cannot change the text. Sharing by person or group: read, comment, write.
+
+![Comments and a suggestion, seen by the owner](latex/together.webp)
+![The same, seen by somebody who may only comment](latex/together-ben.webp)
+![On a phone, dark and German](latex/together-phone.webp)
+![Sharing](latex/share.webp)
+
+**Checked** in a real a.cloud with two people in two browsers: text of somebody who may only comment is refused; comment, answer, resolving and opening again arrive at the other side; the cursor of the other is shown; a suggestion stays at its words while somebody writes above it, and accepting it puts it in once, equal on both sides. On a phone: suggesting, and every button at least 44 px. Tests against PostgreSQL: a suggestion can be decided only once, only its writer changes a comment.
+
+**Not checked:** more than two people at once, groups in the browser, a lost connection while accepting. If the browser ends between accepting and writing, the suggestion counts as accepted and its text is missing.
+
+**Chosen differently from Overleaf:** a suggestion is made for a selected passage; typing with every key recorded as a suggestion does not exist yet.
+
 ## Step 1: Write and see
 
 ![An article with a misspelt command: the page stays, the error is said in plain words](latex/error.webp)
