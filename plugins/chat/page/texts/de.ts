@@ -33,6 +33,7 @@ export const de: Record<keyof typeof en, string> = {
   'forward.to': 'Unterhaltung wählen',
   'forward.words': 'Nachricht dazu (optional)',
   'forward.done': 'Weitergeleitet',
+  'forward.unsure': 'Dieser Browser weiß nicht, welche Chats verschlüsselt sind. Gerade lässt sich nichts weiterleiten.',
   'save.do': 'Für später merken',
   'save.is': 'Gemerkt',
   'pin.do': 'An die Unterhaltung anheften',

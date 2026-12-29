@@ -5,7 +5,7 @@ import { dayKey, isoAt, whenOf } from '../shared/clock.ts'
 import { plainOf } from '../shared/plain.ts'
 import { REMINDERS, reminderAt, type ReminderChoice } from '../shared/remind.ts'
 import { Jump } from '../shared/Frame.tsx'
-import { useClosed } from '../shared/closed.ts'
+import { useOpen } from '../shared/closed.ts'
 import { newest, titleOf } from '../shared/rooms.ts'
 import { MOST_BYTES, sizeOf } from '../shared/sizes.ts'
 
@@ -45,24 +45,25 @@ function Forwarding({ frame, message, more, act, onClose }: { frame: Frame; mess
   const [text, setText] = useState('')
   const [picking, setPicking] = useState(false)
   const [key] = useState(newKey)
-  const { rooms: closed } = useClosed()
-  const rooms = newest(frame).filter((room) => !room.encrypted && !room.invited && !closed.has(room.id))
+  const { state, isOpen } = useOpen(frame)
+  const rooms = newest(frame).filter((room) => !room.invited && isOpen(room))
+  const chosen = rooms.filter((room) => to.includes(room.id))
   const send = async () => {
-    if (await act.run(post(`/c/${message.room}/forward`), { events: [message, ...more].map((one) => one.id), to, text, key }, t('forward.done'))) onClose()
+    if (await act.run(post(`/c/${message.room}/forward`), { events: [message, ...more].map((one) => one.id), to: chosen.map((room) => room.id), text, key }, t('forward.done'))) onClose()
   }
   return (
     <Dialog title={t('forward')} open onClose={onClose}>
       <Form label={t('forward')} onSubmit={() => void send()}>
         <Row gap={1} wrap>
-          {rooms.filter((room) => to.includes(room.id)).map((room) => <ToggleChip key={room.id} label={`${titleOf(room, t('room.nameless'))} ×`} pressed onChange={() => setTo(to.filter((id) => id !== room.id))} />)}
-          <Button onPress={() => setPicking(true)}>{t('forward.to')}</Button>
+          {chosen.map((room) => <ToggleChip key={room.id} label={`${titleOf(room, t('room.nameless'))} ×`} pressed onChange={() => setTo(to.filter((id) => id !== room.id))} />)}
+          {state === 'known' ? <Button onPress={() => setPicking(true)}>{t('forward.to')}</Button> : <Text tone="muted">{t('forward.unsure')}</Text>}
         </Row>
         <TextField label={t('forward.words')} value={text} onChange={setText} />
         {[message, ...more].slice(0, 3).map((one) => <Text key={one.id} tone="muted" size="small">{`${one.name}: ${(plainOf(one.text) || (one.file?.name ?? '')).slice(0, 200)}`}</Text>)}
         {more.length > 2 ? <Text tone="muted" size="small">{t('forward.more').replace('{count}', String(more.length - 2))}</Text> : null}
         <Row align="end" gap={2}>
           <Button onPress={onClose}>{t('cancel')}</Button>
-          <Button type="submit" variant="filled" disabled={to.length === 0}>{t('forward')}</Button>
+          <Button type="submit" variant="filled" disabled={chosen.length === 0}>{t('forward')}</Button>
         </Row>
       </Form>
       <Jump rooms={rooms.filter((room) => !to.includes(room.id))} open={picking} title={t('forward.to')} onChoose={(id) => { setTo([...to, id].slice(0, 10)); setPicking(false) }} onClose={() => setPicking(false)} />

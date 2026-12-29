@@ -1,19 +1,19 @@
 import { useT, useVisit } from '@a-cloud/ui'
 import { post, type FilesView, type MessageView, type Talk } from '../generated.ts'
 import { newKey, type Act, type Outcome } from '../shared/act.ts'
-import { useClosed } from '../shared/closed.ts'
+import { useOpen } from '../shared/closed.ts'
 import { pathOf } from '../shared/rooms.ts'
 import { MOST_BYTES } from '../shared/sizes.ts'
 
 type Asked = Record<string, string | number | null>
 type Upload = { id: string; size: number }
 
-export function useFiles({ room, list }: Pick<Talk, 'room' | 'list'>, { folder, sort, down, skip }: FilesView, act: Act) {
+export function useFiles({ frame, room, list }: Pick<Talk, 'frame' | 'room' | 'list'>, { folder, sort, down, skip }: FilesView, act: Act) {
   const t = useT()
   const visit = useVisit()
-  const { rooms, state } = useClosed()
+  const { state, isOpen: opens } = useOpen(frame)
   const isKnown = state === 'known'
-  const isOpen = isKnown && !rooms.has(room.id)
+  const isOpen = opens(room)
   const at = `/c/${room.id}` as const
   const here = { list, panel: 'files', folder, sort, down: String(down), skip: skip || null }
   const show = (next: Asked) => void visit('get', pathOf(room.id, { ...here, skip: null, ...next }), undefined, { background: true })

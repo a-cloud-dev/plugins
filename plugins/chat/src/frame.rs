@@ -87,6 +87,7 @@ pub struct Frame {
     pub calendar: bool,
     pub sealing: Option<String>,
     pub has_keys: bool,
+    pub sealed_away: bool,
 }
 
 impl RoomLine {
@@ -322,6 +323,7 @@ pub fn frame(caller: &Caller) -> Result<Frame> {
         calendar: datebook::is_there()?,
         sealing: sealing::keeper(caller)?,
         has_keys: sealing::has_keys(caller)?,
+        sealed_away: sealing::is_away()?,
     })
 }
 

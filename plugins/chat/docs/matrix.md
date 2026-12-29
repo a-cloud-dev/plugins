@@ -84,7 +84,7 @@ If the address changes later, chats, keys and devices go on under the old name. 
 - a server that puts somebody else or a third person into a chat: this browser remembers with whom the chat is, sends nothing and asks. In a new chat it is the one you chose, whoever the server answers with. It also asks when a new person carries the name of somebody you already write with;
 - a server that swaps a whole person's keys after the first contact: we ask before the next message goes out, also when this browser has lost its own keys in between;
 - a server that says this device has ended or shows no identity for you: the keys go, what is known about chats and people stays, nothing waiting is sent, and no new identity is made without a yes;
-- a server that says an encrypted chat is an open one, or a group or a channel: this browser remembers it and writes no text, draft or file there. The Files tab offers no field for files before it knows which chats are closed, and every file is checked before it is uploaded;
+- a server that says an encrypted chat is an open one, or a group or a channel: this browser remembers it and writes no text, draft or file there. The Files tab takes no file and forwarding offers no chat before they know which chats are closed, and every file is checked before it is uploaded. That waiting ends where the server says that encrypted chats are switched off, see below;
 - another person who signs in in the same browser.
 
 **Not protected:**
@@ -117,7 +117,8 @@ If the address changes later, chats, keys and devices go on under the old name. 
 ### What we are not sure of
 
 - If the store cannot be read (`unavailable`, `ended`), Chat cannot tell whether a chat was encrypted. Every chat, whatever kind the server names, then stays closed until the person presses "Write anyway" in it, once per chat and visit. In a private window that press is all there is. Nobody is asked who has no keys of encrypted chats on this server, or while the switch is off: both are the word of the server. So a server that lies can leave out this question, but only where the store cannot be read as well.
-- The page outside the drawn chat (forwarding, the Files tab) learns from it which chats are closed. Loaded directly on a phone at the Files tab, it does not know yet, takes no file and points to the chat.
+- The page outside the drawn chat (forwarding, the Files tab) learns from it which chats are closed. Loaded directly on a phone at the Files tab, it does not know yet, takes no file and points to the chat. While encrypted chats are switched off it takes files at once, as nobody shall notice a switch that is off. The switch is the word of the server: one that lies about it and also calls an encrypted chat an open one gets a file that is added on a phone in a directly opened Files tab. As soon as the chat was drawn once in this visit, what the browser knows holds again.
+- A package without the key library has no switch and opens no encrypted chat. Where one was used before, Chat says that they are not available in this version; nothing is deleted.
 - A file is tied to the next encrypted message its sender sends. If a program sends a file at the same moment, the message shows the name without the file. Nothing gets out, but a file can be lost.
 - An older version of Chat that is brought back does not know that a chat was encrypted in this browser. The server still takes only sealed messages there.
 - Sizes are not hidden: a known file can be recognised by its length.

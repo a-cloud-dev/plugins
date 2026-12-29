@@ -42,7 +42,7 @@ export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'threa
   answers: AnswersView[]
   inCall: number | null
 }
-export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean; signs: string[]; part: Part; current: Current; begins: Begins | null; sealing: string | null; asks: boolean }
+export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[]; barred: boolean; signs: string[]; part: Part; current: Current; begins: Begins | null; sealing: string | null; asks: boolean; away: boolean }
 
 export const MOST_ALSO = 10
 

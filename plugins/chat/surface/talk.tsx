@@ -29,7 +29,7 @@ const READS = 4
 type Fixed = Pick<Link, 'call' | 'tell' | 'wish' | 'upload' | 'read' | 'addressOf' | 'open' | 'download' | 'menu' | 'emoji' | 'onHold' | 'around'>
 
 function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed }) {
-  const [{ rail, open, resting, notices, calls, ringing, leaving, barred, signs, part, current, begins, sealing, asks }, setData] = useState(surface.data)
+  const [{ rail, open, resting, notices, calls, ringing, leaving, barred, signs, part, current, begins, sealing, asks, away }, setData] = useState(surface.data)
   const [files, setFiles] = useState(surface.files)
   const [locale, setLocale] = useState(surface.theme.locale)
   useEffect(() => {
@@ -42,7 +42,7 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
   const texts: Record<string, string> = locale.startsWith('de') ? de : en
   const t = useCallback((key: string) => texts[key] ?? key, [texts])
   const seen = seenOf(open, part === 'all' && resting, innerWidth)
-  const { data: read, call, upload, sealed } = useSealed({ surface, call: fixed.call, upload: fixed.upload, me: sealing, doesAsk: asks, data: seen, isRoom: part !== 'list', t, tell: fixed.tell })
+  const { data: read, call, upload, sealed } = useSealed({ surface, call: fixed.call, upload: fixed.upload, me: sealing, doesAsk: asks, away, data: seen, isRoom: part !== 'list', t, tell: fixed.tell })
   const link: Link = { ...fixed, call, upload, sealed, data: read ?? (begins ? { ...NOTHING, people: begins.names, canBegin: true } : NOTHING), rail, ringing, leaving, barred, signs, part, current, begins, files, locale: texts.locale ?? 'en', t }
   useReturn()
   useHere(rail, fixed.call)

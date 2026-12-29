@@ -22,7 +22,7 @@ const SOMETIMES_MS = 20_000
 const QUIET_MS = 4_000
 const NONE: State = { ...START, stage: 'broken', why: 'library' }
 
-export type Sealed = { state: State; desk: SealedDesk | null; store: SurfaceStore; hall: Hall | null; marks: ReadonlyMap<string, Mark>; opens: ReadonlyMap<string, string>; stale: ReadonlySet<string>; draft: Draft | null; holds: () => Promise<void>; me: string; gate: Gate; verdict: Verdict | 'asking'; waves: () => void }
+export type Sealed = { state: State; desk: SealedDesk | null; store: SurfaceStore; hall: Hall | null; marks: ReadonlyMap<string, Mark>; opens: ReadonlyMap<string, string>; stale: ReadonlySet<string>; draft: Draft | null; holds: () => Promise<void>; me: string; gate: Gate; verdict: Verdict | 'asking'; waves: () => void; away: boolean }
 
 const openedAll = new Map<string, Opened | string>()
 
@@ -85,10 +85,10 @@ const keepersIn = (people: string): Partner[] => {
   return all.map(({ id, name }) => ({ person: id, name }))
 }
 
-type Asked = { upload: Link['upload']; surface: SurfaceArea<DeskData>; call: Link['call']; me: string | null; doesAsk: boolean; data: TalkData | null; isRoom: boolean; t: Link['t']; tell: Link['tell'] }
+type Asked = { upload: Link['upload']; surface: SurfaceArea<DeskData>; call: Link['call']; me: string | null; doesAsk: boolean; away: boolean; data: TalkData | null; isRoom: boolean; t: Link['t']; tell: Link['tell'] }
 
-export function useSealed({ surface, call, upload, me, doesAsk, data, isRoom, t, tell }: Asked): { data: TalkData | null; call: Link['call']; upload: Link['upload']; sealed: Sealed } {
-  const { store, desk, state } = useDesk(surface, call, data?.sealed?.me ?? me)
+export function useSealed({ surface, call, upload, me, doesAsk, away, data, isRoom, t, tell }: Asked): { data: TalkData | null; call: Link['call']; upload: Link['upload']; sealed: Sealed } {
+  const { store, desk, state } = useDesk(surface, call, away ? null : (data?.sealed?.me ?? me))
   const room = data?.encrypted === true ? data.sealed : null
   const people = JSON.stringify(room?.people ?? [])
   const hall = useMemo<Hall | null>(() => (room ? { me: room.me, room: room.room, people: keepersIn(people) } : null), [room?.room, people])
@@ -135,7 +135,7 @@ export function useSealed({ surface, call, upload, me, doesAsk, data, isRoom, t,
   const opens = read?.opens ?? new Map<string, string>()
   const stale = read?.stale ?? new Set<string>()
   const holds = before?.holds ?? (async () => undefined)
-  const sealed = { state, desk, store, hall, marks, opens, stale, draft: before?.draft ?? null, holds, me: data?.sealed?.me ?? me ?? '', gate, verdict, waves }
+  const sealed = { state, desk, store, hall, marks, opens, stale, draft: before?.draft ?? null, holds, me: data?.sealed?.me ?? me ?? '', gate, verdict, waves, away }
   if (data?.encrypted) return { data: shown, call: sealedCall({ call, desk, store, data, hall, t }), upload, sealed }
   const guardedUpload: Link['upload'] = async (name, file) => {
     if (data && !(await gate.lets(data.room))) throw new Error('closed')

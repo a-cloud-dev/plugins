@@ -5,6 +5,7 @@ export const sealed = {
   'sealed.opens': 'Wird geöffnet …',
   'sealed.unread.one': 'Eine Nachricht, auf diesem Gerät noch nicht lesbar',
   'sealed.unread.many': '{count} frühere Nachrichten, auf diesem Gerät noch nicht lesbar',
+  'sealed.away.about': 'Dieser Chat lässt sich gerade nicht lesen und nicht weiterschreiben. Verloren ist davon nichts.',
   'sealed.broken': 'Dieser verschlüsselte Chat lässt sich hier nicht öffnen',
   'sealed.again': 'Noch einmal versuchen',
   'sealed.unloaded': 'Was ihn öffnet, ließ sich nicht laden. Prüf deine Verbindung.',

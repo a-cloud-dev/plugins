@@ -5,7 +5,7 @@ import type { Frame } from './generated.ts'
 import { KEYS } from '../surface/talk/keys.ts'
 import { MESSAGE_KEYS, TALK_KEYS } from './shared/keyList.ts'
 
-const frame: Frame = { me: '1', name: 'Ada', rooms: [], status: { emoji: '', words: '', until: null, presence: '' }, more_rooms: false, shelves: [], due: 0, news: 0, teams: [], ringing: null, calendar: false, sealing: null, has_keys: false }
+const frame: Frame = { me: '1', name: 'Ada', rooms: [], status: { emoji: '', words: '', until: null, presence: '' }, more_rooms: false, shelves: [], due: 0, news: 0, teams: [], ringing: null, calendar: false, sealing: null, has_keys: false, sealed_away: false }
 
 test('the window of the cloud behind ? knows every key of Chat', async () => {
   const page = await openPage({ view: 'Home', data: JSON.parse(JSON.stringify({ frame })) })

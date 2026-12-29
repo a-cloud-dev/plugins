@@ -31,6 +31,7 @@ export const en = {
   'forward.to': 'Choose a conversation',
   'forward.words': 'Add a message (optional)',
   'forward.done': 'Forwarded',
+  'forward.unsure': 'This browser cannot tell which chats are encrypted. Nothing can be forwarded now.',
   'save.do': 'Save for later',
   'save.is': 'Saved',
   'pin.do': 'Pin to the conversation',

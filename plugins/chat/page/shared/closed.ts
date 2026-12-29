@@ -1,4 +1,5 @@
 import { useEffect, useState } from '@a-cloud/ui'
+import type { Frame, RoomLine } from '../generated.ts'
 
 type Closed = { rooms: ReadonlySet<string>; state: 'asking' | 'unsure' | 'known' }
 
@@ -13,7 +14,7 @@ export function closes(told: readonly string[] | null): void {
   for (const tell of heard) tell(known)
 }
 
-export function useClosed(): Closed {
+function useClosed(): Closed {
   const [closed, setClosed] = useState(known)
   useEffect(() => {
     setClosed(known)
@@ -21,4 +22,10 @@ export function useClosed(): Closed {
     return () => void heard.delete(setClosed)
   }, [])
   return closed
+}
+
+export function useOpen({ sealing }: Pick<Frame, 'sealing'>): { state: Closed['state']; isOpen: (room: Pick<RoomLine, 'id' | 'encrypted'>) => boolean } {
+  const { rooms, state: told } = useClosed()
+  const state = sealing === null ? 'known' : told
+  return { state, isOpen: ({ id, encrypted }) => state === 'known' && !encrypted && !rooms.has(id) }
 }
