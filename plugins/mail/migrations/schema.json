@@ -1,5 +1,5 @@
 {
-  "migration": 27,
+  "migration": 28,
   "floor": 15,
   "tables": [
     {
@@ -170,6 +170,14 @@
           "nullable": false,
           "unique": false,
           "index": true,
+          "references": null
+        },
+        {
+          "name": "busy_until",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
           "references": null
         },
         {

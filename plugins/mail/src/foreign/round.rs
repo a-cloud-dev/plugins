@@ -1,8 +1,9 @@
 use std::collections::HashSet;
 use std::num::NonZeroU32;
+use std::time::Duration;
 
 use acloud::prelude::*;
-use acloud::service::Connection;
+use acloud::service::{Connection, within};
 use sha2::{Digest, Sha256};
 
 use super::{Broken, Known, Opened, Reader};
@@ -14,6 +15,7 @@ use crate::wire::packed::text_of;
 use crate::wire::{Port, raw_of};
 
 const TIME: i64 = 120;
+const LONGEST_ROUND: Duration = Duration::from_secs(8 * 60);
 const FIRST: usize = 200;
 const LATER: usize = 2000;
 const LISTED: usize = 50;
@@ -147,7 +149,12 @@ impl<F: Fn() -> bool> Round<'_, F> {
         let mut held: Vec<Brought> = Vec::new();
         let mut bytes = 0;
         for one in known.iter().rev() {
-            self.check()?;
+            if let Err(stop) = self.check() {
+                if !held.is_empty() {
+                    ports::bring(at.clone(), held).await?;
+                }
+                return Err(stop);
+            }
             let size = one.size as usize;
             if size > smtp::LARGEST {
                 ports::skip(at.clone(), vec![one.uid.get()]).await?;
@@ -334,7 +341,9 @@ pub async fn copy(task: &Task, line: Connection, is_ending: impl Fn() -> bool) -
         until: Timestamp::now().unix_seconds() + TIME,
         is_ending,
     };
-    match round.run().await {
+    let work = async { Ok(round.run().await) };
+    let ended = within(LONGEST_ROUND, work).await;
+    match ended.unwrap_or(Err(Stop::There(Broken::Late))) {
         Ok(outcome) => Ok(outcome),
         Err(Stop::Time) => Ok(Outcome::Fetched(false)),
         Err(Stop::There(_)) => Ok(Outcome::Unreachable),

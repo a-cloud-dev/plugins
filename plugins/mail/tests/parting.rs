@@ -1,8 +1,9 @@
 use acloud::db::statement;
+use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
 use super::connecting::{accounts, add, allow, connect, enter, start};
-use super::kit::Post;
+use super::kit::{Post, refused};
 
 const KEYS: [&str; 3] = ["mailbox:ID", "outlet:ID:465", "outlet:ID:587"];
 
@@ -99,4 +100,21 @@ fn a_mailbox_nobody_finished_connecting_is_forgotten() {
     post.app.run(|| statement(old).execute()).unwrap();
     post.app.run_job("sweep", "").unwrap();
     assert_eq!(accounts(&mut post), Vec::<Value>::new());
+}
+
+#[test]
+fn an_open_mailbox_takes_a_new_password_but_no_other_person_or_server() {
+    let mut post = start();
+    let id = filled(&mut post);
+    let other = json!({"password": "word", "login": "eve@web.de"});
+    refused(enter(&mut post, id, other));
+    let same = json!({"password": "new", "login": "ada@web.de"});
+    assert_eq!(enter(&mut post, id, same), Answer::Done);
+    assert_eq!(accounts(&mut post)[0]["login"], "ada@web.de");
+
+    let open = "UPDATE connected SET server = 'imap.example.net'";
+    post.app.run(|| statement(open).execute()).unwrap();
+    let other =
+        json!({"password": "word", "server": "imap.evil.example", "outlet": "smtp.example.net"});
+    refused(enter(&mut post, id, other));
 }

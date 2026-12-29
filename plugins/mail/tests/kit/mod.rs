@@ -52,6 +52,7 @@ pub fn mailbox(person: &str, address: &str) -> acloud::Result<acloud::Id> {
         round: 0,
         tries: 0,
         due_at: now,
+        busy_until: None,
         fetched_at: None,
         copied: true,
         acquainted: true,

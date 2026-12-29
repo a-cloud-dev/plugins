@@ -11,6 +11,8 @@ use crate::wishes;
 
 const PAUSE: i64 = 300;
 const SOON: i64 = 60;
+const MOST_OF_A_PERSON: i64 = 2;
+const MOST_OF_A_SERVER: i64 = 4;
 pub const FIRST_LOOK: i64 = 60;
 const PAUSES: [i64; 4] = [60, 300, 900, 3600];
 const PATIENT: i32 = 3;
@@ -50,17 +52,48 @@ pub enum Outcome {
     Carried,
 }
 
+fn waiting() -> Result<Option<i64>> {
+    let found = statement(
+        "SELECT id FROM connected one WHERE due_at <= now() AND trouble <> 'refused'
+           AND state IN ('looking', 'checking', 'on')
+           AND (SELECT count(*) FROM connected busy WHERE busy.id <> one.id
+             AND busy.busy_until > now() AND busy.person = one.person) < $1
+           AND (SELECT count(*) FROM connected busy WHERE busy.id <> one.id
+             AND busy.busy_until > now() AND busy.server = one.server) < $2
+         ORDER BY state = 'on', due_at LIMIT 1 FOR UPDATE SKIP LOCKED",
+    );
+    let found = found.bind(MOST_OF_A_PERSON).bind(MOST_OF_A_SERVER);
+    Ok(found.one::<(i64,)>()?.map(|(id,)| id))
+}
+
+fn one_at_a_time() -> Result<()> {
+    statement(
+        "INSERT INTO posted (person, day, count) VALUES ('fetchers', $1, 1)
+         ON CONFLICT (person, day) DO UPDATE SET count = 1",
+    )
+    .bind(Timestamp::now().unix_seconds() / 86_400)
+    .execute()
+    .map(|_| ())
+}
+
+fn begin(id: i64) -> Result<Option<(i64,)>> {
+    statement(
+        "UPDATE connected SET round = round + 1, due_at = now() + interval '10 minutes',
+           busy_until = now() + interval '10 minutes' WHERE id = $1 RETURNING id",
+    )
+    .bind(id)
+    .one::<(i64,)>()
+}
+
 pub fn claim() -> Result<Option<Task>> {
     if !is_allowed()? {
         return Ok(None);
     }
-    let claimed = statement(
-        "UPDATE connected SET round = round + 1, due_at = now() + interval '10 minutes' WHERE id =
-           (SELECT id FROM connected WHERE due_at <= now() AND trouble <> 'refused'
-            AND state IN ('looking', 'checking', 'on') ORDER BY state = 'on', due_at LIMIT 1
-            FOR UPDATE SKIP LOCKED) RETURNING id",
-    )
-    .one::<(i64,)>()?;
+    if waiting()?.is_none() {
+        return Ok(None);
+    }
+    one_at_a_time()?;
+    let claimed = waiting()?.map_or(Ok(None), begin)?;
     let Some(row) = claimed.map_or(Ok(None), |(id,)| Connected::find(id.into()))? else {
         return Ok(None);
     };
@@ -110,8 +143,8 @@ pub fn look_soon(id: i64) -> Result<()> {
 
 pub fn hold(id: i64, round: i64) -> Result<Connected> {
     let held = statement(
-        "UPDATE connected SET due_at = now() + interval '10 minutes'
-         WHERE id = $1 AND round = $2 RETURNING id",
+        "UPDATE connected SET due_at = now() + interval '10 minutes',
+           busy_until = now() + interval '10 minutes' WHERE id = $1 AND round = $2 RETURNING id",
     )
     .bind(id)
     .bind(round)
@@ -196,7 +229,7 @@ pub fn settle(id: i64, round: i64, outcome: &Outcome) -> Result<()> {
     let is_told = row.state != next.state || row.trouble != next.trouble;
     let is_whole = *outcome == Outcome::Fetched(true);
     statement(
-        "UPDATE connected SET state = $2, trouble = $3, tries = $4,
+        "UPDATE connected SET state = $2, trouble = $3, tries = $4, busy_until = NULL,
            due_at = now() + $5 * interval '1 second', copied = copied OR $6,
            fetched_at = CASE WHEN $7 THEN now() ELSE fetched_at END WHERE id = $1",
     )

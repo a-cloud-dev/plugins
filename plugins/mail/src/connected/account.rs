@@ -178,6 +178,7 @@ pub fn start(typed: &str) -> Result<Id> {
         round: 0,
         tries: 0,
         due_at: Timestamp::now(),
+        busy_until: None,
         fetched_at: None,
         copied: false,
         acquainted: false,
@@ -279,6 +280,12 @@ pub fn enter(id: Id, key: &KeyOf) -> Result<()> {
         "" => row.login.clone(),
         typed => typed.to_owned(),
     };
+    if row.state == ON && (server != row.server || login != row.login) {
+        return Err(refuse(
+            "This mailbox belongs to another sign-in. Connect the other one as a new mailbox.",
+            "Dieses Postfach gehört zu einer anderen Anmeldung. Verbinde das andere als neues Postfach.",
+        ));
+    }
     let password = providers::password(&server, &key.password);
     let is_line = |text: &str, most| {
         !text.is_empty() && text.len() <= most && !text.contains(|sign: char| sign.is_control())
