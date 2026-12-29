@@ -1,5 +1,5 @@
 {
-  "migration": 28,
+  "migration": 29,
   "floor": 15,
   "tables": [
     {
@@ -921,6 +921,35 @@
         {
           "name": "moved_at",
           "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "inherited",
+      "columns": [
+        {
+          "name": "owner",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "address",
+          "type": "text",
           "nullable": false,
           "unique": false,
           "index": false,

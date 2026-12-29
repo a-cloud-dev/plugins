@@ -53,13 +53,17 @@ pub mod handlers {
                 "accounts" => connected::rows(&acloud::me()?.id)?,
                 _ => Vec::new(),
             },
+            inherited: match query.tab.as_str() {
+                "accounts" => frame::inherited(&acloud::me()?.id)?,
+                _ => Vec::new(),
+            },
         })?;
         let page = frame::watched(page, me, &["frame", "imports"])?;
         let mut owners = connected::owners(&acloud::me()?.id)?;
         owners.push(acloud::me()?.id);
-        let page = owners
-            .iter()
-            .fold(page, |page, one| page.watch(boxes(one), &["accounts"]));
+        let page = owners.iter().fold(page, |page, one| {
+            page.watch(boxes(one), &["accounts", "inherited"])
+        });
         Ok(page)
     }
 

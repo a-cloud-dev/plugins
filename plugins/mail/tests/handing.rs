@@ -1,0 +1,222 @@
+use acloud::blobs;
+use acloud::db::statement;
+use acloud::events::platform::PERSON_REMOVED;
+use acloud::farewell::GivenTo;
+use acloud::pages::Answer;
+use acloud::secrets;
+use acloud::serde_json::{Value, json};
+
+use super::connecting::{add, connect, enter, start};
+use super::kit::{Post, letter};
+use super::leftovers::{filled, left_of};
+
+const HERS: &str = "/?box=left1";
+
+fn goes(post: &mut Post, person: &str, given_to: GivenTo) {
+    post.app.stand_ins().remove_person(person, given_to);
+    post.app.deliver(PERSON_REMOVED, person).unwrap();
+    post.app.run_jobs().unwrap();
+}
+
+fn to(person: &str) -> GivenTo {
+    GivenTo::Person(person.to_owned())
+}
+
+fn left_to_ben() -> Post {
+    let mut post = Post::start();
+    filled(&mut post);
+    goes(&mut post, "1", to("2"));
+    post.ben();
+    post
+}
+
+fn mailboxes(post: &mut Post) -> Vec<Value> {
+    let rows = post.page("/")["frame"]["mailboxes"].clone();
+    rows.as_array().unwrap().clone()
+}
+
+fn count(post: &mut Post, text: &'static str) -> i64 {
+    let found = post.app.run(|| statement(text).one::<(i64,)>());
+    found.unwrap().unwrap().0
+}
+
+fn learn(post: &mut Post) {
+    while post.ask("/index?box=left1", json!({}))["complete"] != true {}
+}
+
+#[test]
+fn whom_the_administrator_chose_finds_the_mail_beside_the_own() {
+    let mut post = left_to_ben();
+
+    let rows = mailboxes(&mut post);
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["id"], Value::Null);
+    assert_eq!(rows[1]["id"], "left1");
+    assert_eq!(rows[1]["address"], "1@example.org");
+    assert!(post.subjects("/").is_empty());
+    assert_eq!(post.subjects("/?box=left1&in=all"), ["Later", "Boat"]);
+    assert_eq!(post.page(HERS)["frame"]["person"], "mailbox:left1");
+}
+
+#[test]
+fn the_search_finds_what_was_handed_over_and_its_hits_lead_there() {
+    let mut post = left_to_ben();
+    learn(&mut post);
+    assert_eq!(post.subjects("/?box=left1&q=harbour"), ["Boat"]);
+    let held = post.app.stand_ins();
+    let paths: Vec<String> = held.search.values().map(|one| one.path.clone()).collect();
+    drop(held);
+    assert!(!paths.is_empty());
+    assert!(
+        paths.iter().all(|path| path.starts_with("/?box=left1&")),
+        "{paths:?}"
+    );
+}
+
+#[test]
+fn new_mail_to_the_old_address_goes_on_to_whom_it_was_given() {
+    let mut post = left_to_ben();
+    post.arrive("lena@example.com", "Plan", "New plan");
+    assert_eq!(post.subjects(HERS), ["Plan", "Boat"]);
+    let sent = post.ask(
+        "/send?box=left1",
+        letter("k", "lena@example.com", "Hello", "Hi"),
+    );
+    assert!(
+        sent["submission"].is_string() || sent["id"].is_string(),
+        "{sent}"
+    );
+    let from = "SELECT blob FROM letter WHERE person = '1' AND subject = 'Hello'";
+    let raw = post.app.run(|| {
+        let (blob,) = statement(from).one::<(String,)>()?.unwrap_or_default();
+        blobs::get(&blob)?.bytes()
+    });
+    let raw = String::from_utf8(raw.unwrap()).unwrap();
+    assert!(
+        raw.contains("Ben Cole") && raw.contains("1@example.org"),
+        "{raw}"
+    );
+}
+
+#[test]
+fn nothing_the_person_had_set_up_acts_any_longer() {
+    let mut post = Post::start();
+    filled(&mut post);
+    let mut later = letter("late", "lena@example.com", "Later on", "Hi");
+    later["send_at"] = json!("2027-01-20T08:00:00Z");
+    post.ask("/send", later);
+    post.post("/absence", json!({}));
+    post.put(
+        "/absence",
+        json!({"enabled": true, "subject": "Away", "text": "Not here", "start": null, "end": null, "known": false}),
+    );
+    post.post("/forwards", json!({"address": "ada@private.example"}));
+    goes(&mut post, "1", to("2"));
+
+    for table in [
+        "SELECT count(*) FROM filter",
+        "SELECT count(*) FROM rule",
+        "SELECT count(*) FROM destination",
+        "SELECT count(*) FROM manner",
+        "SELECT count(*) FROM template",
+        "SELECT count(*) FROM signature",
+        "SELECT count(*) FROM searched",
+        "SELECT count(*) FROM snooze",
+        "SELECT count(*) FROM outgoing",
+        "SELECT count(*) FROM parcel WHERE state = 'waiting'",
+    ] {
+        assert_eq!(count(&mut post, table), 0, "{table}");
+    }
+    post.ben();
+    assert_eq!(post.subjects(HERS), ["Boat"], "a snoozed mail is back");
+    assert!(
+        post.subjects("/?box=left1&in=drafts")
+            .contains(&"Later on".to_owned())
+    );
+}
+
+#[test]
+fn nobody_else_opens_it() {
+    let mut post = left_to_ben();
+    post.app.stand_ins().add_person("3", "Cleo Dahl");
+    post.app.sign_in("3", "Cleo Dahl");
+    assert_eq!(post.get(HERS), Answer::NotFound);
+    assert_eq!(mailboxes(&mut post), [Value::Null; 0]);
+    post.delete("/inherited/1");
+    assert_eq!(count(&mut post, "SELECT count(*) FROM inherited"), 1);
+}
+
+#[test]
+fn a_mailbox_at_a_provider_goes_with_its_keys_and_is_not_handed_over() {
+    let mut post = start();
+    let id = add(&mut post, "ada@web.de");
+    enter(&mut post, id, json!({"password": "word"}));
+    connect(&mut post);
+    post.arrive("lena@example.com", "Boat", "At nine");
+    let key = format!("mailbox:{id}");
+    assert!(post.app.run(|| secrets::is_set(&key)).unwrap());
+
+    goes(&mut post, "1", to("2"));
+
+    assert_eq!(count(&mut post, "SELECT count(*) FROM connected"), 0);
+    assert_eq!(left_of(&mut post, &key), [""; 0]);
+    for key in [key, format!("outlet:{id}:465"), format!("outlet:{id}:587")] {
+        assert!(!post.app.run(|| secrets::is_set(&key)).unwrap(), "{key}");
+    }
+    post.ben();
+    assert_eq!(mailboxes(&mut post).len(), 2);
+}
+
+#[test]
+fn a_team_folder_takes_no_mail() {
+    let mut post = Post::start();
+    filled(&mut post);
+    goes(&mut post, "1", GivenTo::TeamFolder("9".to_owned()));
+    assert_eq!(left_of(&mut post, "1"), [""; 0]);
+}
+
+#[test]
+fn an_empty_mailbox_is_handed_to_nobody() {
+    let mut post = Post::start();
+    post.page("/");
+    goes(&mut post, "1", to("2"));
+    post.ben();
+    assert_eq!(mailboxes(&mut post), [Value::Null; 0]);
+    assert_eq!(left_of(&mut post, "1"), [""; 0]);
+}
+
+#[test]
+fn what_was_handed_over_goes_on_or_ends_with_the_next_farewell() {
+    let mut post = left_to_ben();
+    post.app.stand_ins().add_person("3", "Cleo Dahl");
+    goes(&mut post, "2", to("3"));
+    post.app.sign_in("3", "Cleo Dahl");
+    assert_eq!(post.subjects("/?box=left1&in=all"), ["Later", "Boat"]);
+
+    goes(&mut post, "3", GivenTo::Nobody);
+    assert_eq!(left_of(&mut post, "1"), [""; 0]);
+    assert_eq!(count(&mut post, "SELECT count(*) FROM inherited"), 0);
+    assert_eq!(post.app.stand_ins().search.len(), 0);
+}
+
+#[test]
+fn who_is_gone_too_gets_nothing() {
+    let mut post = Post::start();
+    filled(&mut post);
+    post.app.stand_ins().remove_person("2", GivenTo::Nobody);
+    goes(&mut post, "1", to("2"));
+    assert_eq!(left_of(&mut post, "1"), [""; 0]);
+}
+
+#[test]
+fn whoever_got_the_mail_can_delete_all_of_it() {
+    let mut post = left_to_ben();
+    post.delete("/inherited/1");
+    post.app.run_jobs().unwrap();
+    assert_eq!(mailboxes(&mut post), [Value::Null; 0]);
+    assert_eq!(left_of(&mut post, "1"), [""; 0]);
+    assert_eq!(
+        count(&mut post, "SELECT count(*) FROM address WHERE person = '1'"),
+        0
+    );
+}

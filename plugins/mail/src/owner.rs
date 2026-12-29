@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use crate::connected;
+use crate::inherited;
 use crate::mailbox::{self, Before};
 
 #[data]
@@ -21,8 +22,13 @@ impl Whose {
             let _before = mailbox::set_owner(None);
             return Ok(Owner { id: me, _before });
         }
-        let id = self.r#box.parse().map_err(|_| Error::not_found())?;
-        let id = connected::open_to(&me, id)?;
+        let id = match inherited::open_to(&me, &self.r#box)? {
+            Some(owner) => owner,
+            None => {
+                let id = self.r#box.parse().map_err(|_| Error::not_found())?;
+                connected::open_to(&me, id)?
+            }
+        };
         let _before = mailbox::set_owner(Some(id.clone()));
         Ok(Owner { id, _before })
     }

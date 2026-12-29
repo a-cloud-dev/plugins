@@ -146,6 +146,8 @@ fn a_connected_mailbox_goes_with_its_person() {
     filled(&mut post);
     assert!(left_of(&mut post, &connected).len() > 10);
 
+    let nobody = acloud::farewell::GivenTo::Nobody;
+    post.app.stand_ins().remove_person("1", nobody);
     post.app.deliver(PERSON_REMOVED, "1").unwrap();
     post.app.run_jobs().unwrap();
 

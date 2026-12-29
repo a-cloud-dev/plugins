@@ -4,6 +4,7 @@ import { AccountsTab } from '../settings/AccountsTab.tsx'
 import { FiltersTab } from '../settings/FiltersTab.tsx'
 import { GeneralTab } from '../settings/GeneralTab.tsx'
 import { ImportTab } from '../settings/ImportTab.tsx'
+import { InheritedTab } from '../settings/InheritedTab.tsx'
 import { LabelsTab } from '../settings/LabelsTab.tsx'
 import { SignaturesTab } from '../settings/SignaturesTab.tsx'
 import { SubscriptionsTab } from '../settings/SubscriptionsTab.tsx'
@@ -16,14 +17,14 @@ import type { Setup } from '../shared/types.ts'
 
 const TABS = ['general', 'writing', 'labels', 'filters', 'accounts'] as const
 type Tab = (typeof TABS)[number]
-type Part = (props: TabProps) => ReturnType<typeof GeneralTab>
+type Part = (props: TabProps) => ReturnType<typeof GeneralTab> | null
 
 function partsOf(tab: Tab, isConnected: boolean, mayConnect: boolean): Part[] {
   if (tab === 'general') return [GeneralTab]
   if (tab === 'writing') return [SignaturesTab, AbsenceTab, TemplatesTab]
   if (tab === 'labels') return [LabelsTab]
   if (tab === 'filters') return isConnected ? [FiltersTab] : [FiltersTab, SubscriptionsTab]
-  return [...(mayConnect ? [AccountsTab] : []), ...(isConnected ? [] : [ImportTab])]
+  return [...(mayConnect ? [AccountsTab] : []), InheritedTab, ...(isConnected ? [] : [ImportTab])]
 }
 
 export function SetupView(view: Setup) {
@@ -33,7 +34,7 @@ export function SetupView(view: Setup) {
   const mayConnect = view.frame.may_connect
   const tabs = TABS.filter((id) => !isConnected || id !== 'writing')
   const tab = tabs.find((id) => id === view.tab) ?? 'general'
-  const label = (id: Tab) => t(id === 'accounts' && !mayConnect ? 'tab.import' : `tabs.${id}`)
+  const label = (id: Tab) => t(id === 'accounts' && !mayConnect && view.frame.mailboxes.length === 0 ? 'tab.import' : `tabs.${id}`)
   return (
     <Page title={t('settings')} width="readable">
       <Tabs label={t('settings')} active={tab} items={tabs.map((id) => ({ id, label: label(id), to: setupPath(id) }))} />

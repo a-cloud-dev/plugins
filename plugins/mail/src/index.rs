@@ -134,15 +134,16 @@ pub fn delve(delving: &Delving) -> Result<()> {
     mailbox::on_behalf_of(&delving.person, || {
         let about = subject(prefs::load(&delving.person)?.id);
         let letters = mailbox::letters(std::slice::from_ref(&delving.letter))?;
+        let page = connected::page(&delving.person, "all")?;
         let entries: Vec<Entry> = letters
             .iter()
-            .map(|one| entry(&delving.person, &about, one, true))
+            .map(|one| entry(&page, &about, one, true))
             .collect();
         search::put(&entries)
     })
 }
 
-fn entry(owner: &str, about: &Subject, letter: &Letter, is_deep: bool) -> Entry {
+fn entry(page: &str, about: &Subject, letter: &Letter, is_deep: bool) -> Entry {
     let mut text = format!("{} {}\n", letter.from.name, letter.from.address);
     for people in [&letter.head.recipients, &letter.head.copies] {
         text.push_str(cut(people, LONGEST_PEOPLE));
@@ -170,7 +171,7 @@ fn entry(owner: &str, about: &Subject, letter: &Letter, is_deep: bool) -> Entry 
         about: vec![about.clone()],
         title: if title.is_empty() { "–" } else { title }.to_owned(),
         text: format!("{}{open}", cut(&text, LONGEST_READ)),
-        path: connected::page(owner, "all", &letter.head.talk),
+        path: format!("{page}{}", letter.head.talk),
         changed_at: letter.head.at,
     }
 }
@@ -187,13 +188,14 @@ fn put(
     if sorter.spare_known(&heads)? {
         heads = mailbox::heads(talks)?;
     }
+    let page = connected::page(&me.id, "all")?;
     let written = heads.iter().filter(|head| !head.draft);
     let ids: Vec<String> = written.map(|head| head.id.clone()).collect();
     for some in ids.chunks(mailbox::LETTERS_AT_ONCE) {
         let letters = mailbox::letters(some)?;
         let entries: Vec<Entry> = letters
             .iter()
-            .map(|one| entry(&me.id, about, one, false))
+            .map(|one| entry(&page, about, one, false))
             .collect();
         search::put(&entries)?;
         for letter in letters

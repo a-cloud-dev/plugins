@@ -3,13 +3,13 @@ import { expect, test } from 'vitest'
 import { doc, frame, mail, message, open } from './testkit.ts'
 
 const own = { id: null, address: '', name: '', trouble: '', copied: true, unread: 2 }
-const far = { id: 5, address: 'ada@web.de', name: '', trouble: '', copied: true, unread: 7 }
+const far = { id: '5', address: 'ada@web.de', name: '', trouble: '', copied: true, unread: 7 }
 const there = { ...frame, person: 'mailbox:5', mailboxes: [own, far], may_connect: true }
 const hint = { text: 'First allow IMAP at web.de.', link: 'https://hilfe.web.de/' }
 const account = { id: 5, address: 'ada@web.de', name: '', state: 'asking', trouble: '', server: 'imap.web.de', outlet: 'smtp.web.de', login: 'ada@web.de', is_fixed: true, hint, fetched_at: null, copied: false, count: 0, skipped: 0 }
 
-const setup = (accounts: object[], answer?: (visit: Visit) => Reply, changes: object = {}, tab = 'accounts') =>
-  openPage({ view: 'Setup', data: JSON.parse(JSON.stringify({ frame: { ...frame, may_connect: true, ...changes }, tab, filters: [], forwards: [], absence: { enabled: false, subject: '', text: '', start: null, end: null, known: false }, templates: [], imports: [], subscriptions: [], accounts })), visit: answer })
+const setup = (accounts: object[], answer?: (visit: Visit) => Reply, changes: object = {}, tab = 'accounts', more: object = {}) =>
+  openPage({ view: 'Setup', data: JSON.parse(JSON.stringify({ frame: { ...frame, may_connect: true, ...changes }, tab, filters: [], forwards: [], absence: { enabled: false, subject: '', text: '', start: null, end: null, known: false }, templates: [], imports: [], subscriptions: [], accounts, inherited: [], ...more })), visit: answer })
 const items = (page: Awaited<ReturnType<typeof mail>>) => ['Your mailbox', 'ada@web.de'].map((label) => page.find('NavItem', label)).map((item) => `${item.props.label} ${item.props.count ?? ''} ${item.props.to} ${item.props.active === true}`)
 const words = (page: Awaited<ReturnType<typeof mail>>) => page.all('Text').map((one) => one.children.join('')).join('\n')
 const buttons = (page: Awaited<ReturnType<typeof mail>>) => page.all('Button').map((one) => one.children.join(''))
@@ -263,4 +263,27 @@ test('it says how far it is, and disconnecting is asked first', async () => {
   const yes = page.all('Button').findLast((button) => button.props.variant === 'danger')
   if (yes) await page.press(yes)
   expect(paths(page.visits)).toContain('delete /mailboxes/5')
+})
+
+const left = { id: 'left1', address: 'ada@example.org', name: '', trouble: '', copied: true, unread: 1 }
+const inherited = [{ id: 1, key: 'left1', address: 'ada@example.org' }]
+
+test('mail that was handed over lies beside the own and works like it', async () => {
+  const page = await mail({ frame: { ...frame, person: 'mailbox:left1', mailboxes: [own, left], stuck: 1 }, place: 'trash' })
+  expect(page.find('NavItem', 'ada@example.org').props).toMatchObject({ to: '/?box=left1', active: true })
+  expect(page.all('NavSection').find((one) => one.props.title === 'Folders')?.props.action).toBe('New folder')
+  expect(page.all('Callout')).toEqual([])
+  expect(words(page)).not.toContain('at your provider')
+})
+
+test('mail that was handed over can be opened and deleted, also where nobody may connect a mailbox', async () => {
+  const page = await setup([], () => ({}), { may_connect: false, mailboxes: [own, left] }, 'accounts', { inherited })
+  expect(page.find('Section', 'Handed over to you')).toBeDefined()
+  await page.fire(page.find('ListItem', 'ada@example.org'), 'action', 'open')
+  expect(paths(page.visits)).toContain('get /?box=left1')
+  await page.fire(page.find('ListItem', 'ada@example.org'), 'action', 'remove')
+  await page.press(page.find('Button', 'Delete'))
+  expect(paths(page.visits)).toContain('delete /inherited/1')
+  const none = await setup([])
+  expect(none.all('Section').map((one) => one.props.title)).not.toContain('Handed over to you')
 })

@@ -309,6 +309,8 @@ fn nothing_of_a_removed_person_is_kept() {
     assert_eq!(lessons(&mut post), 1);
 
     let gone = acloud::events::platform::PERSON_REMOVED;
+    let nobody = acloud::farewell::GivenTo::Nobody;
+    post.app.stand_ins().remove_person("1", nobody);
     post.app.deliver(gone, "1").unwrap();
 
     assert_eq!(lessons(&mut post), 0);

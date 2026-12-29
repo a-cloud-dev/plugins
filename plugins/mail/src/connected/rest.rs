@@ -7,6 +7,7 @@ use crate::tables::Connected;
 const AT_ONCE: i64 = 50;
 
 pub fn sweep() -> Result<()> {
+    statement("DELETE FROM visit WHERE until <= now()").execute()?;
     let noted = match is_allowed()? {
         true => "UPDATE connected SET resting_since = NULL WHERE resting_since IS NOT NULL",
         false => "UPDATE connected SET resting_since = now() WHERE resting_since IS NULL",

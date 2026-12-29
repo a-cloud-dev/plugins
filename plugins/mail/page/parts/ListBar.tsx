@@ -3,7 +3,7 @@ import { post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import { UndoLine } from '../shared/Frame.tsx'
 import { many } from '../shared/format.ts'
-import { boxOf, mailPath, placePath } from '../shared/paths.ts'
+import { isFar, mailPath, placePath } from '../shared/paths.ts'
 import type { Act, Mail } from '../shared/types.ts'
 import { QuickSearch } from './QuickSearch.tsx'
 import type { Mailbox } from '../state/useMailbox.ts'
@@ -57,7 +57,7 @@ function EmptyPlace({ view, teller, box }: Pick<Props, 'view' | 'teller' | 'box'
   return (
     <>
       <Button variant="outlined" onPress={() => setAsking(true)}>{t(`empty.now.${view.place}`)}</Button>
-      <Dialog title={t(`empty.now.${view.place}`)} description={t(boxOf(view.frame.person) === '' ? 'empty.sure' : 'empty.sure.far')} open={asking} onClose={() => setAsking(false)}>
+      <Dialog title={t(`empty.now.${view.place}`)} description={t(isFar(view.frame.person) ? 'empty.sure.far' : 'empty.sure')} open={asking} onClose={() => setAsking(false)}>
         <Row gap={2} align="end">
           <Button variant="text" onPress={() => setAsking(false)}>{t('cancel')}</Button>
           <Button variant="danger" onPress={() => void empty()}>{t('message.delete')}</Button>
@@ -122,7 +122,7 @@ export function ListBar({ view, box, teller, bar, narrow, onFilter, onDates }: P
         {chosen.length === rows.length && box.more && !view.list.unsure ? <Everything view={view} box={box} teller={teller} /> : null}
       </SelectionBar>
       {narrow && view.query === '' ? <UndoLine teller={teller} /> : null}
-      {isBin && rows.length > 0 ? <Text tone="muted" size="small">{t(boxOf(view.frame.person) === '' ? 'bin.note' : 'bin.note.far')}</Text> : null}
+      {isBin && rows.length > 0 ? <Text tone="muted" size="small">{t(isFar(view.frame.person) ? 'bin.note.far' : 'bin.note')}</Text> : null}
     </Stack>
   )
 }

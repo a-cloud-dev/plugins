@@ -235,8 +235,7 @@ pub fn settle(person: &str, outbox: &Outbox) -> Result<Vec<Trouble>> {
 
 fn found(person: &str, id: Id) -> Result<Outgoing> {
     let row = Outgoing::find(id)?.ok_or_else(Error::not_found)?;
-    let is_own = row.person == person
-        || connected::of(&row.person)?.is_some_and(|mailbox| mailbox.person == person);
+    let is_own = row.person == person || connected::person_of(&row.person)? == person;
     is_own.then_some(row).ok_or_else(Error::not_found)
 }
 

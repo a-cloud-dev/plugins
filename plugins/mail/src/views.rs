@@ -35,12 +35,19 @@ pub struct Frame {
 
 #[data]
 pub struct MailboxRow {
-    pub id: Option<Id>,
+    pub id: Option<String>,
     pub address: String,
     pub name: String,
     pub trouble: String,
     pub copied: bool,
     pub unread: u32,
+}
+
+#[data]
+pub struct InheritedRow {
+    pub id: Id,
+    pub key: String,
+    pub address: String,
 }
 
 #[acloud::view]
@@ -69,6 +76,7 @@ pub struct Setup {
     pub imports: Vec<crate::import::ImportRow>,
     pub subscriptions: Vec<SubscriptionRow>,
     pub accounts: Vec<AccountRow>,
+    pub inherited: Vec<InheritedRow>,
 }
 
 const SHOWN_BYTES: u64 = 180 * 1024;

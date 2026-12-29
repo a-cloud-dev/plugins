@@ -188,7 +188,10 @@ pub fn mine() -> Result<(String, Vec<Identity>)> {
     if let Some(owner) = OWNER.with_borrow(Clone::clone) {
         let all = match connected::of(&owner)? {
             Some(row) => named(&name_of(&row.person), vec![row.address]),
-            None => named("", store::addresses(&owner)?),
+            None => {
+                let person = connected::person_of(&owner)?;
+                named(&name_of(&person), store::addresses(&owner)?)
+            }
         };
         return Ok((owner, all));
     }

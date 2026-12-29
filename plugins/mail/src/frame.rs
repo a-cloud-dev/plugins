@@ -4,6 +4,7 @@ use acloud::prelude::*;
 use crate::connected;
 use crate::forwarding;
 use crate::hooks::boxes;
+use crate::inherited;
 use crate::labels;
 use crate::listing::Sight;
 use crate::mailbox::{self, Absence, Folders};
@@ -12,7 +13,7 @@ use crate::people::Me;
 use crate::prefs::Prefs;
 use crate::snippets;
 use crate::store;
-use crate::views::{Frame, MailboxRow};
+use crate::views::{Frame, InheritedRow, MailboxRow};
 use crate::wishes;
 
 fn is_away(absence: &Absence) -> bool {
@@ -25,7 +26,8 @@ fn is_away(absence: &Absence) -> bool {
 fn mailboxes() -> Result<Vec<MailboxRow>> {
     let person = acloud::me()?.id;
     let open = connected::open(&person)?;
-    if open.is_empty() {
+    let left = inherited::all(&person)?;
+    if open.is_empty() && left.is_empty() {
         return Ok(Vec::new());
     }
     let own = MailboxRow {
@@ -39,19 +41,31 @@ fn mailboxes() -> Result<Vec<MailboxRow>> {
     let others = open.into_iter().map(|row| {
         Ok(MailboxRow {
             unread: store::waiting(&connected::owner(row.id))?,
-            id: Some(row.id),
+            id: Some(row.id.to_string()),
             address: row.address,
             name: row.name,
             trouble: row.trouble,
             copied: row.copied,
         })
     });
-    [Ok(own)].into_iter().chain(others).collect()
+    let left = left.into_iter().map(|row| {
+        Ok(MailboxRow {
+            unread: store::waiting(&row.owner)?,
+            id: Some(inherited::key(row.id)),
+            address: row.address,
+            name: String::new(),
+            trouble: String::new(),
+            copied: true,
+        })
+    });
+    let all = [Ok(own)].into_iter().chain(others);
+    all.chain(left).collect()
 }
 
 pub fn watched(answer: Answer, me: &Me, props: &[&str]) -> Result<Answer> {
     let person = acloud::me()?.id;
     let mut others = connected::owners(&person)?;
+    others.extend(inherited::owners(&person)?);
     others.push(person);
     others.retain(|one| *one != me.id);
     let answer = answer.watch(boxes(&me.id), props);
@@ -67,7 +81,7 @@ pub fn load(
     keywords: &[String],
 ) -> Result<Frame> {
     Ok(Frame {
-        person: me.id.clone(),
+        person: connected::name(&me.id)?,
         folders: folders.0.clone(),
         labels: labels::among(&me.id, keywords)?,
         identities: me.identities.clone(),
@@ -82,4 +96,13 @@ pub fn load(
         mailboxes: mailboxes()?,
         may_connect: connected::is_allowed()?,
     })
+}
+
+pub fn inherited(person: &str) -> Result<Vec<InheritedRow>> {
+    let rows = inherited::all(person)?.into_iter().map(|row| InheritedRow {
+        id: row.id,
+        key: inherited::key(row.id),
+        address: row.address,
+    });
+    Ok(rows.collect())
 }

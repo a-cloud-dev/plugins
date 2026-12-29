@@ -13,13 +13,12 @@ pub fn clear(person: String) -> Result<()> {
 #[acloud::events]
 mod heard {
     use acloud::events::platform;
+    use acloud::farewell::Farewell;
     use acloud::prelude::*;
 
     #[on(platform::PERSON_REMOVED)]
-    fn person_removed(person: String) -> Result<()> {
-        let mut owners = crate::connected::forget(&person)?;
-        owners.push(person);
-        owners.into_iter().try_for_each(super::clear)
+    fn person_removed(gone: Farewell) -> Result<()> {
+        crate::inherited::part(&gone)
     }
 }
 

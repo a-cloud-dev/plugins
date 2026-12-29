@@ -12,12 +12,14 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::category;
+use crate::inherited;
 use crate::office;
-use crate::posting;
 use crate::store::{self, Turn};
 use crate::tables::Connected;
 
-pub use account::{AccountRow, OUTLET, OUTLET_PORTS, PORT, REACH, outlet_key, outlet_login, rows};
+pub use account::{
+    AccountRow, OUTLET, OUTLET_PORTS, PORT, REACH, end, outlet_key, outlet_login, rows,
+};
 pub use copies::{
     Brought, Signs, Window, bring, compare, flags, lies_in_sent, skip, stumble, tidy,
 };
@@ -86,17 +88,26 @@ pub fn open_to(person: &str, id: Id) -> Result<String> {
 
 pub fn person_of(owner: &str) -> Result<String> {
     if !is_connected(owner) {
-        return Ok(owner.to_owned());
+        return inherited::person_of(owner);
     }
     let found = of(owner)?.ok_or_else(Error::not_found)?;
     Ok(found.person)
 }
 
-pub fn page(owner: &str, place: &str, talk: impl std::fmt::Display) -> String {
-    let whose = owner
-        .strip_prefix(MARK)
-        .map_or_else(String::new, |id| format!("box={id}&"));
-    format!("/?{whose}in={place}&open={talk}")
+fn key(owner: &str) -> Result<Option<String>> {
+    match owner.strip_prefix(MARK) {
+        Some(id) => Ok(Some(id.to_owned())),
+        None => inherited::key_of(owner),
+    }
+}
+
+pub fn name(owner: &str) -> Result<String> {
+    Ok(key(owner)?.map_or_else(|| owner.to_owned(), |key| format!("{MARK}{key}")))
+}
+
+pub fn page(owner: &str, place: &str) -> Result<String> {
+    let whose = key(owner)?.map_or_else(String::new, |key| format!("box={key}&"));
+    Ok(format!("/?{whose}in={place}&open="))
 }
 
 pub fn all(person: &str) -> Result<Vec<Connected>> {
@@ -119,14 +130,4 @@ pub fn owners(person: &str) -> Result<Vec<String>> {
 
 pub fn arrive(owner: &str, mail: Blob) -> Result<()> {
     office::deliver(&Turn::take(owner)?, &store::prepare(mail)?, "")
-}
-
-pub fn forget(person: &str) -> Result<Vec<String>> {
-    for row in all(person)? {
-        posting::clear(row.id)?;
-    }
-    let gone = statement("DELETE FROM connected WHERE person = $1 RETURNING id")
-        .bind(person.to_owned())
-        .rows::<(i64,)>()?;
-    Ok(gone.into_iter().map(|(id,)| owner(id.into())).collect())
 }

@@ -1,6 +1,10 @@
 export const boxesDe = {
   'tab.accounts': 'Andere Postfächer',
   'nav.mailboxes': 'Postfächer',
+  'left.title': 'An dich übergeben',
+  'left.why': 'Die Mail von Leuten, die nicht mehr hier sind. Neue Mail an ihre Adressen kommt auch dort an.',
+  'left.remove': 'Alle Mail von {address} löschen?',
+  'left.remove.why': 'Alles in diesem Postfach wird endgültig gelöscht.',
   'box.own': 'Dein Postfach',
   'box.new': 'Postfach verbinden',
   'box.new.why': 'Lies und schreib deine Mail von web.de, GMX, Posteo, Gmail oder einem anderen Anbieter hier. Was du schreibst, geht über deinen Anbieter hinaus.',

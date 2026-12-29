@@ -28,6 +28,8 @@ mod foreign;
 #[cfg(test)]
 mod forwarding;
 #[cfg(test)]
+mod handing;
+#[cfg(test)]
 mod hostile;
 #[cfg(test)]
 mod importing;

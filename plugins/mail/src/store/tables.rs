@@ -10,6 +10,7 @@ pub struct Address {
     pub domain: String,
     pub local: String,
     #[index]
+    #[person(goes)]
     pub person: String,
     pub main: bool,
 }
@@ -18,6 +19,7 @@ pub struct Address {
 pub struct Ledger {
     pub id: Id,
     #[unique]
+    #[person(goes)]
     pub person: String,
     pub seq: i64,
 }
@@ -26,6 +28,7 @@ pub struct Ledger {
 #[table(unique(person, name))]
 pub struct Shelf {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub name: String,
     pub kind: String,
@@ -40,6 +43,7 @@ pub struct Shelf {
 #[table(index(person, seq))]
 pub struct Talk {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub seq: i64,
 }
@@ -48,6 +52,7 @@ pub struct Talk {
 #[table(unique(person, clue))]
 pub struct Clue {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub clue: String,
     #[index]
@@ -66,6 +71,7 @@ pub struct Enclosed {
 #[table(unique(person, delivery), index(person, topic, arrived_at))]
 pub struct Letter {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     #[index]
     #[references(Talk)]
@@ -113,6 +119,7 @@ pub struct Slot {
 #[table(unique(talk, folder), index(person, folder, latest_at, talk))]
 pub struct Head {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub folder: i64,
     pub talk: i64,
@@ -129,6 +136,7 @@ pub struct Head {
 )]
 pub struct Tag {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub folder: i64,
     pub talk: i64,
@@ -150,6 +158,7 @@ pub struct Expunged {
 pub struct Rule {
     pub id: Id,
     #[index]
+    #[person(goes)]
     pub person: String,
     pub look: String,
     pub contains: String,
@@ -172,6 +181,7 @@ pub struct Loose {
 #[table(unique(person, key))]
 pub struct Parcel {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub key: String,
     #[index]
@@ -191,6 +201,7 @@ pub struct Parcel {
 pub struct Errand {
     pub id: Id,
     #[index]
+    #[person(goes)]
     pub person: String,
     pub parcel: Option<i64>,
     pub sender: String,
@@ -210,6 +221,7 @@ pub struct Errand {
 #[table(unique(person, day))]
 pub struct Posted {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub day: i64,
     pub count: i64,
@@ -227,6 +239,7 @@ pub struct Reached {
 pub struct Manner {
     pub id: Id,
     #[unique]
+    #[person(goes)]
     pub person: String,
     pub absence: Json<Absence>,
     pub signature: String,
@@ -248,6 +261,7 @@ pub struct Absence {
 #[table(unique(person, address))]
 pub struct Replied {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub address: String,
     #[index]

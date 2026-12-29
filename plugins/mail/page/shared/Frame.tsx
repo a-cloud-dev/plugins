@@ -4,7 +4,7 @@ import { LabelDialog } from '../parts/LabelDialog.tsx'
 import { post, remove } from '../generated.ts'
 import { TOAST_SECONDS, type Teller } from './act.ts'
 import { addressTitle, boxTitle, count, fill, headline, many } from './format.ts'
-import { boxOf, boxPath, placePath, setupPath } from './paths.ts'
+import { boxOf, boxPath, isFar, placePath, setupPath } from './paths.ts'
 import type { Search } from '../state/useSearch.ts'
 import { isInbox } from '../state/deeds.ts'
 import { placeName, SPOTS } from './places.ts'
@@ -58,7 +58,7 @@ function Mailboxes({ frame }: Pick<Props, 'frame'>) {
   return (
     <NavSection title={t('nav.mailboxes')}>
       {frame.mailboxes.map(({ id, address, name, unread }) => (
-        <NavItem key={id ?? 0} label={id === null ? t('box.own') : boxTitle({ name, address })} count={unread || undefined} strong={unread > 0} icon={id === null ? 'user' : 'inbox'} to={boxPath(id)} active={String(id ?? '') === boxOf(frame.person)} />
+        <NavItem key={id ?? ''} label={id === null ? t('box.own') : boxTitle({ name, address })} count={unread || undefined} strong={unread > 0} icon={id === null ? 'user' : 'inbox'} to={boxPath(id)} active={(id ?? '') === boxOf(frame.person)} />
       ))}
     </NavSection>
   )
@@ -68,7 +68,7 @@ function Folders({ frame, place, onNew }: Pick<Props, 'frame' | 'place'> & { onN
   const t = useT()
   const icon: IconName = 'folder'
   return (
-    <NavSection title={t('nav.folders')} {...(boxOf(frame.person) === '' && { action: t('folder.new'), onAction: onNew })}>
+    <NavSection title={t('nav.folders')} {...(!isFar(frame.person) && { action: t('folder.new'), onAction: onNew })}>
       {frame.folders
         .filter((folder) => folder.kind === 'folder')
         .map((folder) => (
@@ -81,7 +81,7 @@ function Folders({ frame, place, onNew }: Pick<Props, 'frame' | 'place'> & { onN
 function Notices({ frame, here, teller }: Pick<Props, 'frame' | 'here' | 'teller'>) {
   const t = useT()
   const visit = useGoing()
-  const far = frame.mailboxes.find(({ id }) => id !== null && String(id) === boxOf(frame.person))
+  const far = frame.mailboxes.find(({ id }) => id !== null && isFar(frame.person) && id === boxOf(frame.person))
   return (
     <>
       {far?.trouble === 'refused' ? (

@@ -35,7 +35,8 @@ pub fn send(me: &Me, folders: &Folders, message: &str) -> Result<()> {
 }
 
 pub fn tell(kind: &str, row: &Preference, head: &Head) -> Result<()> {
-    Notification::new(kind, row, connected::page(&row.person, "inbox", &head.talk))
+    let page = connected::page(&row.person, "inbox")? + &head.talk;
+    Notification::new(kind, row, page)
         .argument("subject", head.subject.clone())
         .argument("sender", people::sender(head))
         .key(format!("mail-{}", head.talk))

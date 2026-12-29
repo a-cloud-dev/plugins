@@ -5,7 +5,7 @@ import { LabelDialog } from '../parts/LabelDialog.tsx'
 import { remove } from '../generated.ts'
 import { Confirm } from '../shared/Confirm.tsx'
 import { fill, many } from '../shared/format.ts'
-import { boxOf } from '../shared/paths.ts'
+import { isFar } from '../shared/paths.ts'
 import type { Folder, LabelRow } from '../shared/types.ts'
 import type { TabProps } from './tab.ts'
 
@@ -15,7 +15,7 @@ export function LabelsTab({ view, teller, here }: TabProps) {
   const t = useT()
   const [asked, setAsked] = useState<Asked>(null)
   const { labels, folders, person } = view.frame
-  const isConnected = boxOf(person) !== ''
+  const isConnected = isFar(person)
   const own = folders.filter((folder) => folder.kind === 'folder')
   const actions = [
     { id: 'edit', icon: 'edit' as const, label: t('edit') },

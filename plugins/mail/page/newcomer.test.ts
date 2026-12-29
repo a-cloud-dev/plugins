@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { ada, frame, mail, message, open } from './testkit.ts'
 
 const absence = { enabled: false, subject: '', text: '', start: null, end: null, known: false }
-const setup = (tab: string, imports: object[] = []) => openPage({ view: 'Setup', data: JSON.parse(JSON.stringify({ frame, tab, filters: [], forwards: [], templates: [], subscriptions: [], imports, absence })), locale: 'en' })
+const setup = (tab: string, imports: object[] = []) => openPage({ view: 'Setup', data: JSON.parse(JSON.stringify({ frame, tab, filters: [], forwards: [], templates: [], subscriptions: [], inherited: [], imports, absence })), locale: 'en' })
 const folders = frame.folders.map((folder) => ({ ...folder, total: 0, unread: 0 }))
 
 test('an empty mailbox tells a new person the own address', async () => {

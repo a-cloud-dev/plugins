@@ -25,6 +25,7 @@ mod hooks;
 mod imap;
 mod import;
 mod index;
+mod inherited;
 mod inputs;
 mod invitation;
 mod invitation_facts;

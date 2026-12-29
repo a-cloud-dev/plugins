@@ -41,4 +41,10 @@ pub mod handlers {
         account::remove(id)?;
         Ok(done())
     }
+
+    #[delete("/inherited/{id}")]
+    fn drop_inherited(id: Id) -> Result<Answer> {
+        crate::inherited::remove(id)?;
+        Ok(done())
+    }
 }

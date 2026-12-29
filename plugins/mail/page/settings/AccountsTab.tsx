@@ -69,8 +69,8 @@ function Doings({ row, onAsk }: { row: AccountRow; onAsk: Ask }) {
   const others = [{ id: 'name', label: t('box.name'), icon: 'edit' as const }, { id: 'key', label: t('box.key'), icon: 'lock' as const }, { id: 'part', label: t('box.part'), icon: 'trash' as const }]
   return (
     <>
-      {narrow ? null : <Button variant="outlined" to={boxPath(row.id)}>{t('box.open')}</Button>}
-      <Menu label={t('more')} icon="more" items={narrow ? [open, ...others] : others} onChoose={(id) => (id === 'open' ? void visit('get', boxPath(row.id)) : onAsk(row, id as What))} />
+      {narrow ? null : <Button variant="outlined" to={boxPath(String(row.id))}>{t('box.open')}</Button>}
+      <Menu label={t('more')} icon="more" items={narrow ? [open, ...others] : others} onChoose={(id) => (id === 'open' ? void visit('get', boxPath(String(row.id))) : onAsk(row, id as What))} />
     </>
   )
 }
