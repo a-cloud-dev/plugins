@@ -65,7 +65,7 @@ fn cut(text: &str, word: &str, page: i64) -> Option<Passage> {
         _ => from,
     };
     Some(Passage {
-        before: flat(text.get(from..start)?),
+        before: flat(text.get(from..start)?.trim_start()),
         word: flat(text.get(start..end)?),
         after: flat(text.get(end..to)?),
         page: page + 1,
@@ -87,7 +87,7 @@ mod tests {
         let found =
             found.map(|passage| (passage.before, passage.word, passage.after, passage.page));
         let wanted = (
-            "Sehr geehrte Frau Süßmilch, Ihr ".to_owned(),
+            "Frau Süßmilch, Ihr ".to_owned(),
             "Miet- vertrag".to_owned(),
             " beginnt am 1. Mai.".to_owned(),
             3,

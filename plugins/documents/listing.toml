@@ -25,6 +25,27 @@ Die Dateien bleiben in Dateien, wo sie sind. Umbenannt oder verschoben bleibt ei
 Schränke die Liste nach Absender, Art, Schlagwort, Datum und Ordner ein und behalte als Ansicht, was du oft brauchst, etwa „Steuer 2026“. Doppelt abgelegte Dateien werden genannt. Was nicht gelesen werden konnte, steht mit dem Grund in der Liste.
 """
 
+[[screenshots]]
+file = "assets/search.webp"
+
+[screenshots.alt]
+en = "Documents and scans found by a word, each with the passage around it"
+de = "Dokumente und Scans zu einem Wort, jeweils mit der Stelle darin"
+
+[[screenshots]]
+file = "assets/text.webp"
+
+[screenshots.alt]
+en = "A scanned letter with its sender, kind, tags and the text read from it"
+de = "Ein gescannter Brief mit Absender, Art, Schlagwörtern und dem gelesenen Text"
+
+[[screenshots]]
+file = "assets/tiles.webp"
+
+[screenshots.alt]
+en = "Documents as tiles with a preview of the first page, in the dark look"
+de = "Dokumente als Kacheln mit Vorschau der ersten Seite, in der dunklen Ansicht"
+
 [[changelog]]
 version = "0.1.0"
 date = "2026-12-29"

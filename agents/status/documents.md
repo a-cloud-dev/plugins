@@ -1,11 +1,42 @@
 # Documents: status
 
-Branch `app/documents`, folder `plugins/documents`. Written 2026-12-29. **The proof of the text recognition is done. Step 1 is being built.**
+Branch `app/documents`, folder `plugins/documents`. Written 2026-12-29. **The proof is accepted. Step 1 is finished and ready for review.**
 
-## To decide by the lead
+## Step 1: find everything
 
-1. `build.sh` does not know the app yet. It needs `documents` in its list, and one line that runs `plugins/documents/engine/engine.sh` before the build, as for Office. `.release-please-manifest.json` needs a line as well. All three are outside what I may change.
-2. Size to deliver: about 2.0 MB of program for the recognition and 1.5 MB of language model, inside the server part. Nothing over 5 MB is planned.
+What a person can do now: pick folders, watch them being read, search over all text with the passage shown, narrow by sender, kind, tag, date and folder, keep a view, set sender, kind and tags for several at once, open a document with its text, see what is stored twice and what could not be read and why.
+
+| | |
+|---|---|
+| ![Search](../../plugins/documents/assets/search.webp) | ![A scan with its text](../../plugins/documents/assets/text.webp) |
+| ![Tiles, dark](../../plugins/documents/assets/tiles.webp) | ![Not read, with the reason](documents/unread.webp) |
+| ![Stored twice](documents/twice.webp) | |
+
+At 390 px, a scanned letter found by a part of its number, and opened:
+
+<img src="documents/phone-search.webp" width="260" alt="Search on a phone"> <img src="documents/phone-document.webp" width="260" alt="A document on a phone">
+
+### Measured in a real a.cloud 0.8.2
+
+500 PDFs made by me with invented names: 330 with text, 160 scans (grey, colour, crooked, 200 and 300 dpi), 10 special ones (3 locked, 3 damaged, others long or stored twice).
+
+| | |
+|---|---|
+| Read | 494 of 500. The other 6 are the 3 locked and 3 damaged ones, each named with its reason |
+| Number of the letter found exactly, PDFs with text | 332 of 332 |
+| Number of the letter found exactly, scans | **156 of 160** (97.5 %). The four: a 0 read as ®, as e, or a dot put in |
+| Time for all 500 | about 8.5 minutes for 497 of them; I rebuilt the app several times meanwhile, so an undisturbed run is not timed. The last scans were cut off by a rebuild and were taken up again by themselves after 5 minutes |
+| Sign-in page during the work | 1,140 requests: middle 4 ms, 95 % within 11 ms, slowest 46 ms |
+| Memory of the server | 137 MB held by the program in the middle of the run. The container showed up to 1.1 GB, at the one time I took it apart the rest was file cache |
+| Search over 10,000 pages (24 MB of text, made up) | 77 to 185 ms in the database; the first version took 1.2 to 2.6 s |
+
+These scans are clean prints of my own. They say nothing about real paper.
+
+### For the merge
+
+1. `build.sh` and `.release-please-manifest.json` are one commit of their own, 7aa838e5.
+2. Size: package 3.9 MB. **The server part is 8,144,125 bytes, the limit is 8,388,608.** 244 KB are left for steps 2 to 5; making it smaller comes first in step 2.
+3. The real run found two faults the test kit cannot show: reading exactly 1 MiB of a file at once fails, and colour photos at 300 dpi used up the computing budget. Both are repaired; photos are now unpacked row by row with pauses.
 
 ## The decision about recognition
 
@@ -36,10 +67,10 @@ Computer: 4 cores, one used. Server: wasmtime 48.0.12 as in a.cloud, 64 MiB at m
 - The German model reads English nearly as well as with the English one added (92.9 against 93.1 % before cleaning), so only one is packed. Other languages are not tried.
 - Without cleaning, a grainy grey page is read at 26 % and takes 47 s. With it: 100 %.
 - What is still misread is mostly short codes (DE02, E90, WH1) and foreign letters (Zoë, Ayşe).
-- Taking the picture of a page out of the PDF (`hayro`, MIT or Apache-2.0): 0.02 to 0.05 G for black and white, 0.25 to 0.58 G for grey, 0.46 to 1.03 G for colour at 200 and 300 dpi. **Colour at 300 dpi is just over the limit.** Reading the brightness alone should bring it down to the grey numbers; not proven yet.
+- Taking the picture of a page out of the PDF (`hayro`, MIT or Apache-2.0): 0.02 to 0.05 G for black and white, 0.25 to 0.58 G for grey, 0.46 to 1.03 G for colour at 200 and 300 dpi. Colour at 300 dpi was over the limit in one go. Since step 1 it is unpacked row by row: at most 0.08 G between two pauses, 13 MiB.
 - Memory of the chosen way in the browser rose to 108 MiB over 12 pages, because my test page never gave the pictures back. One page needs 33 MiB.
 
-**1,000 and 10,000 pages: calculated, not measured.** a.cloud lets the permanent part of one app compute half a second per second, so half of one core stays free for others by design. At about 2 s per page with cleaning that is 4 s of waiting per page: **1,000 scanned pages in about 1.1 hours, 10,000 in about 11 hours.** PDFs that already carry text need no recognition. How quick the server stays for others is measured in the real a.cloud with step 1.
+**1,000 and 10,000 pages: calculated, not measured.** a.cloud lets the permanent part of one app compute half a second per second, so half of one core stays free for others by design. At about 2 s per page with cleaning that is 4 s of waiting per page: **1,000 scanned pages in about 1.1 hours, 10,000 in about 11 hours.** PDFs that already carry text need no recognition. How quick the server stays for others: see step 1.
 
 The pages: German and English letters, invoices with tables, small print; crooked by up to 3.1°, grey and grainy, 200 and 300 dpi, two phone photos. All made by me with invented names, see `plugins/documents/proof`. **Not tried: real paper, real scanners, handwriting, stamps.**
 
@@ -63,7 +94,7 @@ From its public documentation. The documentation counts nothing, so the order is
 - **Identity.** The file's number in Files stays when it is renamed or moved; its version says whether the content changed and the text must be read again.
 - **Queue.** Each file is a row with a state: waiting, being read, done, locked with a password, too large, damaged. The permanent part takes one at a time with a claim that runs out by itself, and saves after every page. After a restart it goes on at the next page. A file that fails three times is set aside with its reason.
 - **Gone is gone.** A removed file or withdrawn folder deletes rows, text and search entry in the same step. Because the news can be up to a minute late, every list also asks Files again for the rows it shows.
-- **Search.** PostgreSQL full text over the pages of this person, with the passage and the page.
+- **Search.** Plain comparison over the pages of this person, without accents and upper case, with the passage and the page. The full-text functions of PostgreSQL are not open to apps.
 - **Previews.** Drawn by the cloud from the file itself, with the rights of the person. The app stores none.
 - **Proposals (step 2).** Counted from the person's own confirmed documents, kept per person, marked until confirmed.
 - **Never in the log:** names, text, search words. Only numbers and kinds of failure.
@@ -73,17 +104,21 @@ From its public documentation. The documentation counts nothing, so the order is
 1. **A pause inside long computing.** The permanent part gets a new computing budget only when it waits for something. One long piece of work from a library, such as unpacking a 600 dpi picture, cannot be cut from outside. Smallest general form: a function `acloud::service::breathe()` that counts as a wait, gives the budget back and keeps what arrived meanwhile. Until then such pages are named as "too large to read".
 2. **Which of these files may this person still see?** One call for up to some hundred numbers. Today it is one call per file, so counts and lists of senders rely on news that can be a minute late.
 3. **"This app may read all my PDFs"**, as planned.
-4. **More than 64 MiB for one piece of background work**, or reading a file in parts during recognition. The size at which a scan becomes too large is not measured yet.
+4. **Larger scans.** Limits today: 30 MB per file, 500 pages, 16 MiB and 50 million dots per photo. A usual photo is read at any size below that. A large *progressive* photo is not: one with 12 million dots needs 1.5 G of computing and 56 MiB, so that page is named as not read.
+5. **One bad file and the permanent part.** Ten failures switch the permanent part off, and the count goes back only after ten quiet minutes. I therefore try unknown pictures in a separate step first. A failure inside such a step should never count.
 
 ## Needs from the kit
 
-Nothing yet.
+1. **The test stand-in for files should refuse an answer of 1 MiB or more**, as a.cloud does. Tests were green while the real reading failed.
+2. **Larger touch areas on phones.** Filter buttons are 32 px high, the switch to tiles 28 px, the boxes for choosing react on about 24 px. The aim is 44.
 
 ## Checked and not checked
 
-Checked: everything with a number above, by programs in `plugins/documents/proof` and test programs that are not in the branch.
-Not checked: a run inside a.cloud, Firefox and Safari, a phone, documents in other languages.
+Checked for step 1: 32 tests against a real PostgreSQL, 9 page tests, clippy, `acloud-plugin check` and `package`; by hand in Chromium at 1440 and 390 px, light and dark, German; search, opening and closing with the keyboard alone.
+Not checked: Firefox and Safari, a real phone, real scanned paper, the English page by eye, 10,000 real documents, two people at once in the real a.cloud (the tests cover it), documents in other languages.
 
 ## Next
 
-Step 1: the engine as a script with checksums, the queue, the list, the search. Then 500 mixed PDFs in a real a.cloud.
+1. Make the server part smaller.
+2. Framed tables on grey paper to 95 %, and amounts, dates, IBAN and invoice numbers counted apart, on new pages I have not tuned on.
+3. Step 2: proposals for sender, kind, date, amount and number, and rules.

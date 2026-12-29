@@ -8,7 +8,7 @@ type What = 'sender' | 'kind' | 'tag'
 const WAYS = [
   { what: 'tag', icon: 'tag', label: 'tag.add' },
   { what: 'sender', icon: 'people', label: 'set.sender' },
-  { what: 'kind', icon: 'document', label: 'set.kind' },
+  { what: 'kind', icon: 'note', label: 'set.kind' },
 ] as const
 
 export function Chosen({ shelf, browsing, resting }: { shelf: Shelf; browsing: Browsing; resting: ComponentProps<typeof SelectionBar>['resting'] }) {

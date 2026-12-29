@@ -28,7 +28,7 @@ pub fn views(person: &str) -> Result<Vec<Kept>> {
     Ok(kept.collect())
 }
 
-pub fn keep_view(name: &str, wanted: Wanted) -> Result<i64> {
+pub fn keep_view(name: &str, wanted: Wanted) -> Result<()> {
     let name = name.trim();
     if name.is_empty() || name.chars().count() > LONGEST {
         return Err(Error::invalid("a name has 1 to 60 letters"));
@@ -48,7 +48,7 @@ pub fn keep_view(name: &str, wanted: Wanted) -> Result<i64> {
     .bind(Json(wanted))
     .bind(MOST)
     .one::<(i64,)>()?;
-    kept.map(|(id,)| id)
+    kept.map(|_| ())
         .ok_or_else(|| Error::invalid("there are 100 views already"))
 }
 

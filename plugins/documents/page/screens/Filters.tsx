@@ -36,6 +36,8 @@ export function Filters({ shelf, browsing, tiles, onTiles }: { shelf: Shelf; bro
   const t = useT()
   const { wanted, senders, kinds, tags, folders } = shelf
   const { narrow, show } = browsing
+  const { when } = useFormat()
+  const day = (value: string | null) => (value ? when(value, 'date') : '…')
   const isDated = wanted.from !== null || wanted.to !== null
   return (
     <Row gap={2} wrap>
@@ -43,7 +45,7 @@ export function Filters({ shelf, browsing, tiles, onTiles }: { shelf: Shelf; bro
       <One label={t('kind')} value={wanted.kind} options={kinds} onChange={(kind) => narrow({ kind })} />
       <One label={t('tag')} value={wanted.tag} options={tags} onChange={(tag) => narrow({ tag })} />
       {folders.length > 1 ? <One label={t('folder')} value={wanted.place} options={folders} onChange={(place) => narrow({ place })} /> : null}
-      <Popover label={isDated ? `${wanted.from ?? '…'} – ${wanted.to ?? '…'}` : t('period')}>
+      <Popover label={isDated ? `${day(wanted.from)} – ${day(wanted.to)}` : t('period')}>
         <Stack gap={3}>
           <DateField label={t('from')} value={wanted.from ?? ''} onChange={(from) => narrow({ from: from || null })} />
           <DateField label={t('to')} value={wanted.to ?? ''} onChange={(to) => narrow({ to: to || null })} />

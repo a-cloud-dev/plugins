@@ -101,7 +101,8 @@ mod screens {
     #[post("/views")]
     fn keep_view(view: Json<NewView>) -> Result<Answer> {
         let NewView { name, wanted } = view.0;
-        data(&shelf::keep_view(&name, wanted)?)
+        shelf::keep_view(&name, wanted)?;
+        Ok(done())
     }
 
     #[delete("/views/{id}")]
