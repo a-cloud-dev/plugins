@@ -31,7 +31,7 @@ pub fn news(office: &mut Office, device: &str, more: &Value) -> Value {
     value(office.post("/sealed/news", wanted))
 }
 
-fn locks(office: &mut Office, person: &str, device: &str) {
+pub fn locks(office: &mut Office, person: &str, device: &str) {
     let user = format!("@{person}:cloud.example.com");
     let keys = json!({"device_keys": {"user_id": user, "device_id": device, "algorithms": [], "keys": {}, "signatures": {}}});
     office.be(person);

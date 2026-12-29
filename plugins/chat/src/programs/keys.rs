@@ -3,31 +3,14 @@ use std::collections::BTreeMap;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 
+use super::giving::{self, MOST_SPARE};
 use super::keeping::{Counter, bump, rings};
 use super::{Desk, Told, keeping};
 use crate::matrix::house::{Counts, Keys, OneTime, Posted, Ring, Signature, Waiting};
 use crate::matrix::wire::{Answered, Refusal};
-use crate::messenger::ledger;
+use crate::messenger::reach;
 
-const MOST_WAITING: i64 = 100;
-const MOST_SPARE: i64 = 1000;
 const LARGEST: usize = 65_536;
-
-const POST: &str = r#"INSERT INTO "posted" ("person", "device", "number", "sender", "kind", "value", "at")
-    SELECT l."person", l."device", r."post", $2, $3, p.one->'content', $4
-        FROM jsonb_array_elements($1::jsonb) AS p(one)
-        JOIN "lock" l ON l."person" = p.one->>'person' AND p.one->>'device' IN (l."device", '*')
-        JOIN "reader" r ON r."person" = l."person"
-    ON CONFLICT DO NOTHING"#;
-const CLAIM: &str = r#"DELETE FROM "spare" WHERE "id" = (SELECT "id" FROM "spare"
-    WHERE "person" = $1 AND "device" = $2 AND "algorithm" = $3 AND NOT "lasting"
-    ORDER BY "id" LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING "name", "value""#;
-const LASTING: &str = r#"UPDATE "spare" SET "used" = true WHERE "person" = $1 AND "device" = $2
-    AND "algorithm" = $3 AND "lasting" RETURNING "name", "value""#;
-const BRING: &str = r#"INSERT INTO "spare"
-    ("person", "device", "algorithm", "name", "value", "lasting", "used")
-    SELECT $1, $2, k.one->>'algorithm', k.one->>'id', k.one->'value', $4, false
-        FROM jsonb_array_elements($3::jsonb) AS k(one) ON CONFLICT DO NOTHING"#;
 
 type Kept = (String, String, Json<Value>);
 
@@ -103,11 +86,12 @@ impl Desk {
 
 impl Keys for Desk {
     fn rings(&self, people: &[String]) -> Answered<Vec<Ring>> {
-        all_rings(&self.caller.id, people).told()
+        let known = reach::reachable(&self.caller, people).told()?;
+        all_rings(&self.caller.id, &known).told()
     }
 
     fn near(&self) -> Answered<BTreeMap<String, i64>> {
-        let mut people = ledger::near(&self.caller).told()?;
+        let mut people = reach::near(&self.caller).told()?;
         if !people.contains(&self.caller.id) {
             people.push(self.caller.id.clone());
         }
@@ -198,14 +182,7 @@ impl Keys for Desk {
                 "There are enough keys",
             ));
         }
-        acloud::db::statement(BRING)
-            .bind(person)
-            .bind(device)
-            .bind(Json(rows))
-            .bind(spare)
-            .execute()
-            .map(drop)
-            .told()
+        giving::bring((person, device), rows, spare).told()
     }
 
     fn key_counts(&self) -> Answered<Counts> {
@@ -230,68 +207,34 @@ impl Keys for Desk {
     }
 
     fn claim(&self, person: &str, device: &str, algorithm: &str) -> Answered<Option<OneTime>> {
-        for statement in [CLAIM, LASTING] {
-            let found: Option<(String, Json<Value>)> = acloud::db::statement(statement)
-                .bind(person.to_owned())
-                .bind(device.to_owned())
-                .bind(algorithm.to_owned())
-                .one()
-                .told()?;
-            if let Some((id, value)) = found {
-                return Ok(Some(OneTime {
-                    algorithm: algorithm.to_owned(),
-                    id,
-                    value: value.0,
-                }));
-            }
+        let known = reach::reachable(&self.caller, &[person.to_owned()]).told()?;
+        if known.is_empty() {
+            return Ok(None);
         }
-        Ok(None)
+        giving::claim(&self.caller.id, (person, device), algorithm).told()
     }
 
     fn post(&self, kind: &str, posted: &[Posted]) -> Answered<()> {
+        for one in posted {
+            small(&one.content)?;
+        }
         let people: Vec<String> = posted.iter().map(|one| one.person.clone()).collect();
-        let people = ledger::reachable(&self.caller, &people).told()?;
-        let rows: Vec<Value> = posted
+        let people = reach::reachable(&self.caller, &people).told()?;
+        let posted: Vec<&Posted> = posted
             .iter()
             .filter(|one| people.contains(&one.person))
-            .map(
-                |one| json!({ "person": one.person, "device": one.device, "content": one.content }),
-            )
             .collect();
-        if rows.is_empty() {
+        if posted.is_empty() {
             return Ok(());
         }
         bump(&people, Counter::Post).told()?;
-        acloud::db::statement(POST)
-            .bind(Json(rows))
-            .bind(self.caller.id.clone())
-            .bind(kind.to_owned())
-            .bind(Timestamp::now())
-            .execute()
-            .told()?;
+        giving::post(&self.caller.id, kind, &posted).told()?;
         crate::live::inboxes_changed(&people).told()
     }
 
     fn waiting(&self) -> Answered<Vec<Waiting>> {
         let (person, device) = self.place();
-        let rows: Vec<(i64, String, String, Json<Value>)> = acloud::db::statement(
-            r#"SELECT "number", "sender", "kind", "value" FROM "posted"
-                WHERE "person" = $1 AND "device" = $2 ORDER BY "number" LIMIT $3"#,
-        )
-        .bind(person)
-        .bind(device)
-        .bind(MOST_WAITING)
-        .rows()
-        .told()?;
-        let told = rows
-            .into_iter()
-            .map(|(number, sender, kind, content)| Waiting {
-                number,
-                sender,
-                kind,
-                content: content.0,
-            });
-        Ok(told.collect())
+        giving::waiting(person, device).told()
     }
 
     fn taken(&self, number: i64) -> Answered<()> {

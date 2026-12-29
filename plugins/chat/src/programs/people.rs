@@ -5,7 +5,7 @@ use acloud::serde_json::Value;
 use super::{Desk, Told, keeping};
 use crate::matrix::house::{Device, File, Keeping, Kept, People, Person, Session, Signed, Status};
 use crate::matrix::wire::{Answered, Carried, Refusal};
-use crate::messenger::ledger;
+use crate::messenger::reach;
 use crate::{frame, people};
 
 const LARGEST: u64 = 20 * 1024 * 1024;
@@ -29,16 +29,8 @@ impl Desk {
     }
 
     pub fn blob(&self, id: &str) -> Answered<Blob> {
-        let may_read = match keeping::bearer(id).told()? {
-            Some((person, _)) if person == self.caller.id => true,
-            Some((person, true)) => {
-                let near = ledger::reachable(&self.caller, &[person]).told()?;
-                !near.is_empty()
-            }
-            Some(_) => false,
-            None => ledger::may_read(&self.caller, id).told()?,
-        };
-        if !may_read {
+        let is_own = keeping::bearer(id).told()? == Some(self.caller.id.clone());
+        if !is_own && !reach::may_read(&self.caller, id).told()? {
             return Err(Refusal::missing("Unknown file"));
         }
         acloud::blobs::get(id).told()

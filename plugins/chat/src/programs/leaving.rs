@@ -23,6 +23,7 @@ pub fn drop_device(person: &str, device: &str) -> Result<()> {
         r#"DELETE FROM "lock" WHERE "person" = $1 AND "device" = $2"#,
         r#"DELETE FROM "spare" WHERE "person" = $1 AND "device" = $2"#,
         r#"DELETE FROM "posted" WHERE "person" = $1 AND "device" = $2"#,
+        r#"DELETE FROM "claimed" WHERE "person" = $1 AND "device" = $2"#,
         r#"DELETE FROM "waypoint" WHERE "person" = $1 AND "device" = $2"#,
         r#"DELETE FROM "signed" WHERE "person" = $1 AND "target" = $2"#,
     ] {

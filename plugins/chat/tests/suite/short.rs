@@ -170,6 +170,9 @@ fn each_connection_keeps_its_own_place() {
     let ada = phone.pier.ada.clone();
     let device = json!({"device_keys": {"user_id": BEN, "device_id": "DEVICE1", "keys": {}}});
     let ben = phone.pier.ben.clone();
+    let line = format!("PUT /rooms/{}/state/m.room.encryption", phone.pier.room);
+    let how = json!({"algorithm": "m.megolm.v1.aes-sha2"});
+    phone.pier.town.does(&ada, &line, &how);
     phone.pier.town.does(&ben, "POST /keys/upload", &device);
     for number in 0..12 {
         let post = json!({"messages": {BEN: {"*": {"number": number}}}});

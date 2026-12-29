@@ -8,6 +8,7 @@ mod log;
 mod make;
 mod members;
 mod names;
+pub mod reach;
 mod removal;
 mod rest;
 mod rooms;

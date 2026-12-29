@@ -88,17 +88,21 @@ fn a_file_of_a_sealed_message_goes_with_it() {
     let event = seal(&mut pier, "one");
     let found = pier.town.asked(&pier.ben, &load);
     assert!(matches!(found.body, Carried::Bytes(bytes) if bytes == [7, 7, 7]));
+    let open = json!({"name": "Pier 4", "invite": ["@3:cloud.test"]});
+    let ada = pier.ada.clone();
+    let made = pier.town.does(&ada, "POST /createRoom", &open);
+    let join = format!("POST /join/{}", made["room_id"].as_str().expect("a room"));
+    pier.town.does(&cleo, &join, &json!({}));
     assert_eq!(pier.town.asked(&cleo, &load).status, 404);
 
     let line = format!("PUT /rooms/{}/redact/{event}/two", pier.room);
-    let ada = pier.ada.clone();
     pier.town.does(&ada, &line, &json!({}));
     assert_eq!(pier.town.asked(&pier.ada, &load).status, 404);
 }
 
 #[test]
 fn what_goes_to_a_device_arrives_until_it_is_taken() {
-    let mut pier = Pier::new();
+    let mut pier = sealed();
     let (ada, ben) = (pier.ada.clone(), pier.ben.clone());
     let cleo = pier.town.pass("cleo");
     let keys = device(BEN, "DEVICE1", "one");
@@ -127,7 +131,7 @@ fn what_goes_to_a_device_arrives_until_it_is_taken() {
 
 #[test]
 fn a_key_is_given_once_and_the_spare_one_after_that() {
-    let mut pier = Pier::new();
+    let mut pier = sealed();
     let (ada, ben) = (pier.ada.clone(), pier.ben.clone());
     let keys = json!({
         "one_time_keys": {"signed_curve25519:A": {"key": "a"}},

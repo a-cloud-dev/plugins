@@ -16,6 +16,7 @@ mod closed;
 mod closed_changes;
 #[cfg(test)]
 mod closed_files;
+mod closed_limits;
 #[cfg(test)]
 mod commands;
 #[cfg(test)]

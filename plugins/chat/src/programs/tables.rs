@@ -89,6 +89,18 @@ pub struct Spare {
 }
 
 #[derive(Table)]
+#[table(unique(person, device, claimer))]
+pub struct Claimed {
+    pub id: Id,
+    pub person: String,
+    pub device: String,
+    pub claimer: String,
+    pub count: i64,
+    #[index]
+    pub at: Timestamp,
+}
+
+#[derive(Table)]
 #[table(unique(person, device, number))]
 pub struct Posted {
     pub id: Id,

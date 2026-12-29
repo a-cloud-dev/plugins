@@ -194,18 +194,23 @@ pub fn tidy() -> Result<()> {
     .rows()?;
     give_back(left)?;
     let limit = Timestamp::now().unix_seconds() - POSTED_SECONDS;
-    acloud::db::statement(r#"DELETE FROM "posted" WHERE "at" < $1"#)
-        .bind(Timestamp::from_unix_seconds(limit))
-        .execute()
-        .map(drop)
+    for old in [
+        r#"DELETE FROM "posted" WHERE "at" < $1"#,
+        r#"DELETE FROM "claimed" WHERE "at" < $1"#,
+    ] {
+        acloud::db::statement(old)
+            .bind(Timestamp::from_unix_seconds(limit))
+            .execute()?;
+    }
+    Ok(())
 }
 
-pub fn bearer(blob: &str) -> Result<Option<(String, bool)>> {
-    acloud::db::statement(
-        r#"SELECT "person", "event" IS NOT NULL FROM "brought" WHERE "blob" = $1"#,
-    )
-    .bind(blob.to_owned())
-    .one()
+pub fn bearer(blob: &str) -> Result<Option<String>> {
+    let found: Option<(String,)> =
+        acloud::db::statement(r#"SELECT "person" FROM "brought" WHERE "blob" = $1"#)
+            .bind(blob.to_owned())
+            .one()?;
+    Ok(found.map(|(person,)| person))
 }
 
 pub fn forget(person: &str) -> Result<()> {
@@ -223,6 +228,7 @@ pub fn forget(person: &str) -> Result<()> {
         r#"DELETE FROM "signed" WHERE "person" = $1 OR "signer" = $1"#,
         r#"DELETE FROM "spare" WHERE "person" = $1"#,
         r#"DELETE FROM "posted" WHERE "person" = $1"#,
+        r#"DELETE FROM "claimed" WHERE "person" = $1 OR "claimer" = $1"#,
         r#"DELETE FROM "vault" WHERE "person" = $1"#,
         r#"DELETE FROM "deposit" WHERE "person" = $1"#,
     ] {
