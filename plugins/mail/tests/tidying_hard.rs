@@ -4,7 +4,8 @@ use acloud::serde_json::json;
 use super::kit::Post;
 use super::outlet::{Outlet, send};
 use super::provider::{Provider, mail};
-use super::tidying::{boat, flags, later, start, talk, theirs, there, wishes, written};
+use super::tidying::{boat, flags, later, start, talk, there, wishes};
+use super::tidying_drafts::{theirs, written};
 
 fn everywhere(post: &mut Post, provider: &mut Provider) {
     for _ in 0..3 {

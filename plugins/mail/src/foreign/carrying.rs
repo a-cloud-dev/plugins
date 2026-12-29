@@ -1,7 +1,9 @@
 use std::collections::BTreeSet;
 use std::num::NonZeroU32;
+use std::time::Duration;
 
 use acloud::prelude::*;
+use acloud::service::within;
 
 use super::round::{Round, Stop};
 use super::writer::Able;
@@ -10,6 +12,7 @@ use crate::gate::ports;
 use crate::wishes::{Act, Done, Next, Order, Sign, Spot};
 
 const TIME: i64 = 60;
+const LONGEST_ORDER: Duration = Duration::from_secs(120);
 
 #[derive(Default)]
 pub struct Carried {
@@ -22,11 +25,14 @@ struct Desk {
     open: Option<(String, u32)>,
 }
 
-fn has(known: &Known, sign: Sign) -> bool {
-    let word = match sign {
+fn word(sign: Sign) -> &'static str {
+    match sign {
         Sign::Seen => "\\Seen",
         Sign::Flagged => "\\Flagged",
-    };
+    }
+}
+
+fn has(known: &Known, word: &str) -> bool {
     known
         .flags
         .iter()
@@ -77,9 +83,10 @@ impl<F: Fn() -> bool> Round<'_, F> {
         };
         let uid = NonZeroU32::new(order.at.uid).ok_or(Broken::Odd)?;
         match order.act {
-            Act::Mark(sign, is) if has(&known, sign) != is => {
+            Act::Mark(sign, is) if has(&known, word(sign)) != is => {
                 self.reader.mark(uid, sign, is).await?;
             }
+            Act::Check if has(&known, "\\Deleted") => self.reader.spare(uid).await?,
             Act::Mark(..) | Act::Check | Act::Make => {}
             Act::Erase => {
                 let able = self.able(desk).await?;
@@ -108,7 +115,11 @@ impl<F: Fn() -> bool> Round<'_, F> {
                 Next::More => continue,
                 Next::Nothing => break,
             };
-            let done = match self.done(&mut desk, &order).await {
+            let work = async { Ok(self.done(&mut desk, &order).await) };
+            let done = match within(LONGEST_ORDER, work)
+                .await
+                .unwrap_or(Err(Broken::Late))
+            {
                 Ok(done) => done,
                 Err(Broken::Refused(_)) => Done::Refused,
                 Err(broken) => {

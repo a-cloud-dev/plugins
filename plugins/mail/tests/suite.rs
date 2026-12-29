@@ -75,6 +75,10 @@ mod spam;
 #[cfg(test)]
 mod tidying;
 #[cfg(test)]
+mod tidying_cures;
+#[cfg(test)]
+mod tidying_drafts;
+#[cfg(test)]
 mod tidying_hard;
 #[cfg(test)]
 mod waiting;

@@ -2,7 +2,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use super::carry::{ERASED, PAUSES, far_of, lying, origins};
-use super::end::drop_rows;
+use super::end::{drop_rows, give_way, is_here};
 use super::{Act, Done, Order, PATIENT, Sign};
 use crate::connected::{self, hold};
 use crate::store::{Turn, numbers};
@@ -123,17 +123,9 @@ fn went_on(order: &Order, via: i64) -> Result<()> {
     .map(|_| ())
 }
 
-fn must_be_looked_at(id: i64, order: &Order) -> Result<()> {
-    statement("UPDATE far_folder SET whole = false WHERE mailbox = $1 AND shelf = $2")
-        .bind(id)
-        .bind(order.shelf)
-        .execute()
-        .map(|_| ())
-}
-
 pub fn carried(id: i64, round: i64, order: &Order, done: &Done) -> Result<bool> {
     hold(id, round)?;
-    let _turn = Turn::take(&connected::owner(id.into()))?;
+    let turn = Turn::take(&connected::owner(id.into()))?;
     let is_seen = match done {
         Done::Moved(Some(new)) | Done::Copied(Some(new)) => noted(id, order, *new)?,
         Done::Moved(None) | Done::Copied(None) => false,
@@ -141,10 +133,7 @@ pub fn carried(id: i64, round: i64, order: &Order, done: &Done) -> Result<bool> 
     };
     match done {
         Done::Refused | Done::Renewed => stumbled(order.wish, order.version, order.via)?,
-        Done::Broken => {
-            must_be_looked_at(id, order)?;
-            stumbled(order.wish, order.version, order.begun())?;
-        }
+        Done::Broken => stumbled(order.wish, order.version, order.begun())?,
         Done::Missing => {
             left(order)?;
             went_on(order, order.via)?;
@@ -154,13 +143,24 @@ pub fn carried(id: i64, round: i64, order: &Order, done: &Done) -> Result<bool> 
             went_on(order, order.shelf)?;
         }
         Done::Copied(_) if is_seen => went_on(order, order.shelf)?,
-        Done::Copied(_) => must_be_looked_at(id, order)?,
-        Done::Well => well(id, order)?,
+        Done::Copied(_) => {}
+        Done::Well => well(&turn, id, order)?,
     }
     Ok(is_seen)
 }
 
-fn well(id: i64, order: &Order) -> Result<()> {
+fn checked(turn: &Turn, order: &Order) -> Result<()> {
+    let Some(wish) = Wish::find(order.wish.into())? else {
+        return Ok(());
+    };
+    let is_same = wish.version == order.version;
+    match is_same && wish.heir == 0 && !is_here(turn, &wish)? {
+        true => give_way(turn, &wish, order.from),
+        false => went_on(order, 0),
+    }
+}
+
+fn well(turn: &Turn, id: i64, order: &Order) -> Result<()> {
     match order.act {
         Act::Erase => {
             left(order)?;
@@ -174,6 +174,7 @@ fn well(id: i64, order: &Order) -> Result<()> {
             marked(order, sign, is)?;
             went_on(order, 0)
         }
-        Act::Check | Act::Move => went_on(order, 0),
+        Act::Check => checked(turn, order),
+        Act::Move => went_on(order, 0),
     }
 }

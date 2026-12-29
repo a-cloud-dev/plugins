@@ -133,7 +133,7 @@ test('changes that do not reach the provider are told and tried again', async ()
   expect(page.find('Callout').props.title).toBe('3 changes have not reached ada@web.de yet.')
   await page.press(page.find('Button', 'Try again'))
   expect(paths(page.visits)).toContain('post /stuck?box=5')
-  await page.press(page.find('Button', 'Leave it'))
+  await page.press(page.find('Button', 'Take back'))
   expect(paths(page.visits)).toContain('delete /stuck?box=5')
 })
 

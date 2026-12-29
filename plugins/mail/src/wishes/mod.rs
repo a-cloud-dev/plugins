@@ -1,6 +1,7 @@
 mod carry;
 mod delete;
 mod end;
+mod leave;
 mod note;
 mod order;
 
@@ -8,12 +9,13 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::connected;
-use crate::store::{Turn, numbers};
+use crate::store::numbers;
 use crate::undo::Undo;
 
 pub use carry::next;
 pub use delete::deleted;
 pub use end::{forget_lost, resolve};
+pub use leave::{leave_it, try_again};
 pub use note::carried;
 pub use order::{Act, Done, Next, Order, Sign, Spot};
 
@@ -198,23 +200,4 @@ pub fn stuck(owner: &str) -> Result<i64> {
     let found = statement("SELECT count(*) FROM wish WHERE mailbox = $1 AND open AND tries >= $2");
     let found = found.bind(mailbox).bind(PATIENT).one::<(i64,)>()?;
     Ok(found.map_or(0, |(count,)| count))
-}
-
-pub fn try_again(owner: &str) -> Result<()> {
-    let mailbox = mailbox(owner)?.ok_or_else(Error::not_found)?;
-    let _turn = Turn::take(owner)?;
-    let count = statement(
-        "UPDATE wish SET tries = 0, due_at = now() WHERE mailbox = $1 AND open AND tries >= $2",
-    );
-    nudge(mailbox, count.bind(mailbox).bind(PATIENT).execute()?)
-}
-
-pub fn leave_it(owner: &str) -> Result<()> {
-    let mailbox = mailbox(owner)?.ok_or_else(Error::not_found)?;
-    let _turn = Turn::take(owner)?;
-    statement("DELETE FROM wish WHERE mailbox = $1 AND open AND tries >= $2")
-        .bind(mailbox)
-        .bind(PATIENT)
-        .execute()
-        .map(|_| ())
 }

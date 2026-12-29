@@ -42,8 +42,9 @@ export const boxesEn = {
   'box.part.why': 'The copies and the password are deleted here, and messages that still wait are not sent. At your provider everything stays as it is.',
   'stuck.one': '1 change has not reached {address} yet.',
   'stuck.more': '{n} changes have not reached {address} yet.',
-  'stuck.why': 'It did not work several times. We keep trying.',
+  'stuck.why': 'It did not work several times. We keep trying. If you take them back, you see the messages as they are at your provider.',
   'stuck.again': 'Try again',
+  'stuck.back': 'Take back',
   'box.stays': 'You write from here through your provider, and what you send lies in Sent there too. What you read, star, move or delete here is changed there too, usually within a minute. If the same mail was moved in both places, your provider’s place counts. Labels, filters and snoozing stay here.',
   'box.folders': 'The folders of this mailbox are changed at its provider.',
 }

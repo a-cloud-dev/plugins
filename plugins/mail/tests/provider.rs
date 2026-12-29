@@ -12,6 +12,7 @@ pub struct Provider {
     pub said: String,
     pub lacks: Vec<&'static str>,
     pub refuses: Vec<&'static str>,
+    pub twists: bool,
     denied: String,
     pub id: i64,
 }
@@ -39,6 +40,7 @@ impl Provider {
             said: String::new(),
             lacks: Vec::new(),
             refuses: Vec::new(),
+            twists: false,
             denied: String::new(),
             id,
         };
@@ -54,7 +56,10 @@ impl Provider {
     }
 
     pub fn meet(&mut self, post: &mut Post) -> (Client, Client) {
-        let visitor = self.server.visitor().unwrap();
+        let mut visitor = self.server.visitor().unwrap();
+        while let Ok(newer) = self.server.visitor() {
+            visitor = newer;
+        }
         (visitor, post.app.connect(993).unwrap())
     }
 
@@ -103,6 +108,13 @@ impl Provider {
                 continue;
             }
             self.denied.clear();
+            if self.twists && text.contains("UID COPY") {
+                self.program
+                    .append("Trash", "()", &format!("X-Copied: yes\r\n{}", mail("Boat")));
+                let tag = text.split(' ').next().unwrap();
+                own.send(format!("{tag} NOOP\r\n").as_bytes()).unwrap();
+                continue;
+            }
             own.send(&asked).unwrap();
         }
     }

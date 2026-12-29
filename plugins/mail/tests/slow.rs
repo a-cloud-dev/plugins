@@ -6,6 +6,8 @@ use acloud::testing::Client;
 use super::connecting::heard;
 use super::kit::{Post, mailbox};
 use super::outlet::{Outlet, count, letter, send, time_passes, troubles};
+use super::provider::{Provider, mail};
+use super::tidying::{boat, later};
 
 const LENA: &str = "lena@example.com";
 const MOST_STEPS: u64 = 1000;
@@ -145,4 +147,124 @@ fn a_poster_that_is_gone_frees_the_way_after_its_time() {
     let late = "UPDATE posting SET due_at = now() - interval '1 second' WHERE state = 'talking'";
     post.app.run(|| statement(late).execute()).unwrap();
     assert!(post.app.run(claimed).unwrap().is_some());
+}
+
+fn dripped(post: &mut Post, provider: &mut Provider, word: &str) -> u64 {
+    let mut both = provider.meet(post);
+    for _ in 0..MOST_STEPS {
+        if provider.said.contains(word) {
+            break;
+        }
+        provider.carry(&mut both, 1);
+    }
+    assert!(provider.said.contains(word), "{}", provider.said);
+    for step in 1..MOST_STEPS {
+        post.app.let_pass(Duration::from_secs(30)).unwrap();
+        if both.0.is_closed() || both.0.send("* OK slowly\r\n").is_err() {
+            return step * 30;
+        }
+    }
+    panic!("it waits for ever");
+}
+
+#[test]
+fn a_server_that_drips_during_a_change_is_left_long_before_the_hold_ends() {
+    for word in ["UID STORE", "UID COPY"] {
+        let (mut post, mut provider, boat) = boat();
+        provider.lacks = vec!["MOVE"];
+        let act = if word == "UID STORE" { "star" } else { "trash" };
+        post.deed(act, &[&boat], "inbox", "");
+        provider.call(&mut post);
+        let time = dripped(&mut post, &mut provider, word);
+        assert!((60..=180).contains(&time), "{word}: {time} seconds");
+        later(&mut post);
+        provider.whole(&mut post);
+    }
+}
+
+#[test]
+fn a_server_that_drips_a_mail_is_left_before_the_hold_ends() {
+    let (mut post, mut provider) = Provider::start(|program| {
+        program.append("INBOX", "()", &mail("Boat"));
+    });
+    let time = dripped(&mut post, &mut provider, "BODY.PEEK");
+    assert!((60..=480).contains(&time), "{time} seconds");
+}
+
+fn fetched() -> acloud::Result<Option<String>> {
+    let one = mail::connected::claim()?;
+    one.map(|one| person_of(one.id)).transpose()
+}
+
+fn many_mailboxes(people: &[&'static str], each: usize) -> Post {
+    let mut post = Post::start_connected();
+    let made = post.app.run(|| {
+        statement("DELETE FROM connected").execute()?;
+        for person in people {
+            for one in 0..each {
+                mailbox(person, &format!("{person}-{one}@example.net"))?;
+            }
+        }
+        statement("UPDATE connected SET due_at = now() - id * interval '1 second'").execute()
+    });
+    made.unwrap();
+    post
+}
+
+#[test]
+fn one_person_holds_only_part_of_the_fetchers() {
+    let mut post = many_mailboxes(&["1"], 10);
+    post.app.run(|| mailbox("2", "ben@example.net")).unwrap();
+    let mut held: Vec<Option<String>> = (0..8).map(|_| post.app.run(fetched).unwrap()).collect();
+    held.sort();
+    let all: Vec<&str> = held.iter().flatten().map(String::as_str).collect();
+    assert_eq!(all, ["1", "1", "2"]);
+}
+
+#[test]
+fn one_server_holds_only_part_of_the_fetchers() {
+    let mut post = many_mailboxes(&["1", "2", "3", "4", "5", "6"], 1);
+    post.app
+        .run(|| {
+            mailbox("7", "gus@example.org")?;
+            statement("UPDATE connected SET server = 'imap.example.org' WHERE person = '7'")
+                .execute()
+        })
+        .unwrap();
+    let held: Vec<String> = (0..8)
+        .filter_map(|_| post.app.run(fetched).unwrap())
+        .collect();
+    assert_eq!(held.len(), 5, "{held:?}");
+    assert!(held.contains(&"7".to_owned()));
+}
+
+#[test]
+fn a_fetcher_that_ends_makes_room_and_one_that_is_gone_does_so_after_its_time() {
+    let mut post = many_mailboxes(&["1"], 4);
+    let first = post.app.run(mail::connected::claim).unwrap().unwrap();
+    assert!(post.app.run(fetched).unwrap().is_some());
+    assert!(post.app.run(fetched).unwrap().is_none());
+    let done = mail::connected::Outcome::Fetched(true);
+    post.app
+        .run(|| mail::connected::settle(first.id, first.round, &done))
+        .unwrap();
+    assert!(post.app.run(fetched).unwrap().is_some());
+    assert!(post.app.run(fetched).unwrap().is_none());
+    let over = "UPDATE connected SET busy_until = now() - interval '1 second'";
+    post.app.run(|| statement(over).execute()).unwrap();
+    assert!(post.app.run(fetched).unwrap().is_some());
+}
+
+#[test]
+fn fetchers_that_start_at_the_same_moment_keep_to_the_measure() {
+    let post = many_mailboxes(&["1"], 10);
+    let sessions: Vec<_> = (0..8).map(|_| post.app.session()).collect();
+    let held: Vec<bool> = std::thread::scope(|scope| {
+        let work = sessions.into_iter().map(|session| {
+            scope.spawn(move || session.open().unwrap().run(fetched).unwrap().is_some())
+        });
+        let work: Vec<_> = work.collect();
+        work.into_iter().map(|one| one.join().unwrap()).collect()
+    });
+    assert_eq!(held.iter().filter(|is| **is).count(), 2);
 }

@@ -97,7 +97,7 @@ function Notices({ frame, here, teller }: Pick<Props, 'frame' | 'here' | 'teller
           <Text>{t('stuck.why')}</Text>
           <Row gap={2} wrap>
             <Button onPress={() => void teller.run('post', post('/stuck'), {}, here)}>{t('stuck.again')}</Button>
-            <Button onPress={() => void teller.run('delete', remove('/stuck'), {}, here)}>{t('trouble.leave')}</Button>
+            <Button onPress={() => void teller.run('delete', remove('/stuck'), {}, here)}>{t('stuck.back')}</Button>
           </Row>
         </Callout>
       ) : null}

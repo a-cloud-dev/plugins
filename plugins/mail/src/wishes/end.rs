@@ -1,7 +1,7 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::carry::{Decision, decide, far_of, finish};
+use super::carry::{Decision, decide, finish, is_looked_at};
 use super::note::stumbled;
 use super::{Order, PATIENT};
 use crate::connected::{self, hold};
@@ -10,8 +10,12 @@ use crate::tables::Wish;
 
 const AT_ONCE: i64 = 200;
 
+pub(super) fn is_here(turn: &Turn, wish: &Wish) -> Result<bool> {
+    Ok(!store::rows(&turn.person, &[wish.letter], false)?.is_empty())
+}
+
 pub(super) fn give_way(turn: &Turn, wish: &Wish, shelf: i64) -> Result<()> {
-    if store::rows(&turn.person, &[wish.letter], false)?.is_empty() {
+    if !is_here(turn, wish)? {
         statement(
             "UPDATE far_folder SET whole = false WHERE mailbox = $1
                AND id IN (SELECT folder FROM far_letter WHERE letter = $2)",
@@ -65,10 +69,12 @@ pub fn resolve(id: i64, round: i64, after: i64) -> Result<Option<i64>> {
 }
 
 fn missed(wish: &Wish, shelf: i64) -> Result<()> {
-    let is_clear = far_of(wish.mailbox, shelf)?.is_none_or(|row| row.whole || row.gone);
-    match is_clear {
-        true => stumbled(wish.id.into(), wish.version, 0),
-        false if wish.tries < PATIENT => stumbled(wish.id.into(), wish.version, wish.via),
+    let via = match is_looked_at(wish, shelf)? && wish.tries + 1 < PATIENT {
+        true => 0,
+        false => wish.via,
+    };
+    match wish.tries < PATIENT {
+        true => stumbled(wish.id.into(), wish.version, via),
         false => Ok(()),
     }
 }

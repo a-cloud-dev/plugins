@@ -14,8 +14,8 @@ pub(super) const ERASED: i64 = -1;
 pub(super) struct Lying {
     row: i64,
     uid: i64,
-    seen: bool,
-    flagged: bool,
+    pub(super) seen: bool,
+    pub(super) flagged: bool,
     far: String,
     validity: i64,
     pub(super) shelf: i64,
@@ -56,6 +56,10 @@ pub(super) fn lying(wish: &Wish) -> Result<Vec<Lying>> {
         },
     );
     Ok(found.collect())
+}
+
+pub(super) fn is_original(wish: &Wish, one: &Lying) -> bool {
+    one.shelf != wish.via && origins(wish).contains(&one.shelf)
 }
 
 fn covers(wish: &Wish, one: &Lying) -> bool {
@@ -100,6 +104,11 @@ pub(super) fn far_of(mailbox: i64, shelf: i64) -> Result<Option<FarFolder>> {
     Ok(live
         .or(all.len().checked_sub(1))
         .and_then(|place| all.into_iter().nth(place)))
+}
+
+pub(super) fn is_looked_at(wish: &Wish, shelf: i64) -> Result<bool> {
+    let folder = far_of(wish.mailbox, shelf)?;
+    Ok(folder.is_none_or(|row| row.whole || row.gone))
 }
 
 fn new_name(mailbox: i64, shelf: &str) -> Result<String> {
@@ -173,6 +182,14 @@ fn place(turn: &Turn, wish: &Wish) -> Result<Decision> {
         0 => store::of_kind(&turn.person, TRASH)?.id.into(),
         shelf => shelf,
     };
+    if let Some(there) = lying.iter().find(|there| there.shelf == goal)
+        && one.shelf == wish.via
+    {
+        return Ok(Decision::Order(Order {
+            twin: Some(spot(there)?),
+            ..order(wish, one, Act::Erase)?
+        }));
+    }
     let mut twins = lying.iter();
     let twin = twins.find(|twin| twin.shelf == goal && twin.row > wish.known);
     match twin.filter(|_| wish.via == goal) {
@@ -187,6 +204,9 @@ fn place(turn: &Turn, wish: &Wish) -> Result<Decision> {
 
 fn ended(wish: &Wish, lying: &[Lying]) -> Result<Decision> {
     match lying.iter().find(|one| one.shelf == wish.value) {
+        Some(_) if ![0, wish.value].contains(&wish.via) && !is_looked_at(wish, wish.via)? => {
+            Ok(Decision::Unsure(wish.via))
+        }
         Some(one) if wish.via != 0 && wish.via != wish.value => told(wish, one, Act::Check),
         Some(_) => Ok(Decision::Done),
         None if wish.via == ERASED => Ok(Decision::Done),
@@ -226,6 +246,14 @@ fn due(mailbox: i64) -> Result<Option<Wish>> {
     found.map_or(Ok(None), |(id,)| Wish::find(id.into()))
 }
 
+fn must_be_looked_at(id: i64, shelf: i64) -> Result<()> {
+    statement("UPDATE far_folder SET whole = false WHERE mailbox = $1 AND shelf = $2")
+        .bind(id)
+        .bind(shelf)
+        .execute()
+        .map(|_| ())
+}
+
 pub fn next(id: i64, round: i64) -> Result<Next> {
     hold(id, round)?;
     if !super::is_due(id)? {
@@ -244,6 +272,9 @@ pub fn next(id: i64, round: i64) -> Result<Next> {
                     .bind(order.wish)
                     .bind(order.begun())
                     .execute()?;
+                if order.act == Act::Move {
+                    must_be_looked_at(id, order.shelf)?;
+                }
                 return Ok(Next::Order(order));
             }
         }

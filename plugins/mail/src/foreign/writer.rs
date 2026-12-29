@@ -108,6 +108,10 @@ impl<W: Way> Reader<W> {
         }
     }
 
+    pub async fn spare(&mut self, uid: NonZeroU32) -> Result<(), Broken> {
+        self.store(uid, Flag::Deleted, false).await
+    }
+
     pub async fn erase(&mut self, able: Able, uid: NonZeroU32) -> Result<(), Broken> {
         self.make_sure_of(able, uid).await?;
         self.store(uid, Flag::Deleted, true).await?;
@@ -119,7 +123,7 @@ impl<W: Way> Reader<W> {
             false => self.run(ImapMailboxExpunge::new()).await.map(|_| ()),
         };
         if matches!(gone, Err(Broken::Refused(_))) {
-            self.store(uid, Flag::Deleted, false).await?;
+            self.spare(uid).await?;
         }
         gone
     }

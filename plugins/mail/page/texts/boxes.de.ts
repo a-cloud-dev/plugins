@@ -42,8 +42,9 @@ export const boxesDe = {
   'box.part.why': 'Die Kopien und das Passwort werden hier gelöscht, und Nachrichten, die noch warten, werden nicht gesendet. Bei deinem Anbieter bleibt alles, wie es ist.',
   'stuck.one': '1 Änderung ist noch nicht bei {address} angekommen.',
   'stuck.more': '{n} Änderungen sind noch nicht bei {address} angekommen.',
-  'stuck.why': 'Es hat mehrmals nicht geklappt. Wir versuchen es weiter.',
+  'stuck.why': 'Es hat mehrmals nicht geklappt. Wir versuchen es weiter. Wenn du sie zurücknimmst, siehst du die Nachrichten so, wie sie bei deinem Anbieter sind.',
   'stuck.again': 'Noch einmal versuchen',
+  'stuck.back': 'Zurücknehmen',
   'box.stays': 'Du schreibst von hier über deinen Anbieter, und was du sendest, liegt auch dort unter „Gesendet“. Was du hier liest, markierst, verschiebst oder löschst, wird auch dort geändert, meist innerhalb einer Minute. Wurde dieselbe Mail an beiden Orten verschoben, gilt der Platz bei deinem Anbieter. Labels, Filter und Zurückstellen bleiben hier.',
   'box.folders': 'Die Ordner dieses Postfachs änderst du bei seinem Anbieter.',
 }
