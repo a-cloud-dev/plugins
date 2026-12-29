@@ -123,6 +123,14 @@ fn went_on(order: &Order, via: i64) -> Result<()> {
     .map(|_| ())
 }
 
+fn must_be_looked_at(id: i64, order: &Order) -> Result<()> {
+    statement("UPDATE far_folder SET whole = false WHERE mailbox = $1 AND shelf = $2")
+        .bind(id)
+        .bind(order.shelf)
+        .execute()
+        .map(|_| ())
+}
+
 pub fn carried(id: i64, round: i64, order: &Order, done: &Done) -> Result<bool> {
     hold(id, round)?;
     let _turn = Turn::take(&connected::owner(id.into()))?;
@@ -133,7 +141,10 @@ pub fn carried(id: i64, round: i64, order: &Order, done: &Done) -> Result<bool> 
     };
     match done {
         Done::Refused | Done::Renewed => stumbled(order.wish, order.version, order.via)?,
-        Done::Broken => stumbled(order.wish, order.version, order.begun())?,
+        Done::Broken => {
+            must_be_looked_at(id, order)?;
+            stumbled(order.wish, order.version, order.begun())?;
+        }
         Done::Missing => {
             left(order)?;
             went_on(order, order.via)?;
@@ -143,12 +154,7 @@ pub fn carried(id: i64, round: i64, order: &Order, done: &Done) -> Result<bool> 
             went_on(order, order.shelf)?;
         }
         Done::Copied(_) if is_seen => went_on(order, order.shelf)?,
-        Done::Copied(_) => {
-            statement("UPDATE far_folder SET whole = false WHERE mailbox = $1 AND shelf = $2")
-                .bind(id)
-                .bind(order.shelf)
-                .execute()?;
-        }
+        Done::Copied(_) => must_be_looked_at(id, order)?,
         Done::Well => well(id, order)?,
     }
     Ok(is_seen)

@@ -234,3 +234,47 @@ fn a_discarded_draft_that_is_fetched_back_and_sent_leaves_nothing_there() {
     assert_eq!(there(&mut provider, "Drafts", "Boat"), 0);
     assert_eq!(there(&mut provider, "Trash", "Boat"), 0);
 }
+
+#[test]
+fn a_copy_whose_answer_was_lost_is_not_made_again() {
+    let (mut post, mut provider, boat) = boat();
+    provider.lacks = vec!["MOVE"];
+    let plan = talk(&mut post, "/", "Plan");
+    post.deed("trash", &[&boat], "inbox", "");
+    provider.cut_after(&mut post, "UID COPY");
+    post.deed("star", &[&plan], "inbox", "");
+    provider.again(&mut post);
+    later(&mut post);
+    provider.again(&mut post);
+    for _ in 0..2 {
+        later(&mut post);
+        provider.whole(&mut post);
+    }
+    assert_eq!(there(&mut provider, "Trash", "Boat"), 1);
+    assert_eq!(there(&mut provider, "INBOX", "Boat"), 0);
+    assert_eq!(wishes(&mut post), 0);
+}
+
+#[test]
+fn a_target_that_vanishes_after_a_lost_answer_is_made_anew() {
+    let (mut post, mut provider) = start(|program| {
+        program.done("CREATE Boats");
+        program.append("INBOX", "()", &mail("Boat"));
+    });
+    provider.lacks = vec!["MOVE"];
+    let boat = talk(&mut post, "/", "Boat");
+    let page = post.page("/");
+    let mut all = page["frame"]["folders"].as_array().into_iter().flatten();
+    let boats = all.find(|one| one["name"] == "Boats").unwrap();
+    let boats = boats["id"].as_str().unwrap().to_owned();
+    post.deed("move", &[&boat], "inbox", &boats);
+    provider.cut_after(&mut post, "UID COPY");
+    provider.program.done("DELETE Boats");
+    for _ in 0..4 {
+        later(&mut post);
+        provider.whole(&mut post);
+    }
+    assert_eq!(there(&mut provider, "Boats", "Boat"), 1);
+    assert_eq!(there(&mut provider, "INBOX", "Boat"), 0);
+    assert_eq!(wishes(&mut post), 0);
+}

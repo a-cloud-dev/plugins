@@ -65,8 +65,8 @@ pub fn resolve(id: i64, round: i64, after: i64) -> Result<Option<i64>> {
 }
 
 fn missed(wish: &Wish, shelf: i64) -> Result<()> {
-    let is_looked_at = far_of(wish.mailbox, shelf)?.is_some_and(|row| row.whole);
-    match is_looked_at {
+    let is_clear = far_of(wish.mailbox, shelf)?.is_none_or(|row| row.whole || row.gone);
+    match is_clear {
         true => stumbled(wish.id.into(), wish.version, 0),
         false if wish.tries < PATIENT => stumbled(wish.id.into(), wish.version, wish.via),
         false => Ok(()),
