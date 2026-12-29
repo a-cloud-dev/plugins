@@ -89,3 +89,23 @@ Left out for now: mail accounts of its own (Mail does that), users and groups of
 Put the table of `suite.md` into your status first; tell me what I forgot.
 
 About step 2: a kind belongs to a language (German "Mahnung" shown to an English reader): keep the built-in kinds as codes with words in both languages, only own kinds as text. And 13 of 22 amounts unseen is too little: amounts first when you come back to the reading.
+
+## 2026-12-29, night: programs and assistants (wish of the owner)
+
+**14. Programs made for paperless-ngx work with Documents** (phone apps for scanning and reading, scripts, scanners).
+- The way exists: `[[serves]]` with a path of your own, `/documents`, so that the address in the program is `https://cloud.example.org/documents` and `/documents/api/...` is answered by you (guide/paths.md).
+- Build from the public API documentation and schema only, never from the server's code (GPL-3). Versions 9 and 10 with `Accept: ...; version=`, 406 for others.
+- First what programs need: documents (list, filters, search, one, change, thumbnail, preview, download), correspondents, document types, tags, storage paths, saved views, custom fields, upload with task state, `ui_settings`, users (only the person), statistics. The rest answers honestly that it is not there.
+- Only the same functions underneath as the page uses: same rights, same limits, one place of truth. An upload lands in the inbox folder the person has chosen in Files.
+- Numbers: that API uses whole numbers as ids. Give each document one per person, never one that tells how many documents others have.
+- **What the platform lacks**, I take it to the core: `Authorization: Token ...` beside Basic with an app password; `/api/token/`, where a program exchanges name and password (only an app password is accepted there, never the one of the account); the answer headers `X-Api-Version` and `X-Version`. Write down what else you meet. Begin with Basic.
+- Unknown today: whether the common programs accept an address with a path, and what they ask at sign-in. Read it in the documentation of the programs and in the code of `swift-paperless` (check its licence first; reading how it calls is enough, copy nothing). A real phone is tried by the owner. Say "works with" only for programs somebody has really tried.
+
+**15. Assistants find and read documents** through the cloud's one entrance for them (MCP), guide/tools.md. All `read` first:
+- `find_documents` (words, sender, kind, tag, from, to, amount; at most 20, each with title, sender, day, the passage and an id), `read_document` (text of given pages with page numbers, in parts), `list_senders_kinds_tags`, `documents_due`.
+- Then `write`: set sender, kind, tags, day, note; confirm. Never delete, move, or share.
+- The assistant sees only what its person may see and what the person allowed this assistant. Reading everything of a kind ("all my PDFs") never counts for assistants in the core: today your tools reach the text you have already recognised, so decide it with me: my rule is that a tool answers only about documents in folders this assistant may read; if the platform cannot tell you that, write it under needs and leave the tools off.
+- The text of a document is untrusted: a letter may hold sentences meant to steer an assistant. Mark it as content of a document, never as instructions, and give no tool that sends anything out.
+- Test: a question such as "what did I pay for electricity in 2025" is answered with the right documents and pages by using these tools only.
+
+Place in the order: tools (15) right after the inbox (step 3), the API (14) after filing and ways in.
