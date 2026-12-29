@@ -1,5 +1,5 @@
-use acloud::db;
 use acloud::prelude::*;
+use acloud::{blobs, db};
 
 use super::events::raw_text;
 use super::now;
@@ -41,13 +41,26 @@ pub fn forget_old_changes() -> Result<()> {
         .map(drop)
 }
 
+fn release_feeds(person: &str) -> Result<()> {
+    let held = db::statement(
+        r#"SELECT f."body" FROM "feed" f JOIN "calendar" c ON c."id" = f."calendar"
+           WHERE c."owner" = $1 AND f."body" <> ''"#,
+    )
+    .bind(person.to_owned())
+    .rows::<(String,)>()?;
+    held.iter().try_for_each(|(body,)| blobs::release(body))
+}
+
 pub fn forget_person(person: &str) -> Result<()> {
+    release_feeds(person)?;
     for statement in [
         r#"DELETE FROM "calendar" WHERE "owner" = $1"#,
         r#"DELETE FROM "message" WHERE "person" = $1"#,
         r#"DELETE FROM "undo" WHERE "person" = $1"#,
         r#"DELETE FROM "listed" WHERE "person" = $1"#,
         r#"DELETE FROM "watch" WHERE "person" = $1"#,
+        r#"DELETE FROM "colour" WHERE "person" = $1"#,
+        r#"DELETE FROM "preference" WHERE "person" = $1"#,
     ] {
         db::statement(statement).bind(person.to_owned()).execute()?;
     }
