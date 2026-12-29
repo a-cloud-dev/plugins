@@ -30,22 +30,27 @@ function stateOf(t: Texts, row: AccountRow): string {
   return parts.join(' · ')
 }
 
-function EnterKey({ row, teller, here }: Pick<TabProps, 'teller' | 'here'> & { row: AccountRow }) {
+function EnterKey({ row, teller, here, onDone }: Pick<TabProps, 'teller' | 'here'> & { row: AccountRow; onDone: () => void }) {
   const t = useT()
   const surface = useSurface()
-  const enter = ({ password, server, login }: Key) => void teller.run('post', post(`/mailboxes/${row.id}/password`), { password, server, login }, here)
+  const enter = async ({ password, server, login, outlet }: Key) => {
+    if (await teller.run('post', post(`/mailboxes/${row.id}/password`), { password, server, login, outlet }, here)) onDone()
+  }
   const data: KeyData = {
-    words: { enter: t('box.enter'), connect: t('box.connect'), password: t('box.password'), server: t('box.server'), login: t('box.login') },
+    words: { enter: t('box.enter'), connect: t('box.connect'), password: t('box.password'), server: t('box.server'), login: t('box.login'), outlet: t('box.outlet') },
     title: addressTitle(row.address),
     trouble: row.trouble === 'refused' ? troubleOf(t, row) : '',
     isUnfound: row.state === 'unfound',
+    isOpen: row.hint === null && (row.outlet === '' || row.state === 'on'),
     server: row.server,
     login: row.login,
+    outlet: row.outlet,
   }
-  return <Surface name="key" label={t('box.enter')} surface={surface} data={data} height="content" onMessage={({ data: sent }) => enter(sent as Key)} />
+  return <Surface name="key" label={t('box.enter')} surface={surface} data={data} height="content" onMessage={({ data: sent }) => void enter(sent as Key)} />
 }
 
-type Ask = (row: AccountRow, what: 'name' | 'part') => void
+type What = 'name' | 'part' | 'key'
+type Ask = (row: AccountRow, what: What) => void
 
 function Doings({ row, onAsk }: { row: AccountRow; onAsk: Ask }) {
   const t = useT()
@@ -53,11 +58,11 @@ function Doings({ row, onAsk }: { row: AccountRow; onAsk: Ask }) {
   const visit = useGoing()
   if (row.state !== 'on') return <Button variant="text" onPress={() => onAsk(row, 'part')}>{t('cancel')}</Button>
   const open = { id: 'open', label: t('box.open'), icon: 'inbox' as const }
-  const others = [{ id: 'name', label: t('box.name'), icon: 'edit' as const }, { id: 'part', label: t('box.part'), icon: 'trash' as const }]
+  const others = [{ id: 'name', label: t('box.name'), icon: 'edit' as const }, { id: 'key', label: t('box.key'), icon: 'lock' as const }, { id: 'part', label: t('box.part'), icon: 'trash' as const }]
   return (
     <>
       {narrow ? null : <Button variant="outlined" to={boxPath(row.id)}>{t('box.open')}</Button>}
-      <Menu label={t('more')} icon="more" items={narrow ? [open, ...others] : others} onChoose={(id) => (id === 'open' ? void visit('get', boxPath(row.id)) : onAsk(row, id === 'name' ? 'name' : 'part'))} />
+      <Menu label={t('more')} icon="more" items={narrow ? [open, ...others] : others} onChoose={(id) => (id === 'open' ? void visit('get', boxPath(row.id)) : onAsk(row, id as What))} />
     </>
   )
 }
@@ -66,7 +71,8 @@ function Account({ row, teller, here, onAsk }: Pick<TabProps, 'teller' | 'here'>
   const t = useT()
   const trouble = troubleOf(t, row)
   const state = stateOf(t, row)
-  const canEnter = row.trouble !== 'microsoft' && !WAITING.includes(row.state) && (row.state !== 'on' || row.trouble === 'refused')
+  const [isAsked, setAsked] = useState(false)
+  const canEnter = isAsked || (row.trouble !== 'microsoft' && !WAITING.includes(row.state) && (row.state !== 'on' || row.trouble === 'refused'))
   return (
     <Stack gap={2}>
       <Row gap={3}>
@@ -77,13 +83,13 @@ function Account({ row, teller, here, onAsk }: Pick<TabProps, 'teller' | 'here'>
           {trouble === '' ? null : <Text tone="danger" size="small">{trouble}</Text>}
         </Stack>
         <Spacer />
-        <Doings row={row} onAsk={onAsk} />
+        <Doings row={row} onAsk={(one, what) => (what === 'key' ? setAsked(true) : onAsk(one, what))} />
       </Row>
       {canEnter ? (
         <>
           {row.state === 'unfound' ? null : <Text>{row.hint?.text ?? t('box.usual')}</Text>}
           {row.hint?.link ? <Row><Button variant="text" to={row.hint.link}>{t('box.way')}</Button></Row> : null}
-          <EnterKey row={row} teller={teller} here={here} />
+          <EnterKey row={row} teller={teller} here={here} onDone={() => setAsked(false)} />
         </>
       ) : null}
     </Stack>
@@ -109,7 +115,7 @@ function Further({ teller, here }: Pick<TabProps, 'teller' | 'here'>) {
 export function AccountsTab({ view: { accounts }, teller, here }: TabProps) {
   const t = useT()
   const [wanted, setWanted] = useState(-1)
-  const [asked, setAsked] = useState<{ row: AccountRow; what: 'name' | 'part' } | null>(null)
+  const [asked, setAsked] = useState<{ row: AccountRow; what: What } | null>(null)
   const part = (row: AccountRow) => void teller.run('delete', remove(`/mailboxes/${row.id}`), {}, here)
   const isSettled = accounts.every((row) => row.state === 'on')
   const isWanted = accounts.length === 0 || wanted === accounts.length

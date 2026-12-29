@@ -1,6 +1,6 @@
 import { useCall, useEffect, useRef, useShared, useState, useT, type Json } from '@a-cloud/ui'
 import { fill } from './format.ts'
-import { boxed, shownBox } from './paths.ts'
+import { boxed, inBoxOf, shownBox } from './paths.ts'
 import { isLost, useGoing } from './visit.ts'
 
 type Method = Parameters<ReturnType<typeof useGoing>>[0]
@@ -19,6 +19,8 @@ export type Teller = {
   reload: (path: string) => Promise<void>
   run: (method: Method, path: string, data: object, then: string, done?: string) => Promise<boolean>
 }
+
+export const within = (frame: { person: string }, teller: Teller): Teller => ({ ...teller, ask: (method, path, data, options) => teller.ask(method, inBoxOf(frame, path), data, options) })
 
 const KEPT = 20
 export const TOAST_SECONDS = 8

@@ -13,10 +13,11 @@ export const stayIn = (person: string): string => (box = boxOf(person))
 
 export const shownBox = (): string => box
 
-export function boxed(path: string, id = box): string {
-  if (id === '' || OWN.test(path) || /[?&]box=/.test(path)) return path
-  return `${path}${path.includes('?') ? '&' : '?'}box=${id}`
-}
+const placed = (path: string, id: string): string => (id === '' ? path : `${path}${path.includes('?') ? '&' : '?'}box=${id}`)
+
+export const boxed = (path: string, id = box): string => (OWN.test(path) || /[?&]box=/.test(path) ? path : placed(path, id))
+
+export const inBoxOf = ({ person }: { person: string }, path: string): string => placed(path, boxOf(person))
 
 export const boxPath = (id: number | null): GetPath => (id === null ? get('/') : (`/?box=${id}` as GetPath))
 

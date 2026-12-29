@@ -9,6 +9,7 @@ import type { Search } from '../state/useSearch.ts'
 import { isInbox } from '../state/deeds.ts'
 import { placeName, SPOTS } from './places.ts'
 import type { Frame as FrameData, LabelRow } from './types.ts'
+import { Troubles } from './Troubles.tsx'
 import { useGoing, useLost } from './visit.ts'
 
 export type Children = Parameters<typeof Page>[0]['children']
@@ -32,8 +33,6 @@ function Spots({ frame, place }: Pick<Props, 'frame' | 'place'>) {
     </NavSection>
   )
 }
-
-const PART = 140
 
 const depth = (label: LabelRow, all: LabelRow[]): string => {
   const parents = all.filter((one) => label.name.startsWith(`${one.name}/`))
@@ -100,13 +99,7 @@ function Notices({ frame, here, teller }: Pick<Props, 'frame' | 'here' | 'teller
           </Row>
         </Callout>
       ) : null}
-      {frame.troubles.map((one) => (
-        <Callout key={one.id} tone="danger" title={fill(t('trouble'), { subject: headline(one.subject, PART) || t('subject.none'), people: headline(one.people.join(', '), PART), reason: headline(one.reason, PART) })}>
-          <Row gap={2}>
-            <Button onPress={() => void teller.run('delete', remove(`/troubles/${one.id}`), {}, here)}>{t('hide')}</Button>
-          </Row>
-        </Callout>
-      ))}
+      <Troubles troubles={frame.troubles} here={here} teller={teller} />
     </>
   )
 }

@@ -28,7 +28,6 @@ type Props = Omit<LettersEvents, 'on'> & {
   wanted: string
   onFound: () => void
   teller: Teller
-  isWritable: boolean
   onAnswer: (answer: Answer) => void
   onAct: (act: CardAct) => void
   onWrite: (address: string) => void
@@ -79,13 +78,13 @@ export function closedOf(t: Texts, message: Message): ClosedLetter {
   }
 }
 
-function menuOf(t: Texts, message: Message, last: boolean, isWritable: boolean): MenuItems {
+function menuOf(t: Texts, message: Message, last: boolean): MenuItems {
   const items: MenuItems = [
     ...(last ? [] : [{ id: 'fold', label: t('message.fold') }]),
-    ...(isWritable ? [{ id: 'reply', label: t('reply'), icon: 'reply' as const }] : []),
-    ...(isWritable && message.to.length + message.cc.length > 1 ? [{ id: 'all', label: t('reply.all'), icon: 'reply-all' as const }] : []),
-    ...(isWritable ? [{ id: 'forward', label: t('forward'), icon: 'forward' as const }] : []),
-    { id: 'unread', label: t('act.unread.from'), icon: 'eye', separator: isWritable },
+    { id: 'reply', label: t('reply'), icon: 'reply' },
+    ...(message.to.length + message.cc.length > 1 ? [{ id: 'all', label: t('reply.all'), icon: 'reply-all' as const }] : []),
+    { id: 'forward', label: t('forward'), icon: 'forward' },
+    { id: 'unread', label: t('act.unread.from'), icon: 'eye', separator: true },
     { id: message.kind === 'trash' ? 'delete' : 'trash', label: t(message.kind === 'trash' ? 'message.delete' : 'message.trash'), icon: 'trash' },
     { id: 'original', label: t('original'), icon: 'file' },
   ]
@@ -103,7 +102,7 @@ function leaveOf(t: Texts, { link, at_once, state }: Leave) {
   return { word: t(state === 'failed' ? 'leave.failed' : 'unsubscribe'), link, how: at_once && state === '' ? ('ask' as const) : ('page' as const) }
 }
 
-function Head({ isWritable, message, own, last, ruled, allFirst, facts, onFacts, onLeave, onAnswer, onAct, onFold, onKey }: Props & { facts: boolean; onFacts: () => void; onLeave: () => void }) {
+function Head({ message, own, last, ruled, allFirst, facts, onFacts, onLeave, onAnswer, onAct, onFold, onKey }: Props & { facts: boolean; onFacts: () => void; onLeave: () => void }) {
   const t = useT()
   const { from, mine, body } = message
   const receivers = [...message.to, ...message.cc].map((one) => (own.includes(one.address.toLowerCase()) ? t('me.to') : firstName(one)))
@@ -124,18 +123,18 @@ function Head({ isWritable, message, own, last, ruled, allFirst, facts, onFacts,
     leaving: message.leaving ? t('leaving') : '',
     starred: message.starred,
     star: t(message.starred ? 'act.unstar' : 'act.star'),
-    answer: isWritable ? t(first === 'all' ? 'reply.all' : 'reply') : '',
+    answer: t(first === 'all' ? 'reply.all' : 'reply'),
     leave: body?.unsubscribe && !body.origin?.forged && message.kind !== 'spam' ? leaveOf(t, body.unsubscribe) : null,
   }
   return (
     <Row gap={1}>
       <Letters data={{ closed: [], head, line: ruled ? 'above' : '', marked: [] }} on={{ facts: onFacts, star: () => onAct('star'), leave: onLeave, answer: () => onAnswer(first) }} onKey={onKey} />
-      <Menu label={t('more')} icon="more" items={menuOf(t, message, last, isWritable)} onChoose={choose} />
+      <Menu label={t('more')} icon="more" items={menuOf(t, message, last)} onChoose={choose} />
     </Row>
   )
 }
 
-function Opened({ isWritable, allFirst, message, body, last, answering, onNeed, marked, wanted, onFound, teller, onAnswer, onAct, onKey, onWrite }: Props & { body: Body }) {
+function Opened({ allFirst, message, body, last, answering, onNeed, marked, wanted, onFound, teller, onAnswer, onAct, onKey, onWrite }: Props & { body: Body }) {
   const t = useT()
   const several = message.to.length + message.cc.length > 1
   const answers = several ? (allFirst ? (['all', 'reply'] as const) : (['reply', 'all'] as const)) : (['reply'] as const)
@@ -145,7 +144,7 @@ function Opened({ isWritable, allFirst, message, body, last, answering, onNeed, 
       {body.invitation === null || body.origin?.forged || message.mine || message.kind === 'spam' ? null : <Invited message={message} index={body.invitation} teller={teller} />}
       <Content body={body} marked={marked} onKey={onKey} onWrite={onWrite} onOriginal={() => onAct('original')} />
       <Attachments message={message.id} files={body.files.filter((file) => !file.inside)} onNeed={onNeed} wanted={wanted} onFound={onFound} teller={teller} />
-      {isWritable && last && !answering ? (
+      {last && !answering ? (
         <Row gap={2} wrap>
           {answers.map((answer) => (
             <Button key={answer} variant="outlined" onPress={() => onAnswer(answer)}>{t(answer === 'all' ? 'reply.all' : 'reply')}</Button>

@@ -4,7 +4,7 @@ import { nameOf } from '../shared/people.ts'
 import type { Frame } from '../shared/types.ts'
 import type { Compose } from '../state/useCompose.ts'
 import { Questions, SendKey, useGo } from './Sending.tsx'
-import { Heads, Words } from './WritingFields.tsx'
+import { Heads, Sender, Words } from './WritingFields.tsx'
 import { WritingFoot } from './WritingFoot.tsx'
 
 type Props = { frame: Frame; compose: Compose; teller: Teller; onLeave: () => void }
@@ -29,7 +29,7 @@ export function ComposeBelow({ frame, compose, teller, onLeave }: Props) {
         <IconButton icon="open" label={t('compose.window')} onPress={onLeave} />
         <IconButton icon="close" label={t('close')} onPress={() => void close()} />
       </Row>
-      {isFolded ? null : <Heads frame={frame} compose={compose} writing={writing} isRefused={sending.isRefused} />}
+      {isFolded ? <Sender frame={frame} writing={writing} /> : <Heads frame={frame} compose={compose} writing={writing} isRefused={sending.isRefused} />}
       <Words compose={compose} writing={writing} />
       <SendKey sending={sending} teller={teller} />
       <Questions sending={sending} />

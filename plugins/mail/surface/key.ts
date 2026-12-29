@@ -12,22 +12,25 @@ export default function draw(surface: SurfaceArea<KeyData>): void {
   const show = () => (button.textContent = surface.data.words.enter)
 
   const ask = async () => {
-    const { words, title, trouble, isUnfound, server, login } = surface.data
-    const start = { title, confirm: words.connect, ...(trouble && { error: trouble }) }
-    const key = password(words.password, { required: true, maxLength: LONGEST })
-    if (!isUnfound) {
-      const answer = await surface.dialog({ ...start, fields: { password: key } })
-      return answer && surface.send('key', { password: answer.values.password, server: '', login: '' })
+    const { words, title, trouble, isUnfound, isOpen, server, login, outlet } = surface.data
+    const incoming = {
+      server: text(words.server, { value: server, required: true, maxLength: LONGEST, example: 'imap.example.org' }),
+      login: text(words.login, { value: login, required: true, maxLength: LONGEST }),
     }
+    const outgoing = { outlet: text(words.outlet, { value: outlet, maxLength: LONGEST, example: 'smtp.example.org' }) }
     const answer = await surface.dialog({
-      ...start,
+      title,
+      confirm: words.connect,
+      ...(trouble && { error: trouble }),
       fields: {
-        server: text(words.server, { value: server, required: true, maxLength: LONGEST, example: 'imap.example.org' }),
-        login: text(words.login, { value: login, required: true, maxLength: LONGEST }),
-        password: key,
+        ...(isUnfound && incoming),
+        ...((isUnfound || isOpen) && outgoing),
+        password: password(words.password, { required: true, maxLength: LONGEST }),
       },
     })
-    if (answer) surface.send('key', { ...answer.values })
+    if (!answer) return
+    const { password: typed, server: inlet = '', login: name = '', outlet: way = '' } = answer.values
+    surface.send('key', { password: typed, server: inlet, login: name, outlet: way })
   }
   button.addEventListener('click', () => void ask())
   surface.onFocus(() => button.focus())

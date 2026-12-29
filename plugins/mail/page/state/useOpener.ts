@@ -1,6 +1,7 @@
 import { useCall, useT } from '@a-cloud/ui'
-import { get, post } from '../generated.ts'
-import type { Teller } from '../shared/act.ts'
+import { get, post, type GetPath } from '../generated.ts'
+import { within, type Teller } from '../shared/act.ts'
+import { inBoxOf } from '../shared/paths.ts'
 import type { Draft, Frame } from '../shared/types.ts'
 import { begun, type Windows } from './windows.ts'
 import { fresh, resumed } from './writing.ts'
@@ -21,17 +22,17 @@ export function useOpener(teller: Teller, windows: Windows): Opener {
   }
   const comeBack = async (frame: Frame, mark: string) => {
     const [id = '', line = ''] = mark.split('.')
-    const { data } = await call('get', get(`/drafts/${id}?line=${line}`))
+    const { data } = await call('get', inBoxOf(frame, `/drafts/${id}?line=${line}`) as GetPath)
     if (data) windows.open(frame, begun(resumed(frame, data as Draft)))
   }
   const resume = async (frame: Frame, id: string) => {
     if (isRefused(frame)) return
     if (windows.show(id)) return
-    const draft = await teller.ask<Draft>('get', get(`/drafts/${id}`))
+    const draft = await within(frame, teller).ask<Draft>('get', get(`/drafts/${id}`))
     if (draft !== null) windows.open(frame, begun(resumed(frame, draft)))
   }
   const callBack = async (frame: Frame, submission: string) => {
-    const found = await teller.ask<{ draft: string }>('post', post('/cancel'), { submission })
+    const found = await within(frame, teller).ask<{ draft: string }>('post', post('/cancel'), { submission })
     if (found === null) return false
     await resume(frame, found.draft)
     return true

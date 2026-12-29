@@ -1,12 +1,12 @@
 import { openPage, type Reply, type Visit } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
-import { frame, mail, message, open } from './testkit.ts'
+import { doc, frame, mail, message, open } from './testkit.ts'
 
 const own = { id: null, address: '', name: '', trouble: '', copied: true, unread: 2 }
 const far = { id: 5, address: 'ada@web.de', name: '', trouble: '', copied: true, unread: 7 }
 const there = { ...frame, person: 'mailbox:5', mailboxes: [own, far], may_connect: true }
 const hint = { text: 'First allow IMAP at web.de.', link: 'https://hilfe.web.de/' }
-const account = { id: 5, address: 'ada@web.de', name: '', state: 'asking', trouble: '', server: 'imap.web.de', login: 'ada@web.de', hint, fetched_at: null, copied: false, count: 0, skipped: 0 }
+const account = { id: 5, address: 'ada@web.de', name: '', state: 'asking', trouble: '', server: 'imap.web.de', outlet: 'smtp.web.de', login: 'ada@web.de', hint, fetched_at: null, copied: false, count: 0, skipped: 0 }
 
 const setup = (accounts: object[], answer?: (visit: Visit) => Reply, changes: object = {}, tab = 'accounts') =>
   openPage({ view: 'Setup', data: JSON.parse(JSON.stringify({ frame: { ...frame, may_connect: true, ...changes }, tab, filters: [], forwards: [], absence: { enabled: false, subject: '', text: '', start: null, end: null, known: false }, templates: [], imports: [], subscriptions: [], accounts })), visit: answer })
@@ -44,12 +44,87 @@ test('what is done in a connected mailbox is done there', async () => {
   expect(asked.every((path) => path === 'post /do?box=5')).toBe(true)
 })
 
-test('nothing is written from a connected mailbox', async () => {
-  const page = await mail({ frame: there, open })
-  expect(page.all('NavAction')).toEqual([])
-  expect(buttons(page)).not.toContain('Reply')
-  expect(buttons(page)).not.toContain('Forward')
-  expect(page.all('NavSection').find((one) => one.props.title === 'Folders')?.props.action).toBeUndefined()
+const web = { address: 'ada@web.de', name: 'Ada Berg', default: true }
+const writable = { ...there, identities: [web] }
+const texts = (page: Awaited<ReturnType<typeof mail>>) => page.all('Text').map((one) => one.children.join(''))
+const draft = { draft: '9', line: '', from: 'alias@web.de', to: [], cc: [], bcc: [], subject: 'Oars', body: doc('Hi'), quote: { message: '', forward: false, answers: '' }, files: [], talk: '9' }
+const sent = { submission: '1', undo_seconds: 10, send_at: '2026-12-23T08:00:00Z', scheduled: false }
+
+test('what is written in a connected mailbox stays with it, also when another one is shown', async () => {
+  const answer = ({ path }: Visit): Reply => (path.startsWith('/send') ? { value: sent } : path.startsWith('/drafts/') ? { value: draft } : path.startsWith('/drafts') ? { value: { draft: '3', line: 'l', files: [], split: false, lost: [] } } : path.startsWith('/cancel') ? { value: { draft: '3' } } : {})
+  const page = await mail({ frame: writable, compose: 'lena@example.com' }, answer)
+  expect(texts(page)).toContain('From Ada Berg <ada@web.de>')
+  await page.fire(page.find('RichText', 'Message'), 'change', doc('At noon'))
+  await page.press(page.find('Button', 'Send'))
+  await page.fire(page.find('Dialog', 'Send without a subject?'), 'confirm', null)
+  const written = page.visits.find((visit) => visit.path === '/send?box=5')
+  expect(written?.data).toMatchObject({ from: 'ada@web.de' })
+  await page.fire(page.find('Toast'), 'action', null)
+  expect(paths(page.visits)).toContain('post /cancel?box=5')
+  expect(paths(page.visits)).toContain('get /drafts/3?box=5')
+})
+
+test('an answer in a connected mailbox names its address before anything is written', async () => {
+  const page = await mail({ frame: writable, open: { ...open, messages: [{ ...message, to: [web] }] } })
+  await page.fire(page.find('WhenVisible'), 'visible', null)
+  await page.press(page.find('Button', 'Reply'))
+  expect(texts(page)).toContain('From Ada Berg <ada@web.de>')
+  expect(page.find('NavAction').props.label).toBe('Write')
+})
+
+test('the own mailbox names its address too and asks for no other', async () => {
+  const page = await mail({ compose: 'lena@example.com' }, ({ path }) => (path.startsWith('/send') ? { value: sent } : {}))
+  expect(texts(page)).toContain('From Ada Berg <ada@example.org>')
+  await page.press(page.find('Button', 'Send'))
+  await page.fire(page.find('Dialog', 'Send without a subject?'), 'confirm', null)
+  expect(paths(page.visits)).toContain('post /send')
+})
+
+test('a draft written elsewhere under another address goes out from this one', async () => {
+  const page = await mail({ frame: writable, compose: '9' }, () => ({ value: draft }))
+  expect(paths(page.visits)).toContain('get /drafts/9?box=5')
+  expect(texts(page)).toContain('From Ada Berg <ada@web.de>')
+})
+
+const trouble = { id: 7, mailbox: 5, from: 'ada@web.de', subject: 'Boat', people: ['lena@example.com'], reason: 'The password was not accepted.' }
+
+test('a mail that may have gone out leaves the choice to the person', async () => {
+  const page = await mail({ frame: { ...frame, troubles: [{ ...trouble, kind: 'unsure', reason: '' }] } })
+  expect(page.find('Callout').props.title).toBe('We do not know whether “Boat” went out from ada@web.de.')
+  expect(texts(page).join()).toContain('could arrive twice')
+  await page.press(page.find('Button', 'Send again'))
+  expect(paths(page.visits)).toContain('post /troubles/7/again')
+  await page.press(page.find('Button', 'Leave it'))
+  expect(paths(page.visits)).toContain('delete /troubles/7')
+})
+
+test('a mail the provider refused says why and can be sent again', async () => {
+  const page = await mail({ frame: { ...frame, troubles: [{ ...trouble, kind: 'unsent' }] } })
+  expect(page.find('Callout').props.title).toBe('“Boat” was not sent from ada@web.de. The password was not accepted.')
+  expect(buttons(page)).toEqual(expect.arrayContaining(['Send again', 'Hide']))
+  const own = await mail({ frame: { ...frame, troubles: [{ ...trouble, mailbox: null, from: '', kind: 'undelivered' }] } })
+  expect(own.find('Callout').props.title).toContain('was not delivered to lena@example.com')
+  expect(buttons(own)).not.toContain('Send again')
+})
+
+const labels = (page: Awaited<ReturnType<typeof mail>>) => page.all('Surface').map((one) => one.props.label)
+
+test('the password of a mailbox can be entered again at any time', async () => {
+  const page = await setup([{ ...account, state: 'on' }], () => ({ value: null }))
+  expect(labels(page)).not.toContain('Enter the password')
+  await page.fire(page.find('Menu', 'More'), 'choose', 'key')
+  const area = page.find('Surface', 'Enter the password')
+  expect(area.props.data).toMatchObject({ isUnfound: false, isOpen: false })
+  await page.fire(area, 'message', { type: 'key', data: { password: 'new', server: '', login: '', outlet: '' } })
+  expect(page.visits.find((visit) => visit.path === '/mailboxes/5/password')?.data).toMatchObject({ password: 'new' })
+  expect(labels(page)).not.toContain('Enter the password')
+})
+
+test('the outgoing server is asked for where nobody knows it', async () => {
+  const open = async (changes: object) => (await setup([{ ...account, ...changes }])).find('Surface', 'Enter the password').props.data
+  expect(await open({ outlet: '', hint: null })).toMatchObject({ isUnfound: false, isOpen: true })
+  expect(await open({ outlet: 'smtp.boats.example', hint: null })).toMatchObject({ isOpen: false })
+  expect(await open({ outlet: '', state: 'unfound', server: '', hint: null })).toMatchObject({ isUnfound: true })
 })
 
 test('a mailbox whose password is no longer accepted says so', async () => {
@@ -123,9 +198,9 @@ test('the way to the password is told and the password goes to its mailbox only'
   expect(page.find('Button', 'Open the instructions').props.to).toBe('https://hilfe.web.de/')
   const area = page.find('Surface', 'Enter the password')
   expect(area.props.data).toMatchObject({ isUnfound: false, title: 'ada@web.de' })
-  await page.fire(area, 'message', { type: 'key', data: { password: 'word', server: '', login: '' } })
+  await page.fire(area, 'message', { type: 'key', data: { password: 'word', server: '', login: '', outlet: '' } })
   const sent = page.visits.find((visit) => visit.path === '/mailboxes/5/password')
-  expect(sent?.data).toEqual({ password: 'word', server: '', login: '' })
+  expect(sent?.data).toEqual({ password: 'word', server: '', login: '', outlet: '' })
 })
 
 test('servers are asked for only when they were not found', async () => {

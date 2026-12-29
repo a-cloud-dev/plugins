@@ -213,4 +213,9 @@ export const en = {
   'away.on': 'Your absence reply is on',
   'away.change': 'Change or end',
   trouble: '“{subject}” was not delivered to {people}. {reason}',
+  'trouble.unsent': '“{subject}” was not sent from {from}. {reason}',
+  'trouble.unsure': 'We do not know whether “{subject}” went out from {from}.',
+  'trouble.unsure.why': 'The connection broke at the very last moment. Look into Sent at your provider first. If you send it again, it could arrive twice.',
+  'trouble.again': 'Send again',
+  'trouble.leave': 'Leave it',
 }

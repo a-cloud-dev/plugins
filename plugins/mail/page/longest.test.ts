@@ -38,7 +38,7 @@ const page = (view: string, data: object) => openPage({ view, data: JSON.parse(J
 
 test.each<[string, () => Promise<unknown>]>([
   ['the list', () => mail({ list: { rows: [line], next: null } }, answers)],
-  ['a message that did not arrive', () => mail({ frame: { ...frame, troubles: [{ id: 1, subject: LONG, people: crowd.map((one) => one.name), reason: LONG }] } }, answers)],
+  ['a message that did not arrive', () => mail({ frame: { ...frame, troubles: [{ id: 1, mailbox: 5, from: LONG, kind: 'unsent', subject: LONG, people: crowd.map((one) => one.name), reason: LONG }] } }, answers)],
   ['a conversation with an invitation', () => opened()],
   ['who it went to', async () => tell(await opened(), 'letters', 'facts')],
   ['leaving a newsletter', async () => tell(await opened(), 'letters', 'leave')],
