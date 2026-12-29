@@ -1,0 +1,90 @@
+use acloud::db::statement;
+use acloud::prelude::*;
+
+use super::PATIENT;
+use super::carry::{Decision, decide, finish};
+use crate::connected::{self, hold};
+use crate::store::{self, Turn, numbers};
+use crate::tables::Wish;
+
+const AT_ONCE: i64 = 200;
+
+pub(super) fn give_way(turn: &Turn, wish: &Wish, shelf: i64) -> Result<()> {
+    if store::rows(&turn.person, &[wish.letter], false)?.is_empty() {
+        statement(
+            "UPDATE far_folder SET whole = false WHERE mailbox = $1
+               AND id IN (SELECT folder FROM far_letter WHERE letter = $2)",
+        )
+        .bind(wish.mailbox)
+        .bind(wish.letter)
+        .execute()?;
+        statement(
+            "DELETE FROM far_letter WHERE letter = $2
+               AND folder IN (SELECT id FROM far_folder WHERE mailbox = $1)",
+        )
+        .bind(wish.mailbox)
+        .bind(wish.letter)
+        .execute()?;
+    } else {
+        store::move_letters(turn, &[wish.letter], shelf)?;
+    }
+    Wish::delete(wish.id).map(|_| ())
+}
+
+pub fn resolve(id: i64, round: i64, after: i64) -> Result<Option<i64>> {
+    hold(id, round)?;
+    let turn = Turn::take(&connected::owner(id.into()))?;
+    let some = statement(
+        "SELECT id FROM wish WHERE mailbox = $1 AND kind = 'place' AND open AND id > $2
+         ORDER BY id LIMIT $3",
+    );
+    let some = some.bind(id).bind(after).bind(AT_ONCE);
+    let some: Vec<(i64,)> = some.rows()?;
+    for (id,) in &some {
+        let Some(wish) = &Wish::find((*id).into())? else {
+            continue;
+        };
+        match decide(&turn, wish)? {
+            Decision::Done => finish(wish)?,
+            Decision::GiveWay(shelf) => give_way(&turn, wish, shelf)?,
+            Decision::Wait if wish.via != 0 && wish.tries < PATIENT => {
+                statement("UPDATE wish SET tries = tries + 1 WHERE id = $1")
+                    .bind(i64::from(wish.id))
+                    .execute()?;
+            }
+            Decision::Order(order) => {
+                let is_news = wish.via != 0 || order.row > wish.known;
+                statement(
+                    "UPDATE wish SET known = greatest(known, $2),
+                       due_at = CASE WHEN $3 THEN now() ELSE due_at END WHERE id = $1",
+                )
+                .bind(order.wish)
+                .bind(order.row)
+                .bind(is_news && wish.tries == 0)
+                .execute()?;
+            }
+            Decision::Wait => {}
+        }
+    }
+    Ok(some.last().map(|(id,)| *id))
+}
+
+pub fn forget_lost(mailbox: i64) -> Result<()> {
+    statement(
+        "DELETE FROM wish WHERE mailbox = $1 AND NOT EXISTS (SELECT 1 FROM far_letter l
+           JOIN far_folder f ON f.id = l.folder WHERE f.mailbox = $1 AND l.letter = wish.letter)",
+    )
+    .bind(mailbox)
+    .execute()
+    .map(|_| ())
+}
+
+pub(super) fn drop_rows(rows: &[i64]) -> Result<()> {
+    statement(
+        "UPDATE far_letter SET gone = true
+         WHERE id = ANY(cast(cast($1 AS text) AS bigint[]))",
+    )
+    .bind(numbers(rows))
+    .execute()
+    .map(|_| ())
+}

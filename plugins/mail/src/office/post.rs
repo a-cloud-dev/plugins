@@ -12,6 +12,7 @@ use crate::language::german;
 use crate::posting;
 use crate::store::tables::{NewParcel, Parcel, Reached};
 use crate::store::{self, Arrived, Marks, Placed, Turn};
+use crate::wishes;
 
 pub const WAITING: &str = "waiting";
 pub const SENT: &str = "sent";
@@ -83,6 +84,9 @@ pub fn draft(turn: &Turn, blob: Blob, key: &str, replaces: Option<i64>) -> Resul
             .filter(|one| one.draft)
             .map(|one| one.id)
             .collect();
+        if let ([old], Some(new)) = (old.as_slice(), letter) {
+            wishes::replaced(&turn.person, placed.folder, (*old, new))?;
+        }
         store::remove(turn, &old)?;
     }
     Ok((letter.ok_or_else(Error::not_found)?, arrived))

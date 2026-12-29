@@ -1,8 +1,16 @@
 use io_imap::rfc3501::append_stream::ImapMessageAppendStreamError;
+use io_imap::rfc3501::capability::ImapCapabilityGetError;
+use io_imap::rfc3501::copy::ImapMessageCopyError;
+use io_imap::rfc3501::create::ImapMailboxCreateError;
 use io_imap::rfc3501::examine::ImapMailboxExamineError;
+use io_imap::rfc3501::expunge::ImapMailboxExpungeError;
 use io_imap::rfc3501::fetch::ImapMessageFetchError;
 use io_imap::rfc3501::list::ImapMailboxListError;
 use io_imap::rfc3501::search::ImapMessageSearchError;
+use io_imap::rfc3501::select::ImapMailboxSelectError;
+use io_imap::rfc3501::store::ImapMessageStoreError;
+use io_imap::rfc4315::expunge_uid::ImapMessageExpungeUidError;
+use io_imap::rfc6851::r#move::ImapMessageMoveError;
 use io_imap::send::{ImapSendError, ImapStatusError};
 
 const LONGEST_REASON: usize = 200;
@@ -49,7 +57,15 @@ macro_rules! broken {
 }
 
 broken!(
+    ImapCapabilityGetError,
+    ImapMailboxCreateError,
+    ImapMailboxExpungeError,
+    ImapMailboxSelectError,
     ImapMessageAppendStreamError,
+    ImapMessageCopyError,
+    ImapMessageExpungeUidError,
+    ImapMessageMoveError,
+    ImapMessageStoreError,
     ImapMailboxExamineError,
     ImapMailboxListError,
     ImapMessageFetchError,

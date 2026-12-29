@@ -14,6 +14,7 @@ export const frame = {
   snoozed: 0,
   away: false,
   troubles: [],
+  stuck: 0,
   forwards: [],
   mailboxes: [],
   may_connect: false,

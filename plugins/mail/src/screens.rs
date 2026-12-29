@@ -25,6 +25,7 @@ mod handlers {
     use crate::snooze;
     use crate::undo::{self, Undo};
     use crate::views::{Mail, Original};
+    use crate::wishes;
 
     fn listed(sight: &Sight<'_>, query: &MailQuery, place: &Place) -> Result<Listing> {
         let after = (!query.after.is_empty()).then_some(query.after.as_str());
@@ -114,10 +115,12 @@ mod handlers {
 
     #[post("/do")]
     fn act(whose: Query<Whose>, deed: Json<Deed>) -> Result<Answer> {
-        let _owner = whose.owner()?;
+        let owner = whose.owner()?;
         let me = Me::load()?;
         let folders = Folders::load()?;
-        data(&Doer::new(&me, &folders, &deed)?.by_hand().run(&deed)?)
+        let undo = Doer::new(&me, &folders, &deed)?.by_hand().run(&deed)?;
+        wishes::follow(&owner.id, &undo)?;
+        data(&undo)
     }
 
     #[post("/everything")]
@@ -132,18 +135,19 @@ mod handlers {
     fn undo(whose: Query<Whose>, undo: Json<Undo>) -> Result<Answer> {
         let owner = whose.owner()?;
         undo::take_back(&owner.id, &Folders::load()?, &undo)?;
+        wishes::follow(&owner.id, &undo)?;
         Ok(done())
     }
 
     #[post("/empty")]
     fn empty(whose: Query<Whose>, input: Json<EmptyInput>) -> Result<Answer> {
-        let _owner = whose.owner()?;
+        let owner = whose.owner()?;
         let kind = match input.place.as_str() {
             "spam" => Kind::Spam,
             "trash" => Kind::Trash,
             _ => return Err(Error::not_found()),
         };
-        let complete = deeds::empty(&Folders::load()?, kind)?;
+        let complete = deeds::empty(&owner.id, &Folders::load()?, kind)?;
         data(&Emptied { complete })
     }
 

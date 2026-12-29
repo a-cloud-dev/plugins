@@ -7,6 +7,7 @@ use super::{ON, is_allowed, owner};
 use crate::gate;
 use crate::store;
 use crate::tables::Connected;
+use crate::wishes;
 
 const PAUSE: i64 = 300;
 const SOON: i64 = 60;
@@ -25,6 +26,7 @@ pub struct Task {
     pub login: String,
     pub domain: String,
     pub is_looking: bool,
+    pub is_brief: bool,
 }
 
 impl Task {
@@ -45,6 +47,7 @@ pub enum Outcome {
     Unsuited,
     Busy,
     Fetched(bool),
+    Carried,
 }
 
 pub fn claim() -> Result<Option<Task>> {
@@ -58,8 +61,15 @@ pub fn claim() -> Result<Option<Task>> {
             FOR UPDATE SKIP LOCKED) RETURNING id",
     )
     .one::<(i64,)>()?;
-    let found = claimed.map_or(Ok(None), |(id,)| Connected::find(id.into()))?;
-    Ok(found.map(|row| Task {
+    let Some(row) = claimed.map_or(Ok(None), |(id,)| Connected::find(id.into()))? else {
+        return Ok(None);
+    };
+    let now = Timestamp::now().unix_seconds();
+    let is_fresh = |at: Timestamp| now - at.unix_seconds() < SOON;
+    Ok(Some(Task {
+        is_brief: row.copied
+            && row.fetched_at.is_some_and(is_fresh)
+            && wishes::is_due(row.id.into())?,
         id: row.id.into(),
         round: row.round,
         server: row.server,
@@ -157,6 +167,10 @@ fn next(row: &Connected, outcome: &Outcome) -> Next {
         }
         Outcome::Busy => same(SOON),
         Outcome::Fetched(true) => now(ON, ""),
+        Outcome::Carried => Next {
+            wait: SOON,
+            ..now(ON, "")
+        },
         Outcome::Fetched(false) => Next {
             wait: 0,
             ..now(ON, "")
@@ -166,7 +180,10 @@ fn next(row: &Connected, outcome: &Outcome) -> Next {
 
 pub fn settle(id: i64, round: i64, outcome: &Outcome) -> Result<()> {
     let row = hold(id, round)?;
-    let next = next(&row, outcome);
+    let mut next = next(&row, outcome);
+    if matches!(outcome, Outcome::Fetched(_) | Outcome::Carried) && wishes::is_due(id)? {
+        next.wait = 0;
+    }
     if let Outcome::Found { server, outlet } = outcome {
         statement("UPDATE connected SET server = $2, outlet = $3, login = $4 WHERE id = $1")
             .bind(id)

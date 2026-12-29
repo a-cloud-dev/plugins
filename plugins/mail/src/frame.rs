@@ -13,6 +13,7 @@ use crate::prefs::Prefs;
 use crate::snippets;
 use crate::store;
 use crate::views::{Frame, MailboxRow};
+use crate::wishes;
 
 fn is_away(absence: &Absence) -> bool {
     let now = Timestamp::now();
@@ -77,6 +78,7 @@ pub fn load(
         away: is_away(&mailbox::absence()?),
         forwards: forwarding::confirmed(&me.id)?,
         troubles: outbox::settle(&me.id, &sight.outbox)?,
+        stuck: wishes::stuck(&me.id)?,
         mailboxes: mailboxes()?,
         may_connect: connected::is_allowed()?,
     })

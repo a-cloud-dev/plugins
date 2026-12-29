@@ -42,8 +42,8 @@ impl From<Error> for Stop {
 }
 
 pub struct Round<'a, F> {
-    task: &'a Task,
-    reader: Reader<Port>,
+    pub(super) task: &'a Task,
+    pub(super) reader: Reader<Port>,
     until: i64,
     is_ending: F,
 }
@@ -94,7 +94,7 @@ fn together(missing: &[u32]) -> usize {
 }
 
 impl<F: Fn() -> bool> Round<'_, F> {
-    fn check(&self) -> Result<(), Stop> {
+    pub(super) fn check(&self) -> Result<(), Stop> {
         match Timestamp::now().unix_seconds() > self.until || (self.is_ending)() {
             true => Err(Stop::Time),
             false => Ok(()),
@@ -279,11 +279,12 @@ impl<F: Fn() -> bool> Round<'_, F> {
         Ok(())
     }
 
-    async fn run(&mut self) -> Result<(), Stop> {
-        let (id, round) = (self.task.id, self.task.round);
+    async fn laid(&mut self) -> Result<Vec<Laid>, Stop> {
         let folders = self.reader.folders().await?;
-        let laid = ports::lay(id, round, folders).await?;
-        let due = ports::unfiled(id, round).await?;
+        Ok(ports::lay(self.task.id, self.task.round, folders).await?)
+    }
+
+    async fn look_at_all(&mut self, laid: &[Laid]) -> Result<(), Stop> {
         let met = laid.iter().position(|one| one.kind == SENT).unwrap_or(0);
         let mut most = FIRST;
         loop {
@@ -291,19 +292,38 @@ impl<F: Fn() -> bool> Round<'_, F> {
             for (place, one) in laid.iter().enumerate() {
                 is_whole &= self.look(one, most).await?;
                 if place == met {
-                    while ports::acquaint(id, round).await? {}
+                    while ports::acquaint(self.task.id, self.task.round).await? {}
                 }
             }
             if is_whole {
-                break;
+                return Ok(());
             }
             most = LATER;
         }
+    }
+
+    async fn run(&mut self) -> Result<Outcome, Stop> {
+        let (id, round) = (self.task.id, self.task.round);
+        let mut laid = self.laid().await?;
+        let carried = self.carry().await?;
+        if carried.is_new {
+            laid = self.laid().await?;
+        }
+        if self.task.is_brief {
+            for one in laid.iter().filter(|one| carried.unseen.contains(&one.far)) {
+                self.look(one, LATER).await?;
+            }
+            self.resolve().await?;
+            return Ok(Outcome::Carried);
+        }
+        let due = ports::unfiled(id, round).await?;
+        self.look_at_all(&laid).await?;
         if let Some(sent) = laid.iter().find(|one| one.kind == SENT) {
             self.file(sent, due).await?;
         }
+        self.resolve().await?;
         while ports::tidy(id, round).await? {}
-        Ok(())
+        Ok(Outcome::Fetched(true))
     }
 }
 
@@ -315,7 +335,7 @@ pub async fn copy(task: &Task, line: Connection, is_ending: impl Fn() -> bool) -
         is_ending,
     };
     match round.run().await {
-        Ok(()) => Ok(Outcome::Fetched(true)),
+        Ok(outcome) => Ok(outcome),
         Err(Stop::Time) => Ok(Outcome::Fetched(false)),
         Err(Stop::There(_)) => Ok(Outcome::Unreachable),
         Err(Stop::Here(error)) => Err(error),

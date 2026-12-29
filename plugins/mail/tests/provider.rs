@@ -10,6 +10,7 @@ pub struct Provider {
     server: Server,
     pub program: Program,
     pub said: String,
+    pub lacks: Vec<&'static str>,
     pub id: i64,
 }
 
@@ -34,6 +35,7 @@ impl Provider {
             server,
             program,
             said: String::new(),
+            lacks: Vec::new(),
             id,
         };
         (post, provider)
@@ -52,11 +54,27 @@ impl Provider {
         (visitor, post.app.connect(993).unwrap())
     }
 
+    fn without(&self, answer: Vec<u8>) -> Vec<u8> {
+        if self.lacks.is_empty() {
+            return answer;
+        }
+        let mut text = String::from_utf8(answer).unwrap();
+        for word in &self.lacks {
+            text = text.replace(&format!(" {word}"), "");
+        }
+        if let (true, Some(start)) = (self.lacks.contains(&"UIDPLUS"), text.find("[COPYUID")) {
+            let end = start + text[start..].find("] ").unwrap() + 2;
+            text.replace_range(start..end, "");
+        }
+        text.into_bytes()
+    }
+
     pub fn carry(&mut self, (visitor, own): &mut (Client, Client), most: usize) {
         for _ in 0..most {
             let Ok(answer) = own.received() else {
                 return;
             };
+            let answer = self.without(answer);
             if !answer.is_empty() && visitor.send(&answer).is_err() {
                 return;
             }
@@ -76,10 +94,41 @@ impl Provider {
         self.carry(&mut both, 100_000);
     }
 
-    pub fn again(&mut self, post: &mut Post) {
+    pub fn cut_after(&mut self, post: &mut Post, word: &str) {
+        self.call(post);
+        let (visitor, mut own) = self.meet(post);
+        let mut both = (visitor, own);
+        loop {
+            self.carry(&mut both, 1);
+            if self
+                .said
+                .lines()
+                .last()
+                .is_some_and(|line| line.contains(word))
+            {
+                break;
+            }
+        }
+        own = both.1;
+        own.received().unwrap();
+        both.0.leave().unwrap();
+        post.app.run_workers().unwrap();
+    }
+
+    pub fn call(&mut self, post: &mut Post) {
         let now = "UPDATE connected SET due_at = now() - interval '1 second'";
         post.app.run(|| statement(now).execute()).unwrap();
         post.app.news_were_missed().unwrap();
+    }
+
+    pub fn again(&mut self, post: &mut Post) {
+        self.call(post);
         self.pass(post);
+    }
+
+    pub fn whole(&mut self, post: &mut Post) {
+        let past = "UPDATE connected SET fetched_at = now() - interval '5 minutes'";
+        post.app.run(|| statement(past).execute()).unwrap();
+        self.again(post);
     }
 }

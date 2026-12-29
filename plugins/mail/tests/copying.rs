@@ -173,24 +173,6 @@ fn new_mail_marks_and_folders_come_over() {
 }
 
 #[test]
-fn what_was_done_here_stays_here() {
-    let (mut post, mut provider) = Provider::start(|program| {
-        program.append("INBOX", "()", PLAIN);
-        program.append("INBOX", "()", MANY);
-    });
-    provider.pass(&mut post);
-    let boat = post.row("/", "Boat")["id"].as_str().unwrap().to_owned();
-    let plan = post.row("/", "Plan")["id"].as_str().unwrap().to_owned();
-    post.deed("read", &[&boat], "inbox", "");
-    post.deed("trash", &[&plan], "inbox", "");
-    provider.program.append("INBOX", "()", &mail("Fresh"));
-    provider.again(&mut post);
-    assert_eq!(sorted(&mut post, "/"), ["Boat", "Fresh"]);
-    assert!(is_read(&mut post, "/", "Boat"));
-    assert_eq!(post.subjects("/?in=trash"), ["Plan"]);
-}
-
-#[test]
 fn what_was_moved_or_deleted_there_is_moved_or_deleted_here() {
     let (mut post, mut provider) = Provider::start(|program| {
         program.done("CREATE Old");
@@ -237,7 +219,7 @@ fn a_folder_that_was_made_anew_is_copied_without_doubles() {
     post.deed("trash", &[&plan], "inbox", "");
     let anew = "UPDATE shelf SET validity = validity + 7 WHERE person = '2'";
     post.app.run(|| statement(anew).execute()).unwrap();
-    provider.again(&mut post);
+    provider.whole(&mut post);
     assert_eq!(post.subjects("/"), ["Boat"]);
     assert_eq!(post.subjects("/?in=trash"), ["Plan"]);
     provider.again(&mut post);
@@ -247,12 +229,12 @@ fn a_folder_that_was_made_anew_is_copied_without_doubles() {
 #[test]
 fn a_mail_the_bin_let_go_stays_at_the_provider_and_does_not_return() {
     let (mut post, mut provider) = Provider::start(|program| {
-        program.append("INBOX", "()", PLAIN);
+        program.append("Trash", "()", PLAIN);
     });
     provider.pass(&mut post);
-    let boat = post.row("/", "Boat")["id"].as_str().unwrap().to_owned();
-    post.deed("trash", &[&boat], "inbox", "");
-    let later = "UPDATE slot SET since = now() - interval '31 days'";
+    assert_eq!(post.subjects("/?in=trash"), ["Boat"]);
+    let later = "UPDATE slot SET since = now() - interval '31 days'
+        WHERE folder IN (SELECT id FROM shelf WHERE person LIKE 'mailbox:%')";
     post.app.run(|| statement(later).execute()).unwrap();
     post.app.run_job("sweep", "").unwrap();
     let owner = provider.owner();
@@ -265,7 +247,7 @@ fn a_mail_the_bin_let_go_stays_at_the_provider_and_does_not_return() {
     post.app.run(|| statement(anew).execute()).unwrap();
     provider.again(&mut post);
     assert_eq!(post.subjects("/"), ["Plan"]);
-    assert!(provider.program.done("EXAMINE INBOX").contains("2 EXISTS"));
+    assert!(provider.program.done("EXAMINE Trash").contains("1 EXISTS"));
     nothing_written(&provider);
 }
 

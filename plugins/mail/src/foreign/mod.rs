@@ -1,8 +1,10 @@
 mod broken;
+mod carrying;
 mod door;
 mod folders;
 mod reader;
 mod round;
+mod writer;
 
 pub use broken::Broken;
 pub use door::{enter, find};

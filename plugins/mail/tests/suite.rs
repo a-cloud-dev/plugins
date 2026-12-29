@@ -73,6 +73,8 @@ mod sorting;
 #[cfg(test)]
 mod spam;
 #[cfg(test)]
+mod tidying;
+#[cfg(test)]
 mod waiting;
 #[cfg(test)]
 mod ways;

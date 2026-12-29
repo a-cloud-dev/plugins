@@ -10,6 +10,7 @@ use crate::sorting;
 use crate::store::{self, Chosen, INBOX, Marks, Placed, Turn, numbers};
 use crate::tables::{Connected, FarFolder, FarLetter, NewFarLetter};
 use crate::wire::raw_of;
+use crate::wishes;
 
 const MOST_MISSING: i64 = 5000;
 const MOST_STUMBLES: i32 = 3;
@@ -333,7 +334,9 @@ pub fn tidy(id: i64, round: i64) -> Result<bool> {
              JOIN far_folder g ON g.id = o.folder WHERE o.letter = l.letter AND l.letter <> 0
              AND g.mailbox = f.mailbox AND NOT o.gone AND NOT g.gone)
          FROM far_letter l JOIN far_folder f ON f.id = l.folder
-         WHERE f.mailbox = $1 AND (l.gone OR f.gone) ORDER BY l.id LIMIT $2",
+         WHERE f.mailbox = $1 AND (l.gone OR f.gone) AND NOT EXISTS (SELECT 1 FROM wish w
+             WHERE w.mailbox = $1 AND w.letter = l.letter AND w.kind = 'place' AND w.open
+             AND w.via <> 0 AND w.tries < 3) ORDER BY l.id LIMIT $2",
     )
     .bind(id)
     .bind(AT_ONCE)
@@ -343,13 +346,16 @@ pub fn tidy(id: i64, round: i64) -> Result<bool> {
         if is_gone.filter(FarFolder::GONE.eq(true)).first()?.is_some() {
             folders::drop_empty(id)?;
         }
+        wishes::forget_lost(id)?;
         return Ok(false);
     }
     let turn = Turn::take(&owner(id.into()))?;
     let mut over = Vec::new();
     for (_, letter, shelf, is_elsewhere) in &some {
         match is_elsewhere {
-            true if !is_still_at(id, *letter, *shelf)? => {
+            true if !is_still_at(id, *letter, *shelf)?
+                && !wishes::is_meant_for(id, *letter, *shelf)? =>
+            {
                 store::unlink(&turn, &[*letter], *shelf)?;
             }
             true => {}

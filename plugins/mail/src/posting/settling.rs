@@ -10,6 +10,7 @@ use crate::office::{self, FAILED, LEAVING, NO_WAY, OFF, PASSWORD, SENT, UNREACHE
 use crate::store::tables::Parcel;
 use crate::store::{self, Turn};
 use crate::tables::Posting;
+use crate::wishes;
 
 const PAUSES: [i64; 4] = [60, 300, 900, 1800];
 
@@ -124,7 +125,11 @@ fn try_again(turn: &Turn, one: &Posting, said: &str) -> Result<()> {
 
 pub(super) fn went(one: &Posting) -> Result<()> {
     let parcel = Parcel::find(one.parcel.into())?;
-    parcel.map_or(Ok(()), |parcel| note(parcel, SENT, ""))
+    let Some(parcel) = parcel else {
+        return Ok(());
+    };
+    wishes::sent(&parcel.person, parcel.letter)?;
+    note(parcel, SENT, "")
 }
 
 fn locked(id: i64, round: i64) -> Result<Option<Posting>> {

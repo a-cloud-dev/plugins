@@ -8,6 +8,7 @@ use crate::people::Me;
 use crate::places::Place;
 use crate::prefs::{self, Prefs};
 use crate::search;
+use crate::wishes;
 
 const A_STEP: u32 = 100;
 const ACTS: [&str; 11] = [
@@ -50,6 +51,7 @@ pub fn run(me: &Me, folders: &Folders, input: AllInput) -> Result<AllDone> {
         place: input.place,
         value: input.value,
     };
-    Doer::new(me, folders, &deed)?.run(&deed)?;
+    let undo = Doer::new(me, folders, &deed)?.run(&deed)?;
+    wishes::follow(&me.id, &undo)?;
     Ok(AllDone { changed, next })
 }

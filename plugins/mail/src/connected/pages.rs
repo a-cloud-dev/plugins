@@ -4,6 +4,8 @@ pub mod handlers {
     use acloud::prelude::*;
 
     use crate::connected::account::{self, AddressOf, KeyOf, NameOf};
+    use crate::owner::Whose;
+    use crate::wishes;
 
     #[post("/mailboxes")]
     fn connect(input: Json<AddressOf>) -> Result<Answer> {
@@ -19,6 +21,18 @@ pub mod handlers {
     #[put("/mailboxes/{id}/name")]
     fn call(id: Id, input: Json<NameOf>) -> Result<Answer> {
         account::name(id, &input.name)?;
+        Ok(done())
+    }
+
+    #[post("/stuck")]
+    fn try_again(whose: Query<Whose>) -> Result<Answer> {
+        wishes::try_again(&whose.owner()?.id)?;
+        Ok(done())
+    }
+
+    #[delete("/stuck")]
+    fn leave_it(whose: Query<Whose>) -> Result<Answer> {
+        wishes::leave_it(&whose.owner()?.id)?;
         Ok(done())
     }
 

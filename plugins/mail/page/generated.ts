@@ -76,12 +76,14 @@ export type Template = { id: number; person: string; name: string; subject: stri
 export type NewTemplate = { person: string; name: string; subject: string; body: unknown }
 export type Weight = { id: number; person: string; address: string; important: boolean }
 export type NewWeight = { person: string; address: string; important?: boolean }
+export type Wish = { id: number; mailbox: number; letter: number; kind: string; value: number; known: number; via: number; heir: number; version: number; open: boolean; tries: number; due_at: string }
+export type NewWish = { mailbox: number; letter: number; kind: string; value: number; known: number; via: number; heir: number; version: number; open?: boolean; tries: number; due_at: string }
 export type Writing = { id: number; person: string; message: string; body: unknown; quote: unknown; gone_at: string | null; line: string }
 export type NewWriting = { person: string; message: string; body: unknown; quote: unknown; gone_at?: string | null; line: string }
 export type Mail = { frame: Frame; place: string; query: string; searched: Array<string>; marked: Sought; unread: boolean; tabs: Array<Tab>; list: Listing; open: Conversation | null; gone: boolean; compose: string }
 export type Original = { person: string; id: string; talk: string; subject: string; message_id: string; from: Contact; at: string; text: string; cut: boolean }
 export type Setup = { frame: Frame; tab: string; filters: Array<FilterRow>; forwards: Array<ForwardRow>; absence: Absence; templates: Array<TemplateRow>; imports: Array<ImportRow>; subscriptions: Array<SubscriptionRow>; accounts: Array<AccountRow> }
-export type Frame = { person: string; folders: Array<Folder>; labels: Array<LabelRow>; identities: Array<Identity>; signatures: Array<SignatureRow>; prefs: Prefs; scheduled: number; snoozed: number; away: boolean; forwards: Array<string>; troubles: Array<Trouble>; mailboxes: Array<MailboxRow>; may_connect: boolean }
+export type Frame = { person: string; folders: Array<Folder>; labels: Array<LabelRow>; identities: Array<Identity>; signatures: Array<SignatureRow>; prefs: Prefs; scheduled: number; snoozed: number; away: boolean; forwards: Array<string>; troubles: Array<Trouble>; stuck: number; mailboxes: Array<MailboxRow>; may_connect: boolean }
 export type Sought = { text: Array<string>; subject: Array<string>; people: Array<string> }
 export type Tab = { name: string; unread: number }
 export type Listing = { rows: Array<Row>; next: string | null; unsure: boolean }
@@ -116,9 +118,9 @@ export type Leave = { link: string; at_once: boolean; state: string }
 export type Origin = { from: string; mailed: string; signed: string; forged: boolean; open: boolean }
 
 export type GetPath = '/' | `/drafts/${string}` | '/invitation' | '/more' | `/original/${string}` | '/settings' | '/suggest' | '/templates'
-export type PostPath = '/block' | '/cancel' | '/do' | '/drafts' | '/empty' | '/everything' | '/filters' | `/filters/${string}/apply` | '/folders' | '/forwards' | `/forwards/${string}/code` | '/imports' | `/imports/${string}/again` | `/imports/${string}/piece` | '/index' | '/invitation' | '/keep' | '/labels' | '/leave' | '/mailboxes' | `/mailboxes/${string}/password` | '/peek' | '/searched' | '/send' | '/signatures' | '/templates' | `/troubles/${string}/again` | '/undo'
+export type PostPath = '/block' | '/cancel' | '/do' | '/drafts' | '/empty' | '/everything' | '/filters' | `/filters/${string}/apply` | '/folders' | '/forwards' | `/forwards/${string}/code` | '/imports' | `/imports/${string}/again` | `/imports/${string}/piece` | '/index' | '/invitation' | '/keep' | '/labels' | '/leave' | '/mailboxes' | `/mailboxes/${string}/password` | '/peek' | '/searched' | '/send' | '/signatures' | '/stuck' | '/templates' | `/troubles/${string}/again` | '/undo'
 export type PutPath = '/absence' | `/filters/${string}` | `/folders/${string}` | `/forwards/${string}` | `/labels/${string}` | `/mailboxes/${string}/name` | '/prefs' | `/signatures/${string}` | `/templates/${string}`
-export type DeletePath = `/drafts/${string}` | `/filters/${string}` | `/folders/${string}` | `/forwards/${string}` | `/imports/${string}` | `/labels/${string}` | `/mailboxes/${string}` | '/searched' | `/signatures/${string}` | `/templates/${string}` | `/troubles/${string}`
+export type DeletePath = `/drafts/${string}` | `/filters/${string}` | `/folders/${string}` | `/forwards/${string}` | `/imports/${string}` | `/labels/${string}` | `/mailboxes/${string}` | '/searched' | `/signatures/${string}` | '/stuck' | `/templates/${string}` | `/troubles/${string}`
 
 export const get = (path: GetPath): GetPath => path
 export const post = (path: PostPath): PostPath => path

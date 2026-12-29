@@ -1,5 +1,14 @@
 use std::cell::Cell;
 
+use acloud::prelude::*;
+use acloud::service::Connection;
+
+use crate::gate::ports;
+use crate::imap;
+use crate::running::Counter;
+use crate::smtp::{Role, Session, Setup};
+use crate::wire::Port;
+
 const MOST_MAILS: usize = 100;
 const MOST_PROGRAMS: usize = 400;
 
@@ -8,15 +17,15 @@ thread_local! {
 }
 
 #[derive(Clone, Copy)]
-pub enum Hall {
+enum Hall {
     Mails,
     Programs,
 }
 
-pub struct Place(Hall);
+struct Place(Hall);
 
 impl Place {
-    pub fn take(hall: Hall) -> Option<Self> {
+    fn take(hall: Hall) -> Option<Self> {
         let most = match hall {
             Hall::Mails => MOST_MAILS,
             Hall::Programs => MOST_PROGRAMS,
@@ -38,4 +47,24 @@ impl Drop for Place {
             open.set(open.get().saturating_sub(1));
         });
     }
+}
+
+pub async fn talk(mut client: Connection, role: Role, is_secure: bool) -> Result<()> {
+    let Some(_place) = Place::take(Hall::Mails) else {
+        return client.send("421 4.3.2 Too busy, try again later\r\n").await;
+    };
+    let setup = Setup {
+        host: ports::host().await?,
+        role,
+        can_secure: true,
+    };
+    let session = Session::new(Port::new(client, is_secure), Counter, setup);
+    session.run().await
+}
+
+pub async fn read(mut client: Connection, is_secure: bool) -> Result<()> {
+    let Some(_place) = Place::take(Hall::Programs) else {
+        return client.send("* BYE too many connections\r\n").await;
+    };
+    imap::Session::new(Port::new(client, is_secure)).run().await
 }

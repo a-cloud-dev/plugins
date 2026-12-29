@@ -67,4 +67,5 @@ mod upkeep;
 mod views;
 mod weight;
 pub mod wire;
+mod wishes;
 mod writing;

@@ -32,16 +32,16 @@ pub mod ports {
     };
     use crate::farewell::{self, Goodbye};
     use crate::foreign::FarPlace;
-    use crate::hall::{Hall, Place};
-    use crate::imap;
+    use crate::hall::{read, talk};
     use crate::office::{self, Receiving, errands};
     use crate::posting::{self, Departing, Posted};
-    use crate::running::{AT_ONCE, Counter, deliver, fetch_all, post};
-    use crate::smtp::{Handed, Reach, Role, Session, Setup};
+    use crate::running::{AT_ONCE, deliver, fetch_all, post};
+    use crate::smtp::{Handed, Reach, Role};
     use crate::store::programs::{self, Line, Marked, Opened, Shown, Since, Totals};
     use crate::store::{self, Hunt, Inside, Marks, Turn};
     use crate::wire::packed::text_of;
-    use crate::wire::{Port, raw_of};
+    use crate::wire::raw_of;
+    use crate::wishes::{self, Done, Next, Order};
 
     #[step]
     pub fn host() -> Result<String> {
@@ -286,6 +286,21 @@ pub mod ports {
         connected::tidy(id, round)
     }
 
+    #[step]
+    pub fn wish(id: i64, round: i64) -> Result<Next> {
+        wishes::next(id, round)
+    }
+
+    #[step]
+    pub fn carried(id: i64, round: i64, order: Order, done: Done) -> Result<()> {
+        wishes::carried(id, round, &order, &done)
+    }
+
+    #[step]
+    pub fn resolve(id: i64, round: i64, after: i64) -> Result<Option<i64>> {
+        wishes::resolve(id, round, after)
+    }
+
     #[worker(8)]
     async fn fetchers(mut news: News) -> Result<()> {
         news.listen(MAILBOXES)?;
@@ -345,19 +360,6 @@ pub mod ports {
         Ok(())
     }
 
-    async fn talk(mut client: Connection, role: Role, is_secure: bool) -> Result<()> {
-        let Some(_place) = Place::take(Hall::Mails) else {
-            return client.send("421 4.3.2 Too busy, try again later\r\n").await;
-        };
-        let setup = Setup {
-            host: host().await?,
-            role,
-            can_secure: true,
-        };
-        let session = Session::new(Port::new(client, is_secure), Counter, setup);
-        session.run().await
-    }
-
     #[port(25, secure_later)]
     async fn smtp(client: Connection) -> Result<()> {
         talk(client, Role::Receiving, false).await
@@ -371,13 +373,6 @@ pub mod ports {
     #[port(465, secure)]
     async fn submissions(client: Connection) -> Result<()> {
         talk(client, Role::Sending, true).await
-    }
-
-    async fn read(mut client: Connection, is_secure: bool) -> Result<()> {
-        let Some(_place) = Place::take(Hall::Programs) else {
-            return client.send("* BYE too many connections\r\n").await;
-        };
-        imap::Session::new(Port::new(client, is_secure)).run().await
     }
 
     #[port(143, secure_later)]

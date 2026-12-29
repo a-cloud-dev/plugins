@@ -315,3 +315,22 @@ pub struct Posting {
     pub due_at: Timestamp,
     pub until: Timestamp,
 }
+
+#[derive(Table)]
+#[table(unique(mailbox, letter, kind), index(mailbox, due_at))]
+pub struct Wish {
+    pub id: Id,
+    #[references(Connected, on_delete = cascade)]
+    pub mailbox: i64,
+    pub letter: i64,
+    pub kind: String,
+    pub value: i64,
+    pub known: i64,
+    pub via: i64,
+    #[index]
+    pub heir: i64,
+    pub version: i64,
+    pub open: bool,
+    pub tries: i32,
+    pub due_at: Timestamp,
+}

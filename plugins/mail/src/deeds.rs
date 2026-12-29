@@ -15,6 +15,7 @@ use crate::tables::{Mute, NewMute};
 use crate::twins::twins;
 use crate::undo::{self, Marked, Moved, Undo};
 use crate::weight;
+use crate::wishes;
 
 const MOST: usize = 500;
 const A_STEP: u32 = 100;
@@ -286,6 +287,7 @@ impl<'a> Doer<'a> {
         let spam = ids(self.within(Kind::Spam)?);
         mailbox::remove(&spam)?;
         gone.extend(spam);
+        wishes::deleted(&self.me.id, &gone)?;
         mailbox::remove(&gone)?;
         index::forget(&gone)
     }
@@ -360,7 +362,7 @@ impl<'a> Doer<'a> {
     }
 }
 
-pub fn empty(folders: &Folders, kind: Kind) -> Result<bool> {
+pub fn empty(person: &str, folders: &Folders, kind: Kind) -> Result<bool> {
     let folder = folders.of(kind)?;
     let narrow = Narrow {
         folder: Some(folder.to_owned()),
@@ -374,6 +376,7 @@ pub fn empty(folders: &Folders, kind: Kind) -> Result<bool> {
         }
         let heads = mailbox::heads(&talks)?;
         let messages = ids(heads.iter().filter(|head| head.is_in(folder)));
+        wishes::deleted(person, &messages)?;
         if kind != Kind::Trash {
             mailbox::remove(&messages)?;
         }

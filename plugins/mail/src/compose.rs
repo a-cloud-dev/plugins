@@ -11,6 +11,7 @@ use crate::outbox;
 use crate::people::{Me, is_address};
 use crate::prefs;
 use crate::tables::Writing;
+use crate::wishes;
 
 const MOST_PEOPLE: usize = 100;
 const MOST_FILES: usize = 20;
@@ -283,5 +284,6 @@ pub fn discard(me: &Me, folders: &Folders, id: &str) -> Result<()> {
         }
         .update()?;
     }
-    mailbox::move_to(&[id.to_owned()], folders.of(Kind::Trash)?)
+    mailbox::move_to(&[id.to_owned()], folders.of(Kind::Trash)?)?;
+    wishes::placed(&me.id, &[id.to_owned()])
 }

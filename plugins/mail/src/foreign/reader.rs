@@ -189,7 +189,7 @@ impl<W: Way> Reader<W> {
         }
     }
 
-    async fn run<T, E: Into<Broken>>(
+    pub(super) async fn run<T, E: Into<Broken>>(
         &mut self,
         job: impl ImapCoroutine<Yield = ImapYield, Return = Result<T, E>>,
     ) -> Result<T, Broken> {

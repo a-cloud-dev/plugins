@@ -28,6 +28,7 @@ pub struct Frame {
     pub away: bool,
     pub forwards: Vec<String>,
     pub troubles: Vec<Trouble>,
+    pub stuck: i64,
     pub mailboxes: Vec<MailboxRow>,
     pub may_connect: bool,
 }
