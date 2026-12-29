@@ -1,5 +1,6 @@
 import { AppHeader, Button, Empty, List, ListItem, Row, Select, Text, ToggleChip, useEffect, useFormat, useRef, useState, useT, useVisit } from '@a-cloud/ui'
 import { useAct, useAsk } from '../shared/act.ts'
+import { addressOf } from '../shared/filter.ts'
 import { named, wordsOf } from '../shared/format.ts'
 import { Frame, Loading } from '../shared/Frame.tsx'
 import type { FrameData } from '../shared/types.ts'
@@ -18,10 +19,7 @@ const joined = (chosen: string, value: string): string => (value === '' ? '' : [
 const without = (chosen: string, value: string): string => parts(chosen).filter((one) => one !== value).join(',')
 const left = (chosen: string, options: Option[]): Option[] => options.filter((option) => !parts(chosen).includes(option.value))
 
-const address = (filter: Filter, path = '/search'): string => {
-  const set = Object.entries(filter).filter(([, value]) => value !== '')
-  return `${path}?${set.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&')}`
-}
+const address = (filter: Filter, path = '/search'): string => addressOf(path, filter)
 
 export const withForms = (hits: Hit[], more: Hit[]): Hit[] => {
   const pages = hits.filter((hit) => hit.comment === null)

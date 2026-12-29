@@ -2,7 +2,7 @@ import { AppHeader, Button, Dialog, Empty, FileField, IconButton, List, ListItem
 import { LabelPages } from '../dialogs/LabelPages.tsx'
 import { Relocate } from '../dialogs/Relocate.tsx'
 import { useAct, type Act } from '../shared/act.ts'
-import { useFilter } from '../shared/filter.ts'
+import { addressOf, useFilter } from '../shared/filter.ts'
 import { named } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { turning, type Part } from '../shared/part.ts'
@@ -120,7 +120,7 @@ export function SpacePages({ frame, filter, rows, part }: SpacePagesData) {
   if (!space) return null
   const canChange = reaches(space.role, 'edit') && !space.archived
   const add = () => void act.run('post', '/pages', { space: space.id, parent: null, title: '', template: '' })
-  const search = (text: string) => void visit('get', `/search?q=${encodeURIComponent(text)}&space=${encodeURIComponent(space.key)}`)
+  const search = (text: string) => void visit('get', addressOf('/search', { q: text, space: space.key }))
   const bar = { chosen, rows, several, sort: asked.sort, onSort: (sort: string) => change({ sort }), onChoose: setChosen, onOpen: setOpen }
   return (
     <Frame title={t('nav.all')} frame={frame} at="pages" act={act} finder={{ value: asked.q, placeholder: t('several.filter'), onType: (q) => change({ q }), onEnter: search }}>
