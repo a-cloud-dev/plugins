@@ -12,7 +12,7 @@ export default function draw(surface: SurfaceArea<KeyData>): void {
   const show = () => (button.textContent = surface.data.words.enter)
 
   const ask = async () => {
-    const { words, title, trouble, isUnfound, isOpen, server, login, outlet } = surface.data
+    const { words, title, why, trouble, isUnfound, isOpen, server, login, outlet } = surface.data
     const incoming = {
       server: text(words.server, { value: server, required: true, maxLength: LONGEST, example: 'imap.example.org' }),
       login: text(words.login, { value: login, required: true, maxLength: LONGEST }),
@@ -20,6 +20,7 @@ export default function draw(surface: SurfaceArea<KeyData>): void {
     const outgoing = { outlet: text(words.outlet, { value: outlet, maxLength: LONGEST, example: 'smtp.example.org' }) }
     const answer = await surface.dialog({
       title,
+      ...(why && { description: why }),
       confirm: words.connect,
       ...(trouble && { error: trouble }),
       fields: {

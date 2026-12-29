@@ -123,7 +123,8 @@ test('the password of a mailbox can be entered again at any time', async () => {
 test('the outgoing server is asked for where nobody knows it', async () => {
   const open = async (changes: object) => (await setup([{ ...account, ...changes }])).find('Surface', 'Enter the password').props.data
   expect(await open({ outlet: '', hint: null })).toMatchObject({ isUnfound: false, isOpen: true })
-  expect(await open({ outlet: 'smtp.boats.example', hint: null })).toMatchObject({ isOpen: false })
+  expect(await open({ outlet: 'smtp.boats.example', hint: null })).toMatchObject({ isOpen: true, outlet: 'smtp.boats.example' })
+  expect(await open({})).toMatchObject({ isOpen: false, why: 'The password goes to imap.web.de, smtp.web.de.' })
   expect(await open({ outlet: '', state: 'unfound', server: '', hint: null })).toMatchObject({ isUnfound: true })
 })
 

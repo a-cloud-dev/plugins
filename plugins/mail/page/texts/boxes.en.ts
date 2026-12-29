@@ -15,6 +15,7 @@ export const boxesEn = {
   'box.password': 'Password',
   'box.server': 'Server for incoming mail (IMAP)',
   'box.outlet': 'Server for outgoing mail (SMTP), if you know it',
+  'box.goes': 'The password goes to {servers}.',
   'box.login': 'User name',
   'box.usual': 'Enter the password of this mailbox. If you use a second factor there, your provider gives you an app password for this.',
   'box.way': 'Open the instructions',
