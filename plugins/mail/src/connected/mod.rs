@@ -17,7 +17,9 @@ use crate::store::{self, Turn};
 use crate::tables::Connected;
 
 pub use account::{AccountRow, OUTLET, OUTLET_PORTS, PORT, REACH, outlet_key, outlet_login, rows};
-pub use copies::{Brought, Signs, Window, bring, compare, flags, skip, stumble, tidy};
+pub use copies::{
+    Brought, Signs, Window, bring, compare, flags, lies_in_sent, skip, stumble, tidy,
+};
 pub use folders::{Counted, Laid, Looked, done, lay, look, windows};
 pub use providers::{Known, by_servers, outlet};
 pub use queue::{FIRST_LOOK, Outcome, Task, claim, hold, hurry, look_soon, settle};

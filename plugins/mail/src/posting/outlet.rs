@@ -11,6 +11,7 @@ use crate::wire::packed::text_of;
 
 const NAME: &str = "[127.0.0.1]";
 const PATIENCE: Duration = Duration::from_secs(20);
+const PREPARING: Duration = Duration::from_secs(120);
 const LONGEST: Duration = Duration::from_secs(50 * 60);
 const ASKS: u16 = 334;
 const LETS_IN: u16 = 235;
@@ -35,16 +36,18 @@ async fn say(talk: &mut Talk<Port>, line: &str) -> Step<Answer> {
     talk.ask(line).await.map_err(broken)
 }
 
+async fn introduced(talk: &mut Talk<Port>) -> Step<Answer> {
+    let known = say(talk, &format!("EHLO {NAME}")).await?;
+    known.is_good().then_some(known).ok_or(Posted::Broken)
+}
+
 async fn greeted(line: Connection, is_secure: bool) -> Step<(Talk<Port>, Answer)> {
     let mut talk = Talk::new(Port::new(line, is_secure));
     if talk.heard().await.map_err(broken)?.code != 220 {
         return Err(Posted::Broken);
     }
-    let known = say(&mut talk, &format!("EHLO {NAME}")).await?;
-    match known.is_good() {
-        true => Ok((talk, known)),
-        false => Err(Posted::Broken),
-    }
+    let known = introduced(&mut talk).await?;
+    Ok((talk, known))
 }
 
 async fn locked_at_once(server: &str) -> Step<(Talk<Port>, Answer)> {
@@ -64,7 +67,7 @@ async fn locked_later(server: &str) -> Step<(Talk<Port>, Answer)> {
     talk.stream.forget();
     let locked = talk.stream.wire.lock(Trust::Verified, PATIENCE).await;
     locked.map_err(broken)?;
-    let known = say(&mut talk, &format!("EHLO {NAME}")).await?;
+    let known = introduced(&mut talk).await?;
     Ok((talk, known))
 }
 
@@ -101,7 +104,7 @@ async fn sign_in(
     match answer.code {
         LETS_IN => Ok(()),
         500..600 => Err(Posted::Password),
-        _ => Err(answer.fate().into()),
+        _ => Err(Posted::Broken),
     }
 }
 
@@ -115,17 +118,20 @@ async fn entered(parting: &Departing) -> Step<(Talk<Port>, Answer)> {
     Ok((talk, known))
 }
 
-async fn given<S: Source>(parting: &Departing, source: &S) -> Step<()> {
-    let (mut talk, known) = entered(parting).await?;
-    let good = |answer: Answer| match answer.code {
+fn good(answer: &Answer) -> Step<()> {
+    match answer.code {
         200..300 => Ok(()),
-        400..600 => Err(Posted::from(answer.fate())),
+        400..600 => Err(answer.fate().into()),
         _ => Err(Posted::Broken),
-    };
-    good(say(&mut talk, &opening(&parting.load, &known)?).await?)?;
+    }
+}
+
+async fn addressed(parting: &Departing) -> Step<Talk<Port>> {
+    let (mut talk, known) = entered(parting).await?;
+    good(&say(&mut talk, &opening(&parting.load, &known)?).await?)?;
     for address in &parting.load.to {
         let answer = say(&mut talk, &format!("RCPT TO:<{address}>")).await?;
-        good(answer).map_err(|posted| match posted {
+        good(&answer).map_err(|posted| match posted {
             Posted::Refused { said, .. } => Posted::Refused {
                 said,
                 by: Some(address.clone()),
@@ -133,7 +139,13 @@ async fn given<S: Source>(parting: &Departing, source: &S) -> Step<()> {
             posted => posted,
         })?;
     }
-    good(talk.give(source, &parting.load).await.map_err(broken)?)?;
+    Ok(talk)
+}
+
+async fn given<S: Source>(parting: &Departing, source: &S) -> Step<()> {
+    let ready = async { Ok(addressed(parting).await) };
+    let mut talk = within(PREPARING, ready).await.map_err(broken)??;
+    good(&talk.give(source, &parting.load).await.map_err(broken)?)?;
     talk.stream.say("QUIT\r\n");
     let _ = talk.stream.flush().await;
     Ok(())

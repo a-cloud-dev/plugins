@@ -2,7 +2,7 @@ use acloud::blobs::{self, Blob};
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::{FILED, TAKEN, let_go, settling, soon};
+use super::{FILED, TAKEN, UNSURE, let_go, settling, soon};
 use crate::connected::{self, hold};
 use crate::store;
 use crate::tables::Posting;
@@ -66,7 +66,9 @@ pub fn found(mailbox: i64, name: &str) -> Result<Option<i64>> {
     let Some(one) = one else {
         return Ok(None);
     };
-    settling::went(&one)?;
-    let_go(&one)?;
+    if [UNSURE, TAKEN, FILED].contains(&one.state.as_str()) {
+        settling::went(&one)?;
+        let_go(&one)?;
+    }
     Ok(Some(one.letter))
 }

@@ -135,3 +135,21 @@ fn a_mail_that_was_thrown_away_meanwhile_is_not_put_there() {
     assert_eq!(there(&mut provider, "Boat"), 0);
     assert_eq!(count(&mut post, "posting"), 0);
 }
+
+#[test]
+fn a_copy_that_lies_there_too_early_does_not_stop_the_mail() {
+    let (mut post, mut provider, mut outlet) = Outlet::start();
+    send(&mut post, letter("k1", &[LENA], "Boat"));
+    let (mut client, _, mail) = outlet.given();
+    let mail = mail.trim_end_matches(".\r\n").to_owned();
+    provider.program.append("Sent", "(\\Seen)", &mail);
+    client.send("451 not now\r\n").unwrap();
+    provider.again(&mut post);
+    assert_eq!(count(&mut post, "posting"), 1);
+    time_passes(&mut post);
+    outlet.take();
+    assert_eq!(post.subjects("/?in=sent"), ["Boat"]);
+    rounds(&mut post, &mut provider, 3);
+    assert_eq!(there(&mut provider, "Boat"), 1);
+    assert_eq!(count(&mut post, "posting"), 0);
+}

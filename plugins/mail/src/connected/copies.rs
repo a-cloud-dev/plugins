@@ -146,6 +146,17 @@ fn earlier(folder: &FarFolder, print: &str) -> Result<Vec<Earlier>> {
     Ok(found.collect())
 }
 
+pub fn lies_in_sent(letter: i64) -> Result<bool> {
+    let found = statement(
+        "SELECT 1 FROM far_letter l JOIN far_folder f ON f.id = l.folder
+         JOIN shelf s ON s.id = f.shelf WHERE l.letter = $1 AND s.kind = $2 AND NOT l.gone LIMIT 1",
+    )
+    .bind(letter)
+    .bind(store::SENT.to_owned())
+    .one::<(i32,)>()?;
+    Ok(found.is_some())
+}
+
 fn keep(turn: &Turn, row: &Connected, shelf: &Place, one: &Brought) -> Result<Option<i64>> {
     let last = raw_of(&one.last).ok_or_else(|| Error::invalid("broken bytes"))?;
     let blob = office::joined(&one.pieces, &last)?;

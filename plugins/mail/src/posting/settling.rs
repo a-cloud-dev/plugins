@@ -1,7 +1,7 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::{GIVING, TAKEN, UNSURE, WAITING, begin, let_go, soon};
+use super::{GIVING, TAKEN, TALKING, UNSURE, WAITING, begin, let_go, soon};
 use crate::connected::{self, FIRST_LOOK};
 use crate::held;
 use crate::hooks::boxes;
@@ -56,13 +56,27 @@ fn refuse(turn: &Turn, one: &Posting, error: &str) -> Result<()> {
     let_go(one)
 }
 
-pub(super) fn stop_all() -> Result<()> {
-    let waiting = Posting::query().filter(Posting::STATE.eq(WAITING.to_owned()));
-    for one in waiting.order_by(Posting::MAILBOX).all()? {
-        let turn = Turn::take(&connected::owner(one.mailbox.into()))?;
-        refuse(&turn, &one, OFF)?;
+fn end_all(is_every: bool, error: &str) -> Result<()> {
+    let all = statement(
+        "SELECT id, round, mailbox FROM posting WHERE state IN ('waiting', 'talking')
+           AND ($1 OR due_at <= now() AND until < now() - interval '1 hour') ORDER BY mailbox",
+    );
+    for (id, round, mailbox) in all.bind(is_every).rows::<(i64, i64, i64)>()? {
+        let turn = Turn::take(&connected::owner(mailbox.into()))?;
+        let one = locked(id, round)?;
+        if let Some(one) = one.filter(|one| [WAITING, TALKING].contains(&one.state.as_str())) {
+            refuse(&turn, &one, error)?;
+        }
     }
     Ok(())
+}
+
+pub(super) fn stop_all() -> Result<()> {
+    end_all(true, OFF)
+}
+
+pub(super) fn give_up_the_late() -> Result<()> {
+    end_all(false, UNREACHED)
 }
 
 fn set(one: &Posting, state: &str, tries: i32, wait: i64) -> Result<()> {
@@ -76,6 +90,10 @@ fn set(one: &Posting, state: &str, tries: i32, wait: i64) -> Result<()> {
 }
 
 fn doubt(one: &Posting) -> Result<()> {
+    if connected::lies_in_sent(one.letter)? {
+        went(one)?;
+        return let_go(one);
+    }
     set(one, UNSURE, 0, 0)?;
     if let Some(parcel) = Parcel::find(one.parcel.into())? {
         note(parcel, office::UNSURE, "")?;
@@ -84,10 +102,14 @@ fn doubt(one: &Posting) -> Result<()> {
 }
 
 pub(super) fn doubt_the_silent() -> Result<()> {
-    let silent = Posting::query()
-        .filter(Posting::STATE.eq(GIVING.to_owned()))
-        .filter(Posting::DUE_AT.le(Timestamp::now()));
-    silent.all()?.iter().try_for_each(doubt)
+    let silent = statement(
+        "SELECT id FROM posting WHERE state = 'giving' AND due_at <= now()
+         FOR UPDATE SKIP LOCKED",
+    );
+    for (id,) in silent.rows::<(i64,)>()? {
+        doubt(&Posting::get(id.into())?)?;
+    }
+    Ok(())
 }
 
 fn try_again(turn: &Turn, one: &Posting, said: &str) -> Result<()> {
@@ -118,6 +140,10 @@ pub fn settle(parting: &super::Departing, posted: &Posted) -> Result<()> {
         return Ok(());
     };
     match (posted, one.state.as_str()) {
+        (Posted::Taken, GIVING | UNSURE) if connected::lies_in_sent(one.letter)? => {
+            went(&one)?;
+            let_go(&one)
+        }
         (Posted::Taken, GIVING | UNSURE) => {
             set(&one, TAKEN, 0, FIRST_LOOK)?;
             went(&one)?;
@@ -132,8 +158,7 @@ pub fn settle(parting: &super::Departing, posted: &Posted) -> Result<()> {
         (Posted::Password, _) => refuse(&turn, &one, PASSWORD),
         (Posted::NoWay, _) => refuse(&turn, &one, NO_WAY),
         (Posted::Later(said), _) => try_again(&turn, &one, said),
-        (Posted::Broken, _) => try_again(&turn, &one, UNREACHED),
-        (Posted::Taken, _) => Err(Error::internal("a mail was taken before it was given")),
+        (Posted::Broken | Posted::Taken, _) => try_again(&turn, &one, UNREACHED),
     }
 }
 

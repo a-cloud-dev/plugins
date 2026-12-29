@@ -107,6 +107,11 @@ impl<R: Road> Talk<R> {
 
     pub async fn give<S: Source>(&mut self, source: &S, load: &Load) -> Result<Answer, Fate> {
         let ready = self.ask("DATA").await?;
+        if (200..300).contains(&ready.code) {
+            return Err(Fate::Later(
+                "the server took a mail it never got".to_owned(),
+            ));
+        }
         if ready.code != 354 {
             return Ok(ready);
         }

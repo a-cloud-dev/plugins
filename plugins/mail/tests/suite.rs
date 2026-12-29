@@ -48,6 +48,8 @@ mod outlet;
 #[cfg(test)]
 mod parting;
 #[cfg(test)]
+mod patience;
+#[cfg(test)]
 mod peers;
 #[cfg(test)]
 mod ports;
