@@ -13,7 +13,8 @@ const LONGEST = 320
 function troubleOf(t: Texts, { address, state, trouble }: AccountRow): string {
   if (trouble === '') return state === 'unfound' ? t('box.unfound') : ''
   if (trouble === 'refused') return fill(t(state === 'on' ? 'box.refused' : 'box.wrong'), { address: addressTitle(address) })
-  return t(trouble === 'microsoft' ? 'box.microsoft' : 'box.unreachable')
+  if (trouble === 'microsoft') return t('box.microsoft')
+  return t(trouble === 'unsuited' ? 'box.unsuited' : 'box.unreachable')
 }
 
 function stateOf(t: Texts, row: AccountRow): string {

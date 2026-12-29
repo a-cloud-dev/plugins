@@ -94,6 +94,11 @@ test('servers are asked for only when they were not found', async () => {
   expect(words(closed)).toContain('Microsoft')
 })
 
+test('a server without a way in is not called silent', async () => {
+  expect(words(await setup([{ ...account, trouble: 'unsuited' }]))).toContain('no way to sign in')
+  expect(words(await setup([{ ...account, trouble: 'unreachable' }]))).toContain('does not answer')
+})
+
 test('it says how far it is, and disconnecting is asked first', async () => {
   const page = await setup([{ ...account, state: 'on', count: 1240 }])
   expect(words(page)).toContain('1,240 messages so far, the newest first')

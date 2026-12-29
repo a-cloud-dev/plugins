@@ -19,6 +19,7 @@ export const boxesDe = {
   'box.wrong': 'Das Passwort wurde nicht angenommen.',
   'box.refused': '{address} nimmt das Passwort nicht mehr an. Neue Mail kommt hier nicht an.',
   'box.unreachable': 'Der Mailserver antwortet nicht. Versuch es später noch einmal.',
+  'box.unsuited': 'Dieser Server bietet keine Anmeldung mit Passwort an, die hier möglich ist.',
   'box.microsoft': 'Microsoft lässt andere Apps dieses Postfach nicht mit einem Passwort lesen.',
   'box.beginning': 'Verbunden. Die ersten Nachrichten sind unterwegs',
   'box.coming': 'Deine Mail ist unterwegs, die neueste zuerst.',

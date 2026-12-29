@@ -2,7 +2,7 @@ use acloud::db::statement;
 use acloud::serde_json::json;
 use acloud::testing::{Certificate, Server};
 
-use super::connecting::{accounts, add, allow, enter};
+use super::connecting::{accounts, add, allow, enter, signing_in};
 use super::kit::Post;
 use super::provider::mail;
 
@@ -26,11 +26,7 @@ impl Liar {
     }
 
     fn pass(&mut self, answer: impl Fn(&str) -> Option<String>) {
-        let mut client = self.server.visitor().unwrap();
-        client.send("* OK ready\r\n").unwrap();
-        client.received().unwrap();
-        client.send("+ \r\n").unwrap();
-        client.received().unwrap();
+        let (mut client, _) = signing_in(&mut self.server);
         client.send("a1 OK in\r\n").unwrap();
         for _ in 0..MOST_WORDS {
             let asked = String::from_utf8(client.received().unwrap()).unwrap();

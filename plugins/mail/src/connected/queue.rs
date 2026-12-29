@@ -12,6 +12,7 @@ const SOON: i64 = 60;
 const PAUSES: [i64; 4] = [60, 300, 900, 3600];
 const PATIENT: i32 = 3;
 const UNREACHABLE: &str = "unreachable";
+const UNSUITED: &str = "unsuited";
 
 #[data]
 #[derive(Clone)]
@@ -39,6 +40,7 @@ pub enum Outcome {
     SignedIn,
     Refused,
     Unreachable,
+    Unsuited,
     Busy,
     Fetched(bool),
 }
@@ -123,7 +125,8 @@ fn next(row: &Connected, outcome: &Outcome) -> Next {
         Outcome::SignedIn => now(ON, ""),
         Outcome::Refused => now(if is_on { ON } else { ASKING }, REFUSED),
         Outcome::Unreachable if !is_on => now(ASKING, UNREACHABLE),
-        Outcome::Unreachable => {
+        Outcome::Unsuited if !is_on => now(ASKING, UNSUITED),
+        Outcome::Unreachable | Outcome::Unsuited => {
             let tries = row.tries.saturating_add(1);
             let place = usize::try_from(row.tries)
                 .unwrap_or(0)

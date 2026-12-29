@@ -19,6 +19,7 @@ export const boxesEn = {
   'box.wrong': 'The password was not accepted.',
   'box.refused': '{address} no longer accepts the password. New mail does not arrive here.',
   'box.unreachable': 'The mail server does not answer. Try again later.',
+  'box.unsuited': 'This server offers no way to sign in with a password that works here.',
   'box.microsoft': 'Microsoft does not let other apps read this mailbox with a password.',
   'box.beginning': 'Connected. The first messages are on their way',
   'box.coming': 'Your mail is on its way, the newest first.',
