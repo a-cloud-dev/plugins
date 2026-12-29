@@ -13,7 +13,7 @@ What a person can do now: every document carries a proposed sender, kind, day, a
 
 ### Measured
 
-**Letters written by somebody else.** 120 letters in nine languages with invented names, written by a separate agent that did not know my code. Each third was counted once before I looked at it. The honest number is the first column, the last 40 letters; the second is after I had looked at them and is therefore flattering. This is text only, without recognition.
+**Letters written by somebody else.** 120 letters in nine languages with invented names, written by a separate agent that did not know my code. I tuned on the first 80. The honest number is the first column, the last 40 letters, counted once before I looked at them; the second is after I had looked at them and is therefore flattering. This is text only, without recognition.
 
 | Right, of those that have it | 40 letters, never seen | The same, after tuning |
 |---|---|---|
