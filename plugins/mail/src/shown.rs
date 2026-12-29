@@ -40,11 +40,20 @@ pub fn unpack(person: &str, message: &str, part: i32) -> Result<Blob> {
     Ok(blob)
 }
 
-pub fn sweep() -> Result<()> {
-    let old = Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() - KEPT_FOR);
-    for row in Shown::query().filter(Shown::SEEN_AT.lt(old)).all()? {
+pub fn forget(person: &str) -> Result<()> {
+    let own = Shown::query().filter(Shown::PERSON.eq(person.to_owned()));
+    let_go(own.all()?)
+}
+
+fn let_go(rows: Vec<Shown>) -> Result<()> {
+    for row in rows {
         blobs::release(&row.blob)?;
         Shown::delete(row.id)?;
     }
     Ok(())
+}
+
+pub fn sweep() -> Result<()> {
+    let old = Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() - KEPT_FOR);
+    let_go(Shown::query().filter(Shown::SEEN_AT.lt(old)).all()?)
 }
