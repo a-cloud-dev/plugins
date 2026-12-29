@@ -12,6 +12,7 @@ mod heard {
     #[on(platform::PERSON_REMOVED)]
     fn person_removed(person: String) -> Result<()> {
         crate::prefs::forget(&person)?;
+        crate::shown::forget(&person)?;
         crate::jobs::work::CLEAR.enqueue(&crate::jobs::Gone { person })
     }
 }

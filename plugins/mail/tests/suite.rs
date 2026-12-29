@@ -19,6 +19,8 @@ mod kit;
 #[cfg(test)]
 mod leaving;
 #[cfg(test)]
+mod leftovers;
+#[cfg(test)]
 mod odd;
 #[cfg(test)]
 mod peers;

@@ -42,6 +42,9 @@ pub struct Delving {
 pub struct Learning {}
 
 #[data]
+pub struct Mending {}
+
+#[data]
 pub struct Gone {
     pub person: String,
 }
@@ -51,7 +54,7 @@ pub mod work {
     use acloud::db::statement;
     use acloud::prelude::*;
 
-    use super::{Carrying, Delving, Gone, Learning, Leaving, Passing, Reply, Waking};
+    use super::{Carrying, Delving, Gone, Learning, Leaving, Mending, Passing, Reply, Waking};
     use crate::office;
     use crate::store;
 
@@ -87,10 +90,18 @@ pub mod work {
 
     #[job]
     fn clear(gone: Gone) -> Result<()> {
-        match store::clear(&gone.person)? {
-            true => CLEAR.enqueue(&gone),
-            false => office::errands::forget(&gone.person),
+        let letters = store::clear(&gone.person)?;
+        if letters.is_empty() {
+            return office::errands::forget(&gone.person);
         }
+        let letters: Vec<String> = letters.iter().map(i64::to_string).collect();
+        crate::index::forget(&letters)?;
+        CLEAR.enqueue(&gone)
+    }
+
+    #[job]
+    fn mend(_: Mending) -> Result<()> {
+        crate::leftovers::mend()
     }
 
     #[job]
@@ -106,6 +117,7 @@ pub mod work {
         office::resume()?;
         store::sweep()?;
         LEARN.enqueue(&Learning {})?;
+        crate::leftovers::look()?;
         crate::bin::empty(Timestamp::now())?;
         crate::import::sweep()?;
         crate::shown::sweep()

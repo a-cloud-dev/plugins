@@ -153,20 +153,6 @@ fn the_absence_reply_is_kept() {
 }
 
 #[test]
-fn nothing_of_a_removed_person_stays() {
-    let mut post = Post::start();
-    let id = post.arrive("lena@example.com", "Boat", "Text");
-    post.ask("/labels", json!({"name": "Trips", "colour": "blue"}));
-    post.deed("snooze", &[&id], "inbox", &in_seconds(600));
-
-    let removed = acloud::events::platform::PERSON_REMOVED;
-    post.app.deliver(removed, "1").unwrap();
-
-    assert_eq!(post.page("/")["frame"]["labels"], json!([]));
-    assert_eq!(post.page("/")["frame"]["snoozed"], 0);
-}
-
-#[test]
 fn changed_mail_reloads_open_pages() {
     let mut post = Post::start();
     post.arrive("lena@example.com", "Boat", "Hi");
