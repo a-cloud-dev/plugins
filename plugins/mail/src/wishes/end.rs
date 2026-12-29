@@ -1,8 +1,9 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::PATIENT;
 use super::carry::{Decision, decide, finish};
+use super::note::stumbled;
+use super::{Order, PATIENT};
 use crate::connected::{self, hold};
 use crate::store::{self, Turn, numbers};
 use crate::tables::Wish;
@@ -33,13 +34,16 @@ pub(super) fn give_way(turn: &Turn, wish: &Wish, shelf: i64) -> Result<()> {
 
 pub fn resolve(id: i64, round: i64, after: i64) -> Result<Option<i64>> {
     hold(id, round)?;
-    let turn = Turn::take(&connected::owner(id.into()))?;
     let some = statement(
         "SELECT id FROM wish WHERE mailbox = $1 AND kind = 'place' AND open AND id > $2
          ORDER BY id LIMIT $3",
     );
     let some = some.bind(id).bind(after).bind(AT_ONCE);
     let some: Vec<(i64,)> = some.rows()?;
+    if some.is_empty() {
+        return Ok(None);
+    }
+    let turn = Turn::take(&connected::owner(id.into()))?;
     for (id,) in &some {
         let Some(wish) = &Wish::find((*id).into())? else {
             continue;
@@ -52,21 +56,29 @@ pub fn resolve(id: i64, round: i64, after: i64) -> Result<Option<i64>> {
                     .bind(i64::from(wish.id))
                     .execute()?;
             }
-            Decision::Order(order) => {
-                let is_news = wish.via != 0 || order.row > wish.known;
-                statement(
-                    "UPDATE wish SET known = greatest(known, $2),
-                       due_at = CASE WHEN $3 THEN now() ELSE due_at END WHERE id = $1",
-                )
-                .bind(order.wish)
-                .bind(order.row)
-                .bind(is_news && wish.tries == 0)
-                .execute()?;
-            }
+            Decision::Order(order) => looked(wish, &order)?,
             Decision::Wait => {}
         }
     }
     Ok(some.last().map(|(id,)| *id))
+}
+
+fn looked(wish: &Wish, order: &Order) -> Result<()> {
+    let is_new = order.row > wish.known;
+    let is_copy_lost = wish.via != 0 && wish.via == order.shelf && !is_new;
+    if is_copy_lost {
+        return stumbled(order.wish, order.version, 0);
+    }
+    let is_news = is_new && wish.tries < PATIENT || wish.via != 0 && wish.tries == 0;
+    statement(
+        "UPDATE wish SET known = greatest(known, $2),
+           due_at = CASE WHEN $3 THEN now() ELSE due_at END WHERE id = $1",
+    )
+    .bind(order.wish)
+    .bind(if order.twin.is_some() { 0 } else { order.row })
+    .bind(is_news)
+    .execute()
+    .map(|_| ())
 }
 
 pub fn forget_lost(mailbox: i64) -> Result<()> {

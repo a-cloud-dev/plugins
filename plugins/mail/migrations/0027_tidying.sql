@@ -7,6 +7,7 @@ CREATE TABLE "wish" (
     "value" bigint NOT NULL,
     "known" bigint NOT NULL,
     "via" bigint NOT NULL,
+    "origins" text NOT NULL,
     "heir" bigint NOT NULL,
     "version" bigint NOT NULL,
     "open" boolean NOT NULL,

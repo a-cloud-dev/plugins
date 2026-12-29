@@ -327,6 +327,7 @@ pub struct Wish {
     pub value: i64,
     pub known: i64,
     pub via: i64,
+    pub origins: String,
     #[index]
     pub heir: i64,
     pub version: i64,

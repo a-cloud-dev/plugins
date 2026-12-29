@@ -75,6 +75,8 @@ mod spam;
 #[cfg(test)]
 mod tidying;
 #[cfg(test)]
+mod tidying_hard;
+#[cfg(test)]
 mod waiting;
 #[cfg(test)]
 mod ways;

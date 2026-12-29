@@ -7,7 +7,7 @@ use super::round::{Round, Stop};
 use super::writer::Able;
 use super::{Broken, Known};
 use crate::gate::ports;
-use crate::wishes::{Act, Done, Next, Order, Sign};
+use crate::wishes::{Act, Done, Next, Order, Sign, Spot};
 
 const TIME: i64 = 60;
 
@@ -43,30 +43,41 @@ impl<F: Fn() -> bool> Round<'_, F> {
         Ok(able)
     }
 
+    async fn sees(&mut self, desk: &mut Desk, at: &Spot) -> Result<Result<Known, Done>, Broken> {
+        let validity = match &desk.open {
+            Some((far, validity)) if *far == at.far => *validity,
+            _ => {
+                desk.open = None;
+                let validity = self.reader.select(&at.far).await?;
+                desk.open = Some((at.far.clone(), validity));
+                validity
+            }
+        };
+        if validity != at.validity {
+            return Ok(Err(Done::Renewed));
+        }
+        let uid = NonZeroU32::new(at.uid).ok_or(Broken::Odd)?;
+        let known = self.reader.list(uid, uid).await?;
+        Ok(known.into_iter().next().ok_or(Done::Missing))
+    }
+
     async fn done(&mut self, desk: &mut Desk, order: &Order) -> Result<Done, Broken> {
         if order.act == Act::Make {
             self.reader.create(&order.target).await?;
             return Ok(Done::Well);
         }
-        let validity = match &desk.open {
-            Some((far, validity)) if *far == order.far => *validity,
-            _ => {
-                desk.open = None;
-                let validity = self.reader.select(&order.far).await?;
-                desk.open = Some((order.far.clone(), validity));
-                validity
-            }
-        };
-        if validity != order.validity {
-            return Ok(Done::Renewed);
+        if let Some(twin) = &order.twin
+            && self.sees(desk, twin).await?.is_err()
+        {
+            return Ok(Done::Refused);
         }
-        let uid = NonZeroU32::new(order.uid).ok_or(Broken::Odd)?;
-        let known = self.reader.list(uid, uid).await?;
-        let Some(known) = known.first() else {
-            return Ok(Done::Missing);
+        let known = match self.sees(desk, &order.at).await? {
+            Ok(known) => known,
+            Err(done) => return Ok(done),
         };
+        let uid = NonZeroU32::new(order.at.uid).ok_or(Broken::Odd)?;
         match order.act {
-            Act::Mark(sign, is) if has(known, sign) != is => {
+            Act::Mark(sign, is) if has(&known, sign) != is => {
                 self.reader.mark(uid, sign, is).await?;
             }
             Act::Mark(..) | Act::Check | Act::Make => {}
@@ -76,8 +87,7 @@ impl<F: Fn() -> bool> Round<'_, F> {
             }
             Act::Move => {
                 let able = self.able(desk).await?;
-                let landed = self.reader.bring_to(able, uid, &order.target).await?;
-                return Ok(Done::Moved(landed));
+                return self.reader.bring_to(able, uid, &order.target).await;
             }
         }
         Ok(Done::Well)
@@ -99,11 +109,15 @@ impl<F: Fn() -> bool> Round<'_, F> {
                 Next::Nothing => break,
             };
             let done = match self.done(&mut desk, &order).await {
+                Ok(done) => done,
                 Err(Broken::Refused(_)) => Done::Refused,
-                done => done?,
+                Err(broken) => {
+                    ports::carried(id, round, order, Done::Broken).await?;
+                    return Err(broken.into());
+                }
             };
             carried.is_new |= order.act == Act::Make && done == Done::Well;
-            if done == Done::Moved(None) {
+            if [Done::Moved(None), Done::Copied(None)].contains(&done) {
                 carried.unseen.insert(order.target.clone());
             }
             ports::carried(id, round, order, done).await?;

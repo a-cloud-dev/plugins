@@ -6,6 +6,7 @@ use super::{At, owner};
 use crate::foreign::FarPlace;
 use crate::store::{self, INBOX, OWN, Turn};
 use crate::tables::{FarFolder, NewFarFolder};
+use crate::wishes;
 
 const MOST_NAMES: u32 = 50;
 const WINDOW: i64 = 300;
@@ -156,6 +157,9 @@ pub fn drop_empty(mailbox: i64) -> Result<()> {
     let turn = Turn::take(&owner(mailbox.into()))?;
     let gone: Vec<FarFolder> = known(mailbox)?.into_iter().filter(|row| row.gone).collect();
     for row in gone {
+        if wishes::is_wanted(row.shelf)? {
+            continue;
+        }
         FarFolder::delete(row.id)?;
         let shelf = store::find(&turn.person, row.shelf)?;
         let used = statement(

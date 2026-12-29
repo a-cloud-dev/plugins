@@ -11,6 +11,8 @@ pub struct Provider {
     pub program: Program,
     pub said: String,
     pub lacks: Vec<&'static str>,
+    pub refuses: Vec<&'static str>,
+    denied: String,
     pub id: i64,
 }
 
@@ -36,6 +38,8 @@ impl Provider {
             program,
             said: String::new(),
             lacks: Vec::new(),
+            refuses: Vec::new(),
+            denied: String::new(),
             id,
         };
         (post, provider)
@@ -55,10 +59,16 @@ impl Provider {
     }
 
     fn without(&self, answer: Vec<u8>) -> Vec<u8> {
-        if self.lacks.is_empty() {
+        if self.lacks.is_empty() && self.denied.is_empty() {
             return answer;
         }
         let mut text = String::from_utf8(answer).unwrap();
+        if !self.denied.is_empty() {
+            text = text.replace(
+                &format!("{} OK", self.denied),
+                &format!("{} NO", self.denied),
+            );
+        }
         for word in &self.lacks {
             text = text.replace(&format!(" {word}"), "");
         }
@@ -84,7 +94,15 @@ impl Provider {
             if asked.is_empty() && answer.is_empty() {
                 return;
             }
-            self.said.push_str(&String::from_utf8_lossy(&asked));
+            let text = String::from_utf8_lossy(&asked).into_owned();
+            self.said.push_str(&text);
+            if self.refuses.iter().any(|word| text.contains(word)) {
+                text.split(' ').next().unwrap().clone_into(&mut self.denied);
+                own.send(format!("{} NOOP\r\n", self.denied).as_bytes())
+                    .unwrap();
+                continue;
+            }
+            self.denied.clear();
             own.send(&asked).unwrap();
         }
     }

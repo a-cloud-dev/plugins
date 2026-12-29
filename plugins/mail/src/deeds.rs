@@ -283,13 +283,14 @@ impl<'a> Doer<'a> {
     }
 
     fn delete(&mut self) -> Result<()> {
-        let mut gone = ids(self.within(Kind::Trash)?);
-        let spam = ids(self.within(Kind::Spam)?);
-        mailbox::remove(&spam)?;
-        gone.extend(spam);
-        wishes::deleted(&self.me.id, &gone)?;
-        mailbox::remove(&gone)?;
-        index::forget(&gone)
+        for kind in [Kind::Trash, Kind::Spam] {
+            expel(
+                &self.me.id,
+                self.folders.of(kind)?,
+                &ids(self.within(kind)?),
+            )?;
+        }
+        Ok(())
     }
 
     fn mute(&mut self, talks: &[String], on: bool) -> Result<()> {
@@ -362,6 +363,13 @@ impl<'a> Doer<'a> {
     }
 }
 
+fn expel(person: &str, folder: &str, messages: &[String]) -> Result<()> {
+    let gone = mailbox::expel(messages, folder)?;
+    let shelf = folder.parse().map_err(|_| Error::not_found())?;
+    wishes::deleted(person, messages, shelf)?;
+    index::forget(&gone)
+}
+
 pub fn empty(person: &str, folders: &Folders, kind: Kind) -> Result<bool> {
     let folder = folders.of(kind)?;
     let narrow = Narrow {
@@ -376,12 +384,7 @@ pub fn empty(person: &str, folders: &Folders, kind: Kind) -> Result<bool> {
         }
         let heads = mailbox::heads(&talks)?;
         let messages = ids(heads.iter().filter(|head| head.is_in(folder)));
-        wishes::deleted(person, &messages)?;
-        if kind != Kind::Trash {
-            mailbox::remove(&messages)?;
-        }
-        mailbox::remove(&messages)?;
-        index::forget(&messages)?;
+        expel(person, folder, &messages)?;
     }
     Ok(false)
 }

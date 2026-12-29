@@ -1,17 +1,21 @@
 mod carry;
+mod delete;
 mod end;
+mod note;
 mod order;
 
 use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::connected;
-use crate::store::numbers;
+use crate::store::{Turn, numbers};
 use crate::undo::Undo;
 
-pub use carry::{carried, next};
+pub use carry::next;
+pub use delete::deleted;
 pub use end::{forget_lost, resolve};
-pub use order::{Act, Done, Next, Order, Sign};
+pub use note::carried;
+pub use order::{Act, Done, Next, Order, Sign, Spot};
 
 pub const PLACE: &str = "place";
 pub const SEEN: &str = "seen";
@@ -50,25 +54,29 @@ pub fn placed(owner: &str, messages: &[String]) -> Result<()> {
     let Some(mailbox) = mailbox(owner)? else {
         return Ok(());
     };
-    let own = statement(
-        "INSERT INTO wish (mailbox, letter, kind, value, known, via, heir, version, open, tries, due_at)
-         SELECT f.mailbox, l.letter, 'place', p.folder, max(l.id), 0, 0, 0, true, 0, now()
+    let known = statement(
+        "UPDATE wish SET value = p.folder, version = version + 1, open = true, tries = 0,
+           due_at = now() FROM slot p
+         WHERE wish.mailbox = $1 AND wish.kind = 'place'
+           AND (wish.heir <> 0 AND p.letter = wish.heir OR wish.open AND p.letter = wish.letter)
+           AND p.letter = ANY(cast(cast($2 AS text) AS bigint[]))",
+    );
+    let known = known.bind(mailbox).bind(letters(messages)).execute()?;
+    let new = statement(
+        "INSERT INTO wish (mailbox, letter, kind, value, known, via, origins, heir, version, open, tries, due_at)
+         SELECT f.mailbox, l.letter, 'place', max(p.folder), max(l.id), 0,
+           '{' || coalesce(string_agg(DISTINCT cast(f.shelf AS text), ',')
+             FILTER (WHERE NOT l.gone AND NOT f.gone), '') || '}', 0, 0, true, 0, now()
          FROM far_letter l JOIN far_folder f ON f.id = l.folder JOIN slot p ON p.letter = l.letter
          WHERE f.mailbox = $1 AND l.print <> ''
            AND l.letter = ANY(cast(cast($2 AS text) AS bigint[]))
-         GROUP BY f.mailbox, l.letter, p.folder
+         GROUP BY f.mailbox, l.letter
          ON CONFLICT (mailbox, letter, kind) DO UPDATE SET value = excluded.value,
-           known = excluded.known, version = wish.version + 1, open = true, tries = 0, due_at = now()",
+           known = excluded.known, version = wish.version + 1, open = true, tries = 0, due_at = now(),
+           origins = cast(cast(wish.origins AS bigint[]) || cast(excluded.origins AS bigint[]) AS text)",
     );
-    let own = own.bind(mailbox).bind(letters(messages)).execute()?;
-    let inherited = statement(
-        "UPDATE wish SET value = p.folder, version = version + 1, open = true, tries = 0,
-           due_at = now() FROM slot p
-         WHERE wish.mailbox = $1 AND wish.heir <> 0 AND p.letter = wish.heir
-           AND wish.heir = ANY(cast(cast($2 AS text) AS bigint[]))",
-    );
-    let inherited = inherited.bind(mailbox).bind(letters(messages)).execute()?;
-    nudge(mailbox, own + inherited)
+    let new = new.bind(mailbox).bind(letters(messages)).execute()?;
+    nudge(mailbox, known + new)
 }
 
 fn marked(owner: &str, messages: &[String], sign: Sign) -> Result<()> {
@@ -76,10 +84,10 @@ fn marked(owner: &str, messages: &[String], sign: Sign) -> Result<()> {
         return Ok(());
     };
     let count = statement(
-        "INSERT INTO wish (mailbox, letter, kind, value, known, via, heir, version, open, tries, due_at)
+        "INSERT INTO wish (mailbox, letter, kind, value, known, via, origins, heir, version, open, tries, due_at)
          SELECT f.mailbox, l.letter, $3,
            max(CASE WHEN CASE WHEN $3 = 'seen' THEN p.seen ELSE p.flagged END THEN 1 ELSE 0 END),
-           max(l.id), 0, 0, 0, true, 0, now()
+           max(l.id), 0, '{}', 0, 0, true, 0, now()
          FROM far_letter l JOIN far_folder f ON f.id = l.folder JOIN slot p ON p.letter = l.letter
          WHERE f.mailbox = $1 AND l.print <> ''
            AND l.letter = ANY(cast(cast($2 AS text) AS bigint[]))
@@ -113,31 +121,6 @@ pub fn follow(owner: &str, deed: &Undo) -> Result<()> {
     Ok(())
 }
 
-pub fn deleted(owner: &str, messages: &[String]) -> Result<()> {
-    let Some(mailbox) = mailbox(owner)? else {
-        return Ok(());
-    };
-    statement(
-        "DELETE FROM wish WHERE mailbox = $1 AND kind <> 'place'
-           AND letter = ANY(cast(cast($2 AS text) AS bigint[]))",
-    )
-    .bind(mailbox)
-    .bind(letters(messages))
-    .execute()?;
-    let own = statement(
-        "INSERT INTO wish (mailbox, letter, kind, value, known, via, heir, version, open, tries, due_at)
-         SELECT f.mailbox, l.letter, 'place', 0, max(l.id), 0, 0, 0, true, 0, now()
-         FROM far_letter l JOIN far_folder f ON f.id = l.folder
-         WHERE f.mailbox = $1 AND l.print <> ''
-           AND l.letter = ANY(cast(cast($2 AS text) AS bigint[]))
-         GROUP BY f.mailbox, l.letter
-         ON CONFLICT (mailbox, letter, kind) DO UPDATE SET value = 0,
-           known = excluded.known, version = wish.version + 1, open = true, tries = 0, due_at = now()",
-    );
-    let own = own.bind(mailbox).bind(letters(messages)).execute()?;
-    nudge(mailbox, own + released(mailbox, &letters(messages))?)
-}
-
 fn released(mailbox: i64, heirs: &str) -> Result<u64> {
     statement(
         "UPDATE wish SET value = 0, heir = 0, version = version + 1, open = true, tries = 0,
@@ -169,8 +152,9 @@ pub fn replaced(owner: &str, drafts: i64, (old, new): (i64, i64)) -> Result<()> 
         return Ok(());
     }
     statement(
-        "INSERT INTO wish (mailbox, letter, kind, value, known, via, heir, version, open, tries, due_at)
-         SELECT f.mailbox, l.letter, 'place', $3, max(l.id), 0, $4, 0, false, 0, now()
+        "INSERT INTO wish (mailbox, letter, kind, value, known, via, origins, heir, version, open, tries, due_at)
+         SELECT f.mailbox, l.letter, 'place', $3, max(l.id), 0,
+           '{' || string_agg(DISTINCT cast(f.shelf AS text), ',') || '}', $4, 0, false, 0, now()
          FROM far_letter l JOIN far_folder f ON f.id = l.folder
          WHERE f.mailbox = $1 AND l.letter = $2 AND l.print <> '' GROUP BY f.mailbox, l.letter
          ON CONFLICT (mailbox, letter, kind) DO UPDATE SET heir = excluded.heir",
@@ -197,6 +181,11 @@ pub fn is_meant_for(mailbox: i64, letter: i64, shelf: i64) -> Result<bool> {
     Ok(found.one::<(i32,)>()?.is_some())
 }
 
+pub fn is_wanted(shelf: i64) -> Result<bool> {
+    let found = statement("SELECT 1 FROM wish WHERE kind = 'place' AND value = $1 LIMIT 1");
+    Ok(found.bind(shelf).one::<(i32,)>()?.is_some())
+}
+
 pub fn stuck(owner: &str) -> Result<i64> {
     let Some(mailbox) = mailbox(owner)? else {
         return Ok(0);
@@ -208,6 +197,7 @@ pub fn stuck(owner: &str) -> Result<i64> {
 
 pub fn try_again(owner: &str) -> Result<()> {
     let mailbox = mailbox(owner)?.ok_or_else(Error::not_found)?;
+    let _turn = Turn::take(owner)?;
     let count = statement(
         "UPDATE wish SET tries = 0, due_at = now() WHERE mailbox = $1 AND open AND tries >= $2",
     );
@@ -216,6 +206,7 @@ pub fn try_again(owner: &str) -> Result<()> {
 
 pub fn leave_it(owner: &str) -> Result<()> {
     let mailbox = mailbox(owner)?.ok_or_else(Error::not_found)?;
+    let _turn = Turn::take(owner)?;
     statement("DELETE FROM wish WHERE mailbox = $1 AND open AND tries >= $2")
         .bind(mailbox)
         .bind(PATIENT)

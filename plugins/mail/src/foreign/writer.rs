@@ -17,9 +17,9 @@ use io_imap::types::sequence::SequenceSet;
 
 use super::{Broken, Reader};
 use crate::wire::Way;
-use crate::wishes::Sign;
+use crate::wishes::{Done, Sign};
 
-pub type Landed = Option<(u32, u32)>;
+type Landed = Option<(u32, u32)>;
 
 #[derive(Clone, Copy)]
 pub struct Able {
@@ -111,13 +111,17 @@ impl<W: Way> Reader<W> {
     pub async fn erase(&mut self, able: Able, uid: NonZeroU32) -> Result<(), Broken> {
         self.make_sure_of(able, uid).await?;
         self.store(uid, Flag::Deleted, true).await?;
-        match able.can_expunge_one {
+        let gone = match able.can_expunge_one {
             true => self
                 .run(ImapMessageExpungeUid::new(only(uid)?))
                 .await
                 .map(|_| ()),
             false => self.run(ImapMailboxExpunge::new()).await.map(|_| ()),
+        };
+        if matches!(gone, Err(Broken::Refused(_))) {
+            self.store(uid, Flag::Deleted, false).await?;
         }
+        gone
     }
 
     pub async fn bring_to(
@@ -125,18 +129,16 @@ impl<W: Way> Reader<W> {
         able: Able,
         uid: NonZeroU32,
         folder: &str,
-    ) -> Result<Landed, Broken> {
+    ) -> Result<Done, Broken> {
         let target = mailbox(folder)?;
         if able.can_move {
             let options = ImapMessageMoveOptions { uid: true };
             let moved = ImapMessageMove::new(only(uid)?, target, options);
-            return Ok(landed(uid, self.run(moved).await?));
+            return Ok(Done::Moved(landed(uid, self.run(moved).await?)));
         }
         self.make_sure_of(able, uid).await?;
         let options = ImapMessageCopyOptions { uid: true };
         let copied = ImapMessageCopy::new(only(uid)?, target, options);
-        let copied = landed(uid, self.run(copied).await?);
-        self.erase(able, uid).await?;
-        Ok(copied)
+        Ok(Done::Copied(landed(uid, self.run(copied).await?)))
     }
 }

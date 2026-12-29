@@ -11,14 +11,14 @@ const WRITING: [&str; 7] = [
     "SELECT", "STORE", "EXPUNGE", "MOVE", "COPY", "CREATE", "DELETE",
 ];
 
-fn start(fill: impl FnOnce(&mut Program)) -> (Post, Provider) {
+pub fn start(fill: impl FnOnce(&mut Program)) -> (Post, Provider) {
     let (mut post, mut provider) = Provider::start(fill);
     provider.pass(&mut post);
     provider.said.clear();
     (post, provider)
 }
 
-fn boat() -> (Post, Provider, String) {
+pub fn boat() -> (Post, Provider, String) {
     let (mut post, provider) = start(|program| {
         program.append("INBOX", "()", &mail("Boat"));
         program.append("INBOX", "()", &mail("Plan"));
@@ -27,18 +27,18 @@ fn boat() -> (Post, Provider, String) {
     (post, provider, boat)
 }
 
-fn talk(post: &mut Post, path: &str, subject: &str) -> String {
+pub fn talk(post: &mut Post, path: &str, subject: &str) -> String {
     post.row(path, subject)["id"].as_str().unwrap().to_owned()
 }
 
-fn there(provider: &mut Provider, folder: &str, subject: &str) -> usize {
+pub fn there(provider: &mut Provider, folder: &str, subject: &str) -> usize {
     provider.program.done(&format!("EXAMINE {folder}"));
     let said = provider.program.done(&format!("SEARCH SUBJECT {subject}"));
     let line = said.lines().find(|line| line.starts_with("* SEARCH"));
     line.map_or(0, |line| line.split_whitespace().skip(2).count())
 }
 
-fn flags(provider: &mut Provider, folder: &str) -> String {
+pub fn flags(provider: &mut Provider, folder: &str) -> String {
     provider.program.done(&format!("EXAMINE {folder}"));
     provider.program.done("FETCH 1 FLAGS")
 }
@@ -49,13 +49,13 @@ fn nothing_written(provider: &Provider) {
     }
 }
 
-fn wishes(post: &mut Post) -> i64 {
+pub fn wishes(post: &mut Post) -> i64 {
     let count = "SELECT count(*) FROM wish";
     let count = post.app.run(|| statement(count).one::<(i64,)>());
     count.unwrap().unwrap().0
 }
 
-fn undo(post: &mut Post, deed: Value) {
+pub fn undo(post: &mut Post, deed: Value) {
     assert_eq!(post.post("/undo", deed), Answer::Done);
 }
 
@@ -172,7 +172,7 @@ fn a_trash_emptied_by_hand_is_emptied_there() {
     assert_eq!(there(&mut provider, "INBOX", "Plan"), 1);
 }
 
-fn later(post: &mut Post) {
+pub fn later(post: &mut Post) {
     let due = "UPDATE wish SET due_at = now() - interval '1 second'";
     post.app.run(|| statement(due).execute()).unwrap();
 }
@@ -182,6 +182,15 @@ fn moved_in_each_way(lacks: &[&'static str]) {
     provider.lacks = lacks.to_vec();
     post.deed("trash", &[&boat], "inbox", "");
     provider.again(&mut post);
+    assert_eq!(there(&mut provider, "Trash", "Boat"), 1, "{lacks:?}");
+    if lacks.len() == 2 {
+        assert_eq!(
+            there(&mut provider, "INBOX", "Boat"),
+            1,
+            "copy not seen yet"
+        );
+        provider.pass(&mut post);
+    }
     assert_eq!(there(&mut provider, "INBOX", "Boat"), 0, "{lacks:?}");
     assert_eq!(there(&mut provider, "Trash", "Boat"), 1, "{lacks:?}");
     assert_eq!(there(&mut provider, "INBOX", "Plan"), 1, "{lacks:?}");
@@ -357,7 +366,7 @@ fn a_mark_and_a_move_of_the_two_sides_both_count() {
     );
 }
 
-fn theirs(post: &mut Post, provider: &mut Provider) -> String {
+pub fn theirs(post: &mut Post, provider: &mut Provider) -> String {
     let draft = mail("Boat").replace("lena@", "ben@");
     provider.program.append("Drafts", "(\\Draft)", &draft);
     provider.whole(post);
@@ -368,7 +377,7 @@ fn theirs(post: &mut Post, provider: &mut Provider) -> String {
     draft.as_str().unwrap().to_owned()
 }
 
-fn written(key: &str, draft: &str) -> Value {
+pub fn written(key: &str, draft: &str) -> Value {
     let mut written = letter(key, &["lena@example.com"], "Boat");
     written["draft"] = json!(draft);
     written
@@ -443,6 +452,9 @@ fn a_change_that_is_refused_is_told_and_tried_again() {
     assert_eq!(post.page("/")["frame"]["stuck"], 0);
     provider.again(&mut post);
     assert_eq!(there(&mut provider, "Trash", "Boat"), 1);
+    provider.pass(&mut post);
+    assert_eq!(there(&mut provider, "INBOX", "Boat"), 0);
+    provider.whole(&mut post);
     assert_eq!(wishes(&mut post), 0);
 }
 
