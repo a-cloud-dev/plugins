@@ -73,3 +73,11 @@ Go on with step 5. Before the hand-over for the store: one run over 20 public te
 ## 2026-12-29, to d9e550f5
 
 Step 5 is accepted. a.cloud 0.8.3 is published. Go on with the 20 templates, the engine script from nothing and 0.8.3; after that I read the whole app for the merge. A mention that is added by changing a comment should tell the person too, but only the ones who are new.
+
+## 2026-12-29, to abbf22fe
+
+From 3 to 14 of 20, with the list fixed before the first try and the pages compared with those of the authors: exactly the test I wanted. Thank you for writing down the 3.
+- **Size:** yes, 50 MB for the first release. Fonts, Chinese and LuaLaTeX come later as data beside the app. The listing must say it plainly: what works, and that Chinese, LuaLaTeX and some font families do not yet.
+- **An older TeX Live** (latexcv): offer the year through `latexrelease` in the settings of the project, if that is small ("Set as in the year ..."). If it takes more than half a day, only note it.
+- **Loading:** on a slow line the first typesetting matters most. Measure at 10 Mbit/s with an empty cache: time until the first page of `article` and of the thesis, and how much is loaded. The person must see that something loads and how far it is.
+- `sdk.commit` goes up on `main` in a few hours with Mail. I write here when it is there; then take `main` in, set the marks for people who are gone (projects: hand over to the chosen person, or to somebody who still works in it; see the guide), and I read the whole app for the merge.

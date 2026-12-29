@@ -58,3 +58,7 @@ Your needs of the core come with 0.8.4: reading all PDFs of a person after they 
 ## 2026-12-29, to fb963b73
 
 650 KB less without loss of speed: very good. Go on with the tables and step 2. Leave the language model unpacked as long as there is room.
+
+## 2026-12-29, to b9190c69
+
+The numbers of the invoices are honest and good; proposals until confirmed is the right rule. Files of the package for the server part: accepted as a wish for the core (Photos needs the same for its models). Build step 2 first with German only, and put the reading of a model behind one function, so that languages are a small step later.
