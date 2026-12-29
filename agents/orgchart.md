@@ -1,0 +1,14 @@
+# Org chart: the order
+
+Read `agents/new-app.md` first. Folder `plugins/orgchart`, branch `app/orgchart`, working name "Org chart" / "Organigramm" (in one place). Examples to read: `plugins/contacts`, `plugins/projects`. Measured against the org charts of Microsoft Teams/Delve, Personio and Pingboard. A SMALL app: good and quick rather than large.
+
+What it is for: everybody in a company sees who does what, in which department, and who leads whom. The cloud knows only names, addresses and groups of people; title, department and lead are kept by this app.
+
+1. **See it:** a tree from the top or around one person; open and close branches, zoom, move with mouse, touch and keys; quick with 5,000 people (only what is in sight is drawn). A person's card: picture, title, department, place, lead, team, address, phone if given. Search by name, title, department. On the phone a list to walk up and down through, not a shrunken drawing. Second view: departments; third: a plain list to sort and filter. A screen reader gets a real tree.
+2. **Keep it:** people of the cloud are chosen, people without an account may be added too; title, department, place, lead, second lead (dotted line), deputy, start day; open positions and who fills them; several people in one position. Drag to another lead, with undo; circles are impossible. A change can carry a day ("from 1 March") and shows up by itself then. History: who changed what.
+3. **Who may:** everybody in the company sees it at first, an administrator can narrow this; a few named people edit, or the lead of a department only their part. Every person may correct their own phone and place if this is allowed. Fields can be shown only to editors. No birthdays, pay or private data: it is not a personnel file.
+4. **In and out:** import from CSV and Excel with a preview and what will change, matched by address, repeatable; export as CSV, picture and PDF (A4/A3, over several pages if needed), saved into Files at a place that is remembered. Printing.
+5. **For the suite:** other apps can ask "title, department, lead, deputy and team of this person" through the platform's calls between apps, with the rights of whoever looks (Contacts, Chat, later requests for leave). Results in the search of the cloud. Tools for assistants, read only: who leads X, who is in department Y.
+
+Keep in mind: a person whose account is gone leaves an open position; their team does not vanish. Several companies or trees in one cloud are possible.
+Step 1 and 2 are done when a company of 60 made-up people is imported, changed by dragging and found by title, on 1440 and 390 px, and 5,000 people stay quick (say how you measured).
