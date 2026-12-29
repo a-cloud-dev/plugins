@@ -1,14 +1,66 @@
 # LaTeX: status
 
-Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29.
+Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Step 1, "Write and see", is handed over below.**
 
 ## To decide by the lead
 
-1. **Size: about 62 MB must be delivered with the app** (57.0 MB packages, fonts and formats, measured; about 2 MB typesetting programs and about 4.5 MB Biber, both compressed by hand and not yet built into the bundle). The limit for a package is 64 MiB. The files are not in git; `plugins/latex/engine` builds them from pinned sources. A person loads only what a document needs: about 10 MB the first time, about 15 MB with Biber, and nothing after that. If 62 MB is too much, the packages can be cut: 20 MB holds the documents below, but then "package not found" becomes a daily matter.
+1. **Size: the finished package is 64.0 MB** (61.1 MiB; the limit is 64 MiB). 62.2 MB of it are the programs, packages and fonts. They are not in git. If this is too much, the packages can be cut: about 20 MB would, by my estimate, hold the four documents below, but then "package not found" becomes a daily matter.
 2. **Name.** My proposal is the first.
    - **LaTeX**: says what it is, like "PDF" and "Wiki" in the suite.
    - **Typeset** / **Satz**
    - **Papers**
+3. **One licence is not stated.** XeTeX contains `pplib`, which reads PDF pictures. Neither its folder in TeX Live nor its repository names a licence. TeX Live ships it as free software. Please decide whether that is enough; without it XeTeX could not take PDF files as pictures.
+4. `.release-please-manifest.json` has no line for `latex`. It is outside what I may change.
+
+## Step 1: Write and see
+
+![An article with a misspelt command: the page stays, the error is said in plain words](latex/error.webp)
+
+![The list of projects](latex/list.webp)
+
+![Dark and German](latex/dark-de.webp)
+
+![On a phone: projects, text, page, files](latex/phone.webp)
+
+![Search and replace over the project](latex/finder.webp)
+
+**What is there:** projects from six templates or a zip; files and folders; the editor with colouring, suggestions for commands, labels, sources, pictures and files, search over the project; typesetting by key and by itself; the page beside the text, with the way there and back; errors in plain words at the line and the raw log; PDF and zip to take away; outline.
+
+### Times in the running app
+
+Chromium, app served by a.cloud 0.8.1 on the same machine, one run each, from the press to the finished message. The first time counts from choosing the zip, with everything still to load. No slow network was tried.
+
+| Document | First | After a change, three in a row |
+|---|---|---|
+| Article, 2 pages, Biber | 7.4 s | 0.9 / 0.9 / 0.9 s |
+| Slides, 8 pages | 5.2 s | 2.3 / 0.9 / 1.0 s |
+| Drawings, TikZ | 8.1 s | 5.3 / 2.9 / 2.3 s |
+| Thesis, 118 pages, Biber | 13.9 s | 2.6 / 2.6 / 2.8 s |
+
+### Checked
+
+- In a real a.cloud, driven by a script in Chromium: all four documents brought in as zip, typeset, broken with a wrong command, the message read, mended, PDF and zip downloaded. The zip of the article opens and holds its files.
+- New folder, new file, upload, rename, delete; suggestions; search; page to line and line to page.
+- Two windows typing in one file at once end with the same text; it is the same after loading again; undo takes back only one's own words. Both windows were signed in as the same person.
+- A document that asks for the shell, reads `/etc/passwd` or a file above the project gets nothing; writing to `/etc` is refused. Two endless documents were stopped by the button, the editor answered meanwhile, and the next run worked. A run ends by itself after 15 minutes.
+- 9 unit tests, 24 tests against PostgreSQL, 18 page and editor tests, `clippy`, `fmt`, `acloud-plugin check` and `package`.
+
+### Not checked
+
+- **a.cloud 0.8.2.** The SDK asks for it, but no image of it exists yet. I ran 0.8.1 with a private copy of the tool that accepts it. Nothing of that is in the branch.
+- `./build.sh test latex`: it does not know the app yet.
+- Somebody who has never seen the app. A script is no such person.
+- Real phones, Firefox, Safari, a slow network, a screen reader. The phone pictures are Chromium at 390 px.
+- A real export from Overleaf. The zips are my own.
+- The engine script from start to end. Its download and checksums ran; compiling the programs is running now, the Biber part has not run in this form. The files in use came from the same steps by hand. Biber's Perl modules are fixed by version, not by checksum.
+
+### Known gaps
+
+- XeLaTeX with `\usepackage[T1]{fontenc}` turns "ß" into "SS"; there is no plain message for it yet.
+- Links inside the PDF lead to the source line, not to their target.
+- Packages without a stated licence are left out: cweb-old, euxm, garuda-c90, norasi-c90, gustlib, pdfwin, qpxqtx, cmexb, eijkhout, gothic, was. The licence of each of the 3,390 others is listed in `licences/tex/packages.txt` as CTAN names it; I did not read each package.
+
+**Next:** step 2, Together: cursors of others, comments, suggested changes.
 
 ## What an Overleaf user does most, in this order
 
@@ -35,7 +87,7 @@ pdfTeX, XeTeX, xdvipdfmx, BibTeX and MakeIndex from **TeX Live 2026**, compiled 
 
 ### Numbers
 
-Both engines ran in Node 22 on the same machine (4 cores, 2.1 GHz), one after the other. Times are single runs, not averages, and a browser is **not measured yet**. "Second" is after adding a line to the finished document. Both had their files on the disk, so loading over a network is not in the times.
+Both engines ran in Node 22 on the same machine (4 cores, 2.1 GHz), one after the other. Times are single runs, not averages. The browser is measured above. "Second" is after adding a line to the finished document. Both had their files on the disk, so loading over a network is not in the times.
 
 | Document | | TeX Live programs, pdfLaTeX | TeX Live programs, XeLaTeX | Tectonic 0.1.7 (`glyphtex-engine`) |
 |---|---|---|---|---|
@@ -52,9 +104,9 @@ The Tectonic documents had `backend=biber` changed to `backend=bibtex`; otherwis
 
 | | TeX Live programs | Tectonic |
 |---|---|---|
-| Size of all | about 62 MB (above) | 13.3 MB with its extra packs |
+| Size of all | 62.2 MB | 13.3 MB with its extra packs |
 | Loaded for one document | 4.0–7.8 MB packages and fonts, 2.2 MB format (XeLaTeX 5.1 MB), program 0.5 MB (XeLaTeX 1.3 MB), Biber about 4.5 MB when used | 13.3 MB |
-| Packages | 3,868 of TeX Live, 25,739 files | the author's selection; `standalone` and German were missing |
+| Packages | 3,390 of TeX Live with files, 19,982 files | the author's selection; `standalone` and German were missing |
 | Fonts | Latin Modern, TeX Gyre, Libertine, Libertinus, NewTX, NewPX, STIX Two Math, Fira, Font Awesome 5, the classic PostScript fonts | the author's selection |
 | Bibliography | BibTeX and Biber | BibTeX |
 | SyncTeX | yes, both programs | yes |
@@ -72,7 +124,7 @@ Looked at and not tried: **SwiftLaTeX** (AGPL, last change June 2024, old TeX Li
 
 ### Parts left out on purpose
 
-Fonts and packages above a size are left out (the build writes the list, `packages.json`). The large `cm-super` fonts are replaced by Latin Modern in the font map, as the shapes are the same design. **Licences of the packages are not checked yet**: about 99 have no licence in the TeX Live catalogue and must be looked at or dropped before anything is published.
+Fonts and packages above a size are left out (the build writes the list, `packages.json`). The large `cm-super` fonts are replaced by Latin Modern in the font map, as the shapes are the same design.
 
 ## Design on one page
 
@@ -80,22 +132,11 @@ Fonts and packages above a size are left out (the build writes the list, `packag
 
 **Writing together.** One live room per project, its state is all texts. The editor is CodeMirror 6; its own operational transformation maps onto the platform's rooms (send after a version, others first, send again). After a pause the room is stored, the server reads it and writes the texts, moves the marks of comments and keeps a version after a break in the work.
 
-**Typesetting.** The worker holds TeX Live as a read-only file system. Packages lie in 290 small parts and are fetched when a file is first opened, then kept by the browser. The worker reruns as `latexmk` does, until nothing changes. The auxiliary files stay, so the second run is one pass. The last good PDF stays visible when a run fails.
+**Typesetting.** The worker holds TeX Live as a read-only file system. Packages lie in 270 small parts and are fetched when a file is first opened, then kept by the browser. The worker reruns as `latexmk` does, until nothing changes. The auxiliary files stay, so the second run is one pass. The last good PDF stays visible when a run fails.
 
 **Screen.** One top bar with name, people, share and set. Files and outline left, text in the middle, page right. On a phone one of them at a time.
 
 **Server.** Rust as every app, about 2,000 lines, no typesetting.
-
-## Where it stands
-
-| | |
-|---|---|
-| Server part: projects, files, zip import, sharing, comments, suggestions, history | written; 9 unit tests and 23 tests against PostgreSQL pass; not yet seen in a running cloud |
-| Engine: programs, packages, formats, file system, Biber | the four documents are set in Node with the results above |
-| Build of the engine as one reproducible script | not yet; the steps were run by hand |
-| Engine in a browser, page, editor, PDF view | next |
-
-Checked by eye: the first pages of all four documents. In the article with XeLaTeX "größere" becomes "gröSSere", because the sample asks for the old T1 letters; the message for this is still to be written.
 
 ## Needs from the core
 

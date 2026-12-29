@@ -1,0 +1,33 @@
+import { UNTOLD, type Told } from './Bar.tsx'
+
+export type Wish = { kind: 'add' | 'files' | 'rename' | 'remove' | 'none'; id: string; path: string; folder: boolean; text: string; uploads: string[] }
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+const fields = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {})
+const words = (value: unknown): string => (typeof value === 'string' ? value : '')
+const oneOf = <T extends string>(value: unknown, known: readonly T[], other: T): T => known.find((one) => one === value) ?? other
+
+export function toldIn(data: unknown): Told {
+  const given = fields(data)
+  const flag = (name: 'busy' | 'undo' | 'redo' | 'auto' | 'draft' | 'losing') => (typeof given[name] === 'boolean' ? given[name] : UNTOLD[name])
+  return {
+    state: oneOf(given.state, ['saved', 'saving', 'offline', 'read'], UNTOLD.state),
+    busy: flag('busy'), undo: flag('undo'), redo: flag('redo'), auto: flag('auto'), draft: flag('draft'), losing: flag('losing'),
+  }
+}
+
+export function wishIn(data: unknown): Wish {
+  const { kind, id, path, folder, text, uploads } = fields(data)
+  return {
+    kind: oneOf(kind, ['add', 'files', 'rename', 'remove'], 'none'),
+    id: words(id),
+    path: words(path),
+    folder: folder === true,
+    text: words(text),
+    uploads: Array.isArray(uploads) ? uploads.map(words) : [],
+  }
+}
+
+export type Person = { id: string; title: string; group: boolean }
+
+export const peopleIn = (data: unknown): Person[] => (Array.isArray(data) ? data : []).map(fields).map(({ id, title, group }) => ({ id: words(id), title: words(title), group: group === true }))

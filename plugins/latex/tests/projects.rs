@@ -169,3 +169,14 @@ fn a_copy_stands_for_itself() {
     desk.delete(&format!("/projects/{copy}/entries/{main}"));
     assert!(desk.paths(project).contains(&"main.tex".to_owned()));
 }
+
+#[test]
+fn the_text_of_a_file_is_read_by_who_may_see_the_project() {
+    let mut desk = Desk::start();
+    let project = desk.project("article");
+    let sources = desk.entry(project, "sources.bib");
+    let path = format!("/projects/{project}/entries/{sources}");
+    let text = desk.data(&path);
+    assert!(text.as_str().is_some_and(|body| body.contains("knuth1984")));
+    assert!(!matches!(desk.ben().get(&path), Answer::Data(_)));
+}

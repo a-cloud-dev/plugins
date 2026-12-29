@@ -16,6 +16,8 @@ const TEMPLATES = [
   { id: 'sheet', icon: 'note' },
 ] as const
 
+type Template = (typeof TEMPLATES)[number]['id']
+
 const EMPTY: Record<Place, Texts> = { all: 'projects.empty', starred: 'starred.empty', trash: 'trash.empty' }
 
 const isIn = (place: Place, row: Row): boolean => (place === 'trash' ? row.trashed : !row.trashed && (place === 'all' || row.starred))
@@ -42,7 +44,7 @@ function useActs(tell: (told: Told) => void, ask: (row: Row) => void) {
   const bin = (row: Row, on: boolean) => done(visit('put', put(`/projects/${row.id}/trashed`), { on }), on ? { text: t('bin.done').replace('{name}', row.title), undo: row } : undefined)
   return {
     bin,
-    begin: (template: string) => void done(visit('post', post('/projects'), { title: t(`template.${template}` as Texts), template })),
+    begin: (template: Template) => void done(visit('post', post('/projects'), { title: t(`template.${template}`), template })),
     bring: (upload: string) => void done(visit('post', post('/projects/zip'), {}, { files: [upload] })),
     erase: (row: Row) => void done(visit('delete', remove(`/projects/${row.id}`))),
     act: (row: Row, action: string) => {
@@ -67,7 +69,11 @@ export function Projects({ query = '', projects = [] }: Partial<Props>) {
     setWords(q)
     void visit('get', get('/'), q ? { q } : {}, { only: ['projects'], background: true })
   }
-  const choose = (id: string) => (id === 'zip' ? setBringing(true) : begin(id))
+  const choose = (id: string) => {
+    const template = TEMPLATES.find((one) => one.id === id)
+    if (template) begin(template.id)
+    else setBringing(true)
+  }
   const taken = (files: readonly { id: string }[]) => {
     setBringing(false)
     if (files[0]) bring(files[0].id)

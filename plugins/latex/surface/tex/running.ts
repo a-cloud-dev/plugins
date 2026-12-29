@@ -4,7 +4,8 @@ import { Store } from '../core/store.ts'
 import type { Workspace } from '../core/workspace.ts'
 import { troublesIn, troublesOf, type Trouble } from './log.ts'
 import { isQuiet, plainly } from './plain.ts'
-import { Typesetter, wasStopped, type Order, type Outcome, type Spot } from './typesetter.ts'
+import { areSame } from './same.ts'
+import { Typesetter, wasStopped, type Order, type Outcome, type Source, type Spot } from './typesetter.ts'
 
 export type Running = {
   isBusy: boolean
@@ -23,6 +24,7 @@ export type Running = {
 
 const START: Running = { isBusy: false, step: '', pdf: null, isOld: false, log: '', troubles: [], fault: null, took: 0, isAuto: true, isDraft: false, spots: [], turn: 0 }
 const PAUSE_MS = 1200
+const LONGEST_MS = 900_000
 const ORDER = { error: 0, warning: 1, hint: 2 }
 
 export class Runner {
@@ -31,6 +33,8 @@ export class Runner {
   private readonly typesetter: Typesetter
   private timer: ReturnType<typeof setTimeout> | null = null
   private isWanted = false
+  private isStopping = false
+  private last: readonly Source[] = []
 
   constructor(work: Workspace) {
     this.work = work
@@ -42,7 +46,11 @@ export class Runner {
   soon(): void {
     if (!this.state.get().isAuto) return
     if (this.timer) clearTimeout(this.timer)
-    this.timer = setTimeout(() => void this.run(), PAUSE_MS)
+    this.timer = setTimeout(() => this.again(), PAUSE_MS)
+  }
+
+  private again(): void {
+    if (!areSame(this.last, this.work.sources())) void this.run()
   }
 
   async run(isFresh = false): Promise<void> {
@@ -57,19 +65,25 @@ export class Runner {
     this.isWanted = false
     this.state.change({ isBusy: true, step: '', fault: null })
     const order: Order = { main, format: program === 'xetex' ? 'xelatex' : 'pdflatex', isDraft: this.state.get().isDraft, stopsAtFirst: false }
+    const sources = this.work.sources()
+    this.last = sources
     const start = performance.now()
+    const end = setTimeout(() => this.typesetter.stop(), LONGEST_MS)
     try {
-      this.finished(await this.typesetter.typeset(this.work.sources(), order, isFresh, (step) => this.state.change({ step })), performance.now() - start)
+      this.finished(await this.typesetter.typeset(sources, order, isFresh, (step) => this.state.change({ step })), performance.now() - start)
     } catch (cause) {
-      this.state.change({ isBusy: false, fault: this.state.get().step === '' && !wasStopped(cause) ? 'unloaded' : 'broken' })
-      if (wasStopped(cause)) this.state.change({ fault: this.state.get().step === 'stopped' ? null : 'broken' })
+      const fault = this.isStopping ? null : this.state.get().step === '' && !wasStopped(cause) ? 'unloaded' : 'broken'
+      this.state.change({ isBusy: false, fault, isOld: this.state.get().pdf !== null })
+    } finally {
+      clearTimeout(end)
+      this.isStopping = false
     }
-    if (this.isWanted) void this.run()
+    if (this.isWanted) this.again()
   }
 
   stop(): void {
     this.isWanted = false
-    this.state.change({ step: 'stopped' })
+    this.isStopping = true
     this.typesetter.stop()
   }
 
@@ -105,11 +119,13 @@ export class Runner {
 
   async show(): Promise<void> {
     const place = this.work.place()
-    if (place) this.state.change({ spots: await this.typesetter.spots(place.path, place.line) })
+    if (!place || this.state.get().isBusy) return
+    const spots = await this.typesetter.spots(place.path, place.line).catch(() => [])
+    this.state.change({ spots })
   }
 
   async line(page: number, x: number, y: number): Promise<boolean> {
-    const found = await this.typesetter.line(page, x, y)
+    const found = await this.typesetter.line(page, x, y).catch(() => null)
     if (found) this.work.go(found.path, found.line)
     return found !== null
   }

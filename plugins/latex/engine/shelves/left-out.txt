@@ -18,3 +18,15 @@ ulthese
 unitn-bimrep
 uptex-fonts
 beebe
+cweb-old
+euxm
+garuda-c90
+norasi-c90
+gustlib
+pdfwin
+qpxqtx
+cmexb
+texlive-msg-translations
+eijkhout
+gothic
+was

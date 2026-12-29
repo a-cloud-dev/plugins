@@ -1,23 +1,24 @@
 import { Page, Surface, Toast, useCall, useEffect, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { get, post, put, remove, type Desk as Props } from '../generated.ts'
 import { Bar, UNTOLD, type Told } from './Bar.tsx'
+import { toldIn, wishIn, type Wish } from './heard.ts'
 import { Settings } from './Settings.tsx'
 import { Sharing } from './Sharing.tsx'
 
 type Message = { type: string; data: unknown }
-type Wish = { kind?: 'add' | 'files' | 'rename' | 'remove'; id?: string; path?: string; folder?: boolean; text?: string; uploads?: string[] }
 
 const FEW = { only: ['entries', 'main', 'title', 'program'] }
 
 function useEntries(id: string, tell: (wrong: string) => void) {
   const t = useT()
   const visit = useVisit()
-  const send = ({ kind, id: entry = '', path = '', folder = false, text = '', uploads = [] }: Wish) => {
+  const send = ({ kind, id: entry, path, folder, text, uploads }: Wish): Promise<Record<string, string>> => {
     const at = `/projects/${id}/entries` as const
     if (kind === 'add') return visit('post', post(at), { path, folder, text }, FEW)
     if (kind === 'files') return visit('post', post(`/projects/${id}/files`), { folder: path }, { ...FEW, files: uploads })
     if (kind === 'rename') return visit('put', put(`${at}/${entry}`), { path }, FEW)
-    return visit('delete', remove(`${at}/${entry}`), {}, FEW)
+    if (kind === 'remove') return visit('delete', remove(`${at}/${entry}`), {}, FEW)
+    return Promise.resolve({})
   }
   return async (wish: Wish) => {
     const wrong = Object.values(await send(wish))[0]
@@ -52,9 +53,9 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     if (typeof data === 'string') surface.send('text', { id: entry, body: data })
   }
   const hear = ({ type, data }: Message) => {
-    if (type === 'bar') setTold({ ...UNTOLD, ...(data as Partial<Told>) })
+    if (type === 'bar') setTold(toldIn(data))
     if (type === 'save') void save()
-    if (type === 'entry') void change(data as Wish).then((isDone) => surface.send('changed', isDone))
+    if (type === 'entry') void change(wishIn(data)).then((isDone) => surface.send('changed', isDone))
     if (type === 'main') void set({ main: String(data) })
     if (type === 'program') void set({ program: String(data) })
     if (type === 'text') void read(String(data))

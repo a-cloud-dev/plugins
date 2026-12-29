@@ -37,6 +37,12 @@
       "changelog-path": "CHANGELOG.md",
       "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
     },
+    "plugins/latex": {
+      "release-type": "simple",
+      "component": "latex",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
     "plugins/mail": {
       "release-type": "simple",
       "component": "mail",

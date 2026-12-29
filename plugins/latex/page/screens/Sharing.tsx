@@ -1,10 +1,11 @@
 import { Access, Dialog, Toast, useCall, useFound, useState, useT, useVisit } from '@a-cloud/ui'
 import { get, put, type Desk } from '../generated.ts'
+import { peopleIn, type Person } from './heard.ts'
 
 type Given = NonNullable<Desk['sharing']>
 type Props = { project: string; sharing: Given | null | undefined; isOpen: boolean; onClose: () => void }
 type Role = 'view' | 'comment' | 'edit'
-type Found = { query: string; people: { id: string; title: string; group: boolean }[] }
+type Found = { query: string; people: Person[] }
 
 const ROLES: Role[] = ['view', 'comment', 'edit']
 
@@ -13,10 +14,9 @@ export function Sharing({ project, sharing, isOpen, onClose }: Props) {
   const call = useCall()
   const visit = useVisit()
   const [wrong, setWrong] = useState<string | null>(null)
-  const { found, onSearch } = useFound(async (query: string): Promise<Found | undefined> => {
+  const { found, onSearch } = useFound(async (query: string): Promise<Found> => {
     const { data } = await call('get', get('/people'), { q: query })
-    const people = data as Given['entries'] | undefined
-    return people && { query, people: people.map(({ id, title, group }) => ({ id, title, group })) }
+    return { query, people: peopleIn(data) }
   })
   const set = async (id: string, role: string | null) => {
     const errors = await visit('put', put(`/projects/${project}/sharing`), { id, role }, { only: ['sharing'] })
