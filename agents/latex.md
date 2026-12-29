@@ -117,3 +117,9 @@ Rights, TeX without a way out, zip handling, two writers at once: found sound. W
 14. The packages "other-free" and "stated in its files": read those that go into the package, list the result; out with what stays unclear. The GPL sources go beside the release as our own copy, not only on a mirror.
 15. Loading at 10 Mbit/s with an empty cache, measured.
 The engine will not be built in the release: I take a prebuilt one with its checksum. Write down how it is made and where its sources lie.
+
+## 2026-12-30, to 30a94cb8
+
+The findings of the reading stand above ("NOT YET, close"); they come first.
+**Project as a folder in Files:** your proposal is right, also this: a project in a folder has ONE list, the rights of the folder; the share dialog leads to Files. Whoever may only read may comment. Begin with step 1 (pictures and `.bib` linked) after the findings. What the platform lacks is noted for the core: folders made, renamed, moved and binned by an app; a job that writes for the person who caused it; a thing of an app that takes its rights from a folder. Steps 2 and 3 wait for these.
+"What we would offer other apps" is missing in your table: an issue or a mail with the PDF, a project out of a page of the wiki. Write down which buttons.

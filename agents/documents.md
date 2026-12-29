@@ -109,3 +109,14 @@ About step 2: a kind belongs to a language (German "Mahnung" shown to an English
 - Test: a question such as "what did I pay for electricity in 2025" is answered with the right documents and pages by using these tools only.
 
 Place in the order: tools (15) right after the inbox (step 3), the API (14) after filing and ways in.
+
+## 2026-12-30, to d27fa491: step 3 accepted
+
+The inbox looks and works right: page beside the fields, keys, the next one ready at once. To mend on the way:
+- **Titles in the list** are cut just where they differ ("Hafenwerk GmbH, Vertrag ..." five times). Two lines: sender in the first; kind and number in the second with day and amount. The file name only where nothing was read, or in the details.
+- **A tick beside an unconfirmed field reads as "done".** Before confirming show it as open (an empty ring or the word "Proposal"), after it as confirmed.
+- **Phone:** the title is cut, the round button covers fields, and the buttons to confirm lie below the page. While checking: no round button, confirm and set aside in a bar at the bottom, the next document begins at its top.
+- 6.6 MB is fine. The view engine moves into `kit/pdf` when I merge; until then as you have it.
+- What you miss in my list belongs in it: zip with a table and due dates with 9, links with 5, a password for a locked PDF with 7, reading again and languages when the core lets you read files of the package (comes with 0.8.4).
+Needs: 1, 2, 3 and 6 come with 0.8.4. 5, 7 (moving and renaming, and making folders: LaTeX needs it too), 8 and 9 are noted. Start filing with the proposal (where would it go, what would it be called) and leave the moving behind one function until 7 is there.
+Next: tools for assistants (15), then filing, then ways in.
