@@ -12,7 +12,7 @@ export function useSeveral(pages: string[], act: Act, path: string, onDone: () =
   const visit = useVisit()
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
-  const refresh = () => visit('get', path, undefined, { only: ['frame', 'rows', 'more', 'filter'], background: true })
+  const refresh = () => visit('get', path, undefined, { only: ['frame', 'rows', 'part', 'filter'], background: true })
   const takeBack = async (steps: Record<string, Json>) => {
     const isBack = await act.run('post', '/several/back', steps)
     await refresh()

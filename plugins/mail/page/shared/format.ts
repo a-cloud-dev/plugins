@@ -111,3 +111,5 @@ export function addressTitle(address: string, most = HEADLINE): string {
   const domain = domainTitle(address.slice(at + 1), most - 2)
   return `${address.slice(0, most - 2 - domain.length)}…@${domain}`
 }
+
+export const boxTitle = ({ name, address }: { name: string; address: string }): string => headline(name) || addressTitle(address)

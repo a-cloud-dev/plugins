@@ -1,6 +1,5 @@
-import { Button, Dialog, PeopleField, Row, Select, Stack, Text, TextField, useEffect, useState, useT, type Person } from '@a-cloud/ui'
+import { Dialog, PeopleField, Select, Stack, Text, TextField, useEffect, useFormat, useState, useT, type Person } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
-import { fill } from '../shared/format.ts'
 import type { Party } from '../shared/types.ts'
 import { chipOf, keyOf, partyOf, useParties, whoOf } from './parties.ts'
 
@@ -41,6 +40,7 @@ function plan(guests: Guest[], wanted: string) {
 
 export function Share({ page, me, chosen, act, onClose }: { page: number; me: string; chosen: Party[]; act: Act; onClose: () => void }) {
   const t = useT()
+  const { fill } = useFormat()
   const group = t('people.group')
   const [people, setPeople] = useState<Person[]>(chosen.map((party) => chipOf(whoOf(party), group)))
   const [words, setWords] = useState('')
@@ -50,21 +50,21 @@ export function Share({ page, me, chosen, act, onClose }: { page: number; me: st
   const { guests, isReady } = useDoors(page, people)
   const { stuck, isStuck, roles, role, mayOpen, opened } = plan(guests, wanted)
   const told = [
-    ...only(mayOpen.map((one) => one.space)).map((title) => fill(t('share.closed.space'), { title, name: whom(mayOpen.filter((one) => one.space === title)) })),
-    ...only(mayOpen.flatMap((one) => one.pages)).map((title) => fill(t('share.closed.page'), { title, name: whom(mayOpen.filter((one) => one.pages.includes(title))) })),
+    ...only(mayOpen.map((one) => one.space)).map((title) => fill('share.closed.space', { title, name: whom(mayOpen.filter((one) => one.space === title)) })),
+    ...only(mayOpen.flatMap((one) => one.pages)).map((title) => fill('share.closed.page', { title, name: whom(mayOpen.filter((one) => one.pages.includes(title))) })),
     ...(guests.some((one) => one.kind === GROUP && (one.door === null || one.door.is_open)) ? [t('share.group')] : []),
-    ...stuck.map(({ name, kind }) => fill(t(kind === GROUP ? 'share.stuck.group' : 'share.stuck'), { name })),
+    ...stuck.map(({ name, kind }) => fill(kind === GROUP ? 'share.stuck.group' : 'share.stuck', { name })),
     ...(stuck.some((one) => one.is_closed_above) ? [t('share.stuck.above')] : []),
   ]
   const wordOf = (value: string) => t(value === NOBODY_IN ? 'share.none' : `role.${value}`)
   const idsOf = (kind: string) => guests.filter((one) => one.kind === kind).map((one) => one.id)
   const send = async () => {
-    const done = await act.run('post', `/pages/${page}/share`, { people: idsOf('user'), groups: idsOf(GROUP), words, ...(opened.length === 0 ? {} : { role }) }, t('share.done'))
+    const done = await act.run('post', `/pages/${page}/share`, { people: idsOf('user'), groups: idsOf(GROUP), words, ...(opened.length === 0 ? {} : { role }) }, { done: t('share.done') })
     if (done) onClose()
     else setFailed(true)
   }
   return (
-    <Dialog title={t('share.title')} description={t('share.body')} open onClose={onClose}>
+    <Dialog title={t('share.title')} description={t('share.body')} open confirm={{ label: t(opened.length === 0 ? 'share.send' : 'share.open'), disabled: act.busy || people.length === 0 || !isReady || isStuck }} onConfirm={() => void send()} onClose={onClose}>
       <Stack gap={3}>
         <PeopleField label={t('share.people')} value={people} suggestedOnly autoFocus {...(search.found ? { found: search.found } : {})} {...(search.failed ? { error: t('load.failed') } : {})} onSearch={search.onSearch} onChange={setPeople} />
         {told.map((line) => (
@@ -75,12 +75,6 @@ export function Share({ page, me, chosen, act, onClose }: { page: number; me: st
         {roles.length > 0 ? <Select label={t('share.let')} value={role} onChange={setWanted} options={roles.map((value) => ({ value, label: wordOf(value) }))} /> : null}
         <TextField label={t('share.words')} multiline maxLength={300} value={words} onChange={setWords} />
         {failed && act.message !== '' ? <Text tone="danger">{act.message}</Text> : null}
-        <Row align="end" gap={2}>
-          <Button onPress={onClose}>{t('cancel')}</Button>
-          <Button variant="filled" onPress={() => void send()} disabled={act.busy || people.length === 0 || !isReady || isStuck}>
-            {t(opened.length === 0 ? 'share.send' : 'share.open')}
-          </Button>
-        </Row>
       </Stack>
     </Dialog>
   )

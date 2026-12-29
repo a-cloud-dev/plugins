@@ -2,9 +2,11 @@ use acloud::notifications::Notification;
 use acloud::prelude::*;
 
 use crate::category;
+use crate::connected;
 use crate::mailbox::{self, Folders, Head, Kind};
 use crate::people::{self, Me};
 use crate::prefs;
+use crate::store;
 use crate::tables::Preference;
 
 pub const CHOICES: [&str; 3] = ["main", "all", "none"];
@@ -34,10 +36,15 @@ pub fn send(me: &Me, folders: &Folders, message: &str) -> Result<()> {
 }
 
 pub fn tell(kind: &str, row: &Preference, head: &Head) -> Result<()> {
-    Notification::new(kind, row, format!("/?in=inbox&open={}", head.talk))
+    let person = connected::person_of(&row.person)?;
+    if person == store::NOBODY {
+        return Ok(());
+    }
+    let page = connected::page(&row.person, "inbox")? + &head.talk;
+    Notification::new(kind, row, page)
         .argument("subject", head.subject.clone())
         .argument("sender", people::sender(head))
         .key(format!("mail-{}", head.talk))
-        .send(std::slice::from_ref(&row.person))
+        .send(&[person])
         .map(|_| ())
 }

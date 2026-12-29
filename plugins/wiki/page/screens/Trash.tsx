@@ -1,7 +1,6 @@
-import { AppHeader, Empty, List, ListItem, Section, useState, useT } from '@a-cloud/ui'
+import { AppHeader, Dialog, Empty, List, ListItem, Section, useFormat, useState, useT } from '@a-cloud/ui'
 import { useAct } from '../shared/act.ts'
-import { Confirm } from '../shared/Confirm.tsx'
-import { fill, named, size, when } from '../shared/format.ts'
+import { named } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import type { FrameData } from '../shared/types.ts'
 
@@ -11,37 +10,36 @@ export type TrashData = { frame: FrameData; trashed: Removed[]; archived: Remove
 
 export function Trash({ frame, trashed, archived, files }: TrashData) {
   const t = useT()
+  const { fill, when, size } = useFormat()
   const act = useAct()
   const [doomed, setDoomed] = useState<{ path: string; question: string } | null>(null)
   const choose = (page: Removed, action: string) => {
-    if (action === 'restore') void act.run('put', `/pages/${page.id}/state`, { state: 'current' }, t('trash.restored'))
-    else setDoomed({ path: `/pages/${page.id}`, question: fill(t('trash.sure'), { title: page.title || t('untitled') }) })
+    if (action === 'restore') void act.run('put', `/pages/${page.id}/state`, { state: 'current' }, { done: t('trash.restored') })
+    else setDoomed({ path: `/pages/${page.id}`, question: fill('trash.sure', { title: page.title || t('untitled') }) })
   }
-  const purge = (path: string) => void act.run('delete', path, undefined, t('trash.purged')).then(() => setDoomed(null))
+  const purge = () => void act.run('delete', doomed?.path ?? '', undefined, { done: t('trash.purged') }).then(() => setDoomed(null))
   const chooseFile = (file: RemovedFile, action: string) => {
-    if (action === 'restore') void act.run('put', `/attachments/${file.id}/restore`, undefined, t('trash.restored'))
-    else setDoomed({ path: `/attachments/${file.id}/purge`, question: fill(t('trash.sure.file'), { title: file.name }) })
+    if (action === 'restore') void act.run('put', `/attachments/${file.id}/restore`, undefined, { done: t('trash.restored') })
+    else setDoomed({ path: `/attachments/${file.id}/purge`, question: fill('trash.sure.file', { title: file.name }) })
   }
-  const asked = (path: string) => (doomed?.path === path ? <Confirm question={doomed.question} action={t('trash.purge')} busy={act.busy} onConfirm={() => purge(path)} onCancel={() => setDoomed(null)} /> : undefined)
   const rows = (pages: Removed[]) =>
     pages.map((page) => (
       <ListItem
         key={`/pages/${page.id}`}
         title={named(page.emoji, page.title || t('untitled'))}
-        description={page.below > 0 ? fill(t('trash.below'), { n: page.below }) : undefined}
-        meta={when(t, page.state_at)}
+        description={page.below > 0 ? fill('trash.below', { n: page.below }) : undefined}
+        meta={when(page.state_at)}
         to={`/pages/${page.id}`}
         actions={[{ id: 'restore', icon: 'clock', label: t('trash.restore') }, ...(page.state === 'trashed' ? [{ id: 'purge', icon: 'trash' as const, label: t('trash.purge'), danger: true }] : [])]}
         onAction={(action) => choose(page, action)}
-        below={asked(`/pages/${page.id}`)}
       />
     ))
   const fileRows = files.map((file) => (
     <ListItem
       key={`/attachments/${file.id}/purge`}
       title={file.name}
-      description={[file.title || t('untitled'), size(t, file.size), ...(file.older > 0 ? [fill(t('attach.versions'), { n: file.older })] : [])].join(' · ')}
-      meta={when(t, file.deleted_at)}
+      description={[file.title || t('untitled'), size(file.size), ...(file.older > 0 ? [fill('attach.older', { n: file.older })] : [])].join(' · ')}
+      meta={when(file.deleted_at)}
       leading={[{ kind: 'icon', icon: 'paperclip', label: t('attach') }]}
       to={`/pages/${file.page}`}
       actions={[
@@ -49,7 +47,6 @@ export function Trash({ frame, trashed, archived, files }: TrashData) {
         { id: 'purge', icon: 'trash', label: t('trash.purge'), danger: true },
       ]}
       onAction={(action) => chooseFile(file, action)}
-      below={asked(`/attachments/${file.id}/purge`)}
     />
   ))
   return (
@@ -71,6 +68,7 @@ export function Trash({ frame, trashed, archived, files }: TrashData) {
           <List>{rows(archived)}</List>
         </Section>
       ) : null}
+      <Dialog title={t('trash.purge')} description={doomed?.question ?? ''} open={doomed !== null} confirm={{ label: t('trash.purge'), danger: true, disabled: act.busy }} onConfirm={purge} onClose={() => setDoomed(null)} />
     </Frame>
   )
 }

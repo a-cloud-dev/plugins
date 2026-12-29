@@ -1,22 +1,22 @@
-import { Button, Dialog, Row, Stack, Text, TextField, useState, useT } from '@a-cloud/ui'
-import { fill } from '../shared/format.ts'
+import { Button, Dialog, Row, Stack, Text, useFormat, useState, useT } from '@a-cloud/ui'
+import { LabelField } from '../shared/LabelField.tsx'
 import type { Several } from '../shared/several.ts'
 
-type Props = { count: number; several: Several; onClose: () => void }
+type Props = { count: number; space: string; several: Several; onClose: () => void }
 
-export function LabelPages({ count, several, onClose }: Props) {
+export function LabelPages({ count, space, several, onClose }: Props) {
   const t = useT()
-  const [text, setText] = useState('')
-  const labels = text.split(',').map((label) => label.trim()).filter(Boolean)
+  const { fill } = useFormat()
+  const [labels, setLabels] = useState<string[]>([])
   const button = (action: 'label' | 'unlabel') => (
     <Button variant={action === 'label' ? 'filled' : undefined} disabled={several.busy || labels.length === 0} onPress={() => void several.change({ action, labels })}>
       {t(`several.${action}`)}
     </Button>
   )
   return (
-    <Dialog title={count === 1 ? t('labels') : fill(t('several.labels'), { n: count })} open onClose={onClose}>
+    <Dialog title={count === 1 ? t('labels') : fill('several.labels', { n: count })} open onClose={onClose}>
       <Stack gap={3}>
-        <TextField label={t('labels')} hint={t('several.labels.hint')} value={text} maxLength={400} onChange={setText} />
+        <LabelField space={space} values={labels} onChange={setLabels} />
         {several.failure === '' ? null : <Text tone="danger">{several.failure}</Text>}
         <Row align="end" gap={2}>
           <Button onPress={onClose}>{t('cancel')}</Button>

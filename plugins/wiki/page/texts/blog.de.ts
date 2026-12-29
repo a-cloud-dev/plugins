@@ -1,8 +1,8 @@
 export const blog = {
   blog: "Blog",
   'blog.by': "Von {name}, {when}",
-  'blog.comment': "{n} Kommentar",
   'blog.comments': "{n} Kommentare",
+  'blog.comments.one': "1 Kommentar",
   'blog.copy': "Wähle einen anderen Blog. Unter einer Seite wird die Kopie zur Seite.",
   'blog.copy.title': "Beitrag kopieren",
   'blog.day': "Tag ändern",
@@ -11,8 +11,6 @@ export const blog = {
   'blog.empty.body': "Beiträge erzählen dem Team, was es Neues gibt. Sie stehen hier nach Tagen, nicht im Seitenbaum.",
   'blog.move.title': "Beitrag verschieben",
   'blog.new': "Neu",
-  'blog.newer': "Neuere Beiträge",
-  'blog.older': "Ältere Beiträge",
   'blog.space': "Bereich",
   'blog.top': "Blog von {space}",
   'blog.write': "Beitrag schreiben",

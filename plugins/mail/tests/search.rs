@@ -1,4 +1,4 @@
-use crate::kit::{Post, letter, refused};
+use super::kit::{Post, refused};
 use acloud::serde_json::json;
 
 fn filled() -> Post {
@@ -17,7 +17,7 @@ fn filled() -> Post {
     post
 }
 
-fn asked(post: &mut Post, query: &str) -> Vec<String> {
+pub fn asked(post: &mut Post, query: &str) -> Vec<String> {
     let query = query
         .replace(' ', "%20")
         .replace('"', "%22")
@@ -36,23 +36,6 @@ fn words_inside_a_message_are_found() {
         asked(&mut post, "lighthouse from:tom"),
         Vec::<String>::new()
     );
-}
-
-#[test]
-fn a_word_of_the_text_and_a_receiver_find_a_sent_mail_together() {
-    let mut post = Post::start();
-    let long = format!(
-        "{} The marigold stands on the quay.",
-        "Dear all. ".repeat(60)
-    );
-    let sent = letter("k1", "lena@example.com", "Flowers", &long);
-    post.ask("/send", sent);
-    post.deliver_all();
-    post.learn();
-
-    assert_eq!(asked(&mut post, "marigold lena"), ["Flowers"]);
-    assert_eq!(asked(&mut post, "marigold tom"), Vec::<String>::new());
-    assert_eq!(asked(&mut post, "marigold OR tom"), ["Flowers"]);
 }
 
 #[test]

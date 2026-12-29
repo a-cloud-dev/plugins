@@ -1,8 +1,7 @@
-import { AppHeader, Button, Callout, Dialog, Empty, List, ListItem, Row, Section, Select, Spacer, Stack, Switch, Text, useNarrow, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, Dialog, Empty, List, ListItem, Row, Section, Select, Spacer, Stack, Switch, Text, useFormat, useNarrow, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
 import { Compared } from '../page/Compared.tsx'
 import { Reader } from '../page/Reader.tsx'
 import { useAct } from '../shared/act.ts'
-import { fill, moment, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { reaches, type DiffLine, type FrameData, type Picture, type Role, type Version } from '../shared/types.ts'
 import { before, toVersion } from '../shared/versions.ts'
@@ -20,13 +19,12 @@ export type HistoryData = {
   compared: { from: number; to: number; lines: DiffLine[] } | null
 }
 
-const numbered = (t: (key: string) => string, number: number) => fill(t('history.version'), { number })
-
 function Opened({ data, opened, heading }: { data: HistoryData; opened: number; heading: string }) {
   const t = useT()
+  const { fill, when } = useFormat()
   const visit = useVisit()
   const { id, versions, shown, compared } = data
-  const older = versions.filter((one) => one.number < opened).map((one) => ({ value: String(one.number), label: `${t('history.since')} ${numbered(t, one.number)} · ${moment(t, one.created_at)}` }))
+  const older = versions.filter((one) => one.number < opened).map((one) => ({ value: String(one.number), label: `${t('history.since')} ${fill('history.version', { number: one.number })} · ${when(one.created_at, 'datetime')}` }))
   return (
     <Section title={heading}>
       <Stack gap={3}>
@@ -46,10 +44,11 @@ function Opened({ data, opened, heading }: { data: HistoryData; opened: number; 
 
 function Versions({ data, opened, onDelete }: { data: HistoryData; opened: number | undefined; onDelete: (number: number) => void }) {
   const t = useT()
+  const { fill, when } = useFormat()
   const { id, versions, current, role, compared } = data
   const note = (one: Version) => {
     if (one.imported) return [t('history.imported'), one.origin, one.origin === null ? '' : one.summary]
-    return [one.restored === null ? one.summary : fill(t('history.restored'), { number: one.restored })]
+    return [one.restored === null ? one.summary : fill('history.restored', { number: one.restored })]
   }
   const people = (one: Version) => (one.origin === null ? [one.author, ...one.with].map((person) => person.name) : [one.origin].filter(Boolean))
   return (
@@ -58,8 +57,8 @@ function Versions({ data, opened, onDelete }: { data: HistoryData; opened: numbe
         {versions.map((one) => (
           <ListItem
             key={one.number}
-            title={moment(t, one.created_at)}
-            description={[numbered(t, one.number), one.origin === null ? people(one).join(', ') : '', ...note(one)].filter(Boolean).join(' · ')}
+            title={when(one.created_at, 'datetime')}
+            description={[fill('history.version', { number: one.number }), one.origin === null ? people(one).join(', ') : '', ...note(one)].filter(Boolean).join(' · ')}
             to={toVersion(id, versions, one.number, compared !== null)}
             selected={opened === one.number}
             leading={people(one)
@@ -78,6 +77,7 @@ function Versions({ data, opened, onDelete }: { data: HistoryData; opened: numbe
 export function History(data: HistoryData) {
   const { frame, id, title, role, current, versions, discarded, chosen, shown, compared } = data
   const t = useT()
+  const { fill, when } = useFormat()
   const act = useAct()
   const visit = useVisit()
   const isNarrow = useNarrow()
@@ -85,12 +85,12 @@ export function History(data: HistoryData) {
   const mayWrite = reaches(role, 'edit')
   const opened = compared?.to ?? shown?.number
   const isAlone = isNarrow && chosen
-  const heading = fill(t('history.title'), { title })
+  const heading = fill('history.title', { title })
   const toList = () => void visit('get', `/pages/${id}/history`)
   const toPage = () => void visit('get', `/pages/${id}`)
   const bring = (number: number, expected: number) => act.run('post', `/pages/${id}/versions/${number}/restore`, { expected })
   const restore = async (number: number) => {
-    if (await bring(number, current)) act.offer(fill(t('history.back.done'), { number }), () => bring(current, current + 1))
+    if (await bring(number, current)) act.offer(fill('history.back.done', { number }), () => bring(current, current + 1))
   }
   const remove = async (number: number) => {
     setLeaving(null)
@@ -108,10 +108,10 @@ export function History(data: HistoryData) {
         )}
       </AppHeader>
       {leaving === null ? null : (
-        <Dialog title={t('history.delete')} description={fill(t('history.delete.sure'), { number: leaving })} open confirm={{ label: t('history.delete'), danger: true, disabled: act.busy }} onConfirm={() => void remove(leaving)} onClose={() => setLeaving(null)} />
+        <Dialog title={t('history.delete')} description={fill('history.delete.sure', { number: leaving })} open confirm={{ label: t('history.delete'), danger: true, disabled: act.busy }} onConfirm={() => void remove(leaving)} onClose={() => setLeaving(null)} />
       )}
       {discarded === null || !mayWrite ? null : (
-        <Callout tone="info" title={fill(t('draft.discarded'), { when: when(t, discarded) })}>
+        <Callout tone="info" title={fill('draft.discarded', { when: when(discarded) })}>
           <Button disabled={act.busy} onPress={() => void act.run('post', `/pages/${id}/draft/back`)}>
             {t('draft.back')}
           </Button>
@@ -121,7 +121,7 @@ export function History(data: HistoryData) {
         <Empty icon="clock" title={t('history.empty')} />
       ) : (
         <Stack gap={4} aside={!isNarrow && opened !== undefined}>
-          {opened === undefined || (isNarrow && !chosen) ? null : <Opened data={data} opened={opened} heading={numbered(t, opened)} />}
+          {opened === undefined || (isNarrow && !chosen) ? null : <Opened data={data} opened={opened} heading={fill('history.version', { number: opened })} />}
           {isAlone ? null : <Versions data={data} opened={isNarrow && !chosen ? undefined : opened} onDelete={setLeaving} />}
         </Stack>
       )}

@@ -1,13 +1,17 @@
 use std::time::Duration;
 
-use crate::kit::Post;
+use super::kit::Post;
 use acloud::testing::Client;
 
 pub struct Program(Client);
 
 impl Program {
     pub fn connect(post: &mut Post) -> Self {
-        post.app.app_password("1", "ada", "word");
+        Self::of(post, "1", "ada")
+    }
+
+    pub fn of(post: &mut Post, person: &str, name: &str) -> Self {
+        post.app.app_password(person, name, "word");
         let mut client = post.app.connect(993).unwrap();
         assert!(
             client
@@ -16,7 +20,7 @@ impl Program {
                 .starts_with("* OK [CAPABILITY IMAP4rev1 AUTH=PLAIN ")
         );
         let mut program = Self(client);
-        let said = program.ask("LOGIN ada word");
+        let said = program.ask(&format!("LOGIN {name} word"));
         assert!(said.contains("a OK [CAPABILITY"), "{said}");
         program
     }
@@ -49,9 +53,9 @@ impl Program {
     }
 }
 
-const PLAIN: &str = "From: Lena <lena@example.com>\r\nTo: <1@example.org>\r\nSubject: Boat\r\n\
+pub const PLAIN: &str = "From: Lena <lena@example.com>\r\nTo: <1@example.org>\r\nSubject: Boat\r\n\
     Message-ID: <boat@example.com>\r\nDate: Tue, 3 Feb 2026 10:00:00 +0100\r\n\r\nSee you at nine.\r\n";
-const MANY: &str = "From: =?utf-8?Q?J=C3=B6rg?= <joerg@example.com>\r\nSubject: Plan\r\n\
+pub const MANY: &str = "From: =?utf-8?Q?J=C3=B6rg?= <joerg@example.com>\r\nSubject: Plan\r\n\
     MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\n\
     Content-Type: text/plain; charset=utf-8\r\n\r\nThe plan\r\n--b\r\n\
     Content-Type: application/pdf; name=\"plan.pdf\"\r\nContent-Transfer-Encoding: base64\r\n\

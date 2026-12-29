@@ -2,6 +2,7 @@ use acloud::blobs::Blob;
 use acloud::prelude::*;
 
 use crate::category::Tab;
+use crate::connected::AccountRow;
 use crate::conversation::Conversation;
 use crate::filters::FilterRow;
 use crate::forwarding::ForwardRow;
@@ -27,6 +28,27 @@ pub struct Frame {
     pub away: bool,
     pub forwards: Vec<String>,
     pub troubles: Vec<Trouble>,
+    pub stuck: i64,
+    pub on_the_way: i64,
+    pub mailboxes: Vec<MailboxRow>,
+    pub may_connect: bool,
+}
+
+#[data]
+pub struct MailboxRow {
+    pub id: Option<String>,
+    pub address: String,
+    pub name: String,
+    pub trouble: String,
+    pub copied: bool,
+    pub unread: u32,
+}
+
+#[data]
+pub struct InheritedRow {
+    pub id: Id,
+    pub key: String,
+    pub address: String,
 }
 
 #[acloud::view]
@@ -41,6 +63,7 @@ pub struct Mail {
     pub list: Listing,
     pub open: Option<Conversation>,
     pub gone: bool,
+    pub kept: i64,
     pub compose: String,
 }
 
@@ -54,12 +77,15 @@ pub struct Setup {
     pub templates: Vec<TemplateRow>,
     pub imports: Vec<crate::import::ImportRow>,
     pub subscriptions: Vec<SubscriptionRow>,
+    pub accounts: Vec<AccountRow>,
+    pub inherited: Vec<InheritedRow>,
 }
 
 const SHOWN_BYTES: u64 = 180 * 1024;
 
 #[acloud::view]
 pub struct Original {
+    pub person: String,
     pub id: String,
     pub talk: String,
     pub subject: String,
@@ -71,9 +97,10 @@ pub struct Original {
 }
 
 impl Original {
-    pub fn read(letter: Letter, source: &Blob) -> Result<Self> {
+    pub fn read(person: String, letter: Letter, source: &Blob) -> Result<Self> {
         let bytes = source.read(0, SHOWN_BYTES as u32)?;
         Ok(Self {
+            person,
             id: letter.head.id,
             talk: letter.head.talk,
             subject: letter.head.subject,

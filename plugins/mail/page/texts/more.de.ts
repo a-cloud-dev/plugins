@@ -71,8 +71,11 @@ export const actsDe = {
 }
 
 export const settingsDe = {
-  'tab.general': 'Allgemein',
-  'tab.labels': 'Labels und Ordner',
+  'tabs.general': 'Allgemein',
+  'tabs.writing': 'Signatur und Abwesenheit',
+  'tabs.labels': 'Labels und Ordner',
+  'tabs.filters': 'Filter und Abos',
+  'tabs.accounts': 'Postfächer und Import',
   'tab.filters': 'Filter',
   'tab.signatures': 'Signaturen',
   'tab.templates': 'Vorlagen',
@@ -191,6 +194,7 @@ export const settingsDe = {
   'did.category.more': '{n} Unterhaltungen verschoben nach {name}. Neue E-Mails dieser Absender kommen auch dorthin.',
   'section.important': 'Wichtig und ungelesen',
   'section.rest': 'Alles andere',
+  'bin.note.far': 'Nach 30 Tagen verschwinden Nachrichten nur hier, nicht bei deinem Anbieter. Was du selbst endgültig löschst, wird auch dort gelöscht.',
   'bin.note': 'Nach 30 Tagen werden Nachrichten hier endgültig gelöscht.',
   'key.open': 'Öffnen',
   'key.next': 'Nächste Unterhaltung',

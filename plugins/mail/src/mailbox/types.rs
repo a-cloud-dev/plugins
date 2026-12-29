@@ -213,6 +213,7 @@ pub enum Fate {
     Leaving,
     Sent,
     Failed,
+    Unsure,
 }
 
 pub struct Handed {
@@ -233,6 +234,7 @@ impl From<Parcel> for Handed {
                 office::WAITING => Fate::Waiting,
                 office::SENT => Fate::Sent,
                 office::FAILED => Fate::Failed,
+                office::UNSURE => Fate::Unsure,
                 _ => Fate::Leaving,
             },
             send_at: found.send_at,

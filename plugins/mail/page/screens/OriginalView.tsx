@@ -1,6 +1,6 @@
 import { Button, FileLink, Page, Properties, Property, Row, Stack, Text, TextField, useT } from '@a-cloud/ui'
 import { full, headline } from '../shared/format.ts'
-import { mailPath } from '../shared/paths.ts'
+import { mailPath, stayIn } from '../shared/paths.ts'
 import { written } from '../shared/people.ts'
 import type { Original } from '../shared/types.ts'
 import { useGoing } from '../shared/visit.ts'
@@ -8,6 +8,7 @@ import { useGoing } from '../shared/visit.ts'
 const LIMIT = 20_000
 
 export function OriginalView(view: Original) {
+  stayIn(view.person)
   const t = useT()
   const visit = useGoing()
   return (

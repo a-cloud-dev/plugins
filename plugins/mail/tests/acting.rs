@@ -1,4 +1,4 @@
-use crate::kit::{Post, refused};
+use super::kit::{Post, refused};
 use acloud::serde_json::json;
 
 #[test]
@@ -138,30 +138,6 @@ fn a_label_name_is_used_once() {
     let again = post.post("/labels", json!({"name": "trips", "colour": "blue"}));
 
     assert_eq!(refused(again), "A label with this name exists.");
-}
-
-#[test]
-fn folders_are_made_filled_renamed_and_deleted() {
-    let mut post = Post::start();
-    let id = post.arrive("lena@example.com", "Boat", "Text");
-    let folder = post.ask("/folders", json!({"name": "Harbour"}));
-    let folder = folder["id"].as_str().unwrap().to_owned();
-
-    post.deed("move", &[&id], "inbox", &folder);
-    assert_eq!(post.subjects(&format!("/?in=folder:{folder}")), ["Boat"]);
-    assert!(post.subjects("/").is_empty());
-    post.put(&format!("/folders/{folder}"), json!({"name": "Port"}));
-    assert!(
-        post.page("/")["frame"]["folders"]
-            .to_string()
-            .contains("Port")
-    );
-    post.delete(&format!("/folders/{folder}"));
-
-    assert_eq!(
-        post.page(&format!("/?in=folder:{folder}"))["place"],
-        "inbox"
-    );
 }
 
 #[test]

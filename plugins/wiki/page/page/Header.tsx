@@ -1,10 +1,10 @@
-import { AppHeader, Button, Callout, Hotkey, IconButton, Menu, Spacer, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, Hotkey, IconButton, Menu, Spacer, useFormat, useT, useVisit } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
-import { fill } from '../shared/format.ts'
+import { attach } from './Files.tsx'
 import { Path } from '../shared/Path.tsx'
 import { reaches, type FrameData, type PageInfo } from '../shared/types.ts'
 
-export type Tool = 'move' | 'copy' | 'restrict' | 'template' | 'excerpt' | 'look' | 'attach' | 'status' | 'day' | 'share' | 'owner' | 'watchers' | 'more' | null
+export type Tool = 'move' | 'copy' | 'restrict' | 'template' | 'excerpt' | 'look' | 'status' | 'day' | 'share' | 'owner' | 'watchers' | 'more' | null
 type Props = { page: PageInfo; frame: FrameData; act: Act; panel: boolean; comments: number; onTool: (tool: Tool) => void; onComments: () => void; onWrite: () => void }
 
 function entries(t: (key: string) => string, page: PageInfo, frame: FrameData, canEdit: boolean) {
@@ -14,6 +14,7 @@ function entries(t: (key: string) => string, page: PageInfo, frame: FrameData, c
     { id: 'history', label: t('page.history'), icon: 'clock' as const },
     { id: 'watch', label: t('page.watch'), icon: 'bell' as const, checked: page.watching },
     canEdit && { id: 'restrict', label: t('page.restrict'), icon: 'lock' as const },
+    canEdit && { id: 'attach', label: t('attach.add'), icon: 'paperclip' as const, file: { multiple: true } },
     canEdit && { id: 'move', label: t('page.move'), icon: 'open' as const, separator: true },
     { id: 'copy', label: t('page.copy'), icon: 'copy' as const },
     { id: 'export', label: t('page.export'), icon: 'download' as const },
@@ -25,6 +26,7 @@ function entries(t: (key: string) => string, page: PageInfo, frame: FrameData, c
 
 export function Header({ page, frame, act, panel, comments, onTool, onComments, onWrite }: Props) {
   const t = useT()
+  const { fill } = useFormat()
   const visit = useVisit()
   const path = `/pages/${page.id}`
   const archived = frame.space?.archived ?? false
@@ -32,7 +34,7 @@ export function Header({ page, frame, act, panel, comments, onTool, onComments, 
   const edit = () => void visit('get', `${path}/edit`)
   const mark = (name: 'star' | 'watch') => {
     const on = name === 'star' ? !page.starred : !page.watching
-    void act.run('put', `${path}/marks/${name}`, { on }, name === 'watch' ? t(`page.watch.${on ? 'on' : 'off'}`) : '')
+    void act.run('put', `${path}/marks/${name}`, { on }, { done: name === 'watch' ? t(`page.watch.${on ? 'on' : 'off'}`) : '' })
   }
   const choose = (id: string) => {
     if (id === 'history' || id === 'export') void visit('get', `${path}/${id}`)
@@ -46,12 +48,12 @@ export function Header({ page, frame, act, panel, comments, onTool, onComments, 
       <Path frame={frame} />
       <Spacer />
       {panel ? null : (
-        <IconButton icon="comment" label={comments === 0 ? t('comments') : fill(t('comments.count'), { n: comments })} count={comments} onPress={onComments} />
+        <IconButton icon="comment" label={comments === 0 ? t('comments') : fill('comments.count', { n: comments })} count={comments} onPress={onComments} />
       )}
       <IconButton icon="star" label={t(page.starred ? 'page.unstar' : 'page.star')} pressed={page.starred} onPress={() => mark('star')} />
       {page.published && page.state === 'current' ? <IconButton icon="share" label={t('share.title')} onPress={() => onTool('share')} /> : null}
       {canEdit ? <Button onPress={edit}>{t('page.edit')}</Button> : null}
-      <Menu label={t('page.more')} icon="more" items={entries(t, page, frame, canEdit)} onChoose={choose} />
+      <Menu label={t('page.more')} icon="more" items={entries(t, page, frame, canEdit)} onChoose={choose} onFile={({ files }) => attach(act, page.id, files, t('attach.done'))} />
       {canEdit ? <Hotkey keys="e" label={t('page.edit')} onPress={edit} /> : null}
       <Hotkey keys="f" label={t('page.star')} onPress={() => mark('star')} />
       <Hotkey keys="w" label={t('page.watch')} onPress={() => mark('watch')} />

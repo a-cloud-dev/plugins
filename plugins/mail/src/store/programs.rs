@@ -9,6 +9,7 @@ use super::folders::find;
 use super::shift;
 use super::tables::Shelf;
 use super::turn::{Turn, numbers};
+use super::{Chosen, Marks};
 use crate::mime::Part;
 use crate::wire::packed::text_of;
 
@@ -281,4 +282,27 @@ pub fn expunge(person: &str, folder: i64, only: Option<Vec<i64>>) -> Result<()> 
         };
         shift::expunge(turn, folder, &uids)?;
     }
+}
+
+#[data]
+pub struct Marked {
+    pub seq: i64,
+    pub refused: Vec<i64>,
+}
+
+pub fn mark(
+    person: &str,
+    (folder, mut uids): (i64, Vec<i64>),
+    marks: &Marks,
+    since: Option<i64>,
+) -> Result<Marked> {
+    let turn = Turn::take(person)?;
+    let refused = match since {
+        Some(since) => newer(&turn.person, folder, &uids, since)?,
+        None => Vec::new(),
+    };
+    uids.retain(|uid| !refused.contains(uid));
+    super::mark(&turn, &Chosen::Uids(folder, &uids), marks)?;
+    let seq = turn.seq;
+    Ok(Marked { seq, refused })
 }

@@ -62,6 +62,8 @@ export const fresh = (frame: Frame, to = ''): Writing => ({ ...start(frame, 'new
 const LONGEST = 500
 const began = (subject: string, starts: RegExp, start: string): string => (starts.test(subject) ? subject : `${start}: ${subject}`).slice(0, LONGEST)
 
+const ours = (frame: Frame, address: string): string => frame.identities.find((one) => same(one, { name: '', address }))?.address ?? mainOf(frame)
+
 function reached(frame: Frame, message: Message): string {
   const everyone = [...message.to, ...message.cc]
   return frame.identities.find((one) => everyone.some((other) => same(one, other)))?.address ?? mainOf(frame)
@@ -74,7 +76,7 @@ export function answered(frame: Frame, open: Conversation, message: Message, all
   const cc = all ? once([...(message.mine ? message.cc : [...message.to, ...message.cc])], [...own, ...to]) : []
   return {
     ...start(frame, 'reply'),
-    from: message.mine ? message.from.address : reached(frame, message),
+    from: message.mine ? ours(frame, message.from.address) : reached(frame, message),
     to: once(to),
     cc,
     copies: cc.length > 0,
@@ -101,7 +103,7 @@ export function resumed(frame: Frame, draft: Draft): Writing {
   return {
     draft: draft.draft,
     line: draft.line,
-    from: draft.from,
+    from: ours(frame, draft.from),
     to: draft.to,
     cc: draft.cc,
     bcc: draft.bcc,

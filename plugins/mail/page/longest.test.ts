@@ -38,7 +38,7 @@ const page = (view: string, data: object) => openPage({ view, data: JSON.parse(J
 
 test.each<[string, () => Promise<unknown>]>([
   ['the list', () => mail({ list: { rows: [line], next: null } }, answers)],
-  ['a message that did not arrive', () => mail({ frame: { ...frame, troubles: [{ id: 1, subject: LONG, people: crowd.map((one) => one.name), reason: LONG }] } }, answers)],
+  ['a message that did not arrive', () => mail({ frame: { ...frame, troubles: [{ id: 1, mailbox: 5, from: LONG, kind: 'unsent', subject: LONG, people: crowd.map((one) => one.name), reason: LONG }] } }, answers)],
   ['a conversation with an invitation', () => opened()],
   ['who it went to', async () => tell(await opened(), 'letters', 'facts')],
   ['leaving a newsletter', async () => tell(await opened(), 'letters', 'leave')],
@@ -64,12 +64,12 @@ test.each<[string, () => Promise<unknown>]>([
   ['the newsletters', async () => {
     const letters = [true, false].map((at_once, at) => ({ address: `${at}${stranger.address}`, name: LONG, link: leave.link, last_at: '2026-12-23T08:00:00Z', blocked: false, count: 4, at_once, left: '', ignored: false }))
     const absence = { enabled: false, subject: '', text: '', start: null, end: null, known: false }
-    const settings = await page('Setup', { frame, tab: 'subscriptions', filters: [], forwards: [], templates: [], imports: [], subscriptions: letters, absence })
+    const settings = await page('Setup', { frame, tab: 'filters', filters: [], forwards: [], templates: [], imports: [], subscriptions: letters, absence })
     const ask = settings.all('Button').find((one) => !one.props.disabled && one.props.to === undefined)
     if (!ask) throw new Error('nothing to leave with')
     await settings.press(ask)
   }],
-  ['the original', () => page('Original', { subject: LONG, from: stranger, to: crowd, at: '2026-12-23T08:00:00Z', text: LONG, cut: false, file: 'original', checks: [], facts: [], message: 'm5', talk: '5' })],
+  ['the original', () => page('Original', { person: '1', subject: LONG, from: stranger, to: crowd, at: '2026-12-23T08:00:00Z', text: LONG, cut: false, file: 'original', checks: [], facts: [], message: 'm5', talk: '5' })],
 ])('the longest a sender can choose never stops %s', async (_, run) => {
   await expect(run()).resolves.not.toThrow()
 })

@@ -1,6 +1,6 @@
 use acloud::serde_json::Value;
 
-use crate::kit::Post;
+use super::kit::Post;
 
 const RULE: &str = "v=DMARC1; p=reject";
 

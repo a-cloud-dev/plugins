@@ -10,6 +10,7 @@ use crate::content;
 use crate::document;
 use crate::excerpts;
 use crate::home;
+use crate::part::Turn;
 use crate::social;
 use crate::tables::{Space, WikiPage};
 use crate::tasks::{self, TaskFilter};
@@ -171,7 +172,7 @@ impl Filler<'_> {
 
     fn tasks(&self, key: &str, name: &str, filter: &TaskFilter) -> Result<Fill> {
         let mut fill = Fill::of(key, name);
-        let found = tasks::list(self.access, filter, MOST_LINKS)?;
+        let found = tasks::list(self.access, filter, Turn::first(MOST_LINKS))?;
         fill.links = found
             .into_iter()
             .map(|task| {
@@ -228,7 +229,7 @@ impl Filler<'_> {
 
     fn posts(&self, key: &str) -> Result<Fill> {
         let mut fill = Fill::of(key, "");
-        let (found, _) = blog::list(self.access, self.page.space, 0)?;
+        let (found, _) = blog::list(self.access, self.page.space, "")?;
         let found = found.into_iter().filter(|post| post.id != self.page.id);
         let links = found.map(|post| {
             let day = post.posted_at.map(|at| at.to_string()).unwrap_or_default();
@@ -333,7 +334,7 @@ pub fn offers(access: &Access, page: &WikiPage) -> Result<Vec<Offer>> {
     };
     let lists = offered("label", MOST_OFFERED).into_iter();
     let todos = offered("todo", MOST_TODOS);
-    let visited = home::visited(access, MOST_OFFERED as i64)?;
+    let visited = home::shown(home::visited(access, Turn::first(MOST_OFFERED as i64))?)?;
     let changed = home::changed(access, page.space, page.id, MOST_PAGES as i64)?;
     let mut seen = BTreeSet::from([page.id]);
     let pages = visited.into_iter().chain(changed);

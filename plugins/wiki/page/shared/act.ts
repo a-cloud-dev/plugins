@@ -1,33 +1,20 @@
-import { useCall, useState, type Json, type VisitOptions } from '@a-cloud/ui'
-import { useWrite, type Visit } from './visits.ts'
+import { useAct as useKitAct, useCall, useState, type Act as KitAct, type Json } from '@a-cloud/ui'
 
-type Method = Parameters<Visit>[0]
+type Offer = { message: string; take: () => Promise<boolean> }
 
-export type Act = {
-  run: (method: Method, path: string, data?: object, done?: string, options?: VisitOptions) => Promise<boolean>
-  message: string
-  busy: boolean
-  say: (message: string) => void
-  offer: (message: string, back: () => Promise<boolean>) => void
+export type Act = Omit<KitAct, 'ask'> & {
+  offer: (message: string, take: Offer['take']) => void
   undo: (() => void) | null
 }
 
 export function useAct(): Act {
-  const visit = useWrite()
-  const [{ message, back }, setSaid] = useState<{ message: string; back: (() => Promise<boolean>) | null }>({ message: '', back: null })
-  const say = (text: string) => setSaid({ message: text, back: null })
-  const offer: Act['offer'] = (text, take) => setSaid({ message: text, back: take })
-  const [busy, setBusy] = useState(false)
-  const run: Act['run'] = async (method, path, data, done = '', options) => {
-    setBusy(true)
-    say('')
-    const errors = await visit(method, path, data, options)
-    setBusy(false)
-    const [failure] = Object.values(errors)
-    say(failure ?? done)
-    return failure === undefined
+  const { ask: _, ...act } = useKitAct()
+  const [offered, setOffered] = useState<Offer | null>(null)
+  const offer: Act['offer'] = (message, take) => {
+    act.say(message)
+    setOffered({ message, take })
   }
-  return { run, message, busy, say, offer, undo: back === null ? null : () => void back() }
+  return { ...act, offer, undo: offered !== null && offered.message === act.message ? () => void offered.take() : null }
 }
 
 export function useAsk(): { ask: <T extends Json>(path: string, otherwise: T) => Promise<T>; failed: boolean } {
