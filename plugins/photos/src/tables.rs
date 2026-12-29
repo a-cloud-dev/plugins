@@ -1,0 +1,80 @@
+use acloud::prelude::*;
+
+#[derive(Table)]
+#[table(unique(person, folder))]
+pub struct Source {
+    pub id: Id,
+    pub person: String,
+    #[index]
+    pub folder: String,
+    pub name: String,
+    pub round: i64,
+    #[index]
+    pub again: Option<Timestamp>,
+    pub walked: bool,
+}
+
+#[derive(Table)]
+pub struct Walk {
+    pub id: Id,
+    #[references(Source, on_delete = cascade)]
+    #[index]
+    pub source: Id,
+    pub folder: String,
+    pub after: Option<String>,
+    pub round: i64,
+    #[index]
+    pub due: Timestamp,
+}
+
+#[derive(Table)]
+#[table(
+    unique(person, file),
+    index(person, archived, taken, id),
+    index(state, due)
+)]
+pub struct Photo {
+    pub id: Id,
+    pub person: String,
+    #[index]
+    pub file: String,
+    pub version: String,
+    pub name: String,
+    pub media_type: String,
+    pub size: i64,
+    pub state: String,
+    pub tries: i32,
+    pub due: Timestamp,
+    pub taken: i64,
+    pub width: i32,
+    pub height: i32,
+    pub seconds: i32,
+    pub camera: String,
+    pub lens: String,
+    pub exposure: String,
+    pub latitude: Option<f64>,
+    pub longitude: Option<f64>,
+    pub favourite: bool,
+    pub archived: bool,
+}
+
+#[derive(Table)]
+#[table(unique(photo, source))]
+pub struct Within {
+    pub id: Id,
+    #[references(Photo, on_delete = cascade)]
+    pub photo: Id,
+    #[references(Source, on_delete = cascade)]
+    #[index]
+    pub source: Id,
+    pub round: i64,
+}
+
+#[derive(Table)]
+pub struct Sight {
+    pub id: Id,
+    #[unique]
+    pub person: String,
+    pub start: i64,
+    pub most: i64,
+}
