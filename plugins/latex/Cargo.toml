@@ -1,0 +1,54 @@
+[package]
+name = "latex"
+version = "0.1.0"
+edition = "2024"
+publish = false
+autotests = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+acloud = { path = "../../.sdk/crates/acloud" }
+rawzip = "0.5.3"
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+encoding_rs = "0.8"
+sha2 = { version = "0.10", default-features = false }
+
+[dev-dependencies]
+zip = { version = "9.10", default-features = false, features = ["deflate-flate2"] }
+acloud = { path = "../../.sdk/crates/acloud", features = ["testing"] }
+
+[workspace]
+
+[[test]]
+name = "suite"
+path = "tests/suite.rs"
+
+[lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+await_holding_lock = "deny"
+allow_attributes = "deny"
+too_many_lines = "deny"
+cognitive_complexity = "deny"
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = "debuginfo"
+
+[profile.release.package.zmij]
+opt-level = "s"

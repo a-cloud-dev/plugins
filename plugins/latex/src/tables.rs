@@ -1,0 +1,115 @@
+use acloud::prelude::*;
+
+#[acloud::resource(
+    "view",
+    "comment",
+    "edit",
+    "delete",
+    "share",
+    live(read = "view", write = "edit")
+)]
+#[derive(Table)]
+#[table(index(trashed_at, changed_at))]
+pub struct Project {
+    pub id: Id,
+    pub title: String,
+    pub main: String,
+    pub program: String,
+    pub language: String,
+    #[index]
+    pub owner: String,
+    pub created_at: Timestamp,
+    pub changed_at: Timestamp,
+    pub changed_by: String,
+    pub trashed_at: Option<Timestamp>,
+    pub saved: i64,
+    pub writers: Json<Vec<String>>,
+}
+
+#[derive(Table)]
+#[table(unique(project, path))]
+pub struct Entry {
+    pub id: Id,
+    #[references(Project, on_delete = cascade)]
+    pub project: Id,
+    pub path: String,
+    pub kind: String,
+    pub body: String,
+    pub blob: Option<String>,
+    pub media_type: String,
+    pub size: i64,
+    pub changed_at: Timestamp,
+}
+
+#[derive(Table)]
+#[table(unique(project, digest))]
+pub struct Content {
+    pub id: Id,
+    #[references(Project, on_delete = cascade)]
+    pub project: Id,
+    pub digest: String,
+    pub body: String,
+}
+
+#[derive(Table)]
+#[table(unique(project, number))]
+pub struct Version {
+    pub id: Id,
+    #[references(Project, on_delete = cascade)]
+    pub project: Id,
+    pub number: i32,
+    pub label: String,
+    pub reason: String,
+    pub people: Json<Vec<String>>,
+    pub made_at: Timestamp,
+    pub main: String,
+    pub program: String,
+    pub kept: Json<Vec<Kept>>,
+}
+
+#[data]
+#[derive(Clone, PartialEq, Eq)]
+pub struct Kept {
+    pub path: String,
+    pub kind: String,
+    pub content: Option<Id>,
+    pub blob: Option<String>,
+    pub media_type: String,
+    pub size: i64,
+}
+
+#[derive(Table)]
+#[table(index(project, state))]
+pub struct Remark {
+    pub id: Id,
+    #[references(Project, on_delete = cascade)]
+    pub project: Id,
+    #[references(Entry, on_delete = cascade)]
+    #[index]
+    pub entry: Id,
+    #[references(Remark, on_delete = cascade)]
+    #[index]
+    pub parent: Option<Id>,
+    pub kind: String,
+    pub author: String,
+    pub body: String,
+    pub put: String,
+    pub quote: String,
+    pub from_at: i32,
+    pub to_at: i32,
+    pub state: String,
+    pub closed_by: Option<String>,
+    pub created_at: Timestamp,
+    pub changed_at: Option<Timestamp>,
+}
+
+#[derive(Table)]
+#[table(unique(person, project))]
+pub struct Shelf {
+    pub id: Id,
+    pub person: String,
+    #[references(Project, on_delete = cascade)]
+    pub project: Id,
+    pub starred: bool,
+    pub opened_at: Option<Timestamp>,
+}

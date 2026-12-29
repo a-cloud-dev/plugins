@@ -1,0 +1,217 @@
+use std::collections::BTreeMap;
+
+use acloud::blobs::Blob;
+use acloud::db::statement;
+use acloud::prelude::*;
+use acloud::serde_json::json;
+use acloud::sharing::accessible;
+
+use crate::access::{Held, Role};
+use crate::entries::{self, Holds};
+use crate::incoming::{self, Brought};
+use crate::language::refuse;
+use crate::people::Names;
+use crate::tables::{NewProject, Project};
+use crate::{history, room, templates};
+
+const MOST_TITLE: usize = 200;
+const MOST_SHOWN: i64 = 1000;
+const PROGRAMS: [&str; 2] = ["pdftex", "xetex"];
+
+#[data]
+pub struct Row {
+    pub id: Id,
+    pub title: String,
+    pub owner: String,
+    pub is_mine: bool,
+    pub role: Role,
+    pub starred: bool,
+    pub changed_at: Timestamp,
+    pub changed_by: String,
+    pub trashed: bool,
+}
+
+#[data]
+pub struct ProjectInput {
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub main: Option<String>,
+    #[serde(default)]
+    pub program: Option<String>,
+    #[serde(default)]
+    pub language: Option<String>,
+}
+
+type Found = (
+    Id,
+    String,
+    String,
+    Timestamp,
+    String,
+    bool,
+    Option<Timestamp>,
+);
+
+pub fn list(text: &str) -> Result<Vec<Row>> {
+    let held = accessible("project", "view")?;
+    let roles: BTreeMap<String, Role> = held
+        .into_iter()
+        .filter_map(|one| Some((one.id, Role::of(&one.actions)?)))
+        .collect();
+    let ids: Vec<i64> = roles.keys().filter_map(|id| id.parse().ok()).collect();
+    let me = me()?.id;
+    let rows: Vec<Found> = statement(
+        "SELECT p.id, p.title, p.owner, p.changed_at, p.changed_by, coalesce(s.starred, false), p.trashed_at
+         FROM project p LEFT JOIN shelf s ON s.project = p.id AND s.person = $2
+         WHERE p.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+           AND strpos(lower(p.title), lower($3)) > 0
+         ORDER BY coalesce(s.starred, false) DESC, p.changed_at DESC LIMIT $4",
+    )
+    .bind(Json(json!(ids)))
+    .bind(me.clone())
+    .bind(text.trim().to_owned())
+    .bind(MOST_SHOWN)
+    .rows()?;
+    let names = Names::of(rows.iter().flat_map(|row| [&row.2, &row.4]))?;
+    let shown = rows.into_iter().filter_map(|row| {
+        let (id, title, owner, changed_at, changed_by, starred, trashed_at) = row;
+        let role = *roles.get(&id.to_string())?;
+        let is_shown = trashed_at.is_none() || role == Role::Owner;
+        is_shown.then(|| Row {
+            id,
+            title,
+            owner: names.name(&owner),
+            is_mine: owner == me,
+            role,
+            starred,
+            changed_at,
+            changed_by: names.name(&changed_by),
+            trashed: trashed_at.is_some(),
+        })
+    });
+    Ok(shown.collect())
+}
+
+pub fn clean_title(title: &str) -> Result<String> {
+    let words: Vec<&str> = title.split_whitespace().collect();
+    let title: String = words.join(" ").chars().take(MOST_TITLE).collect();
+    if title.is_empty() {
+        return Err(refuse("Give it a name", "Gib einen Namen ein"));
+    }
+    Ok(title)
+}
+
+fn make(title: &str, brought: Brought) -> Result<Project> {
+    let now = Timestamp::now();
+    let me = me()?.id;
+    let project = Project::insert(NewProject {
+        title: clean_title(title)?,
+        main: brought.main,
+        program: brought.program,
+        language: String::new(),
+        owner: me.clone(),
+        created_at: now,
+        changed_at: now,
+        changed_by: me.clone(),
+        trashed_at: None,
+        saved: 0,
+        writers: Json(vec![me]),
+    })?;
+    entries::put_all(project.id, brought.files)?;
+    Project::item(project.id).register()?;
+    room::begin(project.id)?;
+    history::keep(&project, "start")?;
+    Ok(project)
+}
+
+pub fn from_template(title: &str, template: &str) -> Result<Project> {
+    make(title, templates::brought(template)?)
+}
+
+pub fn from_zip(blob: Blob) -> Result<(Project, usize)> {
+    let name = blob.name.clone();
+    let title = name.strip_suffix(".zip").unwrap_or(&name).to_owned();
+    let title = if title.trim().is_empty() {
+        "LaTeX".to_owned()
+    } else {
+        title
+    };
+    let brought = incoming::from_zip(blob)?;
+    if brought.files.is_empty() {
+        return Err(refuse(
+            "There is nothing in this zip file",
+            "In dieser Zip-Datei ist nichts",
+        ));
+    }
+    let left_out = brought.left_out;
+    Ok((make(&title, brought)?, left_out))
+}
+
+pub fn copy(held: &Held, title: &str) -> Result<Project> {
+    let mut files = Vec::new();
+    for entry in entries::of(held.project.id)? {
+        let holds = match entries::blob_of(&entry)? {
+            Some(blob) => Holds::File(blob),
+            None if entry.kind == "folder" => Holds::Folder,
+            None => Holds::Text(entry.body),
+        };
+        files.push((entry.path, holds));
+    }
+    let brought = Brought {
+        files,
+        main: held.project.main.clone(),
+        program: held.project.program.clone(),
+        left_out: 0,
+    };
+    make(title, brought)
+}
+
+pub fn change(project: Project, input: ProjectInput) -> Result<()> {
+    let id = project.id;
+    let title = input.title.as_deref().map(clean_title).transpose()?;
+    if let Some(main) = input.main.as_deref().filter(|main| !main.is_empty()) {
+        let found = entries::at(id, main)?;
+        found
+            .filter(|entry| entry.kind == "text")
+            .ok_or_else(Error::not_found)?;
+    }
+    let program = input.program.filter(|one| PROGRAMS.contains(&one.as_str()));
+    let changed = Project {
+        title: title.unwrap_or(project.title),
+        main: input.main.unwrap_or(project.main),
+        program: program.unwrap_or(project.program),
+        language: input.language.unwrap_or(project.language),
+        ..project
+    };
+    changed.update()?;
+    acloud::live::changed(Subject::new("project", id))
+}
+
+pub fn trash(project: &Project, is_in: bool) -> Result<()> {
+    statement("UPDATE project SET trashed_at = $2 WHERE id = $1")
+        .bind(project.id)
+        .bind(is_in.then(Timestamp::now))
+        .execute()?;
+    acloud::live::changed(Subject::new("project", project.id))
+}
+
+pub fn delete(project: &Project) -> Result<()> {
+    if project.trashed_at.is_none() {
+        return Err(Error::denied());
+    }
+    Project::delete(project.id)?;
+    Project::item(project.id).unregister()
+}
+
+pub fn star(project: Id, starred: bool) -> Result<()> {
+    statement(
+        "INSERT INTO shelf (person, project, starred) VALUES ($1, $2, $3)
+         ON CONFLICT (person, project) DO UPDATE SET starred = $3",
+    )
+    .bind(me()?.id)
+    .bind(project)
+    .bind(starred)
+    .execute()?;
+    Ok(())
+}

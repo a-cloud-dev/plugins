@@ -1,0 +1,231 @@
+use std::time::Duration;
+
+use acloud::db::statement;
+use acloud::prelude::*;
+use sha2::{Digest, Sha256};
+
+use crate::entries::{self, Holds};
+use crate::people::Names;
+use crate::tables::{Entry, Kept, NewVersion, Project, Version};
+use crate::{people, room};
+
+type Row = (Id, i32, String, String, Json<Vec<String>>, Timestamp);
+
+const PAUSE: Duration = Duration::from_secs(5 * 60);
+const LONGEST: Duration = Duration::from_secs(15 * 60);
+const MOST_LABEL: usize = 120;
+const AT_ONCE: i64 = 200;
+
+#[data]
+pub struct Row {
+    pub id: Id,
+    pub number: i32,
+    pub label: String,
+    pub reason: String,
+    pub people: Vec<String>,
+    pub made_at: Timestamp,
+}
+
+fn latest(project: Id) -> Result<Option<Version>> {
+    Version::query()
+        .filter(Version::PROJECT.eq(project))
+        .order_by_desc(Version::NUMBER)
+        .first()
+}
+
+fn content(project: Id, body: &str) -> Result<Id> {
+    let digest = Sha256::digest(body.as_bytes());
+    let digest: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+    statement(
+        "INSERT INTO content (project, digest, body) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+    )
+    .bind(project)
+    .bind(digest.clone())
+    .bind(body.to_owned())
+    .execute()?;
+    let found: Option<(Id,)> =
+        statement("SELECT id FROM content WHERE project = $1 AND digest = $2")
+            .bind(project)
+            .bind(digest)
+            .one()?;
+    found.map(|(id,)| id).ok_or_else(Error::not_found)
+}
+
+fn kept(project: Id) -> Result<Vec<Kept>> {
+    let keep = |entry: Entry| {
+        let content = match entry.kind.as_str() {
+            "text" => Some(content(project, &entry.body)?),
+            _ => None,
+        };
+        Ok(Kept {
+            path: entry.path,
+            kind: entry.kind,
+            content,
+            blob: entry.blob,
+            media_type: entry.media_type,
+            size: entry.size,
+        })
+    };
+    entries::of(project)?.into_iter().map(keep).collect()
+}
+
+pub fn keep(project: &Project, reason: &str) -> Result<Id> {
+    let last = latest(project.id)?;
+    let kept = kept(project.id)?;
+    if let Some(last) = &last {
+        let is_same = last.kept.0 == kept && last.main == project.main;
+        if is_same && last.program == project.program {
+            return Ok(last.id);
+        }
+    }
+    let made = Version::insert(NewVersion {
+        project: project.id,
+        number: last.map_or(1, |last| last.number + 1),
+        label: String::new(),
+        reason: reason.to_owned(),
+        people: Json(project.writers.0.clone()),
+        made_at: project.changed_at,
+        main: project.main.clone(),
+        program: project.program.clone(),
+        kept: Json(kept),
+    })?;
+    statement("UPDATE project SET writers = $2 WHERE id = $1")
+        .bind(project.id)
+        .bind(Json(Vec::<String>::new()))
+        .execute()?;
+    Ok(made.id)
+}
+
+pub fn before_change(project: &Project) -> Result<()> {
+    let now = Timestamp::now();
+    let Some(last) = latest(project.id)? else {
+        return keep(project, "").map(drop);
+    };
+    let is_kept = last.made_at >= project.changed_at;
+    let is_long = last.made_at < now.minus(LONGEST);
+    let is_paused = project.changed_at < now.minus(PAUSE);
+    if !is_kept && (is_long || is_paused) {
+        keep(project, "")?;
+    }
+    Ok(())
+}
+
+pub fn list(project: Id, before: Option<i32>) -> Result<Vec<Row>> {
+    let rows: Vec<Row> = statement(
+        "SELECT id, number, label, reason, people, made_at FROM version
+         WHERE project = $1 AND number < $2 ORDER BY number DESC LIMIT $3",
+    )
+    .bind(project)
+    .bind(before.unwrap_or(i32::MAX))
+    .bind(AT_ONCE)
+    .rows()?;
+    let names = Names::of(rows.iter().flat_map(|row| row.4.0.iter()))?;
+    let shown = rows
+        .into_iter()
+        .map(|(id, number, label, reason, people, made_at)| Row {
+            id,
+            number,
+            label,
+            reason,
+            people: people.0.iter().map(|person| names.name(person)).collect(),
+            made_at,
+        });
+    Ok(shown.collect())
+}
+
+pub fn get(project: Id, id: Id) -> Result<Version> {
+    let found = Version::query().filter(Version::ID.eq(id)).first()?;
+    found
+        .filter(|version| version.project == project)
+        .ok_or_else(Error::not_found)
+}
+
+pub fn text(project: Id, version: Id, path: &str) -> Result<String> {
+    let version = get(project, version)?;
+    let found = version.kept.0.iter().find(|kept| kept.path == path);
+    let Some(content) = found.and_then(|kept| kept.content) else {
+        return Ok(String::new());
+    };
+    body(project, content)
+}
+
+fn body(project: Id, content: Id) -> Result<String> {
+    let found: Option<(String,)> =
+        statement("SELECT body FROM content WHERE project = $1 AND id = $2")
+            .bind(project)
+            .bind(content)
+            .one()?;
+    found.map(|(body,)| body).ok_or_else(Error::not_found)
+}
+
+pub fn label(project: &Project, version: Option<Id>, label: &str) -> Result<()> {
+    let version = match version {
+        Some(version) => get(project.id, version)?.id,
+        None => keep(project, "")?,
+    };
+    let label: String = label.trim().chars().take(MOST_LABEL).collect();
+    statement("UPDATE version SET label = $2 WHERE id = $1")
+        .bind(version)
+        .bind(label)
+        .execute()?;
+    Ok(())
+}
+
+fn holding(project: Id, kept: &Kept) -> Result<Holds> {
+    Ok(match (&kept.content, &kept.blob) {
+        (Some(content), _) => Holds::Text(body(project, *content)?),
+        (None, Some(blob)) => Holds::File(acloud::blobs::get(blob)?),
+        (None, None) => Holds::Folder,
+    })
+}
+
+pub fn restore(project: &Project, version: Id, path: Option<&str>) -> Result<()> {
+    let version = get(project.id, version)?;
+    keep(project, "")?;
+    if let Some(path) = path {
+        let kept = version.kept.0.iter().find(|kept| kept.path == path);
+        let kept = kept.ok_or_else(Error::not_found)?;
+        put_back(project, kept)?;
+    } else {
+        for entry in entries::of(project.id)? {
+            if !version.kept.0.iter().any(|kept| kept.path == entry.path) {
+                Entry::delete(entry.id)?;
+            }
+        }
+        for kept in &version.kept.0 {
+            put_back(project, kept)?;
+        }
+        statement("UPDATE project SET main = $2, program = $3 WHERE id = $1")
+            .bind(project.id)
+            .bind(version.main.clone())
+            .bind(version.program.clone())
+            .execute()?;
+    }
+    people::wrote(project.id)?;
+    room::start_again(project.id)
+}
+
+fn put_back(project: &Project, kept: &Kept) -> Result<()> {
+    let holds = holding(project.id, kept)?;
+    let Some(entry) = entries::at(project.id, &kept.path)? else {
+        entries::add(project, &kept.path, holds)?;
+        return Ok(());
+    };
+    let body = match holds {
+        Holds::Text(body) => body,
+        _ => String::new(),
+    };
+    if entry.kind == "text" && kept.kind == "text" {
+        crate::anchors::follow(entry.id, &entry.body, &body)?;
+    }
+    let back = Entry {
+        kind: kept.kind.clone(),
+        body,
+        blob: kept.blob.clone(),
+        media_type: kept.media_type.clone(),
+        size: kept.size,
+        changed_at: Timestamp::now(),
+        ..entry
+    };
+    back.update().map(drop)
+}

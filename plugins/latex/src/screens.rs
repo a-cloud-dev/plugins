@@ -1,0 +1,330 @@
+use acloud::prelude::*;
+
+use crate::access::Role;
+use crate::people::Sharing;
+use crate::{entries, history, projects, remarks};
+
+#[acloud::view]
+pub struct Projects {
+    pub query: String,
+    pub projects: Vec<projects::Row>,
+}
+
+#[acloud::view]
+pub struct Desk {
+    pub id: Id,
+    pub title: String,
+    pub main: String,
+    pub program: String,
+    pub language: String,
+    pub trashed: bool,
+    pub role: Role,
+    pub me: String,
+    pub saved: i64,
+    pub left_out: usize,
+    pub entries: Vec<entries::Shown>,
+    pub remarks: Vec<remarks::Row>,
+    pub sharing: Option<Sharing>,
+}
+
+#[data]
+pub struct Past {
+    pub versions: Vec<history::Row>,
+}
+
+#[acloud::pages]
+mod handlers {
+    use acloud::pages::{Answer, Presentation, data, done, files, redirect, show, wants};
+    use acloud::prelude::*;
+
+    use super::{Desk, Past, Projects};
+    use crate::access::{Role, any, current};
+    use crate::entries::{self, Holds};
+    use crate::language::refuse;
+    use crate::people::{self, wrote};
+    use crate::projects::{self, ProjectInput};
+    use crate::remarks::{self, RemarkInput, StateInput};
+    use crate::tables::Project;
+    use crate::{history, room};
+
+    #[data]
+    struct Words {
+        #[serde(default)]
+        q: String,
+    }
+
+    #[data]
+    struct Left {
+        #[serde(default)]
+        left: usize,
+    }
+
+    #[data]
+    struct NewInput {
+        title: String,
+        template: String,
+    }
+
+    #[data]
+    struct On {
+        on: bool,
+    }
+
+    #[data]
+    struct PathInput {
+        path: String,
+        #[serde(default)]
+        folder: bool,
+        #[serde(default)]
+        text: String,
+    }
+
+    #[data]
+    struct FolderInput {
+        #[serde(default)]
+        folder: String,
+    }
+
+    #[data]
+    struct ShareInput {
+        id: String,
+        #[serde(default)]
+        role: Option<Role>,
+    }
+
+    #[data]
+    struct Before {
+        #[serde(default)]
+        before: Option<i32>,
+    }
+
+    #[data]
+    struct LabelInput {
+        label: String,
+        #[serde(default)]
+        version: Option<Id>,
+    }
+
+    #[data]
+    struct RestoreInput {
+        version: Id,
+        #[serde(default)]
+        path: Option<String>,
+    }
+
+    #[data]
+    struct TextQuery {
+        path: String,
+    }
+
+    fn to(project: &Project) -> Answer {
+        redirect(format!("/projects/{}", project.id))
+    }
+
+    fn changing(id: Id) -> Result<Project> {
+        let project = current(id, Role::Edit)?.project;
+        history::before_change(&project)?;
+        Ok(project)
+    }
+
+    #[get("/", read_only)]
+    fn overview(asked: Query<Words>) -> Result<Answer> {
+        show(&Projects {
+            projects: projects::list(&asked.q)?,
+            query: asked.0.q,
+        })
+    }
+
+    #[post("/projects")]
+    fn create(input: Json<NewInput>) -> Result<Answer> {
+        Ok(to(&projects::from_template(&input.title, &input.template)?))
+    }
+
+    #[post("/projects/zip")]
+    fn bring() -> Result<Answer> {
+        let blob = files().into_iter().next();
+        let blob = blob.ok_or_else(|| refuse("Choose a zip file", "Wähle eine Zip-Datei"))?;
+        let (project, left_out) = projects::from_zip(blob)?;
+        if left_out == 0 {
+            return Ok(to(&project));
+        }
+        Ok(redirect(format!(
+            "/projects/{}?left={left_out}",
+            project.id
+        )))
+    }
+
+    #[get("/projects/{id}", read_only)]
+    fn desk(id: Id, asked: Query<Left>) -> Result<Answer> {
+        let held = any(id, Role::View)?;
+        let entries = entries::list(id)?;
+        let blobs: Vec<String> = entries
+            .iter()
+            .filter_map(|entry| entry.blob.clone())
+            .collect();
+        let is_asked = held.role == Role::Owner && wants("sharing");
+        let sharing = is_asked
+            .then(|| people::sharing(&held.project))
+            .transpose()?;
+        let mut answer = show(&Desk {
+            id,
+            sharing,
+            entries,
+            remarks: remarks::list(id)?,
+            role: held.role,
+            me: held.me,
+            trashed: held.project.trashed_at.is_some(),
+            title: held.project.title,
+            main: held.project.main,
+            program: held.project.program,
+            language: held.project.language,
+            saved: held.project.saved,
+            left_out: asked.left,
+        })?;
+        for blob in blobs {
+            answer = answer.kept_file(&blob, &blob, Presentation::Inline);
+        }
+        Ok(answer.watch(Subject::new("project", id), &[]))
+    }
+
+    #[put("/projects/{id}")]
+    fn change(id: Id, input: Json<ProjectInput>) -> Result<Answer> {
+        projects::change(current(id, Role::Edit)?.project, input.0)?;
+        Ok(done())
+    }
+
+    #[post("/projects/{id}/copy")]
+    fn copy(id: Id, input: Json<ProjectInput>) -> Result<Answer> {
+        let held = any(id, Role::View)?;
+        let title = input.0.title.unwrap_or_else(|| held.project.title.clone());
+        Ok(to(&projects::copy(&held, &title)?))
+    }
+
+    #[put("/projects/{id}/starred")]
+    fn star(id: Id, input: Json<On>) -> Result<Answer> {
+        any(id, Role::View)?;
+        projects::star(id, input.on)?;
+        Ok(done())
+    }
+
+    #[put("/projects/{id}/trashed")]
+    fn trash(id: Id, input: Json<On>) -> Result<Answer> {
+        projects::trash(&any(id, Role::Owner)?.project, input.on)?;
+        Ok(done())
+    }
+
+    #[delete("/projects/{id}")]
+    fn delete(id: Id) -> Result<Answer> {
+        projects::delete(&any(id, Role::Owner)?.project)?;
+        Ok(redirect("/"))
+    }
+
+    #[post("/projects/{id}/save")]
+    fn save(id: Id) -> Result<Answer> {
+        data(&room::save(&current(id, Role::Edit)?)?)
+    }
+
+    #[post("/projects/{id}/entries")]
+    fn add_entry(id: Id, input: Json<PathInput>) -> Result<Answer> {
+        let project = changing(id)?;
+        let PathInput { path, folder, text } = input.0;
+        let holds = if folder {
+            Holds::Folder
+        } else {
+            Holds::Text(text)
+        };
+        entries::add(&project, &path, holds)?;
+        wrote(id)?;
+        Ok(done())
+    }
+
+    #[post("/projects/{id}/files")]
+    fn add_files(id: Id, input: Json<FolderInput>) -> Result<Answer> {
+        let project = changing(id)?;
+        for blob in files() {
+            entries::upload(&project, &input.folder, blob)?;
+        }
+        wrote(id)?;
+        Ok(done())
+    }
+
+    #[put("/projects/{id}/entries/{entry}")]
+    fn rename_entry(id: Id, entry: Id, input: Json<PathInput>) -> Result<Answer> {
+        let project = changing(id)?;
+        entries::rename(&project, entry, &input.path)?;
+        wrote(id)?;
+        Ok(done())
+    }
+
+    #[delete("/projects/{id}/entries/{entry}")]
+    fn remove_entry(id: Id, entry: Id) -> Result<Answer> {
+        let project = current(id, Role::Edit)?.project;
+        history::keep(&project, "")?;
+        entries::remove(&project, entry)?;
+        wrote(id)?;
+        Ok(done())
+    }
+
+    #[get("/people", read_only)]
+    fn find_people(asked: Query<Words>) -> Result<Answer> {
+        data(&people::find(&asked.q)?)
+    }
+
+    #[put("/projects/{id}/sharing")]
+    fn share(id: Id, input: Json<ShareInput>) -> Result<Answer> {
+        people::let_in(&any(id, Role::Owner)?.project, &input.id, input.role)?;
+        Ok(done())
+    }
+
+    #[get("/projects/{id}/versions", read_only)]
+    fn versions(id: Id, asked: Query<Before>) -> Result<Answer> {
+        any(id, Role::View)?;
+        data(&Past {
+            versions: history::list(id, asked.before)?,
+        })
+    }
+
+    #[get("/projects/{id}/versions/{version}", read_only)]
+    fn version(id: Id, version: Id) -> Result<Answer> {
+        any(id, Role::View)?;
+        data(&history::get(id, version)?.kept.0)
+    }
+
+    #[get("/projects/{id}/versions/{version}/text", read_only)]
+    fn version_text(id: Id, version: Id, asked: Query<TextQuery>) -> Result<Answer> {
+        any(id, Role::View)?;
+        data(&history::text(id, version, &asked.path)?)
+    }
+
+    #[post("/projects/{id}/versions")]
+    fn name_version(id: Id, input: Json<LabelInput>) -> Result<Answer> {
+        let project = current(id, Role::Edit)?.project;
+        history::label(&project, input.version, &input.label)?;
+        Ok(done())
+    }
+
+    #[post("/projects/{id}/restore")]
+    fn restore(id: Id, input: Json<RestoreInput>) -> Result<Answer> {
+        let project = current(id, Role::Edit)?.project;
+        history::restore(&project, input.version, input.path.as_deref())?;
+        Ok(done())
+    }
+
+    #[post("/projects/{id}/remarks")]
+    fn remark(id: Id, input: Json<RemarkInput>) -> Result<Answer> {
+        remarks::add(&current(id, Role::Comment)?, input.0)?;
+        Ok(done())
+    }
+
+    #[put("/projects/{id}/remarks/{remark}")]
+    fn change_remark(id: Id, remark: Id, input: Json<StateInput>) -> Result<Answer> {
+        remarks::change(&current(id, Role::Comment)?, remark, &input)?;
+        Ok(done())
+    }
+
+    #[delete("/projects/{id}/remarks/{remark}")]
+    fn delete_remark(id: Id, remark: Id) -> Result<Answer> {
+        remarks::delete(&current(id, Role::Comment)?, remark)?;
+        Ok(done())
+    }
+}

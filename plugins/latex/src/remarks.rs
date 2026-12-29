@@ -1,0 +1,167 @@
+use acloud::prelude::*;
+
+use crate::access::{Held, Role};
+use crate::entries;
+use crate::language::refuse;
+use crate::people::Names;
+use crate::tables::{NewRemark, Remark};
+
+const MOST_LETTERS: usize = 5000;
+const MOST_PUT: usize = 100_000;
+const MOST_QUOTE: usize = 300;
+
+#[data]
+pub struct Row {
+    pub id: Id,
+    pub entry: Id,
+    pub parent: Option<Id>,
+    pub kind: String,
+    pub author: String,
+    pub name: String,
+    pub body: String,
+    pub put: String,
+    pub quote: String,
+    pub from: i32,
+    pub to: i32,
+    pub state: String,
+    pub created_at: Timestamp,
+    pub edited: bool,
+}
+
+#[data]
+pub struct RemarkInput {
+    #[serde(default)]
+    pub entry: Option<Id>,
+    #[serde(default)]
+    pub parent: Option<Id>,
+    #[serde(default)]
+    pub body: String,
+    #[serde(default)]
+    pub put: Option<String>,
+    #[serde(default)]
+    pub quote: String,
+    #[serde(default)]
+    pub from: i32,
+    #[serde(default)]
+    pub to: i32,
+}
+
+#[data]
+pub struct StateInput {
+    #[serde(default)]
+    pub state: Option<String>,
+    #[serde(default)]
+    pub body: Option<String>,
+}
+
+pub fn list(project: Id) -> Result<Vec<Row>> {
+    let found = Remark::query()
+        .filter(Remark::PROJECT.eq(project))
+        .filter(Remark::STATE.is_in(["open".to_owned(), "resolved".to_owned()]))
+        .order_by(Remark::ID)
+        .all()?;
+    let names = Names::of(found.iter().map(|one| &one.author))?;
+    let shown = found.into_iter().map(|one| Row {
+        id: one.id,
+        entry: one.entry,
+        parent: one.parent,
+        kind: one.kind,
+        name: names.name(&one.author),
+        author: one.author,
+        body: one.body,
+        put: one.put,
+        quote: one.quote,
+        from: one.from_at,
+        to: one.to_at,
+        state: one.state,
+        created_at: one.created_at,
+        edited: one.changed_at.is_some(),
+    });
+    Ok(shown.collect())
+}
+
+fn told(project: Id) -> Result<()> {
+    acloud::live::changed(Subject::new("project", project))
+}
+
+fn get(project: Id, id: Id) -> Result<Remark> {
+    let found = Remark::query().filter(Remark::ID.eq(id)).first()?;
+    found
+        .filter(|one| one.project == project)
+        .ok_or_else(Error::not_found)
+}
+
+pub fn add(held: &Held, input: RemarkInput) -> Result<Id> {
+    let project = held.project.id;
+    let above = input.parent.map(|id| get(project, id)).transpose()?;
+    let entry = match (&above, input.entry) {
+        (Some(above), _) => above.entry,
+        (None, Some(entry)) => entries::get(project, entry)?.id,
+        (None, None) => return Err(Error::not_found()),
+    };
+    let is_change = above.is_none() && input.put.is_some();
+    if !is_change && input.body.trim().is_empty() {
+        return Err(refuse("Write something first", "Schreib zuerst etwas"));
+    }
+    let put = input.put.unwrap_or_default();
+    if put.len() > MOST_PUT {
+        return Err(refuse(
+            "This change is too long",
+            "Diese Änderung ist zu lang",
+        ));
+    }
+    let made = Remark::insert(NewRemark {
+        project,
+        entry,
+        parent: above.map(|above| above.parent.unwrap_or(above.id)),
+        kind: if is_change { "change" } else { "comment" }.to_owned(),
+        author: held.me.clone(),
+        body: input.body.trim().chars().take(MOST_LETTERS).collect(),
+        put,
+        quote: input.quote.chars().take(MOST_QUOTE).collect(),
+        from_at: input.from.max(0),
+        to_at: input.to.max(input.from).max(0),
+        state: "open".to_owned(),
+        closed_by: None,
+        created_at: Timestamp::now(),
+        changed_at: None,
+    })?;
+    told(project)?;
+    Ok(made.id)
+}
+
+pub fn change(held: &Held, id: Id, input: &StateInput) -> Result<()> {
+    let project = held.project.id;
+    let mut remark = get(project, id)?;
+    if let Some(body) = &input.body {
+        if remark.author != held.me {
+            return Err(Error::denied());
+        }
+        remark.body = body.trim().chars().take(MOST_LETTERS).collect();
+        remark.changed_at = Some(Timestamp::now());
+    }
+    if let Some(state) = &input.state {
+        let is_own = remark.author == held.me && state == "refused";
+        let need = match state.as_str() {
+            "open" | "resolved" if remark.kind == "comment" => Role::Comment,
+            "accepted" | "refused" if remark.kind == "change" => Role::Edit,
+            _ => return Err(Error::not_found()),
+        };
+        if held.role < need && !is_own {
+            return Err(Error::denied());
+        }
+        remark.state.clone_from(state);
+        remark.closed_by = (state != "open").then(|| held.me.clone());
+    }
+    remark.update()?;
+    told(project)
+}
+
+pub fn delete(held: &Held, id: Id) -> Result<()> {
+    let remark = get(held.project.id, id)?;
+    if remark.author != held.me && held.role < Role::Owner {
+        return Err(Error::denied());
+    }
+    Remark::delete(remark.id)?;
+    told(held.project.id)
+}

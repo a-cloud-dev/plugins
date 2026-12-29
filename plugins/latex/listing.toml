@@ -1,0 +1,10 @@
+category = "office"
+icon = "assets/icon.svg"
+
+[names]
+en = "LaTeX"
+de = "LaTeX"
+
+[summaries]
+en = "Write LaTeX together and see the finished page beside it."
+de = "Zusammen LaTeX schreiben und die fertige Seite daneben sehen."

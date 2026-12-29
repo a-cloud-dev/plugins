@@ -1,0 +1,134 @@
+use std::io::{Cursor, Write};
+
+use acloud::http::Method;
+use acloud::pages::Answer;
+use acloud::serde_json::{Value, from_str, json, to_string};
+use acloud::testing::TestApp;
+use latex::tables::Project;
+use zip::ZipWriter;
+use zip::write::SimpleFileOptions;
+
+pub struct Desk {
+    pub app: TestApp,
+}
+
+pub fn zipped(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+    for (path, bytes) in files {
+        let options = SimpleFileOptions::default();
+        writer.start_file(*path, options).expect("a file begins");
+        writer.write_all(bytes).expect("a file is written");
+    }
+    writer.finish().expect("the zip ends").into_inner()
+}
+
+impl Desk {
+    pub fn start() -> Self {
+        let mut app = TestApp::start(env!("CARGO_MANIFEST_DIR")).expect("the test app starts");
+        {
+            let mut held = app.stand_ins();
+            held.add_person("1", "Ada Berg");
+            held.add_person("2", "Ben Cole");
+            held.add_person("3", "Cleo Diaz");
+        }
+        app.sign_in("1", "Ada Berg");
+        Self { app }
+    }
+
+    pub fn ada(&mut self) -> &mut Self {
+        self.app.sign_in("1", "Ada Berg");
+        self
+    }
+
+    pub fn ben(&mut self) -> &mut Self {
+        self.app.sign_in("2", "Ben Cole");
+        self
+    }
+
+    pub fn get(&mut self, path: &str) -> Answer {
+        self.app.visit(Method::Get, path, &json!({}))
+    }
+
+    pub fn post(&mut self, path: &str, input: Value) -> Answer {
+        self.app.visit(Method::Post, path, &input)
+    }
+
+    pub fn put(&mut self, path: &str, input: Value) -> Answer {
+        self.app.visit(Method::Put, path, &input)
+    }
+
+    pub fn delete(&mut self, path: &str) -> Answer {
+        self.app.visit(Method::Delete, path, &json!({}))
+    }
+
+    #[track_caller]
+    pub fn props(&mut self, path: &str) -> Value {
+        match self.get(path) {
+            Answer::Page(screen) => from_str(&screen.props).expect("properties are JSON"),
+            other => panic!("{path} showed {other:?}"),
+        }
+    }
+
+    #[track_caller]
+    pub fn data(&mut self, path: &str) -> Value {
+        match self.get(path) {
+            Answer::Data(value) => from_str(&value).expect("data is JSON"),
+            other => panic!("{path} answered {other:?}"),
+        }
+    }
+
+    #[track_caller]
+    pub fn project(&mut self, template: &str) -> i64 {
+        let answer = self.post(
+            "/projects",
+            json!({"title": "Harbour", "template": template}),
+        );
+        Self::made(&answer)
+    }
+
+    #[track_caller]
+    pub fn made(answer: &Answer) -> i64 {
+        let Answer::Redirect(to) = answer else {
+            panic!("the project was not made: {answer:?}");
+        };
+        let id = to.trim_start_matches("/projects/");
+        let id = id.split('?').next().expect("an id");
+        id.parse().expect("an id")
+    }
+
+    #[track_caller]
+    pub fn entry(&mut self, project: i64, path: &str) -> i64 {
+        let desk = self.props(&format!("/projects/{project}"));
+        let entries = desk["entries"].as_array().expect("entries").clone();
+        let found = entries.iter().find(|entry| entry["path"] == path);
+        found.expect("the entry is there")["id"]
+            .as_i64()
+            .expect("an id")
+    }
+
+    #[track_caller]
+    pub fn paths(&mut self, project: i64) -> Vec<String> {
+        let desk = self.props(&format!("/projects/{project}"));
+        let entries = desk["entries"].as_array().expect("entries").clone();
+        let path = |entry: &Value| entry["path"].as_str().expect("a path").to_owned();
+        entries.iter().map(path).collect()
+    }
+
+    pub fn state(&mut self, project: i64) -> Value {
+        let id = project.to_string();
+        let held = self
+            .app
+            .run(|| Project::item(&id).live().read())
+            .expect("the room is read");
+        from_str(&held.snapshot.expect("the room holds a state")).expect("the state is JSON")
+    }
+
+    #[track_caller]
+    pub fn typed(&mut self, project: i64, person: &str, files: Value) {
+        let state = to_string(&json!({"files": files})).expect("a state");
+        let item = Project::item(project);
+        self.app.stand_ins().page_stored(&item, person, &state);
+        let answer = self.post(&format!("/projects/{project}/save"), json!({}));
+        assert!(matches!(answer, Answer::Data(_)), "{answer:?}");
+    }
+}
