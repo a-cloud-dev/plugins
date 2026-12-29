@@ -1,16 +1,69 @@
 # LaTeX: status
 
-Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **All five steps are handed over below. Next: 20 public templates, the engine script from nothing, a.cloud 0.8.3.**
+Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **All five steps are handed over. The 20 templates and a.cloud 0.8.3 are done, see the next section but one. The engine script from nothing is still running.**
 
 ## To decide by the lead
 
-1. **Size: 48.8 MB for the whole package**, under your limit of 50 MB. `.wasm` files and packages lie in `surface/assets/tex` (46.9 MB), not in git. The sources of the hyphenation went, as the ready formats already hold it (German words still break, checked with both programs), and six seldom fonts and a class: augie, foekfont, frimurer, hamnosys, helmholtz-ellis-ji-notation, lydtype, maine-thesis. The fonts for formulas in the rich view (0.3 MB) came in.
+1. **Size: 49.7 MB for the whole package**, under your limit of 50 MB, with more fonts than before. Room came from files that were there twice: the old copies of Times, Helvetica, Courier and Palatino are the same designs as the TeX Gyre fonts that are in anyway. I set all 228 characters of the 16 fonts both ways and compared the pages.
+   **To decide: what about the rest?** What is still missing after the 20 templates does not fit into 50 MB:
+   - *Chinese*: 0.3 MB of packages, but 13 MB for three Fandol fonts (two upright weights and a heading font), as they pack to 3.9 to 4.6 MB each.
+   - *Popular font families* such as EB Garamond, Lato, Source Sans, Roboto, Fira: 0.8 to 2.4 MB each for four faces in one format.
+   - *LuaLaTeX*: another program. Not built, so I have no size.
+
+   The platform would take 64 MiB. My proposal: stay at 50 MB for the first release, and bring these as data beside the app when the core can do it (see "Needs from the core"). Until then a font works when its file lies in the project, and the message says so.
 2. **Name.** My proposal is the first.
    - **LaTeX**: says what it is, like "PDF" and "Wiki" in the suite.
    - **Typeset** / **Satz**
    - **Papers**
 3. `pplib` is out, see the answers of the evening. Nothing to decide unless you accept what Debian says.
 4. `.release-please-manifest.json` has no line for `latex`. It is outside what I may change.
+
+## 20 public templates
+
+**At the first try 3 of 20 came through without an error. Now it is 14 of 20.** So the answer to your question: before this test it was not as good as Overleaf, whatever my own four documents said. For papers, letters, slides, posters and most CVs it now is. For Chinese, for LuaLaTeX and for documents that name a font family we do not have, it is not.
+
+The list was fixed before the first try: well-known templates with a clear licence, brought in as zip in the running app, main file and program chosen by the app, nothing changed by hand. They were used for the test only, nothing of them is passed on.
+
+| Template | Licence | First try | Now |
+| --- | --- | --- | --- |
+| Thesis: [phd-thesis-template](https://github.com/kks32/phd-thesis-template) 8d6c2d5 | MIT | fonts lost | yes |
+| Thesis: [cleanthesis](https://github.com/derric/cleanthesis) 63d1fdd | LPPL 1.3 | fonts lost | yes |
+| Thesis: [latex-mimosis](https://github.com/Pseudomanifold/latex-mimosis) 54e4308 | MIT | no | **no**: EB Garamond, Garamond Math, Source Code Pro |
+| Thesis: [SJTUThesis](https://github.com/sjtug/SJTUThesis) ded7cbf | Apache-2.0 | no | **no**: its class is not in its own repository; Chinese |
+| Thesis: [zjuthesis](https://github.com/TheNetAdmin/zjuthesis) a2c82cb | MIT | no | **no**: Chinese |
+| Paper: IEEEtran, `bare_jrnl.tex` of TeX Live | LPPL | fonts lost | yes |
+| Paper: acmart, `sample-sigconf.tex` of TeX Live | LPPL | fonts lost | yes |
+| Paper: [arxiv-style](https://github.com/kourgeorge/arxiv-style) 9205146 | MIT | fonts lost | yes |
+| Paper: [ElegantPaper](https://github.com/ElegantLaTeX/ElegantPaper) 4027503 | LPPL 1.3c | no | **no**: Chinese. Its English file comes through |
+| Letter: [Journal-Response-Letter](https://github.com/shellywhen/Journal-Response-Letter-Template-LaTeX) a255484 | GPL-3.0 | fonts lost | yes |
+| Letter: [review_response_letter](https://github.com/mschroen/review_response_letter) b51cb90 | GPL-3.0 | wrong main file | yes |
+| CV: [resume](https://github.com/billryan/resume) eadc395 | MIT | yes | yes |
+| CV: [jakegut/resume](https://github.com/jakegut/resume) 3e64a93 | MIT | yes | yes |
+| CV: [latexcv](https://github.com/jankapunkt/latexcv) c4284b2 | MIT | Raleway missing | yes, but see below |
+| CV: [Awesome-CV](https://github.com/posquit0/Awesome-CV) dfe8635 | LPPL 1.3c | no | **no**: its class refuses everything but LuaLaTeX |
+| Slides: [Metropolis](https://github.com/matze/mtheme) 2fa6084 | CC BY-SA 4.0 | 1 error | yes |
+| Slides: [SimplePlus](https://github.com/pm25/SimplePlus-BeamerTheme) d4134a7 | Unlicense | 1 error | yes |
+| Book: [ElegantBook](https://github.com/ElegantLaTeX/ElegantBook) 8b90c11 | LPPL 1.3c | no | **no**: Chinese. Its English file has one symbol font missing |
+| Homework: [latex-homework-template](https://github.com/jdavis/latex-homework-template) e13596d | MIT | yes | yes |
+| Poster: [oxford-poster](https://github.com/gbaydin/oxford-poster) 11dd390 | MIT | fonts lost | yes |
+
+**What was wrong, and is mended.**
+- **Fonts.** Times, Helvetica, Courier, Palatino, Charter, Utopia, `newtxtext`, `newpxtext`, formulas with `\mathfrak`, Cyrillic and Greek did not work at all with pdfLaTeX: files they need had fallen out when I cut the size. I set 28 test pages, each with one of the usual font packages, and looked at them. Bookman, Avant Garde, New Century Schoolbook, Zapf Chancery, Raleway and Open Sans came in. A size or a seldom weight that is not there takes the nearest one of the same family.
+- **A main file in a folder** is now typeset where it lies, as `latexmk -cd` does, so `../style.tex` is found. Log, errors and the way between line and page still name the files from the top of the project.
+- **The main file** is no longer looked for in a folder named "templates" when there is another.
+- **`\bibliography{refs.bib}`** with the ending works.
+- **Messages.** A font that is missing and a document for LuaLaTeX are named in one plain sentence. The six above say at the line what is missing.
+- The outline shows `#` and not `\#`.
+
+**No error is not the same as right**, so I compared with the PDFs the authors made themselves, which lie in nine of the 14 repositories. Eight have the same number of pages as ours (1 to 41) and 97 to 100 % of the same words. The ninth is latexcv: there headings overlap the lines below. In the PDF of its author from 2018 they do not. With LaTeX itself set back to 2020 (`latexrelease`) the overlap is gone here as well, so it comes from the newer LaTeX and not from our programs. But Overleaf lets people choose an older TeX Live, and we have only the one of 2026. For old documents that is a real difference.
+
+**Not checked.** Of the other five I only looked at the first page. The 20 are my choice, not a sample of what people have on Overleaf. `cmbright`, `kpfonts` and `pxfonts` are not in the app and say so; `concmath` loses its smallest size.
+
+## Your answer to d9e550f5
+
+- **A mention added by changing a comment** tells the person, and only who is new in that comment. Who was told is remembered with the comment, so taking a name out and putting it back tells nobody twice. Seen in the app with two people, and tested.
+- **a.cloud 0.8.3.** The app runs against the program of the public image 0.8.3: first page, zip, files and PDF to and from Files, mentions, search, typesetting. The pin `sdk.commit` lies outside my folder, so I leave it to you. I tried the newest SDK (62e178d) in a copy: builds, 80 web tests, 12 small and 39 PostgreSQL tests and `check` pass. It warns that eight fields hold a person and do not say what becomes of them when that person is gone for good. The marks for that do not exist in the pinned SDK, so I can only add them, and the handing over of projects, after you raise it.
+- **The engine script from nothing:** the first run ended after the TeX programs at Biber: a tool was not on the path there. Mended, and running on. After it I start once more from an empty folder, as only that counts.
 
 ## Step 5: Part of the suite
 
@@ -32,14 +85,13 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **All five steps
 
 **Not checked.** An export made by Overleaf itself: I have no account there. The zip files were written by me in the same shape. Opening the PDF in the PDF app: it is not installed in my test cloud; "Open PDF" leads to Files, and Files offers the app. Firefox and Safari for this step.
 
-**Known.** A mention added later by changing a comment tells nobody. A text over 480,000 bytes is found by its first part only.
+**Known.** A text over 480,000 bytes is found by its first part only.
 
 ## Your answer to fb3d5400
 
 - **Names of the groups in the tools on the phone:** that is the ribbon of the kit. Noted under "Needs from the kit", nothing built around it.
 - **The word "Title" below the fields** is gone while the fields hold a title. The cursor now starts in the text after it. On slides the title slide keeps its word, or that slide would look empty.
 - **New row.** In that picture the cursor of the other person was in the head, so the row came below the head. But there was a fault next to it: when no cell had been chosen, the row also went below the head. It now goes to the end, and "Remove row" without a chosen cell takes the last one, not the head.
-- **a.cloud 0.8.3** and the **20 templates**: next.
 
 ## Step 4: Easier than Overleaf
 
@@ -219,7 +271,7 @@ Chromium, app served by a.cloud 0.8.1 on the same machine, one run each, from th
 ### Known gaps
 
 - Links inside the PDF lead to the source line, not to their target.
-- **Left out.** Without a stated licence: cweb-old, euxm, garuda-c90, norasi-c90, gustlib, pdfwin, qpxqtx, cmexb, eijkhout, gothic, was. For size: Fira, Libertinus, STIX Two, Bookman, Avant Garde, New Century Schoolbook, PX fonts, mathabx, TeX Gyre Schola; Chinese, Japanese and Persian; the preview copies of LaTeX; tudscr, doclicense, pgfornament, ucs; and about 190 packages for few people, among them many classes of single universities. A class can be put into the project as a file. All names are in `engine/shelves/left-out.txt`. The licence of each of the 3,165 packages that stayed is listed in `licences/tex/packages.txt` as CTAN names it; I did not read each package.
+- **Left out.** Without a stated licence: cweb-old, euxm, garuda-c90, norasi-c90, gustlib, pdfwin, qpxqtx, cmexb, eijkhout, gothic, was. For size: Fira, Libertinus, STIX Two, PX fonts, CM Bright, mathabx, TeX Gyre Schola; Chinese, Japanese and Persian; the preview copies of LaTeX; tudscr, doclicense, pgfornament, ucs; and about 190 packages for few people, among them many classes of single universities. A class can be put into the project as a file. All names are in `engine/shelves/left-out.txt`. The licence of each of the 3,165 packages that stayed is listed in `licences/tex/packages.txt` as CTAN names it; I did not read each package.
 - With XeLaTeX some sizes of Latin Modern are the 8 or 10 point design, scaled. Before this, footnotes failed there.
 
 **Next:** step 2, Together: cursors of others, comments, suggested changes.
