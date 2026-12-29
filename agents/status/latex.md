@@ -1,6 +1,6 @@
 # LaTeX: status
 
-Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Steps 1 to 4 are handed over below, step 5 is next.**
+Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **All five steps are handed over below. Next: 20 public templates, the engine script from nothing, a.cloud 0.8.3.**
 
 ## To decide by the lead
 
@@ -11,6 +11,35 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Steps 1 to 4 a
    - **Papers**
 3. `pplib` is out, see the answers of the evening. Nothing to decide unless you accept what Debian says.
 4. `.release-please-manifest.json` has no line for `latex`. It is outside what I may change.
+
+## Step 5: Part of the suite
+
+**What is there.**
+- **Search.** Projects are found by their name and by the words in their texts, without the LaTeX commands and `%` comments. A press leads to the project, or to the file the words stand in. New names, changes, the trash and deleting are followed. Only who may see a project finds it.
+- **From Files.** A picture or any other file comes into the project from Files (button above the file tree). A zip file or a `.tex` file in Files becomes a project (button on the first page). A `.tex` file opened in Files leads to a page with one button, "Make a project"; the file in Files stays as it is.
+- **PDF to Files** (menu). The first time you choose a folder. After that the same file is replaced, and Files keeps the versions before. "Open PDF" leads to the file in Files. If the folder was taken back, the app asks again. The place is remembered for each person.
+- **Mentions.** `@` in a comment or an answer offers the people who may see the project. They are told, and so is everybody who wrote in the same thread. The notice opens the project at that comment, also when the project is open already.
+- **Zip in and out** is there since step 1.
+
+![Where the PDF goes](latex/files-folder.webp)
+![It is in Files](latex/files-kept.webp)
+![The person mentioned is told](latex/told.webp)
+![and lands at the comment](latex/mention.webp)
+![A .tex file opened from Files](latex/open.webp)
+![Mention on a phone, dark, German](latex/mention-phone.webp)
+
+**Checked** in the running app (a.cloud 0.8.2, Chromium, two people): all of the above, except that the phone was used for comments and the first page only. `article`, `slides` and `drawing` came in as zip, went out as zip, and every file was the same byte for byte. The PDF in Files is whole (8 pages). Server: 38 tests against PostgreSQL and 11 small ones, among them long texts, the index read again from its start, a name already taken and a folder taken back. Web: 73. Clippy, format and `check` are clean. `./build.sh test latex` still refuses until you add the app, so these ran by hand.
+
+**Not checked.** An export made by Overleaf itself: I have no account there. The zip files were written by me in the same shape. Opening the PDF in the PDF app: it is not installed in my test cloud; "Open PDF" leads to Files, and Files offers the app. Firefox and Safari for this step.
+
+**Known.** A mention added later by changing a comment tells nobody. A text over 480,000 bytes is found by its first part only.
+
+## Your answer to fb3d5400
+
+- **Names of the groups in the tools on the phone:** that is the ribbon of the kit. Noted under "Needs from the kit", nothing built around it.
+- **The word "Title" below the fields** is gone while the fields hold a title. The cursor now starts in the text after it. On slides the title slide keeps its word, or that slide would look empty.
+- **New row.** In that picture the cursor of the other person was in the head, so the row came below the head. But there was a fault next to it: when no cell had been chosen, the row also went below the head. It now goes to the end, and "Remove row" without a chosen cell takes the last one, not the head.
+- **a.cloud 0.8.3** and the **20 templates**: next.
 
 ## Step 4: Easier than Overleaf
 
@@ -277,4 +306,5 @@ Fonts and packages above a size are left out (the build writes the list, `packag
 
 ## Needs from the kit
 
+- **Ribbon on the phone.** The names of the groups ("Insert", "Point to") stand directly under the names of the tools and read as one text. Smallest form: a little space between, or no group names in the narrow form. See `latex/rich-phone.webp`.
 - `build.sh` has a fixed list of apps and a function that builds the engine of an app. It needs `latex` in both.
