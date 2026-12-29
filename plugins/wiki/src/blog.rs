@@ -6,6 +6,7 @@ use acloud::prelude::*;
 use crate::access::Access;
 use crate::language::refuse;
 use crate::names::Names;
+use crate::part::{Part, Turn};
 use crate::tables::WikiPage;
 
 const AT_ONCE: i64 = 20;
@@ -33,6 +34,7 @@ type Row = (
     Option<Timestamp>,
     i64,
     bool,
+    i64,
 );
 
 fn shown(rows: Vec<Row>) -> Result<Vec<Post>> {
@@ -50,30 +52,33 @@ fn shown(rows: Vec<Row>) -> Result<Vec<Post>> {
     Ok(posts.collect())
 }
 
-pub fn list(access: &Access, space: Id, before: i64) -> Result<(Vec<Post>, bool)> {
-    let rows: Vec<Row> = access
+pub fn list(access: &Access, space: Id, page: &str) -> Result<(Vec<Post>, Option<Part>)> {
+    let (rows, turn) = Turn::to(page, AT_ONCE).read(|turn| posted(access, space, turn))?;
+    let part = turn.part(rows.len(), rows.first().map_or(0, |row| row.8));
+    Ok((shown(rows)?, part))
+}
+
+fn posted(access: &Access, space: Id, turn: Turn) -> Result<Vec<Row>> {
+    access
         .ask(crate::visible!(
             "SELECT p.id, p.title, p.emoji, p.excerpt, p.owner, p.posted_at,
                     (SELECT count(*) FROM comment c WHERE c.page = p.id AND c.deleted_at IS NULL),
-                    p.owner <> $1 AND NOT EXISTS (SELECT 1 FROM visit v WHERE v.page = p.id AND v.person = $1)
+                    p.owner <> $1 AND NOT EXISTS (SELECT 1 FROM visit v WHERE v.page = p.id AND v.person = $1),
+                    count(*) OVER ()
              FROM wiki_page p
              WHERE p.space = $5 AND p.is_post AND p.state = 'current' AND p.published IS NOT NULL AND ",
             crate::may_see!(),
             " ORDER BY p.posted_at DESC, p.id DESC LIMIT $6 OFFSET $7"
         ))
         .bind(space)
-        .bind(AT_ONCE + 1)
-        .bind(before.clamp(0, 100_000) * AT_ONCE)
-        .rows()?;
-    let has_more = rows.len() as i64 > AT_ONCE;
-    let mut posts = shown(rows)?;
-    posts.truncate(AT_ONCE as usize);
-    Ok((posts, has_more))
+        .bind(turn.size)
+        .bind(turn.skip())
+        .rows()
 }
 
 pub fn drafts(access: &Access, space: Id) -> Result<Vec<Post>> {
     let rows: Vec<Row> = statement(
-        "SELECT p.id, coalesce(d.title, p.title), p.emoji, '', p.owner, NULL::timestamptz, 0::bigint, FALSE
+        "SELECT p.id, coalesce(d.title, p.title), p.emoji, '', p.owner, NULL::timestamptz, 0::bigint, FALSE, 0::bigint
          FROM wiki_page p LEFT JOIN draft d ON d.page = p.id AND d.person = p.owner
          WHERE p.space = $1 AND p.is_post AND p.owner = $2 AND p.state = 'current' AND p.published IS NULL
          ORDER BY p.id DESC LIMIT $3",

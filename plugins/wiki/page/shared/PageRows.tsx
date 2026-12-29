@@ -1,14 +1,15 @@
 import { List, ListItem, useFormat, useNarrow, useT } from '@a-cloud/ui'
+import type { turning } from './part.ts'
 import type { Recent } from './types.ts'
 
-type Props = { label: string; pages: Recent[]; edit?: boolean; time?: 'beside' | 'below' | 'none'; rest?: { label: string; to: string } }
+type Props = { label: string; pages: Recent[]; edit?: boolean; time?: 'beside' | 'below' | 'none'; rest?: { label: string; to: string }; turning?: ReturnType<typeof turning> }
 
-export function PageRows({ label, pages, edit = false, time = 'beside', rest }: Props) {
+export function PageRows({ label, pages, edit = false, time = 'beside', rest, turning: turned = {} }: Props) {
   const t = useT()
   const { when } = useFormat()
   const isBelow = useNarrow() ? time !== 'none' : time === 'below'
   return (
-    <List label={label}>
+    <List label={label} {...turned}>
       {pages.map((page) => (
         <ListItem
           key={page.id}

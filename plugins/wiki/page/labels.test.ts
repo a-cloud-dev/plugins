@@ -4,7 +4,7 @@ import './index.tsx'
 
 const space = { id: 1, key: 'HARB', name: 'Harbour', emoji: '', colour: '#336699', role: 'admin', archived: false, starred: false, watching: false }
 const row = { id: 5, title: 'Crane', emoji: '', above: null, editor: 'Ada', edited_at: null, labels: null }
-const data = { frame: { spaces: [space], space, page: null, tree: [], crumbs: [], shortcuts: [] }, filter: { q: '', sort: '', count: null }, rows: [row], more: false }
+const data = { frame: { spaces: [space], space, page: null, tree: [], crumbs: [], shortcuts: [] }, filter: { q: '', sort: '', page: '' }, rows: [row], part: null }
 const answer = ({ path }: Visit): Reply => (path === '/spaces/HARB/labels' ? { value: ['pier'] } : { value: null })
 
 test('a label that is not there yet is made in the same field that finds the others', async () => {

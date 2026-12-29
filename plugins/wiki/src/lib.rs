@@ -52,6 +52,7 @@ mod office;
 mod owners;
 mod pages;
 mod paper;
+mod part;
 mod pixels;
 mod planned;
 mod portable;

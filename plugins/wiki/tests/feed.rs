@@ -93,10 +93,10 @@ fn the_lists_of_ones_own_pages_go_on_to_the_end() {
     for kind in ["created", "starred", "drafts"] {
         let first = wiki.props(&format!("/mine?show={kind}"));
         assert_eq!(titles(&first["pages"]).len(), 50, "{kind}");
-        assert_eq!(first["more"], true, "{kind}");
-        let all = wiki.props(&format!("/mine?show={kind}&most=100"));
-        assert_eq!(titles(&all["pages"]).len(), 60, "{kind}");
-        assert_eq!(all["more"], false, "{kind}");
+        assert_eq!(first["part"]["total"], 60, "{kind}");
+        let all = wiki.props(&format!("/mine?show={kind}&page=1"));
+        assert_eq!(titles(&all["pages"]).len(), 10, "{kind}");
+        assert_eq!(all["part"]["from"], 51, "{kind}");
     }
     assert_eq!(titles(&wiki.props("/")["drafts"]).len(), 9);
     for kind in ["created", "starred", "drafts", "visited"] {

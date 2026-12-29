@@ -11,8 +11,6 @@ export const blog = {
   'blog.empty.body': "Posts tell the team what is new. They stand here by day, not in the page tree.",
   'blog.move.title': "Move post",
   'blog.new': "New",
-  'blog.newer': "Newer posts",
-  'blog.older': "Older posts",
   'blog.space': "Space",
   'blog.top': "Blog of {space}",
   'blog.write': "Write a post",

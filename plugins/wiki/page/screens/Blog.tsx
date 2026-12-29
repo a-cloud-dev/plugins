@@ -1,11 +1,13 @@
-import { AppHeader, Button, Empty, List, ListItem, Row, Section, Spacer, useFormat, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, List, ListItem, Section, Spacer, useFormat, useT, useVisit } from '@a-cloud/ui'
 import { useAct } from '../shared/act.ts'
 import { month, named } from '../shared/format.ts'
+import { addressOf } from '../shared/filter.ts'
 import { Frame } from '../shared/Frame.tsx'
+import { turning, type Part } from '../shared/part.ts'
 import { reaches, type FrameData } from '../shared/types.ts'
 
 type Post = { id: number; title: string; emoji: string; excerpt: string; author: string; posted_at: string | null; comments: number; is_new: boolean }
-export type BlogData = { frame: FrameData; drafts: Post[]; posts: Post[]; older: number; has_more: boolean }
+export type BlogData = { frame: FrameData; drafts: Post[]; posts: Post[]; part: Part | null }
 
 function PostRow({ post }: { post: Post }) {
   const t = useT()
@@ -34,7 +36,7 @@ function byMonth(posts: Post[], name: (post: Post) => string): [string, Post[]][
   return [...months]
 }
 
-export function Blog({ frame, drafts, posts, older, has_more }: BlogData) {
+export function Blog({ frame, drafts, posts, part }: BlogData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
@@ -42,7 +44,8 @@ export function Blog({ frame, drafts, posts, older, has_more }: BlogData) {
   if (!space) return null
   const writable = reaches(space.role, 'edit') && !space.archived
   const write = () => void act.run('post', '/pages', { space: space.id, title: '', template: '', post: true })
-  const turn = (to: number) => void visit('get', `/spaces/${space.key}/blog${to === 0 ? '' : `?older=${to}`}`)
+  const months = byMonth(posts, (post) => month(t, post.posted_at ?? ''))
+  const turned = turning(part, (page) => void visit('get', addressOf(`/spaces/${space.key}/blog`, { page })))
   return (
     <Frame title={`${t('blog')} · ${space.name}`} frame={frame} at="blog" act={act} readable>
       <AppHeader title={t('blog')}>
@@ -53,7 +56,7 @@ export function Blog({ frame, drafts, posts, older, has_more }: BlogData) {
           </Button>
         ) : null}
       </AppHeader>
-      {writable && drafts.length > 0 && older === 0 ? (
+      {writable && drafts.length > 0 && (part?.page ?? 0) === 0 ? (
         <Section title={t('blog.drafts')}>
           <List label={t('blog.drafts')}>
             {drafts.map((post) => (
@@ -63,19 +66,15 @@ export function Blog({ frame, drafts, posts, older, has_more }: BlogData) {
         </Section>
       ) : null}
       {posts.length === 0 ? <Empty icon="note" title={t('blog.empty')} body={t('blog.empty.body')} /> : null}
-      {byMonth(posts, (post) => month(t, post.posted_at ?? '')).map(([name, some]) => (
+      {months.map(([name, some], at) => (
         <Section key={name} title={name}>
-          <List label={name}>
+          <List label={name} {...(at === months.length - 1 ? turned : {})}>
             {some.map((post) => (
               <PostRow key={post.id} post={post} />
             ))}
           </List>
         </Section>
       ))}
-      <Row gap={2}>
-        {older > 0 ? <Button onPress={() => turn(older - 1)}>{t('blog.newer')}</Button> : null}
-        {has_more ? <Button onPress={() => turn(older + 1)}>{t('blog.older')}</Button> : null}
-      </Row>
     </Frame>
   )
 }

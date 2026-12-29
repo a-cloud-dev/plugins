@@ -140,9 +140,18 @@ fn a_long_list_of_tasks_can_be_shown_to_its_end() {
         .collect();
     wiki.publish(page, "Plan", doc(&lines));
     let first = wiki.props("/tasks?who=all");
-    assert_eq!((names(&first).len(), &first["more"]), (200, &json!(true)));
-    let all = wiki.props("/tasks?who=all&most=400");
-    assert_eq!((names(&all).len(), &all["more"]), (230, &json!(false)));
-    let odd = wiki.props("/tasks?who=all&most=-4");
-    assert_eq!(names(&odd).len(), 200);
+    assert_eq!(names(&first).len(), 100);
+    assert_eq!(
+        first["part"],
+        json!({"page": 0, "from": 1, "to": 100, "total": 230})
+    );
+    let last = wiki.props("/tasks?who=all&page=2");
+    assert_eq!((names(&last).len(), &last["part"]["to"]), (30, &json!(230)));
+    for odd in ["-4", "9", "x"] {
+        let shown = wiki.props(&format!("/tasks?who=all&page={odd}"));
+        assert_eq!(
+            (names(&shown).len(), &shown["part"]["page"]),
+            (100, &json!(0))
+        );
+    }
 }

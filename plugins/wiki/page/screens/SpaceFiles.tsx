@@ -1,39 +1,24 @@
-import { AppHeader, Button, Empty, List, ListItem, Row, Select, Text, useEffect, useFormat, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Empty, List, ListItem, Row, Select, Text, useFormat, useT, useVisit } from '@a-cloud/ui'
 import { useAct } from '../shared/act.ts'
+import { useFilter } from '../shared/filter.ts'
 import { named } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
+import { turning, type Part } from '../shared/part.ts'
 import { reaches, type Attachment, type FrameData } from '../shared/types.ts'
 
-type Filter = { q: string; kind: string; sort: string; most: string }
+type Filter = { q: string; kind: string; sort: string; page: string }
 type HeldFile = { file: Attachment; page: number; title: string; emoji: string }
-export type SpaceFilesData = { frame: FrameData; filter: Filter; files: HeldFile[]; count: number; size: number; more: boolean }
+export type SpaceFilesData = { frame: FrameData; filter: Filter; files: HeldFile[]; count: number; size: number; part: Part | null }
 
 const KINDS = ['document', 'picture', 'media']
 const SORTS = ['size', 'name']
 
-function useFilter(base: string, filter: Filter) {
-  const visit = useVisit()
-  const [asked, setAsked] = useState(filter)
-  const first = useRef(true)
-  useEffect(() => {
-    if (first.current) {
-      first.current = false
-      return undefined
-    }
-    const set = Object.entries(asked).filter(([, value]) => value !== '')
-    const words = set.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&')
-    const timer = setTimeout(() => void visit('get', words === '' ? base : `${base}?${words}`, undefined, { background: true }), 200)
-    return () => clearTimeout(timer)
-  }, [asked])
-  return { asked, change: (changes: Partial<Filter>) => setAsked({ ...asked, most: '', ...changes }) }
-}
-
-export function SpaceFiles({ frame, filter, files, count: held, size: weight, more }: SpaceFilesData) {
+export function SpaceFiles({ frame, filter, files, count: held, size: weight, part }: SpaceFilesData) {
   const t = useT()
   const { fill, many, when, size } = useFormat()
   const act = useAct()
   const visit = useVisit()
-  const { asked, change } = useFilter(`/spaces/${frame.space?.key}/files`, filter)
+  const { asked, change } = useFilter(`/spaces/${frame.space?.key}/files`, filter, ['files', 'count', 'size', 'part', 'filter'])
   const canEdit = reaches(frame.space?.role, 'edit') && !frame.space?.archived
   const actions = [{ id: 'page', icon: 'note' as const, label: t('files.page') }, ...(canEdit ? [{ id: 'remove', icon: 'trash' as const, danger: true, label: t('attach.delete') }] : [])]
   const remove = async (id: number) => {
@@ -59,7 +44,7 @@ export function SpaceFiles({ frame, filter, files, count: held, size: weight, mo
       )}
       {files.length === 0 && isNarrowed ? <Empty icon="paperclip" title={t('files.none')} /> : null}
       {files.length > 0 ? (
-        <List label={t('files')}>
+        <List label={t('files')} {...turning(part, (page) => change({ page }))}>
           {files.map((one) => (
             <ListItem
               key={one.file.id}
@@ -73,11 +58,6 @@ export function SpaceFiles({ frame, filter, files, count: held, size: weight, mo
             />
           ))}
         </List>
-      ) : null}
-      {more ? (
-        <Row gap={2}>
-          <Button onPress={() => change({ most: String(files.length + 50) })}>{t('search.more')}</Button>
-        </Row>
       ) : null}
     </Frame>
   )

@@ -65,7 +65,6 @@ export const moving = {
   'several.label': "Add",
   'several.label.done': "Labels added",
   'several.labels': "Labels for {n} pages",
-  'several.more': "Only the first 1,000 pages are shown. Type a part of the title to narrow them.",
   'several.move': "Move {n} pages",
   'several.move.done': "Pages moved",
   'several.sort.new': "Changed last first",

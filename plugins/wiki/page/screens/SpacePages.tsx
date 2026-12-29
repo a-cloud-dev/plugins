@@ -1,21 +1,20 @@
-import { AppHeader, Button, Dialog, Empty, FileField, IconButton, List, ListItem, Menu, Select, SelectionBar, Spacer, Text, useEffect, useFormat, useNarrow, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Dialog, Empty, FileField, IconButton, List, ListItem, Menu, Select, SelectionBar, Spacer, useFormat, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
 import { LabelPages } from '../dialogs/LabelPages.tsx'
 import { Relocate } from '../dialogs/Relocate.tsx'
 import { useAct, type Act } from '../shared/act.ts'
+import { useFilter } from '../shared/filter.ts'
 import { named } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
+import { turning, type Part } from '../shared/part.ts'
 import { merged, useSeveral, type Several } from '../shared/several.ts'
 import { reaches, type FrameData, type Space } from '../shared/types.ts'
 
-type Filter = { q: string; sort: string; count: number | null }
+type Filter = { q: string; sort: string; page: string }
 type PageRow = { id: number; title: string; emoji: string; above: string | null; editor: string | null; edited_at: string | null; labels: string | null }
 type Opened = 'move' | 'label' | null
-export type SpacePagesData = { frame: FrameData; filter: Filter; rows: PageRow[]; more: boolean }
+export type SpacePagesData = { frame: FrameData; filter: Filter; rows: PageRow[]; part: Part | null }
 
 const SORTS = ['title', 'new', 'old']
-const PAUSE = 200
-const STEP = 200
-const MOST = 1000
 
 function Import({ space, onDone }: { space: Space; onDone: () => void }) {
   const t = useT()
@@ -61,22 +60,6 @@ function Header({ space, act, onImport }: { space: Space; act: Act; onImport?: (
   )
 }
 
-function useFilter(base: string, filter: Filter) {
-  const visit = useVisit()
-  const [asked, setAsked] = useState(filter)
-  const shown = useRef(filter)
-  const path = `${base}?q=${encodeURIComponent(asked.q)}&sort=${asked.sort}${asked.count === null ? '' : `&count=${asked.count}`}`
-  useEffect(() => {
-    if (asked === shown.current) return undefined
-    const timer = setTimeout(() => {
-      shown.current = asked
-      void visit('get', path, undefined, { only: ['rows', 'more', 'filter'], background: true })
-    }, PAUSE)
-    return () => clearTimeout(timer)
-  }, [asked])
-  return { asked, path, change: (changes: Partial<Filter>) => setAsked({ ...asked, ...changes }) }
-}
-
 type BarProps = { chosen: string[]; rows: PageRow[]; several: Several; sort: string; onSort: (sort: string) => void; onChoose: (chosen: string[]) => void; onOpen: (open: Opened) => void }
 
 function Bar({ chosen, rows, several, sort, onSort, onChoose, onOpen }: BarProps) {
@@ -96,9 +79,9 @@ function Bar({ chosen, rows, several, sort, onSort, onChoose, onOpen }: BarProps
   )
 }
 
-type RowsProps = { rows: PageRow[]; chosen: string[]; canChange: boolean; onChoose: (chosen: string[]) => void }
+type RowsProps = { rows: PageRow[]; chosen: string[]; canChange: boolean; turned: ReturnType<typeof turning>; onChoose: (chosen: string[]) => void }
 
-function Rows({ rows, chosen, canChange, onChoose }: RowsProps) {
+function Rows({ rows, chosen, canChange, turned, onChoose }: RowsProps) {
   const t = useT()
   const { fill, when } = useFormat()
   const shown = rows.map((row) => String(row.id))
@@ -106,7 +89,7 @@ function Rows({ rows, chosen, canChange, onChoose }: RowsProps) {
   const edited = (row: PageRow) => (row.edited_at === null ? undefined : when(row.edited_at))
   const about = (row: PageRow) => [row.above === null ? '' : fill('several.under', { title: row.above || t('untitled') }), isNarrow ? edited(row) : row.editor, row.labels].filter(Boolean).join(' · ')
   return (
-    <List label={t('nav.all')} id="pages" selectable={canChange} selected={canChange ? chosen.filter((id) => shown.includes(id)) : undefined} onSelect={(ticked) => onChoose(merged(chosen, shown, [...ticked]))}>
+    <List label={t('nav.all')} id="pages" selectable={canChange} selected={canChange ? chosen.filter((id) => shown.includes(id)) : undefined} onSelect={(ticked) => onChoose(merged(chosen, shown, [...ticked]))} {...turned}>
       {rows.map((row) => (
         <ListItem
           key={row.id}
@@ -121,7 +104,7 @@ function Rows({ rows, chosen, canChange, onChoose }: RowsProps) {
   )
 }
 
-export function SpacePages({ frame, filter, rows, more }: SpacePagesData) {
+export function SpacePages({ frame, filter, rows, part }: SpacePagesData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
@@ -129,7 +112,7 @@ export function SpacePages({ frame, filter, rows, more }: SpacePagesData) {
   const [chosen, setChosen] = useState<string[]>([])
   const [open, setOpen] = useState<Opened>(null)
   const { space } = frame
-  const { asked, path, change } = useFilter(`/spaces/${space?.key}/pages`, filter)
+  const { asked, path, change } = useFilter(`/spaces/${space?.key}/pages`, filter, ['rows', 'part', 'filter'])
   const several = useSeveral(chosen, act, path, () => {
     setOpen(null)
     setChosen([])
@@ -150,11 +133,9 @@ export function SpacePages({ frame, filter, rows, more }: SpacePagesData) {
       ) : (
         <>
           <Bar {...bar} />
-          {rows.length === 0 ? <Empty icon="search" title={t('several.empty')} /> : <Rows rows={rows} chosen={chosen} canChange={canChange} onChoose={setChosen} />}
+          {rows.length === 0 ? <Empty icon="search" title={t('several.empty')} /> : <Rows rows={rows} chosen={chosen} canChange={canChange} turned={turning(part, (page) => change({ page }))} onChoose={setChosen} />}
         </>
       )}
-      {more && rows.length < MOST ? <Button onPress={() => change({ count: rows.length + STEP })}>{t('search.more')}</Button> : null}
-      {more && rows.length >= MOST ? <Text tone="muted">{t('several.more')}</Text> : null}
       {open === 'label' ? <LabelPages count={chosen.length} space={space.key} several={several} onClose={() => setOpen(null)} /> : null}
       {open === 'move' ? <Relocate kind="move" page={0} several={{ ...several, count: chosen.length }} space={space} spaces={frame.spaces.filter((one) => reaches(one.role, 'edit'))} act={act} onClose={() => setOpen(null)} /> : null}
     </Frame>

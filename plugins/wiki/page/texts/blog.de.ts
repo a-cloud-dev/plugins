@@ -11,8 +11,6 @@ export const blog = {
   'blog.empty.body': "Beiträge erzählen dem Team, was es Neues gibt. Sie stehen hier nach Tagen, nicht im Seitenbaum.",
   'blog.move.title': "Beitrag verschieben",
   'blog.new': "Neu",
-  'blog.newer': "Neuere Beiträge",
-  'blog.older': "Ältere Beiträge",
   'blog.space': "Bereich",
   'blog.top': "Blog von {space}",
   'blog.write': "Beitrag schreiben",
