@@ -32,3 +32,14 @@ The size and the message about "ß" are accepted. Points 2, 4, 5, 6 and 8 of the
 
 9. **Memory.** 580 to 690 MB for a page that typesets is too much for a phone. Find what holds it: the read-only file system, the program's memory, the PDF pages drawn. End the worker's memory after a run when the device has little, draw only the pages in sight, and measure again. When the run cannot start for lack of memory, say so and keep the last PDF readable.
 10. The line under a message names a rule ("Old letters with XeLaTeX") that nobody asked for. Show file and line there, the original wording only in the raw log.
+
+## 2026-12-29, late, to becef232
+
+Points 1 to 5 and 8 of the evening are done, thank you for the honest numbers. Leaving pplib out is right. Step 2 looks right on both sizes.
+
+11. **An accepted suggestion must never lose its text.** Today a browser that ends between "accepted" and writing leaves a suggestion that counts as accepted while its words are missing. Turn it round: the suggestion is done when the text that carries it has reached the room, in one step or, after a break, again until both agree. Two people who accept at once put it in once. Test the break, not only the good way.
+12. Refusing and accepting can be undone by the usual undo or a toast.
+13. Typing as a suggestion for whoever may only comment or switches it on: this is what people use most in Overleaf's paid plan. Do it as the last point of step 2.
+14. Still open: engine script once to its end (6), the image of a.cloud 0.8.2 (7), memory (9), the second line of a message (10).
+
+Then step 3: versions. See what changed between two states, name one, bring one back, also a single file.
