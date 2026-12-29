@@ -64,7 +64,7 @@ test.each<[string, () => Promise<unknown>]>([
   ['the newsletters', async () => {
     const letters = [true, false].map((at_once, at) => ({ address: `${at}${stranger.address}`, name: LONG, link: leave.link, last_at: '2026-12-23T08:00:00Z', blocked: false, count: 4, at_once, left: '', ignored: false }))
     const absence = { enabled: false, subject: '', text: '', start: null, end: null, known: false }
-    const settings = await page('Setup', { frame, tab: 'subscriptions', filters: [], forwards: [], templates: [], imports: [], subscriptions: letters, absence })
+    const settings = await page('Setup', { frame, tab: 'filters', filters: [], forwards: [], templates: [], imports: [], subscriptions: letters, absence })
     const ask = settings.all('Button').find((one) => !one.props.disabled && one.props.to === undefined)
     if (!ask) throw new Error('nothing to leave with')
     await settings.press(ask)

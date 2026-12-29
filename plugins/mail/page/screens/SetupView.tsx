@@ -11,29 +11,39 @@ import { TemplatesTab } from '../settings/TemplatesTab.tsx'
 import { useTeller } from '../shared/act.ts'
 import { placePath, setupPath, stayIn } from '../shared/paths.ts'
 import { SPOTS } from '../shared/places.ts'
+import type { TabProps } from '../settings/tab.ts'
 import type { Setup } from '../shared/types.ts'
 
-const TABS = { general: GeneralTab, labels: LabelsTab, filters: FiltersTab, signatures: SignaturesTab, templates: TemplatesTab, absence: AbsenceTab, subscriptions: SubscriptionsTab, import: ImportTab, accounts: AccountsTab }
-type Tab = keyof typeof TABS
-const THERE = ['general', 'labels', 'filters', 'accounts']
+const TABS = ['general', 'writing', 'labels', 'filters', 'accounts'] as const
+type Tab = (typeof TABS)[number]
+type Part = (props: TabProps) => ReturnType<typeof GeneralTab>
+
+function partsOf(tab: Tab, isConnected: boolean, mayConnect: boolean): Part[] {
+  if (tab === 'general') return [GeneralTab]
+  if (tab === 'writing') return [SignaturesTab, AbsenceTab, TemplatesTab]
+  if (tab === 'labels') return [LabelsTab]
+  if (tab === 'filters') return isConnected ? [FiltersTab] : [FiltersTab, SubscriptionsTab]
+  return [...(mayConnect ? [AccountsTab] : []), ...(isConnected ? [] : [ImportTab])]
+}
 
 export function SetupView(view: Setup) {
   const isConnected = stayIn(view.frame.person) !== ''
   const t = useT()
   const teller = useTeller()
-  const tab: Tab = Object.hasOwn(TABS, view.tab) ? (view.tab as Tab) : 'general'
-  const Shown = TABS[tab]
-  const tabs = Object.keys(TABS).filter((id) => (id !== 'accounts' || view.frame.may_connect) && (!isConnected || THERE.includes(id)))
+  const mayConnect = view.frame.may_connect
+  const tabs = TABS.filter((id) => !isConnected || id !== 'writing')
+  const tab = tabs.find((id) => id === view.tab) ?? 'general'
+  const label = (id: Tab) => t(id === 'accounts' && !mayConnect ? 'tab.import' : `tabs.${id}`)
   return (
     <Page title={t('settings')} width="readable">
-      <Tabs label={t('settings')} active={tab} items={tabs.map((id) => ({ id, label: t(`tab.${id}`), to: setupPath(id) }))} />
+      <Tabs label={t('settings')} active={tab} items={tabs.map((id) => ({ id, label: label(id), to: setupPath(id) }))} />
       <NavSection title={t('nav.mail')}>
         {SPOTS.slice(0, 6).map((spot) => (
           <NavItem key={spot.place} label={t(`place.${spot.place}`)} icon={spot.icon} to={placePath(spot.place)} />
         ))}
       </NavSection>
       <Stack gap={4}>
-        <Shown view={view} teller={teller} here={setupPath(tab)} />
+        {partsOf(tab, isConnected, mayConnect).map((Part, at) => <Part key={`${tab}:${at}`} view={view} teller={teller} here={setupPath(tab)} />)}
       </Stack>
       {teller.message === '' ? null : <Toast message={teller.message} />}
     </Page>

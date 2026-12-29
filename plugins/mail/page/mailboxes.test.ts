@@ -2,14 +2,14 @@ import { openPage, type Reply, type Visit } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import { frame, mail, message, open } from './testkit.ts'
 
-const own = { id: null, address: '', trouble: '', copied: true, unread: 2 }
-const far = { id: 5, address: 'ada@web.de', trouble: '', copied: true, unread: 7 }
+const own = { id: null, address: '', name: '', trouble: '', copied: true, unread: 2 }
+const far = { id: 5, address: 'ada@web.de', name: '', trouble: '', copied: true, unread: 7 }
 const there = { ...frame, person: 'mailbox:5', mailboxes: [own, far], may_connect: true }
 const hint = { text: 'First allow IMAP at web.de.', link: 'https://hilfe.web.de/' }
-const account = { id: 5, address: 'ada@web.de', state: 'asking', trouble: '', server: 'imap.web.de', login: 'ada@web.de', hint, fetched_at: null, copied: false, count: 0, skipped: 0 }
+const account = { id: 5, address: 'ada@web.de', name: '', state: 'asking', trouble: '', server: 'imap.web.de', login: 'ada@web.de', hint, fetched_at: null, copied: false, count: 0, skipped: 0 }
 
-const setup = (accounts: object[], answer?: (visit: Visit) => Reply, changes: object = {}) =>
-  openPage({ view: 'Setup', data: JSON.parse(JSON.stringify({ frame: { ...frame, may_connect: true, ...changes }, tab: 'accounts', filters: [], forwards: [], absence: { enabled: false, subject: '', text: '', start: null, end: null, known: false }, templates: [], imports: [], subscriptions: [], accounts })), visit: answer })
+const setup = (accounts: object[], answer?: (visit: Visit) => Reply, changes: object = {}, tab = 'accounts') =>
+  openPage({ view: 'Setup', data: JSON.parse(JSON.stringify({ frame: { ...frame, may_connect: true, ...changes }, tab, filters: [], forwards: [], absence: { enabled: false, subject: '', text: '', start: null, end: null, known: false }, templates: [], imports: [], subscriptions: [], accounts })), visit: answer })
 const items = (page: Awaited<ReturnType<typeof mail>>) => ['Your mailbox', 'ada@web.de'].map((label) => page.find('NavItem', label)).map((item) => `${item.props.label} ${item.props.count ?? ''} ${item.props.to} ${item.props.active === true}`)
 const words = (page: Awaited<ReturnType<typeof mail>>) => page.all('Text').map((one) => one.children.join('')).join('\n')
 const buttons = (page: Awaited<ReturnType<typeof mail>>) => page.all('Button').map((one) => one.children.join(''))
@@ -59,12 +59,54 @@ test('a mailbox whose password is no longer accepted says so', async () => {
   expect(page.visits.at(-1)?.path).toBe('/settings?box=5&tab=accounts')
 })
 
-test('the tab for other mailboxes is there once they are allowed', async () => {
-  const tabs = async (may_connect: boolean) => {
+test('mailboxes are named beside the import once they are allowed', async () => {
+  const last = async (may_connect: boolean) => {
     const page = await setup([], undefined, { may_connect })
-    return JSON.stringify(page.find('Tabs').props.items).includes('accounts')
+    return [page.find('Tabs').props.items, page.all('TextField').length]
   }
-  expect([await tabs(false), await tabs(true)]).toEqual([false, true])
+  expect(JSON.stringify(await last(false))).toContain('"Import"')
+  expect((await last(false))[1]).toBe(0)
+  expect(JSON.stringify(await last(true))).toContain('"Mailboxes and import"')
+  expect((await last(true))[1]).toBe(1)
+})
+
+test('the settings have five tabs, and what belongs together stands together', async () => {
+  const titles = async (tab: string, changes: object = {}) => {
+    const page = await setup([], undefined, changes, tab)
+    return { tabs: JSON.parse(JSON.stringify(page.find('Tabs').props.items)).map((one: { id: string }) => one.id), sections: page.all('Section').map((one) => one.props.title).sort() }
+  }
+  expect((await titles('writing')).tabs).toEqual(['general', 'writing', 'labels', 'filters', 'accounts'])
+  expect((await titles('writing')).sections).toEqual(['Absence', 'Signatures', 'Templates'])
+  expect((await titles('filters')).sections).toEqual(['Filters', 'Forwarding', 'Subscriptions'])
+  expect((await titles('accounts')).sections).toEqual(['Bring your mail along', 'Connect a mailbox'])
+  const inside = { person: 'mailbox:5' }
+  expect((await titles('writing', inside)).tabs).toEqual(['general', 'labels', 'filters', 'accounts'])
+  expect((await titles('filters', inside)).sections).toEqual(['Filters'])
+  expect((await titles('accounts', inside)).sections).toEqual(['Connect a mailbox'])
+})
+
+test('a further mailbox is asked for only on request and never beside one that is being connected', async () => {
+  const on = { ...account, state: 'on' }
+  const page = await setup([on])
+  expect(page.all('TextField')).toEqual([])
+  await page.press(page.find('Button', 'Connect another mailbox'))
+  expect(page.all('TextField')).toHaveLength(1)
+  const busy = await setup([on, { ...account, id: 6 }])
+  expect(busy.all('TextField')).toEqual([])
+  expect(buttons(busy)).not.toContain('Connect another mailbox')
+  expect(buttons(busy)).toContain('Cancel')
+})
+
+test('a mailbox is called by the name it was given', async () => {
+  const page = await setup([{ ...account, state: 'on' }], () => ({ value: null }))
+  await page.fire(page.find('Menu', 'More'), 'choose', 'name')
+  await page.fire(page.find('TextField', 'Name'), 'change', 'Club')
+  await page.fire(page.all('Form').at(-1) ?? page.find('Form'), 'submit', null)
+  expect(page.visits.find((visit) => visit.path === '/mailboxes/5/name')?.data).toEqual({ name: 'Club' })
+  const named = await setup([{ ...account, state: 'on', name: 'Club' }])
+  expect(words(named).split('\n')).toEqual(expect.arrayContaining(['Club', 'ada@web.de']))
+  const bar = await mail({ frame: { ...frame, mailboxes: [own, { ...far, name: 'Club' }] } })
+  expect(bar.find('NavItem', 'Club').props.to).toBe('/?box=5')
 })
 
 test('an address is enough to begin', async () => {
@@ -88,9 +130,9 @@ test('the way to the password is told and the password goes to its mailbox only'
 
 test('servers are asked for only when they were not found', async () => {
   const page = await setup([{ ...account, state: 'unfound', server: '', hint: null }])
-  expect(page.find('Surface').props.data).toMatchObject({ isUnfound: true, login: 'ada@web.de' })
+  expect(page.find('Surface', 'Enter the password').props.data).toMatchObject({ isUnfound: true, login: 'ada@web.de' })
   const closed = await setup([{ ...account, state: 'unfound', trouble: 'microsoft', hint: null }])
-  expect(closed.all('Surface')).toEqual([])
+  expect(closed.all('Surface').map((one) => one.props.label)).not.toContain('Enter the password')
   expect(words(closed)).toContain('Microsoft')
 })
 
@@ -103,7 +145,7 @@ test('it says how far it is, and disconnecting is asked first', async () => {
   const page = await setup([{ ...account, state: 'on', count: 1240 }])
   expect(words(page)).toContain('1,240 messages so far, the newest first')
   expect(page.find('Button', 'Open').props.to).toBe('/?box=5')
-  await page.press(page.find('Button', 'Disconnect'))
+  await page.fire(page.find('Menu', 'More'), 'choose', 'part')
   expect(paths(page.visits)).not.toContain('delete /mailboxes/5')
   const yes = page.all('Button').findLast((button) => button.props.variant === 'danger')
   if (yes) await page.press(yes)

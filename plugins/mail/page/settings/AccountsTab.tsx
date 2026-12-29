@@ -1,10 +1,12 @@
-import { Button, Form, Row, Section, Spacer, Stack, Surface, Text, TextField, useState, useSurface, useT } from '@a-cloud/ui'
+import { Button, Form, Menu, Row, Section, Spacer, Stack, Surface, Text, TextField, useNarrow, useState, useSurface, useT } from '@a-cloud/ui'
 import type { Key, KeyData } from '../../surface/key/types.ts'
 import { post, remove } from '../generated.ts'
+import { NameDialog } from '../parts/NameDialog.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
-import { addressTitle, fill, many, short, type Texts } from '../shared/format.ts'
+import { addressTitle, boxTitle, fill, many, short, type Texts } from '../shared/format.ts'
 import { boxPath } from '../shared/paths.ts'
 import type { AccountRow } from '../shared/types.ts'
+import { useGoing } from '../shared/visit.ts'
 import type { TabProps } from './tab.ts'
 
 const WAITING = ['looking', 'checking']
@@ -43,23 +45,39 @@ function EnterKey({ row, teller, here }: Pick<TabProps, 'teller' | 'here'> & { r
   return <Surface name="key" label={t('box.enter')} surface={surface} data={data} height="content" onMessage={({ data: sent }) => enter(sent as Key)} />
 }
 
-function Account({ row, teller, here, onPart }: Pick<TabProps, 'teller' | 'here'> & { row: AccountRow; onPart: () => void }) {
+type Ask = (row: AccountRow, what: 'name' | 'part') => void
+
+function Doings({ row, onAsk }: { row: AccountRow; onAsk: Ask }) {
+  const t = useT()
+  const narrow = useNarrow()
+  const visit = useGoing()
+  if (row.state !== 'on') return <Button variant="text" onPress={() => onAsk(row, 'part')}>{t('cancel')}</Button>
+  const open = { id: 'open', label: t('box.open'), icon: 'inbox' as const }
+  const others = [{ id: 'name', label: t('box.name'), icon: 'edit' as const }, { id: 'part', label: t('box.part'), icon: 'trash' as const }]
+  return (
+    <>
+      {narrow ? null : <Button variant="outlined" to={boxPath(row.id)}>{t('box.open')}</Button>}
+      <Menu label={t('more')} icon="more" items={narrow ? [open, ...others] : others} onChoose={(id) => (id === 'open' ? void visit('get', boxPath(row.id)) : onAsk(row, id === 'name' ? 'name' : 'part'))} />
+    </>
+  )
+}
+
+function Account({ row, teller, here, onAsk }: Pick<TabProps, 'teller' | 'here'> & { row: AccountRow; onAsk: Ask }) {
   const t = useT()
   const trouble = troubleOf(t, row)
   const state = stateOf(t, row)
-  const isOn = row.state === 'on'
-  const canEnter = row.trouble !== 'microsoft' && !WAITING.includes(row.state) && (!isOn || row.trouble === 'refused')
+  const canEnter = row.trouble !== 'microsoft' && !WAITING.includes(row.state) && (row.state !== 'on' || row.trouble === 'refused')
   return (
     <Stack gap={2}>
-      <Row gap={3} wrap>
+      <Row gap={3}>
         <Stack gap={0}>
-          <Text>{addressTitle(row.address)}</Text>
+          <Text>{boxTitle(row)}</Text>
+          {row.name === '' ? null : <Text tone="muted" size="small">{addressTitle(row.address)}</Text>}
           {state === '' ? null : <Text tone="muted" size="small">{state}</Text>}
           {trouble === '' ? null : <Text tone="danger" size="small">{trouble}</Text>}
         </Stack>
         <Spacer />
-        {isOn ? <Button variant="outlined" to={boxPath(row.id)}>{t('box.open')}</Button> : null}
-        <Button variant="text" onPress={onPart}>{t(isOn ? 'box.part' : 'cancel')}</Button>
+        <Doings row={row} onAsk={onAsk} />
       </Row>
       {canEnter ? (
         <>
@@ -72,32 +90,42 @@ function Account({ row, teller, here, onPart }: Pick<TabProps, 'teller' | 'here'
   )
 }
 
-export function AccountsTab({ view, teller, here }: TabProps) {
+function Further({ teller, here }: Pick<TabProps, 'teller' | 'here'>) {
   const t = useT()
   const [address, setAddress] = useState('')
-  const [asked, setAsked] = useState<AccountRow | null>(null)
-  const part = (row: AccountRow) => void teller.run('delete', remove(`/mailboxes/${row.id}`), {}, here)
   const start = async () => {
     if (address.trim() !== '' && (await teller.run('post', post('/mailboxes'), { address: address.trim() }, here))) setAddress('')
   }
   return (
+    <Section title={t('box.new')} hint={t('box.new.why')}>
+      <Form onSubmit={() => void start()}>
+        <TextField label={t('box.address')} value={address} maxLength={LONGEST} placeholder="name@web.de" onChange={setAddress} />
+        <Button variant="filled" type="submit" disabled={address.trim() === '' || teller.busy}>{t('box.next')}</Button>
+      </Form>
+    </Section>
+  )
+}
+
+export function AccountsTab({ view: { accounts }, teller, here }: TabProps) {
+  const t = useT()
+  const [wanted, setWanted] = useState(-1)
+  const [asked, setAsked] = useState<{ row: AccountRow; what: 'name' | 'part' } | null>(null)
+  const part = (row: AccountRow) => void teller.run('delete', remove(`/mailboxes/${row.id}`), {}, here)
+  const isSettled = accounts.every((row) => row.state === 'on')
+  const isWanted = accounts.length === 0 || wanted === accounts.length
+  return (
     <>
-      {view.accounts.length === 0 ? null : (
+      {accounts.length === 0 ? null : (
         <Section title={t('tab.accounts')} hint={t('box.stays')}>
           <Stack gap={6}>
-            {view.accounts.map((row) => <Account key={row.id} row={row} teller={teller} here={here} onPart={() => (row.state === 'on' ? setAsked(row) : part(row))} />)}
+            {accounts.map((row) => <Account key={row.id} row={row} teller={teller} here={here} onAsk={(one, what) => (one.state === 'on' ? setAsked({ row: one, what }) : part(one))} />)}
+            {isSettled && !isWanted ? <Row><Button variant="outlined" onPress={() => setWanted(accounts.length)}>{t('box.another')}</Button></Row> : null}
           </Stack>
         </Section>
       )}
-      {view.frame.may_connect ? (
-        <Section title={t('box.new')} hint={t('box.new.why')}>
-          <Form onSubmit={() => void start()}>
-            <TextField label={t('box.address')} value={address} maxLength={LONGEST} placeholder="name@web.de" onChange={setAddress} />
-            <Button variant="filled" type="submit" disabled={address.trim() === '' || teller.busy}>{t('box.next')}</Button>
-          </Form>
-        </Section>
-      ) : null}
-      {asked ? <Confirm title={fill(t('box.part.ask'), { address: addressTitle(asked.address) })} why={t('box.part.why')} yes={t('box.part')} onClose={() => setAsked(null)} onYes={() => part(asked)} /> : null}
+      {isSettled && isWanted ? <Further teller={teller} here={here} /> : null}
+      {asked?.what === 'name' ? <NameDialog row={asked.row} teller={teller} here={here} onClose={() => setAsked(null)} /> : null}
+      {asked?.what === 'part' ? <Confirm title={fill(t('box.part.ask'), { address: addressTitle(asked.row.address) })} why={t('box.part.why')} yes={t('box.part')} onClose={() => setAsked(null)} onYes={() => part(asked.row)} /> : null}
     </>
   )
 }

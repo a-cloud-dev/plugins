@@ -18,7 +18,7 @@ test('the settings show the own address, ready to copy', async () => {
 
 test('a finished import leads to its messages', async () => {
   const done = { id: 3, name: 'All mail.mbox', state: 'done', size: 900, before: 0, part: 100, last: true, added: 2000, known: 0, broken: 0, made_at: '2026-12-24T08:00:00Z' }
-  const page = await setup('import', [done, { ...done, id: 4, added: 0, known: 5 }])
+  const page = await setup('accounts', [done, { ...done, id: 4, added: 0, known: 5 }])
   await page.press(page.find('Button', 'Show in All mail'))
   expect(page.visits.at(-1)).toMatchObject({ method: 'get', path: '/?in=all' })
 })

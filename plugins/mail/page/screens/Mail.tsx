@@ -170,7 +170,7 @@ function Nothing({ view, onSearch }: { view: View; onSearch: (() => void) | unde
   if (kind === 'inbox' && boxOf(view.frame.person) === '' && view.frame.folders.every((one) => one.total === 0)) {
     return (
       <Empty title={t('empty.fresh')} body={fill(t('empty.fresh.body'), { address: addressTitle(ownAddress(view.frame)) })} icon="inbox">
-        <Button onPress={() => void visit('get', setupPath('import'))}>{t('empty.fresh.do')}</Button>
+        <Button onPress={() => void visit('get', setupPath('accounts'))}>{t('empty.fresh.do')}</Button>
       </Empty>
     )
   }

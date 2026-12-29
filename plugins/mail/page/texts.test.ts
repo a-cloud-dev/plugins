@@ -34,7 +34,7 @@ const FAMILIES: Record<string, string[]> = {
   'pref.layout.': ['tabs', 'priority', 'unread', 'starred'],
   'pref.pane.': ['none', 'right', 'below'],
   'search.time.': ['7d', '1m', '6m', '1y', 'dates'],
-  'tab.': ['general', 'labels', 'filters', 'signatures', 'templates', 'absence', 'subscriptions', 'import', 'accounts'],
+  'tabs.': ['general', 'writing', 'labels', 'filters', 'accounts'],
 }
 
 const COUNTED = ['everything.done', 'filter.applied', 'hidden', 'import.added', 'import.known', 'import.broken', 'box.copying', 'box.skipped', 'messages', 'pictures', 'subs.count'].flatMap((key) => [`${key}.one`, `${key}.more`])

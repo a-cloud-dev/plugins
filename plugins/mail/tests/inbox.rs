@@ -127,12 +127,12 @@ fn senders_with_a_way_out_are_listed_for_their_reader_only() {
     post.arrive("lena@example.com", "Boat", "Text");
     post.learn();
 
-    let rows = post.page("/settings?tab=subscriptions")["subscriptions"].clone();
+    let rows = post.page("/settings?tab=filters")["subscriptions"].clone();
     assert_eq!(rows.as_array().unwrap().len(), 1);
     assert_eq!(rows[0]["address"], "newsletter@example.net");
     assert_eq!(rows[0]["link"], "https://example.net/leave?id=7");
 
-    let others = post.ben().page("/settings?tab=subscriptions");
+    let others = post.ben().page("/settings?tab=filters");
     assert_eq!(others["subscriptions"], json!([]));
 }
 
@@ -142,9 +142,8 @@ fn messages_of_a_sender_are_counted_once_and_for_30_days() {
     let first = post.arrive("newsletter@example.net", "Tents", LEAVE);
     post.arrive("newsletter@example.net", "Stoves", LEAVE);
     post.learn();
-    let count = |post: &mut Post| {
-        post.page("/settings?tab=subscriptions")["subscriptions"][0]["count"].clone()
-    };
+    let count =
+        |post: &mut Post| post.page("/settings?tab=filters")["subscriptions"][0]["count"].clone();
     assert_eq!(count(&mut post), 2);
 
     post.deed("star", &[&first], "inbox", "");

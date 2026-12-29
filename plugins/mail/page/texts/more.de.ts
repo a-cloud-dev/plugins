@@ -71,8 +71,11 @@ export const actsDe = {
 }
 
 export const settingsDe = {
-  'tab.general': 'Allgemein',
-  'tab.labels': 'Labels und Ordner',
+  'tabs.general': 'Allgemein',
+  'tabs.writing': 'Signatur und Abwesenheit',
+  'tabs.labels': 'Labels und Ordner',
+  'tabs.filters': 'Filter und Abos',
+  'tabs.accounts': 'Postfächer und Import',
   'tab.filters': 'Filter',
   'tab.signatures': 'Signaturen',
   'tab.templates': 'Vorlagen',

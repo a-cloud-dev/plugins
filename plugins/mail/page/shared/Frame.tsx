@@ -3,7 +3,7 @@ import { FolderDialog } from '../parts/FolderDialog.tsx'
 import { LabelDialog } from '../parts/LabelDialog.tsx'
 import { remove } from '../generated.ts'
 import { TOAST_SECONDS, type Teller } from './act.ts'
-import { addressTitle, count, fill, headline } from './format.ts'
+import { addressTitle, boxTitle, count, fill, headline } from './format.ts'
 import { boxOf, boxPath, placePath, setupPath } from './paths.ts'
 import type { Search } from '../state/useSearch.ts'
 import { isInbox } from '../state/deeds.ts'
@@ -58,8 +58,8 @@ function Mailboxes({ frame }: Pick<Props, 'frame'>) {
   if (frame.mailboxes.length === 0) return null
   return (
     <NavSection title={t('nav.mailboxes')}>
-      {frame.mailboxes.map(({ id, address, unread }) => (
-        <NavItem key={id ?? 0} label={id === null ? t('box.own') : addressTitle(address)} count={unread || undefined} strong={unread > 0} icon={id === null ? 'user' : 'inbox'} to={boxPath(id)} active={String(id ?? '') === boxOf(frame.person)} />
+      {frame.mailboxes.map(({ id, address, name, unread }) => (
+        <NavItem key={id ?? 0} label={id === null ? t('box.own') : boxTitle({ name, address })} count={unread || undefined} strong={unread > 0} icon={id === null ? 'user' : 'inbox'} to={boxPath(id)} active={String(id ?? '') === boxOf(frame.person)} />
       ))}
     </NavSection>
   )
@@ -96,7 +96,7 @@ function Notices({ frame, here, teller }: Pick<Props, 'frame' | 'here' | 'teller
       {frame.away ? (
         <Callout tone="info" title={t('away.on')}>
           <Row gap={2}>
-            <Button onPress={() => void visit('get', setupPath('absence'))}>{t('away.change')}</Button>
+            <Button onPress={() => void visit('get', setupPath('writing'))}>{t('away.change')}</Button>
           </Row>
         </Callout>
       ) : null}

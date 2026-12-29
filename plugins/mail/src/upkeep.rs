@@ -42,11 +42,11 @@ pub mod handlers {
             absence: mailbox::absence()?,
             templates: snippets::templates(&me.id)?,
             subscriptions: match query.tab.as_str() {
-                "subscriptions" => subscriptions::all(&me.id)?,
+                "filters" => subscriptions::all(&me.id)?,
                 _ => Vec::new(),
             },
             imports: match query.tab.as_str() {
-                "import" => import::all(&me.id)?,
+                "accounts" => import::all(&me.id)?,
                 _ => Vec::new(),
             },
             accounts: match query.tab.as_str() {
