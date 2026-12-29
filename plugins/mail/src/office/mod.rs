@@ -16,7 +16,7 @@ pub use note::{Post, write_to};
 pub use post::{
     FAILED, Order, SENT, TOO_MANY, UNKNOWN, WAITING, cancel, draft, leave, parcels, resume, send,
 };
-pub use receive::{Receiving, append, deliver, receive};
+pub use receive::{Receiving, append, deliver, joined, receive};
 pub use submit::{may_send_as, reach, submit};
 
 #[cfg(test)]

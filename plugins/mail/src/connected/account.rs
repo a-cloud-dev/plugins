@@ -2,6 +2,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::secrets::{self, Reach};
 
+use super::copies;
 use super::providers::{self, Hint, Known};
 use super::{ON, all, is_allowed, owner};
 use crate::language::refuse;
@@ -46,21 +47,28 @@ pub struct AccountRow {
     pub hint: Option<Hint>,
     pub fetched_at: Option<Timestamp>,
     pub copied: bool,
+    pub count: i64,
+    pub skipped: i64,
 }
 
 pub fn rows(person: &str) -> Result<Vec<AccountRow>> {
-    let rows = all(person)?.into_iter().map(|row| AccountRow {
-        id: row.id,
-        hint: providers::hint(&row.server),
-        address: row.address,
-        state: row.state,
-        trouble: row.trouble,
-        server: row.server,
-        login: row.login,
-        fetched_at: row.fetched_at,
-        copied: row.copied,
+    let rows = all(person)?.into_iter().map(|row| {
+        let (count, skipped) = copies::counted(row.id.into())?;
+        Ok(AccountRow {
+            id: row.id,
+            hint: providers::hint(&row.server),
+            address: row.address,
+            state: row.state,
+            trouble: row.trouble,
+            server: row.server,
+            login: row.login,
+            fetched_at: row.fetched_at,
+            copied: row.copied,
+            count,
+            skipped,
+        })
     });
-    Ok(rows.collect())
+    rows.collect()
 }
 
 fn person() -> Result<String> {

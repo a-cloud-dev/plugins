@@ -19,3 +19,45 @@ CREATE TABLE "connected" (
 );
 
 CREATE INDEX "connected_due_at_idx" ON "connected" ("tenant", "due_at");
+
+CREATE TABLE "far_folder" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "mailbox" bigint NOT NULL,
+    "far" text NOT NULL,
+    "validity" bigint NOT NULL,
+    "shelf" bigint NOT NULL,
+    "count" bigint NOT NULL,
+    "next" bigint NOT NULL,
+    "whole" boolean NOT NULL,
+    "looked" bigint NOT NULL,
+    "stuck" bigint NOT NULL,
+    "stuck_times" integer NOT NULL,
+    "gone" boolean NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "far_folder_mailbox_fkey" FOREIGN KEY ("tenant", "mailbox") REFERENCES "connected" ("tenant", "id") ON DELETE CASCADE,
+    CONSTRAINT "far_folder_shelf_fkey" FOREIGN KEY ("tenant", "shelf") REFERENCES "shelf" ("tenant", "id") ON DELETE CASCADE,
+    CONSTRAINT "far_folder_mailbox_far_validity_key" UNIQUE ("tenant", "mailbox", "far", "validity")
+);
+
+CREATE INDEX "far_folder_shelf_idx" ON "far_folder" ("tenant", "shelf");
+
+CREATE TABLE "far_letter" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "folder" bigint NOT NULL,
+    "uid" bigint NOT NULL,
+    "letter" bigint NOT NULL,
+    "print" text NOT NULL,
+    "seen" boolean NOT NULL,
+    "flagged" boolean NOT NULL,
+    "answered" boolean NOT NULL,
+    "gone" boolean NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "far_letter_folder_fkey" FOREIGN KEY ("tenant", "folder") REFERENCES "far_folder" ("tenant", "id") ON DELETE CASCADE,
+    CONSTRAINT "far_letter_folder_uid_key" UNIQUE ("tenant", "folder", "uid")
+);
+
+CREATE INDEX "far_letter_letter_idx" ON "far_letter" ("tenant", "letter");
+
+CREATE INDEX "far_letter_print_idx" ON "far_letter" ("tenant", "print");

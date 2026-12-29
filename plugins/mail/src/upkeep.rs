@@ -157,23 +157,36 @@ pub mod handlers {
         }
     }
 
+    fn changeable(owner: &str) -> Result<()> {
+        match connected::is_connected(owner) {
+            true => Err(refuse(
+                "The folders of this mailbox are changed at its provider.",
+                "Die Ordner dieses Postfachs änderst du bei seinem Anbieter.",
+            )),
+            false => Ok(()),
+        }
+    }
+
     #[post("/folders")]
     fn new_folder(whose: Query<Whose>, input: Json<NameInput>) -> Result<Answer> {
-        let _owner = whose.owner()?;
+        let owner = whose.owner()?;
+        changeable(&owner.id)?;
         let made = mailbox::create_folder(&folder_name(&input)?).map_err(named)?;
         data(&made)
     }
 
     #[put("/folders/{id}")]
     fn rename_folder(whose: Query<Whose>, id: String, input: Json<NameInput>) -> Result<Answer> {
-        let _owner = whose.owner()?;
+        let owner = whose.owner()?;
+        changeable(&owner.id)?;
         mailbox::rename_folder(&id, &folder_name(&input)?).map_err(named)?;
         Ok(done())
     }
 
     #[delete("/folders/{id}")]
     fn delete_folder(whose: Query<Whose>, id: String) -> Result<Answer> {
-        let _owner = whose.owner()?;
+        let owner = whose.owner()?;
+        changeable(&owner.id)?;
         mailbox::delete_folder(&id)?;
         Ok(done())
     }

@@ -137,17 +137,18 @@ impl<W: Way> Reader<W> {
     pub async fn mail(
         &mut self,
         uid: NonZeroU32,
-        mut keep: impl FnMut(&[u8]) -> acloud::Result<()>,
+        mut keep: impl AsyncFnMut(Vec<u8>) -> acloud::Result<()>,
     ) -> Result<u32, Broken> {
         let mut taken = 0;
         loop {
             let piece = self.piece(uid, taken).await?;
+            let is_last = piece.len() < PIECE as usize;
             taken += u32::try_from(piece.len()).map_err(|_| Broken::TooMuch)?;
             if taken as usize > smtp::LARGEST {
                 return Err(Broken::TooMuch);
             }
-            keep(&piece).map_err(|_| Broken::Gone)?;
-            if piece.len() < PIECE as usize {
+            keep(piece).await.map_err(|_| Broken::Gone)?;
+            if is_last {
                 return Ok(taken);
             }
         }

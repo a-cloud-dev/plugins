@@ -1,0 +1,290 @@
+use std::collections::HashSet;
+use std::num::NonZeroU32;
+
+use acloud::prelude::*;
+use acloud::service::Connection;
+use sha2::{Digest, Sha256};
+
+use super::{Broken, Known, Opened, Reader};
+use crate::connected::{At, Brought, Counted, Laid, Outcome, Signs, Task, Window};
+use crate::gate::ports;
+use crate::smtp;
+use crate::wire::Port;
+use crate::wire::packed::text_of;
+
+const TIME: i64 = 120;
+const FIRST: usize = 200;
+const LATER: usize = 2000;
+const LISTED: usize = 50;
+const WIDEST: u32 = 500;
+const TOGETHER: usize = 10;
+const MOST_BYTES: usize = 400 * 1024;
+const COMPARED: usize = 20_000;
+const MOST_MAILS: usize = 200_000;
+
+pub enum Stop {
+    There(Broken),
+    Here(Error),
+    Time,
+}
+
+impl From<Broken> for Stop {
+    fn from(broken: Broken) -> Self {
+        Self::There(broken)
+    }
+}
+
+impl From<Error> for Stop {
+    fn from(error: Error) -> Self {
+        Self::Here(error)
+    }
+}
+
+pub struct Round<'a, F> {
+    task: &'a Task,
+    reader: Reader<Port>,
+    until: i64,
+    is_ending: F,
+}
+
+fn signs(known: &Known) -> Signs {
+    let has = |name: &str| {
+        known
+            .flags
+            .iter()
+            .any(|flag| flag.eq_ignore_ascii_case(name))
+    };
+    Signs {
+        seen: has("\\Seen"),
+        flagged: has("\\Flagged"),
+        answered: has("\\Answered"),
+    }
+}
+
+fn windows(uids: &[u32], count: u32) -> Vec<Window> {
+    let is_sure = uids.len() >= count as usize;
+    let cut = uids.len().saturating_sub(MOST_MAILS);
+    let kept = &uids[cut..];
+    let mut first = if cut == 0 { 1 } else { kept[0] };
+    let mut windows = Vec::new();
+    for some in kept.chunks(COMPARED) {
+        let last = some.last().copied().unwrap_or(first);
+        windows.push(Window {
+            first,
+            last,
+            uids: some.to_vec(),
+            is_sure,
+        });
+        first = last.saturating_add(1);
+    }
+    windows.push(Window {
+        first,
+        last: u32::MAX,
+        uids: Vec::new(),
+        is_sure,
+    });
+    windows
+}
+
+fn together(missing: &[u32]) -> usize {
+    let newest = missing.first().copied().unwrap_or_default();
+    let near = missing.iter().take(LISTED);
+    near.take_while(|uid| newest - **uid < WIDEST).count()
+}
+
+impl<F: Fn() -> bool> Round<'_, F> {
+    fn check(&self) -> Result<(), Stop> {
+        match Timestamp::now().unix_seconds() > self.until || (self.is_ending)() {
+            true => Err(Stop::Time),
+            false => Ok(()),
+        }
+    }
+
+    async fn missing(&mut self, at: &At, count: u32) -> Result<Vec<u32>, Stop> {
+        let uids: Vec<u32> = self
+            .reader
+            .uids()
+            .await?
+            .iter()
+            .map(|uid| uid.get())
+            .collect();
+        let mut missing = Vec::new();
+        for window in windows(&uids, count).into_iter().rev() {
+            missing.extend(ports::compare(at.clone(), window).await?);
+        }
+        let numbers = missing
+            .into_iter()
+            .filter_map(|uid| u32::try_from(uid).ok());
+        Ok(numbers.collect())
+    }
+
+    async fn read(&mut self, known: &Known) -> Result<Brought, Stop> {
+        let mut print = Sha256::new();
+        let mut last = Vec::new();
+        let mut pieces = Vec::new();
+        let read = self.reader.mail(known.uid, async |some| {
+            print.update(&some);
+            let before = std::mem::replace(&mut last, some);
+            if !before.is_empty() {
+                pieces.push(ports::piece(text_of(&before)).await?);
+            }
+            Ok(())
+        });
+        read.await?;
+        let print = print.finalize();
+        Ok(Brought {
+            uid: known.uid.get(),
+            print: print.iter().map(|byte| format!("{byte:02x}")).collect(),
+            signs: signs(known),
+            at: known.at.unix_seconds(),
+            pieces,
+            last: text_of(&last),
+        })
+    }
+
+    async fn bring(&mut self, at: &At, known: Vec<Known>) -> Result<(), Stop> {
+        let mut held: Vec<Brought> = Vec::new();
+        let mut bytes = 0;
+        for one in known.iter().rev() {
+            self.check()?;
+            let size = one.size as usize;
+            if size > smtp::LARGEST {
+                ports::skip(at.clone(), vec![one.uid.get()]).await?;
+                continue;
+            }
+            if held.len() == TOGETHER || bytes + size > MOST_BYTES && !held.is_empty() {
+                ports::bring(at.clone(), std::mem::take(&mut held)).await?;
+                bytes = 0;
+            }
+            match self.read(one).await {
+                Ok(brought) => {
+                    bytes += brought.last.len();
+                    held.push(brought);
+                }
+                Err(stop) => {
+                    if !held.is_empty() {
+                        ports::bring(at.clone(), std::mem::take(&mut held)).await?;
+                        bytes = 0;
+                    }
+                    let Stop::There(broken) = stop else {
+                        return Err(stop);
+                    };
+                    ports::stumble(at.clone(), one.uid.get()).await?;
+                    if !matches!(broken, Broken::Refused(_)) {
+                        return Err(Stop::There(broken));
+                    }
+                }
+            }
+        }
+        match held.is_empty() {
+            true => Ok(()),
+            false => Ok(ports::bring(at.clone(), held).await?),
+        }
+    }
+
+    async fn copy(&mut self, at: &At, mut missing: &[u32]) -> Result<(), Stop> {
+        while !missing.is_empty() {
+            self.check()?;
+            let (some, rest) = missing.split_at(together(missing).max(1));
+            missing = rest;
+            let ends =
+                [some.last(), some.first()].map(|end| end.copied().and_then(NonZeroU32::new));
+            let [Some(first), Some(last)] = ends else {
+                continue;
+            };
+            let wanted: HashSet<u32> = some.iter().copied().collect();
+            let mut known = self.reader.list(first, last).await?;
+            known.retain(|one| wanted.contains(&one.uid.get()));
+            let listed: HashSet<u32> = known.iter().map(|one| one.uid.get()).collect();
+            let lost: Vec<u32> = wanted.difference(&listed).copied().collect();
+            if !lost.is_empty() {
+                ports::skip(at.clone(), lost).await?;
+            }
+            self.bring(at, known).await?;
+        }
+        Ok(())
+    }
+
+    async fn flags(&mut self, at: &At) -> Result<(), Stop> {
+        for (first, last) in ports::windows(at.clone()).await? {
+            let ends = [first, last].map(|end| u32::try_from(end).ok().and_then(NonZeroU32::new));
+            let [Some(first), Some(last)] = ends else {
+                continue;
+            };
+            let known = self.reader.list(first, last).await?;
+            let found = known.iter().map(|one| (one.uid.get(), signs(one)));
+            ports::flags(at.clone(), found.collect()).await?;
+        }
+        Ok(())
+    }
+
+    async fn look(&mut self, laid: &Laid, most: usize) -> Result<bool, Stop> {
+        self.check()?;
+        let opened = match self.reader.open(&laid.far).await {
+            Err(Broken::Refused(_)) => return Ok(true),
+            opened => opened?,
+        };
+        let Opened {
+            validity,
+            next,
+            count,
+        } = opened;
+        let counted = Counted {
+            validity,
+            next,
+            count,
+        };
+        let mut at = At {
+            id: self.task.id,
+            round: self.task.round,
+            folder: 0,
+        };
+        let looked = ports::look_at(at.clone(), laid.clone(), counted).await?;
+        at.folder = looked.folder;
+        if !looked.is_same {
+            let missing = self.missing(&at, count).await?;
+            let some = &missing[..missing.len().min(most)];
+            self.copy(&at, some).await?;
+            if missing.len() > most {
+                return Ok(false);
+            }
+            ports::whole(at.clone(), counted).await?;
+        }
+        self.flags(&at).await?;
+        Ok(true)
+    }
+
+    async fn run(&mut self) -> Result<(), Stop> {
+        let (id, round) = (self.task.id, self.task.round);
+        let folders = self.reader.folders().await?;
+        let laid = ports::lay(id, round, folders).await?;
+        let mut most = FIRST;
+        loop {
+            let mut is_whole = true;
+            for one in &laid {
+                is_whole &= self.look(one, most).await?;
+            }
+            if is_whole {
+                break;
+            }
+            most = LATER;
+        }
+        while ports::tidy(id, round).await? {}
+        Ok(())
+    }
+}
+
+pub async fn copy(task: &Task, line: Connection, is_ending: impl Fn() -> bool) -> Result<Outcome> {
+    let mut round = Round {
+        task,
+        reader: Reader::enter(Port::new(line, true)),
+        until: Timestamp::now().unix_seconds() + TIME,
+        is_ending,
+    };
+    match round.run().await {
+        Ok(()) => Ok(Outcome::Fetched(true)),
+        Err(Stop::Time) => Ok(Outcome::Fetched(false)),
+        Err(Stop::There(_)) => Ok(Outcome::Unreachable),
+        Err(Stop::Here(error)) => Err(error),
+    }
+}

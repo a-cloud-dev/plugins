@@ -8,6 +8,7 @@ use crate::store::{ARCHIVE, DRAFTS, INBOX, JUNK, OWN, SENT, TRASH};
 
 const MOST: usize = 400;
 const LONGEST_NAME: usize = 200;
+const LONGEST_FAR: usize = 1000;
 const ORDER: [&str; 7] = [INBOX, DRAFTS, SENT, OWN, ARCHIVE, JUNK, TRASH];
 const LEFT_OUT: [&str; 3] = ["\\nonexistent", "\\flagged", "\\important"];
 const SAID: [(&str, &str); 6] = [
@@ -51,11 +52,12 @@ const NAMED: [(&str, &[&str]); 5] = [
     (ARCHIVE, &["archive", "archiv"]),
 ];
 
+#[acloud::prelude::data]
 #[derive(Debug, PartialEq, Eq)]
 pub struct Folder {
     pub far: String,
     pub name: String,
-    pub kind: &'static str,
+    pub kind: String,
 }
 
 struct Listed {
@@ -109,7 +111,8 @@ fn listed(found: &ImapMailboxListing) -> Vec<Listed> {
     });
     let kept = all.filter(|one| {
         let is_left_out = LEFT_OUT.iter().any(|word| one.is(word));
-        !is_left_out && !one.is("\\noselect") && !one.name.is_empty()
+        let is_named = !one.name.is_empty() && one.far.len() <= LONGEST_FAR;
+        !is_left_out && !one.is("\\noselect") && is_named
     });
     kept.collect()
 }
@@ -163,7 +166,7 @@ pub fn sorted(found: &ImapMailboxListing) -> Vec<Folder> {
         Some(Folder {
             far: one.far,
             name,
-            kind: kind.unwrap_or(OWN),
+            kind: kind.unwrap_or(OWN).to_owned(),
         })
     });
     let mut folders: Vec<Folder> = folders.collect();

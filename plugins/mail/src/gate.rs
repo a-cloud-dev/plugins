@@ -1,83 +1,16 @@
 use std::time::Duration;
 
 use acloud::prelude::*;
-use acloud::service::{News, SignedIn, within};
 
-use crate::abroad::{Fate, Internet, Load, Source, carry};
-use crate::connected::{Outcome, Task};
-use crate::foreign;
-use crate::hall::{Hall, Place};
-use crate::proof::{self, Claim, Proof, Seen};
-use crate::smtp::{Desk, Handed, Reach, Reply};
-
-const AT_ONCE: u32 = 256 * 1024;
 const FAREWELLS: &str = "farewells";
 const OUTBOX: &str = "outbox";
 const MAILBOXES: &str = "mailboxes";
-const LONGEST_ERRAND: Duration = Duration::from_secs(50 * 60);
 const LOOK_AGAIN: Duration = Duration::from_secs(60);
 
 #[data]
 pub struct Marked {
     pub seq: i64,
     pub refused: Vec<i64>,
-}
-
-struct Counter;
-
-impl Desk<SignedIn> for Counter {
-    async fn may_send_as(&self, person: &SignedIn, address: &str) -> Result<bool> {
-        ports::may_send_as(address.to_owned()).by(person).await
-    }
-
-    async fn reach(&self, address: &str) -> Result<Reach> {
-        ports::reach(address.to_owned()).await
-    }
-
-    async fn piece(&self, bytes: Vec<u8>) -> Result<String> {
-        ports::piece(crate::wire::packed::text_of(&bytes)).await
-    }
-
-    async fn prove(&self, claim: &Claim<'_>, seen: &Seen) -> Proof {
-        proof::prove(&proof::Internet, claim, seen).await
-    }
-
-    async fn take(&self, by: Option<&SignedIn>, mail: Handed) -> Result<Reply> {
-        let (code, text) = match by {
-            Some(person) => ports::submit(mail).by(person).await?,
-            None => ports::receive(mail).await?,
-        };
-        Ok(Reply::new(code, &text))
-    }
-}
-
-struct Stored<'a>(&'a News);
-
-impl Source for Stored<'_> {
-    async fn piece(&self, load: &Load, start: u64) -> Result<Vec<u8>> {
-        let text = ports::outgoing(load.errand, start, AT_ONCE).await?;
-        crate::wire::raw_of(&text).ok_or_else(|| Error::invalid("broken bytes"))
-    }
-
-    fn may_finish(&self) -> bool {
-        !self.0.is_ending()
-    }
-}
-
-async fn deliver(news: &News) -> Result<()> {
-    while !news.is_ending() {
-        let Some(load) = ports::errand().await? else {
-            break;
-        };
-        let name = ports::host().await?;
-        let work = async { Ok(carry(&Internet, &Stored(news), &name, &load).await) };
-        let fates = within(LONGEST_ERRAND, work).await.unwrap_or_else(|_| {
-            let late = Fate::Later("the other server took too long".to_owned());
-            vec![late; load.to.len()]
-        });
-        ports::settle(load.errand, fates).await?;
-    }
-    Ok(())
 }
 
 pub fn call_the_couriers() -> Result<()> {
@@ -90,17 +23,6 @@ pub fn call_the_farewells() -> Result<()> {
 
 pub fn call_the_fetchers() -> Result<()> {
     ports::tell(MAILBOXES, "new")
-}
-
-async fn fetch(task: &Task) -> Result<()> {
-    let outcome = match task.is_looking {
-        true => foreign::find(&task.domain).await,
-        false => match foreign::enter(task).await {
-            Ok(_) => Outcome::SignedIn,
-            Err(outcome) => outcome,
-        },
-    };
-    ports::fetched(task.id, task.round, outcome).await
 }
 
 pub fn name_of(person: &str) -> String {
@@ -117,14 +39,17 @@ pub mod ports {
     use acloud::prelude::*;
     use acloud::service::{Connection, News};
 
-    use super::{
-        Counter, FAREWELLS, Hall, LOOK_AGAIN, MAILBOXES, Marked, OUTBOX, Place, deliver, fetch,
-    };
+    use super::{FAREWELLS, LOOK_AGAIN, MAILBOXES, Marked, OUTBOX};
     use crate::abroad::{Fate, Load};
-    use crate::connected::{self, Outcome, Task};
+    use crate::connected::{
+        self, At, Brought, Counted, Laid, Looked, Outcome, Signs, Task, Window,
+    };
     use crate::farewell::{self, Goodbye};
+    use crate::foreign::Folder;
+    use crate::hall::{Hall, Place};
     use crate::imap;
     use crate::office::{self, Receiving, errands};
+    use crate::running::{Counter, deliver, fetch};
     use crate::smtp::{Handed, Reach, Role, Session, Setup};
     use crate::store::programs::{self, Line, Opened, Shown, Since, Totals};
     use crate::store::{self, Chosen, Hunt, Inside, Marks, Turn};
@@ -328,6 +253,56 @@ pub mod ports {
         connected::settle(id, round, &outcome)
     }
 
+    #[step]
+    pub fn lay(id: i64, round: i64, folders: Vec<Folder>) -> Result<Vec<Laid>> {
+        connected::lay(id, round, folders)
+    }
+
+    #[step]
+    pub fn look_at(at: At, laid: Laid, counted: Counted) -> Result<Looked> {
+        connected::look(&at, &laid, counted)
+    }
+
+    #[step]
+    pub fn compare(at: At, window: Window) -> Result<Vec<i64>> {
+        connected::compare(&at, &window)
+    }
+
+    #[step]
+    pub fn bring(at: At, mails: Vec<Brought>) -> Result<()> {
+        connected::bring(&at, &mails)
+    }
+
+    #[step]
+    pub fn skip(at: At, uids: Vec<u32>) -> Result<()> {
+        connected::skip(&at, &uids)
+    }
+
+    #[step]
+    pub fn stumble(at: At, uid: u32) -> Result<()> {
+        connected::stumble(&at, uid)
+    }
+
+    #[step]
+    pub fn whole(at: At, counted: Counted) -> Result<()> {
+        connected::done(&at, counted)
+    }
+
+    #[step]
+    pub fn windows(at: At) -> Result<Vec<(i64, i64)>> {
+        connected::windows(&at)
+    }
+
+    #[step]
+    pub fn flags(at: At, found: Vec<(u32, Signs)>) -> Result<()> {
+        connected::flags(&at, &found)
+    }
+
+    #[step]
+    pub fn tidy(id: i64, round: i64) -> Result<bool> {
+        connected::tidy(id, round)
+    }
+
     #[worker(8)]
     async fn fetchers(mut news: News) -> Result<()> {
         news.listen(MAILBOXES)?;
@@ -336,7 +311,7 @@ pub mod ports {
                 let Some(task) = mailbox().await? else {
                     break;
                 };
-                if let Err(error) = fetch(&task).await {
+                if let Err(error) = fetch(&task, &news).await {
                     log::info!("a connected mailbox was left early: {error}");
                 }
             }

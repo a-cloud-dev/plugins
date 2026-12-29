@@ -7,7 +7,11 @@ pub struct Program(Client);
 
 impl Program {
     pub fn connect(post: &mut Post) -> Self {
-        post.app.app_password("1", "ada", "word");
+        Self::of(post, "1", "ada")
+    }
+
+    pub fn of(post: &mut Post, person: &str, name: &str) -> Self {
+        post.app.app_password(person, name, "word");
         let mut client = post.app.connect(993).unwrap();
         assert!(
             client
@@ -16,7 +20,7 @@ impl Program {
                 .starts_with("* OK [CAPABILITY IMAP4rev1 AUTH=PLAIN ")
         );
         let mut program = Self(client);
-        let said = program.ask("LOGIN ada word");
+        let said = program.ask(&format!("LOGIN {name} word"));
         assert!(said.contains("a OK [CAPABILITY"), "{said}");
         program
     }

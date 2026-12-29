@@ -253,3 +253,40 @@ pub struct Connected {
     pub resting_since: Option<Timestamp>,
     pub made_at: Timestamp,
 }
+
+#[derive(Table)]
+#[table(unique(mailbox, far, validity))]
+pub struct FarFolder {
+    pub id: Id,
+    #[references(Connected, on_delete = cascade)]
+    pub mailbox: i64,
+    pub far: String,
+    pub validity: i64,
+    #[index]
+    #[references(Shelf, on_delete = cascade)]
+    pub shelf: i64,
+    pub count: i64,
+    pub next: i64,
+    pub whole: bool,
+    pub looked: i64,
+    pub stuck: i64,
+    pub stuck_times: i32,
+    pub gone: bool,
+}
+
+#[derive(Table)]
+#[table(unique(folder, uid))]
+pub struct FarLetter {
+    pub id: Id,
+    #[references(FarFolder, on_delete = cascade)]
+    pub folder: i64,
+    pub uid: i64,
+    #[index]
+    pub letter: i64,
+    #[index]
+    pub print: String,
+    pub seen: bool,
+    pub flagged: bool,
+    pub answered: bool,
+    pub gone: bool,
+}

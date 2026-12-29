@@ -16,11 +16,17 @@ mod connecting;
 #[cfg(test)]
 mod copies;
 #[cfg(test)]
+mod copying;
+#[cfg(test)]
 mod farewells;
+#[cfg(test)]
+mod folders;
 #[cfg(test)]
 mod foreign;
 #[cfg(test)]
 mod forwarding;
+#[cfg(test)]
+mod hostile;
 #[cfg(test)]
 mod importing;
 #[cfg(test)]
@@ -43,6 +49,8 @@ mod peers;
 mod ports;
 #[cfg(test)]
 mod programs;
+#[cfg(test)]
+mod provider;
 mod proving;
 #[cfg(test)]
 mod reading;

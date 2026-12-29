@@ -39,8 +39,8 @@ pub use people::{has_written, recent};
 pub use reach::{Mark, owner, parse_address};
 pub use read::{Content, Found, contents, newest, rows};
 pub use rules::{Fate, fate, rules, set_rules};
-pub use shift::{expunge, move_letters, remove, transfer};
-pub use turn::{Turn, last};
+pub use shift::{expunge, link, move_letters, remove, transfer, unlink};
+pub use turn::{Turn, last, numbers};
 pub use ways::{forget_ways, learn_ways};
 
 #[cfg(test)]

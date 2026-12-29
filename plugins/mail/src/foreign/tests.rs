@@ -27,8 +27,8 @@ fn listed(answer: &str) -> Result<Vec<Known>, Broken> {
 fn mail_of(answers: &[&str]) -> Result<Vec<u8>, Broken> {
     let mut mail = Vec::new();
     let (_, mut reader) = talk(answers);
-    let read = finish(reader.mail(uid(5), |some| {
-        mail.extend_from_slice(some);
+    let read = finish(reader.mail(uid(5), async |some| {
+        mail.extend_from_slice(&some);
         Ok(())
     }));
     read.map(|size| {
@@ -85,8 +85,8 @@ fn a_folder_is_opened_listed_and_read() {
     let opened = finish(reader.open("INBOX")).unwrap();
     let known = finish(reader.list(uid(5), uid(9))).unwrap();
     let mut mail = Vec::new();
-    let size = finish(reader.mail(uid(5), |some| {
-        mail.extend_from_slice(some);
+    let size = finish(reader.mail(uid(5), async |some| {
+        mail.extend_from_slice(&some);
         Ok(())
     }));
 
@@ -278,7 +278,7 @@ fn the_mails_of_a_folder_are_counted_by_their_numbers() {
     );
 }
 
-fn folders(lines: &[&str]) -> Vec<(String, String, &'static str)> {
+fn folders(lines: &[&str]) -> Vec<(String, String, String)> {
     let lines = lines.iter().map(|line| format!("* LIST {line}\r\n"));
     let answer = format!("{}m1 OK done\r\n", lines.collect::<String>());
     let found = finish(talk(&[&answer]).1.folders()).unwrap();
@@ -308,7 +308,7 @@ fn folders_get_their_place_by_what_the_server_says_they_are() {
     ]);
     let found: Vec<_> = found
         .iter()
-        .map(|(far, name, kind)| (far.as_str(), name.as_str(), *kind))
+        .map(|(far, name, kind)| (far.as_str(), name.as_str(), kind.as_str()))
         .collect();
     let expected = [
         ("INBOX", "INBOX", "inbox"),

@@ -51,8 +51,8 @@ fn all(reader: &mut Reader<Line>) -> Vec<(Vec<String>, Vec<u8>)> {
     let known = now(reader.list(NonZeroU32::MIN, last)).unwrap();
     let whole = known.into_iter().map(|one| {
         let mut mail = Vec::new();
-        let size = now(reader.mail(one.uid, |some| {
-            mail.extend_from_slice(some);
+        let size = now(reader.mail(one.uid, async |some| {
+            mail.extend_from_slice(&some);
             Ok(())
         }));
         assert_eq!(size, Ok(one.size));
@@ -113,7 +113,7 @@ fn folders_and_numbers_of_our_own_server_are_found() {
     let found = now(reader.folders()).unwrap();
     let found: Vec<_> = found
         .iter()
-        .map(|one| (one.name.as_str(), one.kind))
+        .map(|one| (one.name.as_str(), one.kind.as_str()))
         .collect();
     let expected = [
         ("INBOX", "inbox"),

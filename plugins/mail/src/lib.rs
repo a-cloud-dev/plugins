@@ -45,6 +45,7 @@ mod people;
 mod places;
 mod prefs;
 pub mod proof;
+mod running;
 mod screens;
 mod search;
 mod searched;
