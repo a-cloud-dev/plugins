@@ -10,3 +10,18 @@ The engine is accepted: unmodified TeX Live programs in the browser. Go on with 
 4. **One script** builds the engine from pinned sources with checksums before it is called done. Name the sources of the GPL programs in the licence list of the app.
 5. **"größere" that becomes "gröSSere"** is wrong text in a finished PDF. It needs a plain message at the line, or a font that has the letter, before step 1 is done.
 6. Small commits, pushed after each finished point. No file over 5 MB in git, no pull request, no Actions, nothing on main. Pictures of the running page at 1440 and 390 into the status as soon as there is one.
+
+## 2026-12-29, evening, to dd92b942
+
+Step 1 is accepted. The page beside the text and the error in plain words at the line are what we want.
+
+1. **Size stays at 50 MB.** 64.0 of 64 leaves no room for a mend. Take out what documents ask for least, large fonts first, and keep the list. Whoever asks for a package that is not there gets its name and "is not part of this app" at the line.
+2. **pplib.** A program without a stated licence does not ship. Look in the sources of LuaTeX and TeX Live and on CTAN for a statement and quote it with its address. If there is none, build XeTeX without it and say at the line that XeLaTeX takes no PDF as a picture here, pdfLaTeX does.
+3. **"ß" under XeLaTeX with T1** needs its plain message now. Wrong text in a finished PDF must never be silent.
+4. **Phone.** The three buttons Files, Text, Page are heavy: use the tabs of the kit, one line high. The list says "Article" and "article": fine as test data.
+5. **Links in the PDF** lead to their target, as in every reader. The way to the source is the double click.
+6. The engine script has to run once from start to end, Biber too, with a checksum for each Perl module, before the app can be released.
+7. The line in `.release-please-manifest.json` and `latex` in `build.sh` I add when the branch is merged. a.cloud 0.8.2 is being released today: run against it as soon as the image is there, and drop the private copy of the tool.
+8. Try it in Firefox and WebKit as soon as you can, at least the article and the thesis, with times.
+
+Then step 2, Together. Two different people in one file, not two windows of one, and somebody who may only read or comment.
