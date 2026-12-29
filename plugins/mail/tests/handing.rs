@@ -7,7 +7,7 @@ use acloud::secrets;
 use acloud::serde_json::{Value, json};
 
 use super::connecting::{add, connect, enter, start};
-use super::kit::{Post, letter};
+use super::kit::{Post, letter, refused};
 use super::leftovers::{filled, left_of};
 
 const HERS: &str = "/?box=left1";
@@ -219,4 +219,65 @@ fn whoever_got_the_mail_can_delete_all_of_it() {
         count(&mut post, "SELECT count(*) FROM address WHERE person = '1'"),
         0
     );
+}
+
+#[test]
+fn nothing_the_heir_set_up_there_acts_after_the_heir_is_gone_too() {
+    let mut post = left_to_ben();
+    let mut later = letter("late", "lena@example.com", "Later on", "Hi");
+    later["send_at"] = json!("2027-01-20T08:00:00Z");
+    post.ask("/send?box=left1", later);
+    post.ask(
+        "/filters?box=left1",
+        json!({"conditions": {"words": "Boat"}, "actions": {"star": true}}),
+    );
+    post.put(
+        "/absence?box=left1",
+        json!({"enabled": true, "subject": "Away", "text": "Not here", "start": null, "end": null, "known": false}),
+    );
+    assert_eq!(
+        count(&mut post, "SELECT count(*) FROM filter WHERE person = '1'"),
+        1
+    );
+    post.app.stand_ins().add_person("3", "Cleo Dahl");
+    goes(&mut post, "2", to("3"));
+    for table in [
+        "SELECT count(*) FROM filter",
+        "SELECT count(*) FROM manner",
+        "SELECT count(*) FROM outgoing",
+        "SELECT count(*) FROM parcel WHERE state = 'waiting'",
+    ] {
+        assert_eq!(count(&mut post, table), 0, "{table}");
+    }
+}
+
+#[test]
+fn mail_that_was_handed_over_is_forwarded_to_nobody() {
+    let mut post = left_to_ben();
+    let answer = post.post(
+        "/forwards?box=left1",
+        json!({"address": "ben@private.example"}),
+    );
+    refused(answer);
+    assert_eq!(count(&mut post, "SELECT count(*) FROM destination"), 0);
+}
+
+#[test]
+fn a_mail_that_should_have_left_already_does_not_leave_later() {
+    let mut post = Post::start();
+    filled(&mut post);
+    let mut later = letter("late", "lena@example.com", "Later on", "Hi");
+    later["send_at"] = json!("2027-01-20T08:00:00Z");
+    post.ask("/send", later);
+    for late in [
+        "UPDATE outgoing SET send_at = now() - interval '1 hour'",
+        "UPDATE parcel SET send_at = now() - interval '1 hour' WHERE state = 'waiting'",
+    ] {
+        post.app.run(|| statement(late).execute()).unwrap();
+    }
+    goes(&mut post, "1", to("2"));
+    let waiting = "SELECT count(*) FROM parcel WHERE state = 'waiting'";
+    assert_eq!(count(&mut post, waiting), 0);
+    let sent = "SELECT count(*) FROM parcel WHERE state <> 'waiting' AND subject = 'Later on'";
+    assert_eq!(count(&mut post, sent), 0);
 }

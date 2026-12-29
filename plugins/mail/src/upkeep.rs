@@ -232,7 +232,13 @@ pub mod handlers {
 
     #[post("/forwards")]
     fn new_forward(whose: Query<Whose>, input: Json<AddressInput>) -> Result<Answer> {
-        let _owner = whose.owner()?;
+        let owner = whose.owner()?;
+        if connected::person_of(&owner.id)? != owner.id {
+            return Err(refuse(
+                "Only your own mail can be forwarded.",
+                "Nur deine eigene Mail lässt sich weiterleiten.",
+            ));
+        }
         forwarding::add(&Me::load()?, &input.address)?;
         Ok(done())
     }

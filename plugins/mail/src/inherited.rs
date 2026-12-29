@@ -5,7 +5,7 @@ use acloud::{ErrorKind, Standing, log};
 
 use crate::mailbox::{self, Folders};
 use crate::store;
-use crate::tables::{Inherited, NewInherited, Outgoing, Preference};
+use crate::tables::{Inherited, NewInherited, Preference};
 use crate::{connected, hooks, outbox, snooze};
 
 const MARK: &str = "left";
@@ -88,14 +88,17 @@ fn has_mail(owner: &str) -> Result<bool> {
 }
 
 fn call_back(owner: &str) -> Result<()> {
-    let waiting = Outgoing::query()
-        .filter(Outgoing::PERSON.eq(owner.to_owned()))
-        .filter(Outgoing::SEND_AT.gt(Timestamp::now()))
-        .all()?;
-    for row in waiting {
-        outbox::cancel(owner, &row.submission)?;
+    let waiting = statement(
+        "SELECT o.submission FROM outgoing o JOIN parcel p ON cast(p.id AS text) = o.submission
+         WHERE o.person = $1 AND p.state = 'waiting'",
+    );
+    for (submission,) in waiting.bind(owner.to_owned()).rows::<(String,)>()? {
+        outbox::cancel(owner, &submission)?;
     }
-    Ok(())
+    statement("DELETE FROM parcel WHERE person = $1 AND state = 'waiting'")
+        .bind(owner.to_owned())
+        .execute()
+        .map(|_| ())
 }
 
 fn quiet(owner: &str) -> Result<()> {
@@ -114,8 +117,8 @@ fn hand_on(owner: &str, to: &str) -> Result<()> {
         .bind(owner.to_owned())
         .bind(to.to_owned())
         .execute()?;
+    quiet(owner)?;
     if known == 0 {
-        quiet(owner)?;
         let address = store::addresses(owner)?.into_iter().next();
         Inherited::insert(NewInherited {
             owner: owner.to_owned(),
