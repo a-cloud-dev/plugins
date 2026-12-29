@@ -1,9 +1,9 @@
-import { Button, Menu, SelectionBar, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Menu, SelectionBar, useEffect, useState, useFormat, useT, useVisit, type Format } from '@a-cloud/ui'
 import { LabelTicks } from './LabelTicks.tsx'
 import { WriteTo } from './WriteTo.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
 import type { Act } from '../shared/act.ts'
-import { count, fill, type Texts } from '../shared/format.ts'
+import type { Texts } from '../shared/format.ts'
 import { listPath, withQuery } from '../shared/paths.ts'
 import { canWrite, type Book, type FrameData, type Query, type Row as Person } from '../shared/types.ts'
 
@@ -14,16 +14,16 @@ type Opened = 'delete' | 'mail' | null
 const MOST_MERGED = 20
 const FORMATS = ['vcard', 'google', 'outlook']
 
-function entries(t: Texts, others: Book[], hidden: boolean, isLocked: boolean) {
+function entries(t: Texts, { fill }: Format, others: Book[], hidden: boolean, isLocked: boolean) {
   const stars = [
     { id: 'star', label: t('star'), icon: 'star' as const },
     { id: 'unstar', label: t('unstar') },
   ]
   return [
     ...(isLocked ? [] : stars),
-    ...FORMATS.map((format, index) => ({ id: `export:${format}`, label: fill(t('export.as'), { format: t(`format.short.${format}`) }), icon: index === 0 ? ('download' as const) : undefined })),
+    ...FORMATS.map((format, index) => ({ id: `export:${format}`, label: fill('export.as', { format: t(`format.short.${format}`) }), icon: index === 0 ? ('download' as const) : undefined })),
     { id: 'print', label: t('print'), icon: 'print' as const },
-    ...others.flatMap((book) => [...(isLocked ? [] : [{ id: `move:${book.id}`, label: fill(t('move.to'), { book: book.name }) }]), { id: `copy:${book.id}`, label: fill(t('copy.to'), { book: book.name }) }]),
+    ...others.flatMap((book) => [...(isLocked ? [] : [{ id: `move:${book.id}`, label: fill('move.to', { book: book.name }) }]), { id: `copy:${book.id}`, label: fill('copy.to', { book: book.name }) }]),
     { id: hidden ? 'show' : 'hide', label: t(hidden ? 'list.show' : 'list.hide') },
     ...(isLocked ? [] : [{ id: 'delete', label: t('delete'), icon: 'trash' as const, danger: true, separator: true }]),
   ]
@@ -31,6 +31,7 @@ function entries(t: Texts, others: Book[], hidden: boolean, isLocked: boolean) {
 
 export function Selection({ frame, query, rows, total, ids, act, onSelect, children }: Props) {
   const t = useT()
+  const format = useFormat()
   const visit = useVisit()
   const [opened, open] = useState<Opened>(null)
   useEffect(() => {
@@ -63,15 +64,16 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect, child
   const areAllHere = known.length === ids.length
   const locked = new Set(frame.books.filter((book) => !canWrite(book)).map((book) => book.id))
   const isLocked = locked.has(query.book) || (areAllHere && known.every((row) => locked.has(row.book)))
-  const items = entries(t, canMove || isLocked ? others : [], query.view === 'hidden', isLocked)
+  const items = entries(t, format, canMove || isLocked ? others : [], query.view === 'hidden', isLocked)
   const given = frame.labels.map((label) => label.name).filter((name) => name === query.label || (areAllHere && known.every((row) => row.labels.includes(name))))
+  const some = known.flatMap((row) => row.labels).filter((name) => !given.includes(name))
   return (
     <>
       <SelectionBar count={ids.length} total={total} onAll={() => void everyone()} onClear={() => onSelect([])} resting={children}>
         {ids.length === 0 ? null : (
           <>
             <Button onPress={() => open('mail')}>{t('field.email')}</Button>
-            {isLocked ? null : <LabelTicks key={ids.join()} button={t('nav.labels')} known={frame.labels.map((label) => label.name)} given={given} busy={act.busy} onSave={(add, remove) => void act.set('/labels/apply', { ids, add, remove })} />}
+            {isLocked ? null : <LabelTicks key={ids.join()} button={t('nav.labels')} known={frame.labels.map((label) => label.name)} given={given} some={some} busy={act.busy} onSave={(add, remove) => void act.set('/labels/apply', { ids, add, remove })} />}
             {!isLocked && ids.length > 1 && ids.length <= MOST_MERGED ? <Button onPress={() => void visit('get', withQuery('/merge/chosen', { ids: ids.join(',') }))}>{t('merge')}</Button> : null}
             <Menu label={t('more')} icon="more" items={items} onChoose={choose} />
           </>
@@ -80,7 +82,7 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect, child
       {opened === 'mail' ? <WriteTo path={withQuery('/addresses', { ids: ids.join(',') })} act={act} onClose={() => open(null)} /> : null}
       {opened === 'delete' ? (
         <Confirm
-          question={fill(t(ids.length === 1 ? 'delete.sure.one' : 'delete.sure'), { n: count(t, ids.length) })}
+          question={format.many('delete.sure', ids.length)}
           action={t('delete')}
           busy={act.busy}
           onCancel={() => open(null)}

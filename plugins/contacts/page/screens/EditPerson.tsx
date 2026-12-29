@@ -1,4 +1,4 @@
-import { Button, Callout, Form, Hotkey, Menu, MultiSelectField, Row, Select, Stack, StatusChip, Tabs, Text, TextField, useCall, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Callout, Form, Hotkey, Menu, MultiSelectField, Row, Select, Stack, StatusChip, Tabs, Text, TextField, useCall, useState, useFormat, useT, useVisit } from '@a-cloud/ui'
 import { FieldSet } from '../parts/Fields.tsx'
 import { Many } from '../parts/Many.tsx'
 import { PhotoField } from '../parts/PhotoField.tsx'
@@ -6,10 +6,10 @@ import { AddField, blank } from '../parts/Rows.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { reasonOf, useAct } from '../shared/act.ts'
 import { EXTRAS, cleaned, filled, heading, isEmpty, isList, patchOf, started, type Extra } from '../shared/draft.ts'
-import { fill, fits } from '../shared/format.ts'
+import { fits } from '../shared/format.ts'
+import { useLeave } from '../shared/leave.tsx'
 import { withQuery } from '../shared/paths.ts'
 import { acted } from '../shared/undo.ts'
-import { useWritten, type Written } from '../shared/unsaved.tsx'
 import { split } from '../shared/labels.ts'
 import { canWrite, usual, type Fields, type FrameData, type Person } from '../shared/types.ts'
 
@@ -19,41 +19,26 @@ const PREPARED: Pick<Fields, 'emails' | 'phones'> = { emails: [{ label: 'home', 
 
 const prepared = (fields: Fields): Fields => ({ ...fields, emails: fields.emails.length > 0 ? fields.emails : PREPARED.emails, phones: fields.phones.length > 0 ? fields.phones : PREPARED.phones })
 
+const NO_PHOTO: string | null = null
+
 const placeOf = ({ person, label, book, name }: EditPersonData): string => (person ? `/c/${person.id}/edit` : withQuery('/new', { label, book, name }))
 
-function useForm(data: EditPersonData) {
-  const { person, label, name } = data
-  const { held, keep, forget } = useWritten(placeOf(data))
-  const fresh = { title: '', version: person?.version ?? '', before: person?.fields ?? started(name, label), photo: null }
-  const [now, setNow] = useState<Written>(() => held ?? { ...fresh, fields: prepared(fresh.before) })
-  const [isBack, setBack] = useState(held !== undefined)
-  const put = (changes: Partial<Written>) => {
-    const next = { ...now, ...changes }
-    next.title = heading(next.fields)
-    setNow(next)
-    keep(next)
-  }
-  const restart = (before: Fields) => {
-    forget()
-    setBack(false)
-    setNow({ ...fresh, before, fields: prepared(before) })
-  }
-  return { now, isBack, put, restart, forget, discard: () => restart(fresh.before) }
-}
+const written = (fields: Fields, photo: string | null): string => JSON.stringify([cleaned(fields), photo])
 
 function useDraft(data: EditPersonData) {
-  const { person, label, book, frame } = data
+  const { person, label, book, name, frame } = data
   const t = useT()
+  const { fill } = useFormat()
   const act = useAct()
   const visit = useVisit()
   const call = useCall()
-  const { now, isBack, put, restart, forget, discard } = useForm(data)
+  const begin = (before: Fields) => ({ before, version: person?.version ?? '', fields: prepared(before), photo: NO_PHOTO })
+  const [now, setNow] = useState(() => begin(person?.fields ?? started(name, label)))
   const { before, version, fields, photo } = now
   const [target, setTarget] = useState(frame.books.find((one) => one.id === book && canWrite(one))?.id ?? usual(frame.books)?.id ?? '')
   const [clash, setClash] = useState<string[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const back = person ? `/c/${person.id}` : withQuery('/', { label })
   const send = async (force: boolean) => {
     acted()
     const { data, errors } = person
@@ -71,13 +56,16 @@ function useDraft(data: EditPersonData) {
     const sent = await send(force)
     setBusy(false)
     if (sent === null) return
-    forget()
-    if (person) return void visit('get', back)
-    if (!more) return void visit('get', `/c/${sent.made}`)
-    act.say(fill(t('person.created'), { name: heading(fields) }))
-    restart(started('', label))
+    if (!more) return void visit('get', `/c/${person?.id ?? sent.made}`)
+    act.say(fill('person.created', { name: heading(fields) }))
+    setNow(begin(started('', label)))
   }
-  return { act, fields, photo, isBack, discard, forget, setPhoto: (next: string | null) => put({ photo: next }), target, setTarget, clash, error, busy, back, save, change: (changes: Partial<Fields>) => put({ fields: { ...fields, ...changes } }) }
+  return {
+    act, fields, photo, target, setTarget, clash, error, busy, save,
+    unsaved: written(fields, photo) !== written(before, NO_PHOTO),
+    setPhoto: (next: string | null) => setNow({ ...now, photo: next }),
+    change: (changes: Partial<Fields>) => setNow({ ...now, fields: { ...fields, ...changes } }),
+  }
 }
 
 type Draft = ReturnType<typeof useDraft>
@@ -87,12 +75,13 @@ const OWN = ['given', 'family', 'middle', 'prefix', 'suffix', 'nickname', 'file_
 
 function Clash({ draft }: { draft: Draft }) {
   const t = useT()
+  const { fill } = useFormat()
   if (draft.clash.length === 0) return null
   const names = draft.clash.filter((name) => name in NAMES || OWN.includes(name)).map((name) => t(NAMES[name] ?? `field.${name}`))
   return (
     <Callout tone="warning" title={t('clash')}>
       <Stack gap={2}>
-        <Text>{fill(t('clash.body'), { fields: names.join(', ') })}</Text>
+        <Text>{fill('clash.body', { fields: names.join(', ') })}</Text>
         <Row gap={2} wrap>
           <Button onPress={() => void draft.save(true)}>{t('clash.mine')}</Button>
         </Row>
@@ -118,20 +107,12 @@ function Editor({ data, draft }: { data: EditPersonData; draft: Draft }) {
   return (
     <Form label={t(person ? 'person.edit' : 'person.new')} error={draft.error === '' ? undefined : draft.error} onSubmit={() => void draft.save()}>
       <Clash draft={draft} />
-      {draft.isBack ? (
-        <Row gap={2} wrap>
-          <Text tone="muted">{t('unsaved.back')}</Text>
-          <Button variant="text" onPress={draft.discard}>
-            {t('unsaved.discard')}
-          </Button>
-        </Row>
-      ) : null}
       <PhotoField name={heading(fields)} stored={person?.photo ?? false} photo={draft.photo} onChange={draft.setPhoto} />
-      <FieldSet fields={fields} extras={extras} fresh={!draft.isBack} newest={added.at(-1)} onChange={draft.change} />
+      <FieldSet fields={fields} extras={extras} newest={added.at(-1)} onChange={draft.change} />
       <AddField left={left.map((id) => ({ id, label: t(`extra.${id}`) }))} onAdd={(id) => add(id as Extra)} />
       <Stack gap={3}>
         <TextField label={t('field.notes')} multiline value={fields.notes} onChange={(notes) => draft.change({ notes })} />
-        {names.length === 0 ? null : <MultiSelectField label={t('nav.labels')} values={usable} options={names.map((value) => ({ value, label: value }))} onChange={(labels) => draft.change({ labels: [...labels, ...foreign] })} />}
+        <MultiSelectField label={t('nav.labels')} values={usable} options={names.map((value) => ({ value, label: value }))} onChange={(labels) => draft.change({ labels: [...labels, ...foreign] })} onCreate={(name) => draft.change({ labels: [...fields.labels, name] })} />
         {person === null && books.length > 1 ? <Select label={t('book')} value={draft.target} options={books.map((one) => ({ value: one.id, label: one.name }))} onChange={draft.setTarget} /> : null}
       </Stack>
     </Form>
@@ -140,17 +121,16 @@ function Editor({ data, draft }: { data: EditPersonData; draft: Draft }) {
 
 function Editing(data: EditPersonData) {
   const t = useT()
-  const visit = useVisit()
+  const { fill } = useFormat()
   const draft = useDraft(data)
   const { person, frame, label } = data
   const [mode, setMode] = useState('one')
   const title = t(person ? 'person.edit' : 'person.new')
   const single = person !== null || mode === 'one'
   const here = placeOf(data)
-  const cancel = () => {
-    draft.forget()
-    void visit('get', draft.back)
-  }
+  const { leave, question } = useLeave(draft.unsaved)
+  const back = person ? `/c/${person.id}` : withQuery('/', { label })
+  const cancel = () => leave(back)
   const actions = (
     <>
       <Button onPress={cancel}>{t('cancel')}</Button>
@@ -163,12 +143,13 @@ function Editing(data: EditPersonData) {
     </>
   )
   return (
-    <Frame title={title} heading={heading(draft.fields) || title} frame={frame} at="person" act={draft.act} here={here} actions={actions} readable quiet>
+    <Frame title={title} heading={heading(draft.fields) || title} frame={frame} at="person" act={draft.act} here={here} actions={actions} above={{ label: t('cancel'), to: back }} unsaved={draft.unsaved} readable quiet>
+      {question}
       {person === null ? <Tabs label={t('person.new')} items={[{ id: 'one', label: t('person.one') }, { id: 'many', label: t('person.many') }]} active={mode} onChange={setMode} /> : null}
-      {label === '' || person ? null : <StatusChip label={fill(t('person.label'), { label })} />}
+      {label === '' || person ? null : <StatusChip label={fill('person.label', { label })} />}
       {single ? <Editor key={draft.act.message} data={data} draft={draft} /> : <Many act={draft.act} label={label} book={draft.target} />}
       <Hotkey keys="mod+enter" label={t('save')} onPress={() => (single ? void draft.save() : undefined)} />
-      <Hotkey keys="escape" label={t('cancel')} onPress={() => void visit('get', draft.back)} />
+      <Hotkey keys="escape" label={t('cancel')} onPress={cancel} />
     </Frame>
   )
 }

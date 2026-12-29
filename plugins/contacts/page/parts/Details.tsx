@@ -1,6 +1,6 @@
-import { Button, List, Properties, Property, Row, Section, Text, useNarrow, useT } from '@a-cloud/ui'
+import { Button, List, Properties, Property, Row, Section, Text, useFormat, useNarrow, useT, type Format } from '@a-cloud/ui'
 import { ageOn, chatPath, labelName, lines, mailPath, mapPath, phonePath, shownDay, sitePath } from '../shared/people.ts'
-import { fill, short } from '../shared/format.ts'
+import { short } from '../shared/format.ts'
 import type { Fields, Labeled } from '../shared/types.ts'
 import { waysTo } from '../shared/ways.ts'
 import { Linked } from './Linked.tsx'
@@ -24,10 +24,10 @@ const hasReach = (fields: Fields): boolean => fields.emails.length + fields.phon
 
 const hasMore = (fields: Fields): boolean => fields.birthday !== '' || fields.nickname + fields.file_as !== '' || fields.phonetic_given + fields.phonetic_family !== '' || fields.dates.length + fields.relations.length + fields.custom.length > 0
 
-function birthdayText(t: Texts, birthday: string): string {
+function birthdayText(t: Texts, { fill }: Format, birthday: string): string {
   const age = ageOn(birthday)
   const day = shownDay(t, birthday)
-  return age === null ? day : fill(t('birthday.age'), { day, age })
+  return age === null ? day : fill('birthday.age', { day, age })
 }
 
 export function Ways({ fields }: { fields: Fields }) {
@@ -68,10 +68,11 @@ export function Reach({ fields }: { fields: Fields }) {
 
 export function More({ fields }: { fields: Fields }) {
   const t = useT()
+  const format = useFormat()
   if (!hasMore(fields)) return null
   const said = `${fields.phonetic_given} ${fields.phonetic_family}`.trim()
   const pairs: [string, string][] = [
-    ...(fields.birthday === '' ? [] : [[t('field.birthday'), birthdayText(t, fields.birthday)] as [string, string]]),
+    ...(fields.birthday === '' ? [] : [[t('field.birthday'), birthdayText(t, format, fields.birthday)] as [string, string]]),
     ...fields.dates.map((entry): [string, string] => [entry.label === '' ? t('field.date') : labelName(t, entry.label), shownDay(t, entry.value)]),
     ...(fields.nickname === '' ? [] : [[t('field.nickname'), fields.nickname] as [string, string]]),
     ...(fields.file_as === '' ? [] : [[t('field.file_as'), fields.file_as] as [string, string]]),

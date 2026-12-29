@@ -50,6 +50,6 @@ test('the menu of a phone offers no columns, it has none', async () => {
 
 test('a long list has pages on a phone too', async () => {
   const page = await open({ total: 144, pages: 2 })
-  await page.press(page.find('Button', 'Next'))
+  await page.fire(page.find('List'), 'page', 'next')
   expect(page.visits.findLast((visit) => visit.path.includes('page'))?.path).toBe('/?page=1')
 })

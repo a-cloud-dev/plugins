@@ -1,8 +1,8 @@
-import { Button, Hotkey, Section, Select, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Hotkey, Section, Select, Text, useState, useFormat, useT, useVisit } from '@a-cloud/ui'
 import { More, Reach } from '../parts/Details.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct } from '../shared/act.ts'
-import { fill, short } from '../shared/format.ts'
+import { short } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
 import { shownDay } from '../shared/people.ts'
 import type { Fields, FrameData, Group, Member } from '../shared/types.ts'
@@ -16,6 +16,7 @@ const options = (members: Member[], name: Single): Member[] => members.filter((m
 
 export function MergeChosen({ frame, group }: MergeChosenData) {
   const t = useT()
+  const { fill } = useFormat()
   const act = useAct()
   const visit = useVisit()
   const { members, result } = group
@@ -36,7 +37,7 @@ export function MergeChosen({ frame, group }: MergeChosenData) {
     </>
   )
   return (
-    <Frame title={t('merge.title')} heading={fill(t('merge.count'), { n: members.length })} frame={frame} at="merge" act={act} here={withQuery('/merge/chosen', { ids: ids.join(',') })} actions={actions} readable>
+    <Frame title={t('merge.title')} heading={fill('merge.count', { n: members.length })} frame={frame} at="merge" act={act} here={withQuery('/merge/chosen', { ids: ids.join(',') })} actions={actions} readable>
       {differing.length + books.length > 1 ? (
         <Section title={t('merge.differ')} hint={t('merge.differ.hint')}>
           {differing.map((name) => (

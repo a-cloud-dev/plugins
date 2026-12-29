@@ -1,4 +1,4 @@
-import { useCall, useRef, useState, useT, useVisit, type Json, type VisitOptions } from '@a-cloud/ui'
+import { useCall, useRef, useState, useT, useVisit, type Json } from '@a-cloud/ui'
 import { acted } from './undo.ts'
 
 type Rest = { rest?: object } | null | undefined
@@ -6,7 +6,7 @@ type Rest = { rest?: object } | null | undefined
 type Method = Parameters<ReturnType<typeof useVisit>>[0]
 
 export type Act = {
-  run: (method: Method, path: string, data?: object, done?: string, options?: VisitOptions) => Promise<boolean>
+  run: (method: Method, path: string, data?: object, done?: string) => Promise<boolean>
   set: (path: string, data: object, done?: string) => Promise<boolean>
   quiet: (method: Method, path: string, data: object) => Promise<boolean>
   tell: <T extends Json>(path: string, data: object, words: (value: T) => string) => Promise<boolean>
@@ -31,8 +31,6 @@ export function reasonOf(t: (key: string) => string, errors: Record<string, stri
 }
 
 const LOST: Record<string, string> = { 'failed 0': 'lost.offline', 'failed 500': 'lost', 'failed 502': 'lost', 'failed 503': 'lost', 'failed 504': 'lost' }
-
-export const formError = (t: (key: string) => string, { '': own, visit }: Record<string, string>): string | undefined => (visit === undefined ? own : reasonOf(t, { visit }))
 
 export function useAct(): Act {
   const t = useT()
@@ -59,43 +57,25 @@ export function useAct(): Act {
       answer = await once(method, path, found.rest)
     }
   }
-  const send = async (method: Method, path: string, data?: object, done = '', options?: VisitOptions) => {
+  const send = async (method: Method, path: string, data?: object, words?: (value: Json) => string, after?: () => Promise<unknown>) => {
     setBusy(true)
     say('')
-    const { errors } = await call(method, path, data)
+    const { data: value, errors } = await call(method, path, data)
     const failure = reasonOf(t, errors)
-    if (failure === undefined || isBegun.current) await visit('get', place.current, undefined, options)
+    if (after && (failure === undefined || isBegun.current)) await after()
     setBusy(false)
-    say(failure ?? done)
+    say(failure ?? words?.(value ?? null) ?? '')
     return { isDone: failure === undefined, lost: LOST[errors.visit ?? errors.call ?? ''] }
   }
-  const run: Act['run'] = async (method, path, data, done = '', options) => (await send(method, path, data, done, options)).isDone
+  const change = (method: Method, path: string, data?: object, done = '') => send(method, path, data, () => done, () => visit('get', place.current))
+  const run: Act['run'] = async (...sent) => (await change(...sent)).isDone
   const set: Act['set'] = async (path, data, done) => {
-    const { isDone, lost } = await send('put', path, data, done)
+    const { isDone, lost } = await change('put', path, data, done)
     if (lost !== undefined) tellOf({ message: t(lost), again: () => void set(path, data, done) })
     return isDone
   }
-  const quiet: Act['quiet'] = async (method, path, data) => {
-    setBusy(true)
-    say('')
-    const { errors } = await call(method, path, data)
-    setBusy(false)
-    const failure = reasonOf(t, errors)
-    say(failure ?? '')
-    return failure === undefined
-  }
-  const tell: Act['tell'] = async (path, data, words) => {
-    setBusy(true)
-    say('')
-    const answer = await call('post', path, data)
-    setBusy(false)
-    if (answer.data === undefined) {
-      say(reasonOf(t, answer.errors) ?? t('failed'))
-      return false
-    }
-    say(words(answer.data as Parameters<typeof words>[0]))
-    return true
-  }
+  const quiet: Act['quiet'] = async (method, path, data) => (await send(method, path, data)).isDone
+  const tell: Act['tell'] = async (path, data, words) => (await send('post', path, data, (value) => words(value as Parameters<typeof words>[0]))).isDone
   const ask: Act['ask'] = async (path, otherwise, silent = false) => {
     const { data } = await call('get', path)
     if (data === undefined && !silent) say(t('failed'))

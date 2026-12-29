@@ -1,7 +1,6 @@
-import { Button, FileField, Form, Row, Section, Select, Text, useForm, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, FileField, Form, Row, Section, Select, Text, useForm, useState, useFormat, useT, useVisit } from '@a-cloud/ui'
 import { Frame } from '../shared/Frame.tsx'
-import { formError, useAct, type Act } from '../shared/act.ts'
-import { count, fill } from '../shared/format.ts'
+import { useAct, type Act } from '../shared/act.ts'
 import { withQuery } from '../shared/paths.ts'
 import { canWrite, usual, type FrameData } from '../shared/types.ts'
 
@@ -14,7 +13,7 @@ function Import({ frame }: { frame: FrameData }) {
   if (books.length === 0) return null
   return (
     <Section title={t('import')} hint={t('import.hint')}>
-      <Form label={t('import')} error={formError(t, form.errors)} onSubmit={() => form.post('/import')}>
+      <Form label={t('import')} error={form.error} onSubmit={() => form.post('/import')}>
         {books.length > 1 ? <Select label={t('book')} {...form.field('book')} options={books.map((book) => ({ value: book.id, label: book.name }))} /> : null}
         {frame.labels.length > 0 ? <Select label={t('import.label')} {...form.field('label')} options={[{ value: '', label: t('import.label.none') }, ...frame.labels.map((label) => ({ value: label.name, label: label.name }))]} /> : null}
         <FileField label={t('import.file')} accept=".vcf,.vcard,.csv" {...form.files} />
@@ -30,12 +29,13 @@ function Import({ frame }: { frame: FrameData }) {
 
 function Export({ frame, label, book, act }: ExchangeData & { act: Act }) {
   const t = useT()
+  const { fill, count } = useFormat()
   const [source, setSource] = useState(label !== '' ? `label:${label}` : book !== '' ? `book:${book}` : '')
   const [format, setFormat] = useState('vcard')
   const sources = [
-    { value: '', label: fill(t('export.all'), { n: count(t, frame.total) }) },
-    ...frame.labels.map((one) => ({ value: `label:${one.name}`, label: fill(t('export.label'), { name: one.name, n: count(t, one.count) }) })),
-    ...(frame.books.length > 1 ? frame.books.map((one) => ({ value: `book:${one.id}`, label: fill(t('export.book'), { name: one.name, n: count(t, one.count) }) })) : []),
+    { value: '', label: fill('export.all', { n: count(frame.total) }) },
+    ...frame.labels.map((one) => ({ value: `label:${one.name}`, label: fill('export.label', { name: one.name, n: count(one.count) }) })),
+    ...(frame.books.length > 1 ? frame.books.map((one) => ({ value: `book:${one.id}`, label: fill('export.book', { name: one.name, n: count(one.count) }) })) : []),
   ]
   const run = () => {
     const [kind, ...rest] = source.split(':')

@@ -14,6 +14,7 @@ async function choose(ids: string[]) {
   await page.fire(page.find('Table', 'Contacts'), 'select', ids)
   return page
 }
+const FIND = 'Find or create a label'
 type Page = Awaited<ReturnType<typeof choose>>
 const ticks = (page: Page) => page.all('Checkbox').map((one) => [one.props.label, one.props.checked]).sort()
 const sent = (page: Page) => page.visits.filter((visit) => visit.method === 'put').map((visit) => visit.data)
@@ -38,11 +39,11 @@ test('the row above the list keeps its place in the bar while people are chosen'
 
 test('labels are ticked first and given together when the list closes', async () => {
   const page = await choose(['1', '2'])
-  expect(ticks(page)).toEqual([['Choir', true], ['Work', false]])
+  expect(ticks(page)).toEqual([['Choir', true], ['Work', 'some']])
   await page.fire(page.find('Checkbox', 'Choir'), 'change', false)
   await page.fire(page.find('Checkbox', 'Work'), 'change', true)
-  await page.press(page.find('Button', 'New label'))
-  await page.fire(page.find('NameField', 'New label'), 'save', 'Rowing')
+  await page.fire(page.find('SearchField', FIND), 'change', 'Rowing')
+  await page.press(page.find('Button', 'Create “Rowing”'))
   expect(sent(page)).toEqual([])
   await page.fire(page.find('Popover', 'Labels'), 'close', null)
   expect(sent(page)).toEqual([{ ids: [1, 2], add: ['Work', 'Rowing'], remove: ['Choir'] }])
@@ -50,10 +51,18 @@ test('labels are ticked first and given together when the list closes', async ()
 
 test('a new label with the name of a known one ticks the known one', async () => {
   const page = await choose(['3'])
-  await page.press(page.find('Button', 'New label'))
-  await page.fire(page.find('NameField', 'New label'), 'save', ' choir ')
+  await page.fire(page.find('SearchField', FIND), 'change', ' choir ')
+  expect(page.all('Button').some((one) => one.children.join('').startsWith('Create'))).toBe(false)
+  await page.fire(page.find('SearchField', FIND), 'submit', ' choir ')
   await page.press(page.find('Button', 'Done'))
   expect(sent(page)).toEqual([{ ids: [3], add: ['Choir'], remove: [] }])
+})
+
+test('a label only some have is taken from all or given to all', async () => {
+  const page = await choose(['1', '2'])
+  await page.fire(page.find('Checkbox', 'Work'), 'change', false)
+  await page.press(page.find('Button', 'Done'))
+  expect(sent(page)).toEqual([{ ids: [1, 2], add: [], remove: ['Work'] }])
 })
 
 test('labels that were only looked at change nothing', async () => {
@@ -67,20 +76,20 @@ test('of many labels a few stand there, the rest is found by typing', async () =
   const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame: { ...frame, labels }, query, found })) })
   await page.fire(page.find('Table', 'Contacts'), 'select', ['3'])
   expect(page.all('Checkbox')).toHaveLength(10)
-  await page.fire(page.find('SearchField', 'Find a label'), 'change', 'club 39')
+  await page.fire(page.find('SearchField', FIND), 'change', 'club 39')
   await page.fire(page.find('Checkbox', 'Club 39'), 'change', true)
   await page.press(page.find('Button', 'Done'))
   expect(sent(page)).toEqual([{ ids: [3], add: ['Club 39'], remove: [] }])
 })
 
-test('with people chosen beyond this page only the label of the list is ticked', async () => {
+test('with people chosen beyond this page only the label of the list counts as given to all', async () => {
   const labelled = { ...query, label: 'Work' }
   const rows = [row(1, ['Choir', 'Work']), row(2, ['Choir', 'Work'])]
   const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame, query: labelled, found: { ...found, rows, total: 3 } })), visit: () => ({ value: [1, 2, 3] }) })
   await page.fire(page.find('Table'), 'select', ['1', '2'])
   await page.fire(page.find('SelectionBar'), 'all', null)
   expect(page.find('SelectionBar').props.count).toBe(3)
-  expect(ticks(page)).toEqual([['Choir', false], ['Work', true]])
+  expect(ticks(page)).toEqual([['Choir', 'some'], ['Work', true]])
 })
 
 test('labels that did not reach the server are told and sent again with one press', async () => {

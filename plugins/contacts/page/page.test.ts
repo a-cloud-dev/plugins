@@ -2,10 +2,9 @@ import { openPage, type Reply, type Visit } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
 import { moved } from './parts/Columns.tsx'
-import { didText } from './parts/EventList.tsx'
 import { waysTo } from './shared/ways.ts'
 import { en } from './texts/en.ts'
-import { inFields, mailToAll } from './shared/people.ts'
+import { parcels, mailToAll } from './shared/people.ts'
 import { acted } from './shared/undo.ts'
 import { NOTHING, type FrameData, type Row } from './shared/types.ts'
 
@@ -85,9 +84,12 @@ test('an undo asks the server and stays on the page', async () => {
   expect(page.visits.map((visit) => visit.path)).toEqual(['/undo', '/'])
 })
 
-test('changes of a device are named in the history, never by a raw key', () => {
-  const t = (key: string) => en[key] ?? `raw ${key}`
-  for (const kind of ['created', 'changed', 'removed']) expect(didText(t, { action: '', kind, count: 1, name: 'Ida Lund' })).toMatch(/^(Added|Changed|Deleted) Ida Lund$/)
+const deed = { id: 1, step: 's1', action: 'changed', kind: 'changed', count: 1, name: 'Ida Lund', card: 1, who: null, mine: true, at: '2026-01-01T00:00:00Z', book: 'Contacts', undone: false, writable: true }
+const history = (rows: object[], page = 0, total = rows.length) => openPage({ view: 'History', data: JSON.parse(JSON.stringify({ frame, deeds: { rows, page, pages: 1, total } })) })
+
+test('changes of a device are named in the history, never by a raw key', async () => {
+  const page = await history(['created', 'changed', 'removed'].map((kind, id) => ({ ...deed, id, kind, action: '' })))
+  expect(page.all('ListItem').map((one) => one.props.title).sort()).toEqual(['Added Ida Lund', 'Changed Ida Lund', 'Deleted Ida Lund'])
 })
 
 test('the page of a person offers the ways to reach them', () => {
@@ -120,10 +122,10 @@ test('a right this version does not know is shown and cannot be chosen', async (
 test('a mail to many hides the addresses from each other and copies what is too long', () => {
   expect(mailToAll(['a@example.com', 'b+c@example.com'])).toBe('mailto:?bcc=a%40example.com,b%2Bc%40example.com')
   expect(mailToAll([])).toBeNull()
-  const many = Array.from({ length: 3000 }, (_, at) => `person${at}@example.com`)
+  const many = Array.from({ length: 9000 }, (_, at) => `person${at}@example.com`)
   expect(mailToAll(many)).toBeNull()
-  expect(inFields(many).length).toBeGreaterThan(1)
-  expect(inFields(many).join(', ').split(', ')).toEqual(many)
+  expect(parcels(many).length).toBeGreaterThan(1)
+  expect(parcels(many).join(', ').split(', ')).toEqual(many)
 })
 
 test('columns keep the order a person gives them', async () => {
@@ -161,7 +163,8 @@ test('a right that is gone is named', async () => {
 test('a contact gets a new label on its own page, even as the first one', async () => {
   const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame: { ...frame, labels: [] }, person: { ...person, hidden: true } })) })
   expect(page.find('StatusChip', 'Hidden')).toBeTruthy()
-  await page.fire(page.find('NameField', 'New label'), 'save', 'Rowing')
+  await page.fire(page.find('SearchField', 'Find or create a label'), 'change', 'Rowing')
+  await page.fire(page.find('SearchField', 'Find or create a label'), 'submit', 'Rowing')
   await page.press(page.find('Button', 'Done'))
   expect(written(page).at(-1)).toMatchObject({ method: 'put', path: '/labels/apply', data: { ids: [1], add: ['Rowing'], remove: [] } })
 })
@@ -230,14 +233,11 @@ test('an export that cannot begin says why', async () => {
   expect(told(page)).toContain('There is nothing to export')
 })
 
-test('what was typed into a form and not saved comes back to its own contact only', async () => {
-  const written = { place: '/c/1/edit', title: 'Ida Lund', version: 'v1', before: fields, fields: { ...fields, job: 'Gardener' }, photo: null }
-  const open = (id: number) => openPage({ view: 'EditPerson', data: JSON.parse(JSON.stringify({ frame, person: { ...person, id }, label: '', book: '', name: '' })), remembered: { unsaved: JSON.stringify(written) } })
-  const page = await open(1)
-  expect(page.find('TextField', 'Job title').props.value).toBe('Gardener')
-  await page.press(page.find('Button', 'Discard'))
-  expect(page.find('TextField', 'Job title').props.value).toBe('')
-  expect((await open(2)).find('TextField', 'Job title').props.value).toBe('')
+test('lists longer than one page say where one is and turn', async () => {
+  const page = await history([deed], 1, 120)
+  expect(page.find('List', 'History').props.page).toEqual({ from: 51, to: 100, total: 120 })
+  await page.fire(page.find('List', 'History'), 'page', 'next')
+  expect(page.visits.at(-1)).toMatchObject({ method: 'get', path: '/history?page=2' })
 })
 
 test('an empty merge page offers the dismissed ones only when there are some', async () => {
@@ -268,11 +268,11 @@ test('a new label is named in a dialog, a taken name is told there', async () =>
   await page.fire(page.find('NavSection', 'Labels'), 'action', null)
   expect(page.find('Dialog', 'New label').props.open).toBe(true)
   await page.change(page.find('TextField', 'Name of the label'), 'choir')
-  await page.press(page.find('Button', 'Save'))
   expect(page.find('TextField', 'Name of the label').props.error).toBe('This label already exists.')
+  expect(page.find('Dialog').props.confirm).toMatchObject({ disabled: true })
   expect(written(page)).toEqual([])
   await page.change(page.find('TextField', 'Name of the label'), 'Rowing')
-  await page.press(page.find('Button', 'Save'))
+  await page.fire(page.find('Dialog'), 'confirm', null)
   expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/labels', data: { name: 'Rowing' } })
   expect(page.all('Dialog').some((one) => one.props.title === 'New label')).toBe(false)
 })

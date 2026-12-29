@@ -7,11 +7,11 @@ import { Rows, type ListName } from './Rows.tsx'
 
 type Set = (changes: Partial<Fields>) => void
 type Plain = { [K in keyof Fields]: Fields[K] extends string ? K : never }[keyof Fields]
-type Props = { fields: Fields; extras: Extra[]; fresh: boolean; newest?: Extra; onChange: Set }
+type Props = { fields: Fields; extras: Extra[]; newest?: Extra; onChange: Set }
 
 const LISTS: Record<ListName, string> = { emails: 'field.email', phones: 'field.phone', sites: 'field.site', chats: 'field.chat', relations: 'field.relation', custom: 'field.custom' }
 
-export function FieldSet({ fields, extras, fresh, newest, onChange }: Props) {
+export function FieldSet({ fields, extras, newest, onChange }: Props) {
   const t = useT()
   const text = (name: Plain, label: string, autoFocus = false) => <TextField label={t(label)} value={fields[name]} maxLength={1024} autoFocus={autoFocus} onChange={(value) => onChange({ [name]: value })} />
   const list = (name: ListName) => <Rows name={name} isNew={newest === name} label={t(LISTS[name])} entries={fields[name]} onChange={(entries) => onChange({ [name]: entries })} />
@@ -20,7 +20,7 @@ export function FieldSet({ fields, extras, fresh, newest, onChange }: Props) {
     <Stack gap={3}>
       {has('names') ? text('prefix', 'field.prefix', newest === 'names') : null}
       <Row gap={2} align="start">
-        <Stack>{text('given', 'field.given', fresh)}</Stack>
+        <Stack>{text('given', 'field.given', true)}</Stack>
         {has('names') ? <Stack>{text('middle', 'field.middle')}</Stack> : null}
         <Stack>{text('family', 'field.family')}</Stack>
       </Row>

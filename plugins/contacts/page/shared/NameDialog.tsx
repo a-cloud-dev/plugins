@@ -1,34 +1,15 @@
-import { Button, Dialog, Form, Row, Stack, TextField, useState, useT } from '@a-cloud/ui'
+import { Dialog, TextField, useState, useT } from '@a-cloud/ui'
 
 type Props = { title: string; label: string; initial?: string; busy: boolean; taken?: string[]; onSave: (name: string) => void; onClose: () => void }
 
 export function NameDialog({ title, label, initial = '', busy, taken = [], onSave, onClose }: Props) {
   const t = useT()
   const [name, setName] = useState(initial)
-  const [isTaken, setTaken] = useState(false)
   const wanted = name.trim()
-  const save = () => {
-    if (wanted === '' || wanted === initial) return onClose()
-    if (taken.some((one) => one.toLowerCase() === wanted.toLowerCase())) return setTaken(true)
-    onSave(wanted)
-  }
-  const type = (next: string) => {
-    setTaken(false)
-    setName(next)
-  }
+  const isTaken = wanted !== initial && taken.some((one) => one.toLowerCase() === wanted.toLowerCase())
   return (
-    <Dialog title={title} open onClose={onClose}>
-      <Form onSubmit={save}>
-        <Stack gap={3}>
-          <TextField label={label} value={name} error={isTaken ? t('label.exists') : undefined} onChange={type} />
-          <Row gap={2} align="end">
-            <Button onPress={onClose}>{t('cancel')}</Button>
-            <Button type="submit" variant="filled" disabled={busy || wanted === ''}>
-              {t('save')}
-            </Button>
-          </Row>
-        </Stack>
-      </Form>
+    <Dialog title={title} open confirm={{ label: t('save'), disabled: busy || isTaken || wanted === '' }} onConfirm={() => (wanted === initial ? onClose() : onSave(wanted))} onClose={onClose}>
+      <TextField label={label} autoFocus value={name} error={isTaken ? t('label.exists') : undefined} onChange={setName} />
     </Dialog>
   )
 }
