@@ -6,22 +6,20 @@ use acloud::host::SettingValue;
 use acloud::pages::Answer;
 use acloud::secrets;
 use acloud::serde_json::{Value, json};
-use mail::office;
-use mail::smtp::Reach;
 
 use super::connecting::{add, connect, enter, start};
 use super::kit::{Post, letter, refused};
 use super::leftovers::{filled, left_of};
 
-const HERS: &str = "/?box=left1";
+pub const HERS: &str = "/?box=left1";
 
-fn goes(post: &mut Post, person: &str, given_to: GivenTo) {
+pub fn goes(post: &mut Post, person: &str, given_to: GivenTo) {
     post.app.stand_ins().remove_person(person, given_to);
     post.app.deliver(PERSON_REMOVED, person).unwrap();
     post.app.run_jobs().unwrap();
 }
 
-fn to(person: &str) -> GivenTo {
+pub fn to(person: &str) -> GivenTo {
     GivenTo::Person(person.to_owned())
 }
 
@@ -33,12 +31,12 @@ pub fn left_to_ben() -> Post {
     post
 }
 
-fn mailboxes(post: &mut Post) -> Vec<Value> {
+pub fn mailboxes(post: &mut Post) -> Vec<Value> {
     let rows = post.page("/")["frame"]["mailboxes"].clone();
     rows.as_array().unwrap().clone()
 }
 
-fn count(post: &mut Post, text: &'static str) -> i64 {
+pub fn count(post: &mut Post, text: &'static str) -> i64 {
     let found = post.app.run(|| statement(text).one::<(i64,)>());
     found.unwrap().unwrap().0
 }
@@ -168,47 +166,6 @@ fn a_mailbox_at_a_provider_goes_with_its_keys_and_is_not_handed_over() {
 }
 
 #[test]
-fn a_team_folder_locks_the_mail_and_refuses_what_comes() {
-    let mut post = Post::start();
-    filled(&mut post);
-    goes(&mut post, "1", GivenTo::TeamFolder("9".to_owned()));
-
-    let resting = "SELECT count(*) FROM inherited WHERE owner = '1' AND person = ''
-        AND address = '1@example.org'";
-    assert_eq!(count(&mut post, resting), 1);
-    for (table, left) in [
-        ("SELECT count(*) FROM letter WHERE person = '1'", 1),
-        ("SELECT count(*) FROM address WHERE person = '1'", 1),
-        ("SELECT count(*) FROM filter", 0),
-        ("SELECT count(*) FROM writing", 0),
-    ] {
-        assert_eq!(count(&mut post, table), left, "{table}");
-    }
-    assert_eq!(post.app.stand_ins().search.len(), 0);
-    post.ben();
-    assert_eq!(mailboxes(&mut post), [Value::Null; 0]);
-    assert_eq!(post.get(HERS), Answer::NotFound);
-    for address in ["1@example.org", "1+news@example.org"] {
-        let reach = post.app.run(|| office::reach(address)).unwrap();
-        assert!(reach == Reach::Unknown, "{address}");
-    }
-    post.app.deliver(PERSON_REMOVED, "1").unwrap();
-    assert_eq!(count(&mut post, resting), 1);
-}
-
-#[test]
-fn mail_that_was_handed_over_is_locked_too_when_the_heir_leaves_for_a_team_folder() {
-    let mut post = left_to_ben();
-    goes(&mut post, "2", GivenTo::TeamFolder("9".to_owned()));
-    let resting = "SELECT count(*) FROM inherited WHERE person = ''";
-    assert_eq!(count(&mut post, resting), 2);
-    assert_eq!(
-        count(&mut post, "SELECT count(*) FROM letter WHERE person = '1'"),
-        1
-    );
-}
-
-#[test]
 fn a_draft_is_given_to_nobody_wherever_it_lies() {
     let mut post = Post::start();
     post.arrive("lena@example.com", "Boat", "At noon");
@@ -316,15 +273,6 @@ fn what_was_handed_over_goes_on_or_ends_with_the_next_farewell() {
 }
 
 #[test]
-fn who_is_gone_too_gets_nothing() {
-    let mut post = Post::start();
-    filled(&mut post);
-    post.app.stand_ins().remove_person("2", GivenTo::Nobody);
-    goes(&mut post, "1", to("2"));
-    assert_eq!(left_of(&mut post, "1"), [""; 0]);
-}
-
-#[test]
 fn whoever_got_the_mail_can_delete_all_of_it() {
     let mut post = left_to_ben();
     post.delete("/inherited/1");
@@ -355,9 +303,16 @@ fn nothing_the_heir_set_up_there_acts_after_the_heir_is_gone_too() {
         count(&mut post, "SELECT count(*) FROM filter WHERE person = '1'"),
         1
     );
+    post.ask(
+        "/drafts?box=left1",
+        letter("mine", "lena@example.com", "Mine", "Hi"),
+    );
     post.app.stand_ins().add_person("3", "Cleo Dahl");
     goes(&mut post, "2", to("3"));
+    let drafts = "SELECT count(*) FROM letter WHERE person = '1' AND subject <> 'Boat'";
     for table in [
+        drafts,
+        "SELECT count(*) FROM writing",
         "SELECT count(*) FROM filter",
         "SELECT count(*) FROM manner",
         "SELECT count(*) FROM outgoing",

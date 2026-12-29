@@ -44,6 +44,8 @@ mod leaving;
 #[cfg(test)]
 mod leftovers;
 #[cfg(test)]
+mod locked;
+#[cfg(test)]
 mod odd;
 #[cfg(test)]
 mod outlet;

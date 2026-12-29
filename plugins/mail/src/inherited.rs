@@ -29,6 +29,9 @@ const ACTS_BY_ITSELF: [&str; 14] = [
 ];
 
 pub fn all(person: &str) -> Result<Vec<Inherited>> {
+    if person == store::NOBODY {
+        return Ok(Vec::new());
+    }
     let all = Inherited::query().filter(Inherited::PERSON.eq(person.to_owned()));
     all.order_by("id").all()
 }
@@ -56,7 +59,7 @@ pub fn key_of(owner: &str) -> Result<Option<String>> {
 }
 
 fn owned(person: &str, id: Id) -> Result<Inherited> {
-    let found = Inherited::find(id)?.filter(|row| row.person == person);
+    let found = Inherited::find(id)?.filter(|row| person != store::NOBODY && row.person == person);
     found.ok_or_else(Error::not_found)
 }
 
@@ -89,7 +92,7 @@ fn next(gone: &Farewell) -> Result<Next> {
     };
     let standing = acloud::standing_of(&[&to])?;
     Ok(match standing.contains(&Standing::Gone) {
-        true => Next::Deleted,
+        true => Next::Locked,
         false => Next::Person(to),
     })
 }
@@ -126,8 +129,18 @@ fn quiet(owner: &str) -> Result<()> {
         .try_for_each(|text| statement(text).bind(owner.to_owned()).execute().map(|_| ()))
 }
 
+fn forget_drafts(owner: &str) -> Result<()> {
+    statement("DELETE FROM writing WHERE person = $1")
+        .bind(owner.to_owned())
+        .execute()?;
+    let drafts = store::forget_drafts(owner)?;
+    let drafts: Vec<String> = drafts.iter().map(i64::to_string).collect();
+    crate::index::forget(&drafts)
+}
+
 fn hand_on(owner: &str, to: &str) -> Result<()> {
     quiet(owner)?;
+    forget_drafts(owner)?;
     if let Some(row) = of(owner)? {
         let person = to.to_owned();
         return Inherited { person, ..row }.update().map(drop);
@@ -136,12 +149,6 @@ fn hand_on(owner: &str, to: &str) -> Result<()> {
     if address.is_none() && !has_mail(owner)? {
         return end(owner.to_owned());
     }
-    statement("DELETE FROM writing WHERE person = $1")
-        .bind(owner.to_owned())
-        .execute()?;
-    let drafts = store::forget_drafts(owner)?;
-    let drafts: Vec<String> = drafts.iter().map(i64::to_string).collect();
-    crate::index::forget(&drafts)?;
     Inherited::insert(NewInherited {
         owner: owner.to_owned(),
         person: to.to_owned(),
