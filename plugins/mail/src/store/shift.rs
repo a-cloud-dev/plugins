@@ -108,13 +108,19 @@ pub fn link(turn: &Turn, letter: i64, to: i64) -> Result<()> {
     settle(turn, &talks(&all.iter().collect::<Vec<_>>()))
 }
 
-pub fn unlink(turn: &Turn, letters: &[i64], from: i64) -> Result<Vec<i64>> {
+pub struct Unlinked {
+    pub taken: Vec<i64>,
+    pub gone: Vec<i64>,
+}
+
+pub fn unlink(turn: &Turn, letters: &[i64], from: i64) -> Result<Unlinked> {
     let all = spots(turn, letters)?;
     let old: Vec<&Spot> = all.iter().filter(|spot| spot.folder == from).collect();
     drop(turn, &old.iter().map(|spot| spot.id).collect::<Vec<_>>())?;
+    let taken = old.iter().map(|spot| spot.letter).collect();
     let gone = forget(letters)?;
     settle(turn, &talks(&old))?;
-    Ok(gone)
+    Ok(Unlinked { taken, gone })
 }
 
 pub fn move_letters(turn: &Turn, letters: &[i64], to: i64) -> Result<()> {

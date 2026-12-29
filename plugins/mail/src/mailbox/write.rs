@@ -56,18 +56,25 @@ pub fn move_to(messages: &[String], folder: &str) -> Result<()> {
     each(messages, |turn, ids| store::move_letters(turn, ids, to))
 }
 
-pub fn expel(messages: &[String], folder: &str) -> Result<Vec<String>> {
+#[derive(Default)]
+pub struct Expelled {
+    pub taken: Vec<String>,
+    pub gone: Vec<String>,
+}
+
+pub fn expel(messages: &[String], folder: &str) -> Result<Expelled> {
     let from = number(folder)?;
-    let mut gone = Vec::new();
+    let mut expelled = Expelled::default();
     if messages.is_empty() {
-        return Ok(gone);
+        return Ok(expelled);
     }
     let turn = Turn::take(&person()?)?;
     for some in messages.chunks(CHOSEN_AT_ONCE) {
         let some = store::unlink(&turn, &numbers(some), from)?;
-        gone.extend(some.iter().map(i64::to_string));
+        expelled.taken.extend(some.taken.iter().map(i64::to_string));
+        expelled.gone.extend(some.gone.iter().map(i64::to_string));
     }
-    Ok(gone)
+    Ok(expelled)
 }
 
 #[derive(Default)]

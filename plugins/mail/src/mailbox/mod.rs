@@ -24,7 +24,9 @@ pub use read::{
 pub use types::{
     Contact, Fate, Folder, Handed, Head, Identity, Kind, Letter, Part, Taken, TalkPage,
 };
-pub use write::{Marks, Outbound, Post, cancel, expel, handed, mark, move_to, save, send};
+pub use write::{
+    Expelled, Marks, Outbound, Post, cancel, expel, handed, mark, move_to, save, send,
+};
 
 pub const TALKS_AT_ONCE: usize = 50;
 pub const LETTERS_AT_ONCE: usize = 20;

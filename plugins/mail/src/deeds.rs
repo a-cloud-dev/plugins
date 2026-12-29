@@ -364,10 +364,10 @@ impl<'a> Doer<'a> {
 }
 
 fn expel(person: &str, folder: &str, messages: &[String]) -> Result<()> {
-    let gone = mailbox::expel(messages, folder)?;
+    let expelled = mailbox::expel(messages, folder)?;
     let shelf = folder.parse().map_err(|_| Error::not_found())?;
-    wishes::deleted(person, messages, shelf)?;
-    index::forget(&gone)
+    wishes::deleted(person, &expelled.taken, shelf)?;
+    index::forget(&expelled.gone)
 }
 
 pub fn empty(person: &str, folders: &Folders, kind: Kind) -> Result<bool> {

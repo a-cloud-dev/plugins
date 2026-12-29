@@ -200,6 +200,9 @@ pub fn again(person: &str, parcel: Id) -> Result<()> {
 }
 
 pub fn leave_it(parcel: Id) -> Result<()> {
+    statement("UPDATE parcel SET error = '' WHERE id = $1")
+        .bind(i64::from(parcel))
+        .execute()?;
     match of(parcel)?.filter(|one| one.state == UNSURE) {
         Some(one) => let_go(&one),
         None => Ok(()),

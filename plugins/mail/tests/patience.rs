@@ -137,4 +137,10 @@ fn a_refusal_is_said_in_plain_words_and_the_words_of_the_server_are_kept() {
         (&trouble["reason"], &trouble["details"]),
         (&json!(plain), &json!(said))
     );
+    let kept = "SELECT count(*) FROM parcel WHERE error <> ''";
+    let kept =
+        |post: &mut super::kit::Post| post.app.run(|| statement(kept).one::<(i64,)>()).unwrap();
+    assert_eq!(kept(&mut post), Some((1,)));
+    post.delete(&format!("/troubles/{}", trouble["id"]));
+    assert_eq!(kept(&mut post), Some((0,)), "they go with the notice");
 }
