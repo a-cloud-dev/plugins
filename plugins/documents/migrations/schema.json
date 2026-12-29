@@ -1,5 +1,5 @@
 {
-  "migration": 1,
+  "migration": 2,
   "floor": 0,
   "tables": [
     {
@@ -76,6 +76,86 @@
           "nullable": true,
           "unique": false,
           "index": false,
+          "references": null
+        },
+        {
+          "name": "amount",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "number",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "settled",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "guessed_sender",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "guessed_kind",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "guessed_tags",
+          "type": "json",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "ruled",
+          "type": "json",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "taught",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "is_stale",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": true,
           "references": null
         }
       ],
@@ -250,6 +330,38 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "day",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "facts",
+          "type": "json",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "traits",
+          "type": "json",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "told",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
         }
       ],
       "index": [
@@ -356,6 +468,51 @@
           "source",
           "listed"
         ]
+      ]
+    },
+    {
+      "name": "rule",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "sender",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "words",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "kind",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "tag",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
       ]
     },
     {

@@ -1,4 +1,5 @@
 mod suite {
+    mod order;
     mod privacy;
     mod queue;
     mod shelf;

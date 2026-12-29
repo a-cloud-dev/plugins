@@ -6,12 +6,14 @@ use acloud::pages::{Answer, show};
 use acloud::prelude::*;
 
 use super::Wanted;
+use super::about::{About, about};
 use super::labels::{Groups, Named, groups};
 use super::list::{Hit, SHOWN, State, find, state};
 use super::passage::{Passage, passages};
 use super::views::{Kept, views};
-use super::words::Words;
+use crate::order::{Rule, rules};
 use crate::source::{is_missing, look, look_again};
+use crate::words::Words;
 
 const MOST_PLACES: i64 = 1_000;
 
@@ -28,6 +30,7 @@ pub struct Row {
     pub sender: Option<i64>,
     pub kind: Option<i64>,
     pub tags: Vec<i64>,
+    pub about: About,
     pub copies: i64,
     pub passage: Option<Passage>,
 }
@@ -53,6 +56,7 @@ pub struct Shelf {
     pub kinds: Vec<Named>,
     pub tags: Vec<Named>,
     pub views: Vec<Kept>,
+    pub rules: Vec<Rule>,
 }
 
 pub fn screen(wanted: Wanted) -> Result<Answer> {
@@ -76,6 +80,7 @@ pub fn screen(wanted: Wanted) -> Result<Answer> {
         kinds,
         tags,
         views: views(&person)?,
+        rules: rules(&person)?,
         wanted,
     })
 }
@@ -119,8 +124,9 @@ fn rows(hits: Vec<Hit>, versions: &Versions, words: &Words) -> Result<Vec<Row>> 
         r#"SELECT "document", "label" FROM "tagged"
            WHERE "document" IN (SELECT e::bigint FROM jsonb_array_elements_text($1) AS e)"#,
     )
-    .bind(Json(ids))
+    .bind(Json(ids.clone()))
     .rows()?;
+    let mut told = about(&ids)?;
     let rows = hits.into_iter().map(|hit| Row {
         tags: tagged
             .iter()
@@ -129,6 +135,7 @@ fn rows(hits: Vec<Hit>, versions: &Versions, words: &Words) -> Result<Vec<Row>> 
             .collect(),
         version: versions.get(&hit.file).cloned().unwrap_or_default(),
         passage: found.remove(&hit.paper),
+        about: told.remove(&hit.id).unwrap_or_default(),
         id: hit.id,
         file: hit.file,
         name: hit.name,

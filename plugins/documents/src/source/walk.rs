@@ -214,8 +214,8 @@ pub fn keep_all(entries: &[Entry], person: &str, (place, run): (i64, i64)) -> Re
             continue;
         };
         let added = statement(
-            r#"INSERT INTO "document" ("person", "paper", "place", "run", "added")
-               VALUES ($1, $2, $3, $4, $5)
+            r#"INSERT INTO "document" ("person", "paper", "place", "run", "added", "is_stale")
+               VALUES ($1, $2, $3, $4, $5, true)
                ON CONFLICT ("person", "paper") DO UPDATE SET "place" = excluded."place",
                    "run" = excluded."run", "lost" = NULL
                RETURNING "added" = $5"#,
@@ -228,6 +228,7 @@ pub fn keep_all(entries: &[Entry], person: &str, (place, run): (i64, i64)) -> Re
         .one::<(bool,)>()?;
         held += i64::from(added.is_some_and(|(is_new,)| is_new));
     }
+    parts::tell(crate::order::ORDER, "")?;
     parts::tell(PAPERS, "")
 }
 

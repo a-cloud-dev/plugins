@@ -1,7 +1,9 @@
 use acloud::http::Method;
 use acloud::serde_json::json;
 
-use super::world::{FAX, LETTER, LOCKED, folder_with, give, names, settle, shelf, started};
+use super::world::{
+    FAX, LETTER, LOCKED, all_done, folder_with, give, names, settle, shelf, started,
+};
 
 #[test]
 fn the_files_of_a_folder_and_what_is_in_it_are_read() -> acloud::Result<()> {
@@ -15,11 +17,12 @@ fn the_files_of_a_folder_and_what_is_in_it_are_read() -> acloud::Result<()> {
 
     give(&mut app, "1", &folder);
     app.run_workers()?;
+    all_done(&mut app)?;
     let shelf = shelf(&mut app, "");
 
     assert_eq!(
         shelf["state"],
-        json!({ "all": 2, "waiting": 0, "unread": 0, "twice": 0, "looking": false })
+        json!({ "all": 2, "waiting": 0, "unread": 0, "twice": 0, "open": 2, "looking": false, "ordering": false })
     );
     let mut found = names(&shelf);
     found.sort();

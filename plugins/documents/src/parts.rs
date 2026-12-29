@@ -9,6 +9,7 @@ mod service {
     use base64::engine::general_purpose::STANDARD;
     use documents_engine::Reader;
 
+    use crate::order;
     use crate::pdf::Unfolding;
     use crate::queue::{self, Drawn, Sure, Task, Work};
     use crate::reading::{self, Picture, Sheet};
@@ -16,6 +17,7 @@ mod service {
     use crate::source;
 
     const LONGEST: Duration = Duration::from_secs(60);
+    const SHORT: Duration = Duration::from_secs(2);
 
     #[step]
     fn next_folder() -> Result<Option<i64>> {
@@ -83,6 +85,31 @@ mod service {
     }
 
     #[step]
+    fn take_done() -> Result<Option<i64>> {
+        order::take()
+    }
+
+    #[step]
+    fn find_facts(paper: i64) -> Result<()> {
+        order::read(paper)
+    }
+
+    #[step]
+    fn spread_lessons() -> Result<bool> {
+        order::spread()
+    }
+
+    #[step]
+    fn guess_some() -> Result<bool> {
+        order::guess()
+    }
+
+    #[step]
+    fn has_lessons() -> Result<bool> {
+        order::is_waiting()
+    }
+
+    #[step]
     fn breathe() -> Result<()> {
         Ok(())
     }
@@ -121,6 +148,35 @@ mod service {
             }
         }
         Ok(())
+    }
+
+    #[worker]
+    async fn ordering(mut news: News) -> Result<()> {
+        news.listen(order::ORDER)?;
+        let mut rest = LONGEST;
+        while news.next(rest).await? {
+            while order_some().await.unwrap_or_else(put_off) {
+                if news.is_ending() {
+                    return Ok(());
+                }
+            }
+            rest = if has_lessons().await? { SHORT } else { LONGEST };
+        }
+        Ok(())
+    }
+
+    fn put_off(error: Error) -> bool {
+        acloud::log::warn!("proposals are made again later: {:?}", error.kind());
+        false
+    }
+
+    async fn order_some() -> Result<bool> {
+        while let Some(paper) = take_done().await? {
+            if let Err(error) = find_facts(paper).await {
+                acloud::log::warn!("a paper is looked at again: {:?}", error.kind());
+            }
+        }
+        Ok(spread_lessons().await? | guess_some().await?)
     }
 
     async fn work_on(task: Task, reader: &mut Option<Reader>) -> Result<()> {

@@ -1,5 +1,6 @@
 use acloud::prelude::*;
 
+use crate::facts::Facts;
 use crate::shelf::Wanted;
 
 #[derive(Table)]
@@ -54,6 +55,11 @@ pub struct Paper {
     #[index]
     pub print: Option<String>,
     pub picture: Option<String>,
+    pub day: Option<String>,
+    pub facts: Option<Json<Facts>>,
+    pub traits: Option<Json<Vec<u32>>>,
+    #[index]
+    pub told: i64,
 }
 
 #[derive(Table)]
@@ -84,6 +90,29 @@ pub struct Document {
     pub date: Option<String>,
     pub sender: Option<i64>,
     pub kind: Option<i64>,
+    pub amount: Option<i64>,
+    pub currency: Option<String>,
+    pub number: Option<String>,
+    pub settled: String,
+    pub guessed_sender: Option<i64>,
+    pub guessed_kind: Option<i64>,
+    pub guessed_tags: Option<Json<Vec<i64>>>,
+    pub ruled: Option<Json<Vec<i64>>>,
+    #[index]
+    pub taught: Option<Timestamp>,
+    #[index]
+    pub is_stale: bool,
+}
+
+#[derive(Table)]
+pub struct Rule {
+    pub id: Id,
+    #[index]
+    pub person: String,
+    pub sender: Option<i64>,
+    pub words: String,
+    pub kind: Option<i64>,
+    pub tag: Option<i64>,
 }
 
 #[derive(Table)]

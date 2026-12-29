@@ -1,5 +1,7 @@
+pub mod facts;
 mod folded;
 mod model;
+mod order;
 mod parts;
 pub mod pdf;
 mod queue;
@@ -7,8 +9,9 @@ pub mod reading;
 mod recital;
 mod shelf;
 mod source;
+mod words;
 
-pub use model::{Document, Label, Paper, Place, Sheet, Source, Tagged, View};
+pub use model::{Document, Label, Paper, Place, Rule, Sheet, Source, Tagged, View};
 pub use shelf::Shelf;
 
 #[acloud::pages]
@@ -16,7 +19,8 @@ mod screens {
     use acloud::pages::{Answer, data, done};
     use acloud::prelude::*;
 
-    use crate::shelf::{self, Fields, Wanted};
+    use crate::order;
+    use crate::shelf::{self, Fields, Names, NewRule, Wanted};
     use crate::source;
 
     #[data]
@@ -77,6 +81,30 @@ mod screens {
     #[post("/fields")]
     fn set_fields(change: Json<Change>) -> Result<Answer> {
         shelf::set_fields(&change.ids, &change.fields)?;
+        Ok(done())
+    }
+
+    #[data]
+    struct Confirmed {
+        ids: Vec<i64>,
+        names: Names,
+    }
+
+    #[post("/confirmed")]
+    fn confirm(confirmed: Json<Confirmed>) -> Result<Answer> {
+        shelf::confirm(&confirmed.ids, &confirmed.names)?;
+        Ok(done())
+    }
+
+    #[post("/rules")]
+    fn add_rule(rule: Json<NewRule>) -> Result<Answer> {
+        shelf::keep_rule(&rule)?;
+        Ok(done())
+    }
+
+    #[delete("/rules/{id}")]
+    fn drop_rule(id: Id) -> Result<Answer> {
+        order::drop_rule(&me()?.id, id.get())?;
         Ok(done())
     }
 

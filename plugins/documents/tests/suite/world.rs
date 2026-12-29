@@ -44,6 +44,7 @@ pub fn folder_with(app: &mut TestApp, files: &[(&str, &[u8])]) -> acloud::Result
     }
     give(app, "1", &folder);
     app.run_workers()?;
+    all_done(app)?;
     Ok(folder)
 }
 
@@ -54,5 +55,50 @@ pub fn settle(app: &mut TestApp) -> acloud::Result<()> {
             .bind(acloud::Timestamp::from_unix_seconds(0))
             .execute()
     })?;
-    app.news_were_missed()
+    all_done(app)
+}
+
+pub fn all_done(app: &mut TestApp) -> acloud::Result<()> {
+    for _ in ["walked", "read", "ordered"] {
+        app.news_were_missed()?;
+    }
+    Ok(())
+}
+
+fn letter(one: char) -> String {
+    let code = u32::from(one);
+    match one {
+        '(' | ')' | '\\' => format!("\\{one}"),
+        _ if code < 128 => one.to_string(),
+        _ => format!("\\{code:03o}"),
+    }
+}
+
+pub fn written(lines: &[&str]) -> Vec<u8> {
+    let mut text = String::from("BT /F 11 Tf 60 780 Td 16 TL\n");
+    for line in lines {
+        let line: String = line.chars().map(letter).collect();
+        text.push_str(&format!("({line}) Tj T*\n"));
+    }
+    text.push_str("ET");
+    let font = "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>";
+    let parts = [
+        "<</Type/Catalog/Pages 2 0 R>>".to_owned(),
+        "<</Type/Pages/Kids[3 0 R]/Count 1>>".to_owned(),
+        format!(
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F {font}>>>>>>"
+        ),
+        format!("<</Length {}>>stream\n{text}\nendstream", text.len()),
+    ];
+    let mut file = String::from("%PDF-1.4\n");
+    let mut starts = String::new();
+    for (at, part) in parts.iter().enumerate() {
+        starts.push_str(&format!("{:010} 00000 n \n", file.len()));
+        file.push_str(&format!("{} 0 obj{part}endobj\n", at + 1));
+    }
+    let end = file.len();
+    file.push_str(&format!(
+        "xref\n0 5\n0000000000 65535 f \n{starts}trailer<</Size 5/Root 1 0 R>>\nstartxref\n{end}\n%%EOF"
+    ));
+    file.into_bytes()
 }

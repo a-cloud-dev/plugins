@@ -2,8 +2,8 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use super::list::Hit;
-use super::words::Words;
 use crate::folded::Folded;
+use crate::words::Words;
 
 const BEFORE: usize = 24;
 const AFTER: usize = 120;

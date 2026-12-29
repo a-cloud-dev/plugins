@@ -2,9 +2,11 @@ use acloud::db::statement;
 use acloud::files;
 use acloud::prelude::*;
 
+use crate::queue::Sure;
 use crate::source::fresh;
 
 const SHOWN: i64 = 60_000;
+const DOUBT: u8 = 80;
 
 #[data]
 pub struct Page {
@@ -33,9 +35,9 @@ pub fn text(document: i64, from: i64) -> Result<Text> {
     .one::<(i64, String)>()?;
     let (paper, file) = held.ok_or_else(Error::not_found)?;
     files::get(&file)?;
-    let mut rows: Vec<(i64, String, String)> = statement(
-        r#"SELECT "number", "text", "state" FROM (
-               SELECT "number", "text", "state",
+    let mut rows: Vec<(i64, String, String, Option<Json<Sure>>)> = statement(
+        r#"SELECT "number", "text", "state", "sure" FROM (
+               SELECT "number", "text", "state", "sure",
                       sum(length("text")) OVER (ORDER BY "number") - length("text") AS "before"
                FROM "sheet" WHERE "paper" = $1 AND "number" >= $2) s
            WHERE "before" < $3 ORDER BY "number" LIMIT 101"#,
@@ -48,18 +50,73 @@ pub fn text(document: i64, from: i64) -> Result<Text> {
         .bind(paper)
         .one::<(Option<i64>,)>()?;
     rows.truncate(100);
-    let next = rows.last().map_or(from, |(number, _, _)| number + 1);
+    let next = rows.last().map_or(from, |(number, ..)| number + 1);
     let is_more = last.is_some_and(|(last,)| last.is_some_and(|last| last >= next));
     Ok(Text {
         more: is_more.then_some(next),
         pages: rows
             .into_iter()
-            .map(|(number, text, state)| Page {
+            .map(|(number, text, state, sure)| Page {
                 number: number + 1,
-                text,
+                text: match sure {
+                    Some(sure) => without_crumbs(&text, &sure.0),
+                    None => text,
+                },
                 scanned: matches!(state.as_str(), "read" | "scan"),
                 unread: state == "failed",
             })
             .collect(),
     })
+}
+
+fn is_crumb(piece: &str, sure: u8) -> bool {
+    let piece = piece.trim();
+    let is_sign = !piece.chars().any(char::is_alphanumeric);
+    let has_digit = piece.chars().any(|one| one.is_ascii_digit());
+    match piece.chars().count() {
+        0 | 1 => sure < DOUBT && !has_digit,
+        2 | 3 => sure < DOUBT && (is_sign || (sure < DOUBT / 2 && !has_digit)),
+        _ => false,
+    }
+}
+
+fn without_crumbs(text: &str, sure: &Sure) -> String {
+    let mut kept = String::with_capacity(text.len());
+    let mut from = 0;
+    for (end, sure) in sure {
+        let end = text.floor_char_boundary(*end as usize);
+        let piece = text.get(from..end).unwrap_or_default();
+        if is_crumb(piece, *sure) {
+            if piece.starts_with('\n') {
+                kept.push('\n');
+            }
+        } else if kept.ends_with('\n') {
+            kept.push_str(piece.trim_start());
+        } else {
+            kept.push_str(piece);
+        }
+        from = end.max(from);
+    }
+    kept.push_str(text.get(from..).unwrap_or_default());
+    kept
+}
+
+#[cfg(test)]
+mod tests {
+    use super::without_crumbs;
+
+    #[test]
+    fn single_signs_read_with_doubt_are_not_shown() {
+        let text = "Datum\t18.08.2025\t)\n'y\tRechnung\tA\t7\nEnde";
+        let mut at = 0;
+        let sure = [96, 95, 40, 30, 90, 95, 50, 60];
+        let pieces = text.split_inclusive(['\t', '\n']).zip(sure);
+        let sure = pieces.map(|(piece, sure)| {
+            at += piece.len();
+            let end = if at == text.len() { at } else { at - 1 };
+            (u32::try_from(end).unwrap_or_default(), sure)
+        });
+        let shown = without_crumbs(text, &sure.collect());
+        assert_eq!(shown, "Datum\t18.08.2025\nRechnung\tA\t7\nEnde");
+    }
 }

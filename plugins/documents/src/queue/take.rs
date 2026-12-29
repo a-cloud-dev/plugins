@@ -7,6 +7,8 @@ use acloud::prelude::*;
 
 use super::pages::{fail, forget_picture, whole};
 use super::{MOST_BYTES, MOST_PAGES, Task, Work, reason};
+use crate::order;
+use crate::parts;
 use crate::pdf::{Document, Trouble};
 
 const CLAIM: Duration = Duration::from_secs(5 * 60);
@@ -83,6 +85,7 @@ pub fn open(paper: i64) -> Result<()> {
         return Ok(());
     };
     forget_picture(paper)?;
+    order::forget(paper)?;
     statement(r#"DELETE FROM "sheet" WHERE "paper" = $1"#)
         .bind(paper)
         .execute()?;
@@ -138,8 +141,8 @@ pub fn close(paper: i64) -> Result<()> {
     .bind(paper)
     .bind("done".to_owned())
     .bind(Timestamp::now())
-    .execute()
-    .map(|_| ())
+    .execute()?;
+    parts::tell(order::ORDER, "")
 }
 
 pub fn release(blob: &str) {

@@ -1,9 +1,9 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::words::Words;
 use super::{Order, Show, Wanted};
 use crate::source::fresh;
+use crate::words::Words;
 
 pub const SHOWN: i64 = 50;
 
@@ -38,8 +38,11 @@ type Found = (
 );
 
 const FIND: &str = r#"WITH "mine" AS (
-        SELECT d."id", d."paper", d."sender", d."kind", d."added", p."name" AS "place", p."source",
-               coalesce(d."date", to_char(w."changed", 'YYYY-MM-DD')) AS "day",
+        SELECT d."id", d."paper", d."settled", d."added",
+               CASE WHEN strpos(d."settled", 's') > 0 THEN d."sender" ELSE d."guessed_sender" END AS "sender",
+               CASE WHEN strpos(d."settled", 'k') > 0 THEN d."kind" ELSE d."guessed_kind" END AS "kind", p."name" AS "place", p."source",
+               coalesce(CASE WHEN strpos(d."settled", 'd') > 0 THEN d."date" ELSE w."day" END,
+                        to_char(w."changed", 'YYYY-MM-DD')) AS "day",
                w."file", w."name", w."folded", w."state", w."reason", w."pages",
                CASE WHEN w."print" IS NULL THEN 1
                     ELSE count(*) OVER (PARTITION BY w."print") END AS "copies"
@@ -70,7 +73,8 @@ const FIND: &str = r#"WITH "mine" AS (
       AND ($10::bigint IS NULL OR EXISTS (SELECT 1 FROM "place" c WHERE c."id" = $10
                AND c."person" = $1 AND c."source" = m."source"
                AND (m."place" = c."name" OR starts_with(m."place", concat(c."name", ' / ')))))
-      AND CASE $11 WHEN 'unread' THEN m."state" = 'failed' OR m."reason" IS NOT NULL
+      AND CASE $11 WHEN 'open' THEN m."state" = 'done' AND length(m."settled") < 6
+                   WHEN 'unread' THEN m."state" = 'failed' OR m."reason" IS NOT NULL
                    WHEN 'twice' THEN m."copies" > 1 ELSE true END
       AND ((SELECT count(*) FROM "word" WHERE "wanted") = 0 OR m."id" IN (SELECT "id"
                FROM "met" WHERE "many" = (SELECT count(*) FROM "word" WHERE "wanted")))
@@ -85,6 +89,7 @@ pub fn find(person: &str, wanted: &Wanted, words: &Words) -> Result<Vec<Hit>> {
     let part = wanted.part.unwrap_or_default().clamp(0, 10_000);
     let show = match wanted.show.unwrap_or_default() {
         Show::All => "all",
+        Show::Open => "open",
         Show::Unread => "unread",
         Show::Twice => "twice",
     };
@@ -138,12 +143,16 @@ pub struct State {
     pub waiting: i64,
     pub unread: i64,
     pub twice: i64,
+    pub open: i64,
     pub looking: bool,
+    pub ordering: bool,
 }
 
 pub fn state(person: &str) -> Result<State> {
-    let counted: Option<(i64, i64, i64, i64)> = statement(
+    let counted: Option<(i64, i64, i64, i64, i64, bool)> = statement(
         r#"WITH "mine" AS (SELECT w."state", w."reason", w."print",
+                  length(d."settled") < 6 AS "open", d."taught" IS NOT NULL
+                      OR (d."is_stale" AND w."state" = 'done') AS "stale",
                   count(*) OVER (PARTITION BY w."print") AS "many"
                FROM "document" d JOIN "place" p ON p."id" = d."place"
                JOIN "paper" w ON w."id" = d."paper"
@@ -151,7 +160,9 @@ pub fn state(person: &str) -> Result<State> {
                  AND (NOT p."mixed" OR p."checked" > $2))
            SELECT count(*), count(*) FILTER (WHERE "state" IN ('waiting', 'reading')),
                   count(*) FILTER (WHERE "state" = 'failed' OR "reason" IS NOT NULL),
-                  count(*) FILTER (WHERE "print" IS NOT NULL AND "many" > 1) FROM "mine""#,
+                  count(*) FILTER (WHERE "print" IS NOT NULL AND "many" > 1),
+                  count(*) FILTER (WHERE "state" = 'done' AND "open"),
+                  coalesce(bool_or("stale"), false) FROM "mine""#,
     )
     .bind(person.to_owned())
     .bind(fresh())
@@ -162,12 +173,14 @@ pub fn state(person: &str) -> Result<State> {
     )
     .bind(person.to_owned())
     .one::<(bool,)>()?;
-    let (all, waiting, unread, twice) = counted.unwrap_or_default();
+    let (all, waiting, unread, twice, open, ordering) = counted.unwrap_or_default();
     Ok(State {
         all,
         waiting,
         unread,
         twice,
+        open,
+        ordering,
         looking: looking.is_some_and(|(looking,)| looking),
     })
 }

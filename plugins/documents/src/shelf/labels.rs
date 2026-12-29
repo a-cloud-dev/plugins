@@ -2,6 +2,8 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::folded::folded;
+use crate::order::ORDER;
+use crate::parts;
 
 const LONGEST: usize = 100;
 const MOST: i64 = 2_000;
@@ -31,15 +33,6 @@ pub struct Named {
     pub name: String,
 }
 
-#[data]
-#[derive(Clone, Debug, Default)]
-#[serde(default)]
-pub struct Fields {
-    pub sender: Option<String>,
-    pub kind: Option<String>,
-    pub date: Option<String>,
-}
-
 pub struct Groups {
     pub senders: Vec<Named>,
     pub kinds: Vec<Named>,
@@ -67,7 +60,7 @@ pub fn groups(person: &str) -> Result<Groups> {
     })
 }
 
-fn label(person: &str, group: Group, name: &str) -> Result<Option<i64>> {
+pub fn label(person: &str, group: Group, name: &str) -> Result<Option<i64>> {
     let name = name.trim();
     if name.is_empty() {
         return Ok(None);
@@ -101,85 +94,6 @@ fn label(person: &str, group: Group, name: &str) -> Result<Option<i64>> {
         .ok_or_else(|| Error::invalid("there are too many names already"))
 }
 
-fn is_day(text: &str) -> bool {
-    let parts: Vec<&str> = text.split('-').collect();
-    let number = |at: usize, long: usize| {
-        let part = parts.get(at).filter(|part| part.len() == long)?;
-        part.parse::<u32>().ok()
-    };
-    let (Some(_), Some(month), Some(day), 3) =
-        (number(0, 4), number(1, 2), number(2, 2), parts.len())
-    else {
-        return false;
-    };
-    (1..=12).contains(&month) && (1..=31).contains(&day)
-}
-
-pub fn set_fields(ids: &[i64], fields: &Fields) -> Result<()> {
-    let person = me()?.id;
-    let ids = Json(ids.to_vec());
-    if let Some(name) = &fields.sender {
-        let sender = label(&person, Group::Sender, name)?;
-        statement(
-            r#"UPDATE "document" SET "sender" = $3 WHERE "person" = $1
-               AND "id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)"#,
-        )
-        .bind(person.clone())
-        .bind(ids.clone())
-        .bind(sender)
-        .execute()?;
-    }
-    if let Some(name) = &fields.kind {
-        let kind = label(&person, Group::Kind, name)?;
-        statement(
-            r#"UPDATE "document" SET "kind" = $3 WHERE "person" = $1
-               AND "id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)"#,
-        )
-        .bind(person.clone())
-        .bind(ids.clone())
-        .bind(kind)
-        .execute()?;
-    }
-    if let Some(date) = &fields.date {
-        let date = Some(date.clone()).filter(|date| !date.is_empty());
-        if date.as_deref().is_some_and(|date| !is_day(date)) {
-            return Err(Error::invalid("this is no date"));
-        }
-        statement(
-            r#"UPDATE "document" SET "date" = $3 WHERE "person" = $1
-               AND "id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)"#,
-        )
-        .bind(person)
-        .bind(ids)
-        .bind(date)
-        .execute()?;
-    }
-    Ok(())
-}
-
-pub fn tag(ids: &[i64], name: &str, is_on: bool) -> Result<()> {
-    let person = me()?.id;
-    let Some(label) = label(&person, Group::Tag, name)? else {
-        return Err(Error::invalid("a tag needs a name"));
-    };
-    let text = if is_on {
-        r#"INSERT INTO "tagged" ("document", "label")
-           SELECT d."id", $3 FROM "document" d WHERE d."person" = $1
-             AND d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)
-           ON CONFLICT ("document", "label") DO NOTHING"#
-    } else {
-        r#"DELETE FROM "tagged" WHERE "label" = $3 AND "document" IN (
-               SELECT d."id" FROM "document" d WHERE d."person" = $1
-                 AND d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e))"#
-    };
-    statement(text)
-        .bind(person)
-        .bind(Json(ids.to_vec()))
-        .bind(label)
-        .execute()
-        .map(|_| ())
-}
-
 pub fn change_label(id: i64, name: &str) -> Result<()> {
     let name = name.trim();
     if name.is_empty() || name.chars().count() > LONGEST {
@@ -211,8 +125,18 @@ pub fn drop_label(id: i64) -> Result<()> {
     let person = me()?.id;
     statement(
         r#"UPDATE "document" SET "sender" = CASE WHEN "sender" = $1 THEN NULL ELSE "sender" END,
-               "kind" = CASE WHEN "kind" = $1 THEN NULL ELSE "kind" END
-           WHERE "person" = $2 AND ("sender" = $1 OR "kind" = $1)"#,
+               "kind" = CASE WHEN "kind" = $1 THEN NULL ELSE "kind" END,
+               "guessed_sender" = CASE WHEN "guessed_sender" = $1 THEN NULL ELSE "guessed_sender" END,
+               "guessed_kind" = CASE WHEN "guessed_kind" = $1 THEN NULL ELSE "guessed_kind" END,
+               "is_stale" = true
+           WHERE "person" = $2 AND ("sender" = $1 OR "kind" = $1 OR "guessed_sender" = $1
+               OR "guessed_kind" = $1 OR coalesce("guessed_tags", '[]') @> to_jsonb($1::bigint))"#,
+    )
+    .bind(id)
+    .bind(person.clone())
+    .execute()?;
+    statement(
+        r#"DELETE FROM "rule" WHERE "person" = $2 AND ("sender" = $1 OR "kind" = $1 OR "tag" = $1)"#,
     )
     .bind(id)
     .bind(person.clone())
@@ -220,6 +144,6 @@ pub fn drop_label(id: i64) -> Result<()> {
     statement(r#"DELETE FROM "label" WHERE "id" = $1 AND "person" = $2"#)
         .bind(id)
         .bind(person)
-        .execute()
-        .map(|_| ())
+        .execute()?;
+    parts::tell(ORDER, "")
 }
