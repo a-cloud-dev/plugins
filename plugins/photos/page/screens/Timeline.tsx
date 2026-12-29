@@ -16,7 +16,7 @@ type Sheet = Pick<Props, 'cells' | 'whole'>
 const filesOf = ({ cells, whole }: Sheet): Record<string, string> =>
   Object.fromEntries([...cells.map(({ id }) => String(id)), ...whole.map((id) => `whole.${id}`)].map((name) => [name, name]))
 
-export function Timeline({ lens = 'all', days = [], total = 0, start = 0, cells = [], whole = [], sources = [], work = NOTHING, albums = [], album = null }: Partial<Props>) {
+export function Timeline({ lens = 'all', days = [], total = 0, more = false, start = 0, cells = [], whole = [], sources = [], work = NOTHING, albums = [], album = null }: Partial<Props>) {
   const t = useT()
   const canvas = useSurface()
   const [picking, setPicking] = useState(false)
@@ -27,7 +27,7 @@ export function Timeline({ lens = 'all', days = [], total = 0, start = 0, cells 
   const isNew = sources.length === 0 && lens === 'all'
   const title = album?.name ?? t(lens)
   const words = Object.fromEntries(WORDS.map((key) => [key.slice('words.'.length), t(key)]))
-  const data = { lens, editable: album?.editable ?? false, days: [...days], total, start, cells: cells.map((cell) => ({ ...cell })), whole: [...whole], words }
+  const data = { lens, editable: album?.editable ?? false, days: [...days], total, more, start, cells: cells.map((cell) => ({ ...cell })), whole: [...whole], words }
   return (
     <Page title={title} fill={!isEmpty}>
       <AppHeader title={title} actions={album ? <AlbumHead key={String(album.id)} album={album} tell={tell} /> : <State work={work} />} />

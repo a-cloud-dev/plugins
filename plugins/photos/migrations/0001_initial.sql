@@ -60,6 +60,7 @@ CREATE TABLE "sight" (
     "start" bigint NOT NULL,
     "most" bigint NOT NULL,
     "whole" jsonb NOT NULL,
+    "album" bigint,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "sight_person_key" UNIQUE ("tenant", "person")
 );

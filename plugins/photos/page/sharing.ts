@@ -16,3 +16,11 @@ export const sharesOf = (data: unknown): Shared[] =>
     const { id, party, name, group, role } = fieldsOf(one)
     return { id: Number(id), party: String(party), name: String(name), group: group === true, role: String(role) }
   })
+
+export type Folder = { id: number; name: string }
+
+export const foldersOf = (data: unknown): Folder[] =>
+  listOf(data).map((one) => {
+    const { id, name } = fieldsOf(one)
+    return { id: Number(id), name: String(name) }
+  })

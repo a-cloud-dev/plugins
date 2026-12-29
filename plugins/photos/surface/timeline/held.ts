@@ -42,10 +42,18 @@ export function holding(): Held {
 export type Asked = { start: number; most: number }
 
 const MOST = 360
+const AHEAD = 60
 
 export function aroundSight(from: number, to: number, total: number): Asked {
   const middle = Math.floor((from + to) / 2)
   return { start: Math.max(0, Math.min(middle - MOST / 2, total - MOST)), most: MOST }
+}
+
+export const isShort = (to: number, total: number, more: boolean): boolean => more && to > total - AHEAD
+
+export function aheadOf(to: number): Asked {
+  const start = Math.max(0, to + AHEAD - MOST)
+  return { start, most: to + AHEAD - start }
 }
 
 export function calmly(pause: number, send: (asked: Asked) => void, now: () => number = () => performance.now()) {

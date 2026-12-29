@@ -239,3 +239,54 @@ fn a_folder_taken_out_takes_its_pictures_out_of_every_album() -> acloud::Result<
     assert_eq!(shown["total"], 0);
     Ok(())
 }
+
+#[test]
+fn a_file_closed_to_a_reader_stays_unknown_though_the_folder_is_shared() -> acloud::Result<()> {
+    let mut app = started()?;
+    let (folder, beach, _) = trip(&mut app)?;
+    let closed = app.stand_ins().add_folder(None, "Closed");
+    app.stand_ins()
+        .add_file(Some(&closed), "surprise.png", PLAIN);
+    pick(&mut app, &closed)?;
+    let surprise = id_of(&see(&mut app, "/"), "surprise.png");
+    app.run(|| {
+        acloud::db::statement(
+            r#"INSERT INTO "within" ("photo", "source", "round")
+               SELECT $1, "id", "round" FROM "source" WHERE "folder" = $2"#,
+        )
+        .bind(surprise)
+        .bind(folder.clone())
+        .execute()
+    })?;
+    let album = album_of(&mut app, "Summer", &[beach, surprise]);
+    share(&mut app, album, "2", "view");
+    app.stand_ins()
+        .share_file(&folder, Grantee::User("2".to_owned()), false);
+
+    app.sign_in("2", "Ben");
+    let shown = see(&mut app, &format!("/albums/{album}"));
+    assert_eq!(names(&shown), ["beach.jpg"]);
+    assert_eq!(shown["total"], 1);
+    assert_eq!(shown["more"], false);
+    assert_eq!(shown["days"].as_array().map(Vec::len), Some(2));
+    let photo = app.visit(Method::Get, &format!("/photos/{surprise}"), &json!({}));
+    assert_eq!(photo, Answer::NotFound);
+    Ok(())
+}
+
+#[test]
+fn who_shares_an_album_is_told_the_folders_of_its_pictures() -> acloud::Result<()> {
+    let mut app = started()?;
+    let (folder, beach, _) = trip(&mut app)?;
+    let album = album_of(&mut app, "Summer", &[beach]);
+    share(&mut app, album, "2", "edit");
+
+    let address = format!("/albums/{album}/folders");
+    assert_eq!(
+        see(&mut app, &address),
+        json!([{ "id": folder, "name": "Trip" }])
+    );
+    app.sign_in("2", "Ben");
+    assert!(is_refused(&app.visit(Method::Get, &address, &json!({}))));
+    Ok(())
+}

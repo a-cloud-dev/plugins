@@ -9,7 +9,7 @@ export type Words = Record<
   string
 >
 
-export type Shown = { lens: Lens; editable: boolean; days: number[]; total: number; start: number; cells: Cell[]; whole: number[]; words: Words }
+export type Shown = { lens: Lens; editable: boolean; days: number[]; total: number; more: boolean; start: number; cells: Cell[]; whole: number[]; words: Words }
 
 export type Area = SurfaceArea<Shown>
 

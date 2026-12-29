@@ -194,3 +194,25 @@ fn pictures_of_the_same_days_in_earlier_years_come_back() -> acloud::Result<()> 
     );
     Ok(())
 }
+
+#[test]
+fn today_is_the_day_where_the_person_lives() -> acloud::Result<()> {
+    let mut app = started()?;
+    let trip = app.stand_ins().add_folder(None, "Trip");
+    app.stand_ins().add_file(Some(&trip), "beach.jpg", BEACH);
+    pick(&mut app, &trip)?;
+    app.run(|| {
+        acloud::db::statement(
+            r#"UPDATE "photo" SET "taken" = floor(extract(epoch FROM
+                   $1 AT TIME ZONE 'Pacific/Kiritimati' - interval '1 year' + interval '3 days'))::bigint"#,
+        )
+        .bind(acloud::Timestamp::now())
+        .execute()
+    })?;
+
+    app.stand_ins().set_time_zone("1", "Pacific/Kiritimati");
+    assert_eq!(names(&see(&mut app, "/memories")), ["beach.jpg"]);
+    app.stand_ins().set_time_zone("1", "Etc/GMT+12");
+    assert_eq!(see(&mut app, "/memories")["total"], 0);
+    Ok(())
+}

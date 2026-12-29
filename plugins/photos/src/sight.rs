@@ -4,6 +4,7 @@ use acloud::prelude::*;
 
 use crate::{albums, marks};
 
+const FIRST: i64 = 60;
 const MOST_CELLS: i64 = 400;
 const MOST_WHOLE: usize = 100;
 
@@ -17,18 +18,26 @@ pub struct InSight {
     pub start: i64,
     pub most: i64,
     pub whole: Vec<i64>,
+    pub album: Option<i64>,
 }
 
-pub fn kept() -> Result<InSight> {
-    let kept: Option<(i64, i64, Json<Vec<i64>>)> =
-        statement(r#"SELECT "start", "most", "whole" FROM "sight" WHERE "person" = $1"#)
+type Row = (i64, i64, Json<Vec<i64>>, Option<i64>);
+
+pub fn kept(album: Option<i64>) -> Result<InSight> {
+    let kept: Option<Row> =
+        statement(r#"SELECT "start", "most", "whole", "album" FROM "sight" WHERE "person" = $1"#)
             .bind(me()?.id)
             .one()?;
-    let (start, most, whole) = kept.unwrap_or((0, 120, Json(Vec::new())));
+    let (start, most, whole) = kept
+        .filter(|kept| kept.3 == album)
+        .map_or((0, FIRST, Vec::new()), |(start, most, whole, _)| {
+            (start, most, whole.0)
+        });
     Ok(InSight {
         start,
         most,
-        whole: whole.0,
+        whole,
+        album,
     })
 }
 
@@ -37,14 +46,16 @@ pub fn look(sight: &InSight) -> Result<()> {
         return Err(Error::invalid("choose 100 pictures at most"));
     }
     statement(
-        r#"INSERT INTO "sight" ("person", "start", "most", "whole") VALUES ($1, $2, $3, $4)
+        r#"INSERT INTO "sight" ("person", "start", "most", "whole", "album")
+           VALUES ($1, $2, $3, $4, $5)
            ON CONFLICT ("person") DO UPDATE SET "start" = excluded."start",
-           "most" = excluded."most", "whole" = excluded."whole""#,
+           "most" = excluded."most", "whole" = excluded."whole", "album" = excluded."album""#,
     )
     .bind(me()?.id)
     .bind(sight.start.max(0))
     .bind(sight.most.clamp(1, MOST_CELLS))
     .bind(Json(sight.whole.clone()))
+    .bind(sight.album)
     .execute()?;
     Ok(())
 }

@@ -98,4 +98,5 @@ pub struct Sight {
     pub start: i64,
     pub most: i64,
     pub whole: Json<Vec<i64>>,
+    pub album: Option<i64>,
 }

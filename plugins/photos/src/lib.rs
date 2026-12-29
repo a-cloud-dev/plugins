@@ -17,7 +17,7 @@ mod tables;
 mod timeline;
 mod walking;
 
-pub use albums::AlbumRow;
+pub use albums::{AlbumRow, Folder};
 pub use marks::Picture;
 pub use rights::{Party, Role, Shared};
 pub use sight::Named;
@@ -104,7 +104,13 @@ mod screens {
             whole,
         } = sight.0;
         sources::forget_lost()?;
-        sight::look(&InSight { start, most, whole })?;
+        let album = album.filter(|_| lens == Lens::Album);
+        sight::look(&InSight {
+            start,
+            most,
+            whole,
+            album,
+        })?;
         Ok(match (lens, album) {
             (Lens::Album, Some(id)) => redirect(format!("/albums/{id}")),
             (Lens::Favourites, _) => redirect("/favourites"),

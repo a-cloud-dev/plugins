@@ -1,12 +1,13 @@
-import { Access, Callout, Dialog, Stack, Text, useCall, useEffect, useFormat, useFound, useState, useT } from '@a-cloud/ui'
+import { Access, Callout, Dialog, FileLink, Stack, Text, useCall, useEffect, useFormat, useFound, useState, useT } from '@a-cloud/ui'
 import { get, post, remove, type AlbumRow } from '../generated.ts'
-import { partiesOf, sharesOf, type Shared } from '../sharing.ts'
+import { foldersOf, partiesOf, sharesOf, type Folder, type Shared } from '../sharing.ts'
 
 export function Sharing({ album, onClose }: { album: AlbumRow; onClose: () => void }) {
   const t = useT()
   const { fill } = useFormat()
   const call = useCall()
   const [shares, setShares] = useState<Shared[]>([])
+  const [folders, setFolders] = useState<Folder[]>([])
   const [isBusy, setBusy] = useState(true)
   const [isRefused, setRefused] = useState(false)
   const { found, onSearch } = useFound(async (query: string) => {
@@ -18,7 +19,11 @@ export function Sharing({ album, onClose }: { album: AlbumRow; onClose: () => vo
     setShares(sharesOf(data))
     setBusy(false)
   }
-  useEffect(() => void load(), [])
+  const place = async () => setFolders(foldersOf((await call('get', get(`/albums/${album.id}/folders`))).data))
+  useEffect(() => {
+    void load()
+    void place()
+  }, [])
 
   const change = async (asked: () => ReturnType<typeof call>) => {
     setBusy(true)
@@ -36,6 +41,16 @@ export function Sharing({ album, onClose }: { album: AlbumRow; onClose: () => vo
     <Dialog title={fill('album.sharing', { name: album.name })} open onClose={onClose}>
       <Stack gap={3}>
         {isRefused ? <Callout tone="danger">{t('failed')}</Callout> : null}
+        {folders.length > 0 ? (
+          <Callout>
+            <Stack gap={1}>
+              <Text>{t('album.shareHint')}</Text>
+              {folders.map(({ id, name }) => (
+                <FileLink key={id} node={id} name={name} label={fill('album.folder', { name })} variant="text" />
+              ))}
+            </Stack>
+          </Callout>
+        ) : null}
         <Access
           roles={[
             { value: 'view', label: t('role.view') },
@@ -50,7 +65,6 @@ export function Sharing({ album, onClose }: { album: AlbumRow; onClose: () => vo
           onRole={give}
           onRemove={take}
         />
-        <Text tone="muted" size="small">{t('album.shareHint')}</Text>
       </Stack>
     </Dialog>
   )

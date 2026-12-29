@@ -79,6 +79,11 @@ pub mod handlers {
         data(&rights::shares(id)?)
     }
 
+    #[get("/albums/{id}/folders", read_only)]
+    fn folders(id: i64) -> Result<Answer> {
+        data(&albums::folders(id)?)
+    }
+
     #[post("/albums/{id}/shares")]
     fn give(id: i64, given: Json<Given>) -> Result<Answer> {
         albums::told_after(id, || rights::give(id, &given.party, given.role))?;

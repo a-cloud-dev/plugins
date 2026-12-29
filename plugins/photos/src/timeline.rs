@@ -61,6 +61,7 @@ pub struct Timeline {
     pub lens: Lens,
     pub days: Vec<i64>,
     pub total: i64,
+    pub more: bool,
     pub start: i64,
     pub cells: Vec<Cell>,
     pub whole: Vec<i64>,
@@ -73,6 +74,7 @@ pub struct Timeline {
 struct Part {
     days: Vec<(i64, i64)>,
     total: i64,
+    more: bool,
     start: i64,
     cells: Vec<Cell>,
 }
@@ -86,12 +88,12 @@ impl Lens {
         self == Self::Favourites
     }
 
-    fn days(self) -> Json<Vec<i64>> {
-        Json(if self == Self::Memories {
-            days::years_ago(Timestamp::now().unix_seconds() / DAY)
+    fn days(self) -> Result<Json<Vec<i64>>> {
+        Ok(Json(if self == Self::Memories {
+            days::years_ago(days::today()?)
         } else {
             Vec::new()
-        })
+        }))
     }
 }
 
@@ -113,7 +115,7 @@ fn days(lens: Lens, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
         .bind(before)
         .bind(DAY)
         .bind(MOST_DAYS)
-        .bind(lens.days())
+        .bind(lens.days()?)
         .rows()?;
         let is_last = i64::try_from(page.len()).unwrap_or(i64::MAX) < MOST_DAYS;
         before = page.last().map_or(before, |(day, _)| day * DAY);
@@ -141,7 +143,7 @@ fn cells(lens: Lens, lost: &[i64], (start, most): (i64, i64)) -> Result<Vec<Cell
     .bind(start)
     .bind(most)
     .bind(DAY)
-    .bind(lens.days())
+    .bind(lens.days()?)
     .rows()?;
     Ok(rows
         .into_iter()
@@ -176,18 +178,15 @@ pub fn range(lens: Lens, from: i64, to: i64) -> Result<Vec<i64>> {
     .bind(from.max(0))
     .bind((to - from).clamp(0, MOST_CHOSEN))
     .bind(DAY)
-    .bind(lens.days())
+    .bind(lens.days()?)
     .rows()?;
     Ok(rows.into_iter().map(|(id,)| id.get()).collect())
 }
 
 pub fn album_range(album: i64, from: i64, to: i64) -> Result<Vec<i64>> {
-    let ids = albums::pictures(album)?.into_iter().map(|cell| cell.id);
     let window = |count: i64| usize::try_from(count).unwrap_or_default();
-    Ok(ids
-        .skip(window(from))
-        .take(window(to - from.max(0)))
-        .collect())
+    let shown = albums::pictures(album, to)?.cells.into_iter();
+    Ok(shown.skip(window(from)).map(|cell| cell.id).collect())
 }
 
 fn work(reach: &Reach) -> Result<Work> {
@@ -221,13 +220,15 @@ fn own_part(lens: Lens, reach: &Reach, wanted: &InSight) -> Result<Part> {
     Ok(Part {
         days,
         total,
+        more: false,
         start,
         cells: cells(lens, &reach.lost, (start, wanted.most))?,
     })
 }
 
 fn album_part(album: i64, wanted: &InSight) -> Result<Part> {
-    let all = albums::pictures(album)?;
+    let shown = albums::pictures(album, wanted.start + wanted.most)?;
+    let all = shown.cells;
     let mut days: Vec<(i64, i64)> = Vec::new();
     for cell in &all {
         let day = cell.taken.div_euclid(DAY);
@@ -242,6 +243,7 @@ fn album_part(album: i64, wanted: &InSight) -> Result<Part> {
     Ok(Part {
         days,
         total,
+        more: shown.more,
         start,
         cells: all
             .into_iter()
@@ -261,7 +263,7 @@ pub fn album(id: i64) -> Result<Answer> {
 
 fn shown(lens: Lens, album: Option<i64>) -> Result<Answer> {
     let reach = sources::reach()?;
-    let wanted = sight::kept()?;
+    let wanted = sight::kept(album)?;
     let part = match album {
         Some(id) => album_part(id, &wanted)?,
         None => own_part(lens, &reach, &wanted)?,
@@ -277,6 +279,7 @@ fn shown(lens: Lens, album: Option<i64>) -> Result<Answer> {
             .flat_map(|(day, count)| [day, count])
             .collect(),
         total: part.total,
+        more: part.more,
         start: part.start,
         cells: part.cells.clone(),
         whole: whole.iter().map(|(id, _)| *id).collect(),

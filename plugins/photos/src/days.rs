@@ -1,3 +1,6 @@
+use acloud::db::statement;
+use acloud::prelude::*;
+
 pub const DAY: i64 = 86_400;
 const YEARS_BACK: i64 = 100;
 const DAYS_AROUND: i64 = 3;
@@ -35,6 +38,18 @@ pub fn parsed(text: &str) -> Option<i64> {
         return None;
     };
     wall_clock((year, month, day), (hour, minute, second))
+}
+
+pub fn today() -> Result<i64> {
+    let zone = me()?.time_zone.unwrap_or_else(|| "UTC".to_owned());
+    let today: Option<(i64,)> =
+        statement(r#"SELECT floor(extract(epoch FROM $1 AT TIME ZONE $2) / 86400)::bigint"#)
+            .bind(Timestamp::now())
+            .bind(zone)
+            .one()?;
+    today
+        .map(|(day,)| day)
+        .ok_or_else(|| Error::internal("no day"))
 }
 
 fn civil(day: i64) -> (i64, i64, i64) {

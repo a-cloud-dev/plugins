@@ -1,6 +1,5 @@
-use std::collections::HashSet;
-
 use acloud::db::statement;
+use acloud::files;
 use acloud::prelude::*;
 use acloud::sharing;
 
@@ -9,6 +8,7 @@ use crate::rights::{self, Role};
 use crate::sources;
 use crate::tables::Album;
 use crate::timeline::Cell;
+use crate::walking;
 
 const MOST_PICTURES: i64 = 1_000;
 const MOST_NAME: usize = 100;
@@ -22,6 +22,12 @@ pub struct AlbumRow {
     pub owner: String,
     pub mine: bool,
     pub editable: bool,
+}
+
+#[data]
+pub struct Folder {
+    pub id: String,
+    pub name: String,
 }
 
 pub fn subject(album: i64) -> Subject {
@@ -170,53 +176,48 @@ pub fn without(album: i64, ids: &[i64]) -> Result<()> {
     acloud::live::changed(subject(album))
 }
 
-type Row = (
-    Id,
-    String,
-    String,
-    String,
-    String,
-    i32,
-    i64,
-    bool,
-    String,
-    String,
-);
+type Row = (Id, String, String, String, String, i32, i64, bool, String);
 
-pub fn pictures(album: i64) -> Result<Vec<Cell>> {
+pub struct Pictures {
+    pub cells: Vec<Cell>,
+    pub more: bool,
+}
+
+pub fn pictures(album: i64, most: i64) -> Result<Pictures> {
     rights::require(album, "view")?;
     let rows: Vec<Row> = statement(
-        r#"SELECT p."id", p."file", p."version", p."name", p."media_type", p."seconds", p."taken",
-                  p."favourite", p."glance", p."person"
-           FROM "kept" k JOIN "photo" p ON p."id" = k."photo"
-           WHERE k."album" = $1 ORDER BY p."taken" DESC, p."id" DESC"#,
+        r#"SELECT * FROM (
+               SELECT DISTINCT ON (p."file") p."id", p."file", p."version", p."name",
+                      p."media_type", p."seconds", p."taken",
+                      p."favourite" AND p."person" = $2 AS "favourite", p."glance"
+               FROM "kept" k JOIN "photo" p ON p."id" = k."photo"
+               WHERE k."album" = $1 ORDER BY p."file", p."person" <> $2, p."id") AS "all"
+           ORDER BY "taken" DESC, "id" DESC"#,
     )
     .bind(album)
+    .bind(me()?.id)
     .rows()?;
-    let person = me()?.id;
-    let asked: Vec<(i64, String)> = rows
-        .iter()
-        .map(|row| (row.0.get(), row.1.clone()))
-        .collect();
-    let open = open::of(&asked)?;
-    let mut files = HashSet::new();
-    let mut shown = Vec::new();
-    for (id, file, version, name, media, seconds, taken, favourite, glance, whose) in rows {
-        if open.contains(&id.get()) && files.insert(file.clone()) {
-            shown.push(Cell {
-                id: id.get(),
-                file,
-                version,
-                name,
-                media,
-                seconds,
-                taken,
-                favourite: favourite && whose == person,
-                glance,
-            });
-        }
-    }
-    Ok(shown)
+    let most = usize::try_from(most).unwrap_or_default();
+    let shown = open::first(rows, |row| &row.1, most)?;
+    Ok(Pictures {
+        more: shown.len() >= most,
+        cells: shown
+            .into_iter()
+            .map(
+                |(id, file, version, name, media, seconds, taken, favourite, glance)| Cell {
+                    id: id.get(),
+                    file,
+                    version,
+                    name,
+                    media,
+                    seconds,
+                    taken,
+                    favourite,
+                    glance,
+                },
+            )
+            .collect(),
+    })
 }
 
 pub fn reachable(ids: &[i64]) -> Result<Vec<(i64, String)>> {
@@ -240,4 +241,29 @@ pub fn reachable(ids: &[i64]) -> Result<Vec<(i64, String)>> {
     let open = open::of(&found)?;
     found.retain(|(id, _)| open.contains(id));
     Ok(found)
+}
+
+pub fn folders(album: i64) -> Result<Vec<Folder>> {
+    rights::require(album, "share")?;
+    let rows: Vec<(String,)> = statement(
+        r#"SELECT DISTINCT s."folder" FROM "kept" k
+           JOIN "within" w ON w."photo" = k."photo" JOIN "source" s ON s."id" = w."source"
+           WHERE k."album" = $1 AND s."person" = $2"#,
+    )
+    .bind(album)
+    .bind(me()?.id)
+    .rows()?;
+    let mut folders = Vec::new();
+    for (id,) in rows {
+        match files::get(&id) {
+            Ok(folder) => folders.push(Folder {
+                id,
+                name: folder.name,
+            }),
+            Err(error) if walking::is_gone(&error) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    folders.sort_by(|one, other| one.name.cmp(&other.name));
+    Ok(folders)
 }

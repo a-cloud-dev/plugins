@@ -1,10 +1,10 @@
 import { expect, test, vi } from 'vitest'
 import { lasting } from '../timeline/dates.ts'
-import { aroundSight, calmly, holding } from '../timeline/held.ts'
+import { aheadOf, aroundSight, calmly, holding, isShort } from '../timeline/held.ts'
 import type { Cell, Shown, Words } from '../timeline/types.ts'
 
 const cell = (id: number): Cell => ({ id, file: `f${id}`, version: '1', name: `${id}.jpg`, media: 'image/jpeg', seconds: 0, taken: 0, favourite: false, glance: '' })
-const shown = (days: number[], start: number, ids: number[]): Shown => ({ lens: 'all', editable: false, days, total: 9, start, cells: ids.map(cell), whole: [], words: {} as Words })
+const shown = (days: number[], start: number, ids: number[]): Shown => ({ lens: 'all', editable: false, days, total: 9, more: false, start, cells: ids.map(cell), whole: [], words: {} as Words })
 
 test('parts add up until the timeline itself changes', () => {
   const held = holding()
@@ -56,4 +56,10 @@ test('fast scrolling asks once for a pause, with the last place', () => {
 
 test('the length of a video is short to read', () => {
   expect([lasting(3), lasting(75), lasting(3725)]).toEqual(['0:03', '1:15', '1:02:05'])
+})
+
+test('an album of which more may come asks further before its end is reached', () => {
+  expect([isShort(30, 60, true), isShort(30, 60, false), isShort(100, 420, true)]).toEqual([true, false, false])
+  expect(aheadOf(60)).toEqual({ start: 0, most: 120 })
+  expect(aheadOf(900)).toEqual({ start: 600, most: 360 })
 })

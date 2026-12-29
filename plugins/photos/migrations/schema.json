@@ -277,6 +277,14 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "album",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ]
     },
