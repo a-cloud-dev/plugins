@@ -1,8 +1,6 @@
 export const moving = {
   'bar.filter': "Filter pages",
   'comments.deleted': "Comment deleted",
-  'comments.draft': "Not sent",
-  'comments.more': "More for this comment",
   'comments.send': "Send",
   'export.archive': "All pages as a zip archive",
   'export.archive.hint': "One file per page, in folders like the tree, with pictures and files. Links between the pages keep working, and the archive can be imported again.",

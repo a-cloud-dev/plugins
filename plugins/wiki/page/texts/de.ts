@@ -35,7 +35,6 @@ export const de: Record<keyof typeof en, string> = {
   'comments.delete': "Löschen",
   'comments.done': "Erledigt",
   'comments.edit': "Bearbeiten",
-  'comments.edited': "bearbeitet",
   'comments.empty': "Noch keine Kommentare",
   'comments.reopen': "Wieder öffnen",
   'comments.reply': "Antworten",

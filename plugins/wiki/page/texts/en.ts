@@ -33,7 +33,6 @@ export const en = {
   'comments.delete': "Delete",
   'comments.done': "Resolved",
   'comments.edit': "Edit",
-  'comments.edited': "edited",
   'comments.empty': "No comments yet",
   'comments.reopen': "Reopen",
   'comments.reply': "Reply",

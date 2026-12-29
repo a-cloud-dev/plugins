@@ -1,8 +1,6 @@
 export const moving = {
   'bar.filter': "Seiten filtern",
   'comments.deleted': "Kommentar gelöscht",
-  'comments.draft': "Nicht gesendet",
-  'comments.more': "Mehr zu diesem Kommentar",
   'comments.send': "Senden",
   'export.archive': "Alle Seiten als Zip-Archiv",
   'export.archive.hint': "Eine Datei je Seite, in Ordnern wie im Baum, mit Bildern und Dateien. Links zwischen den Seiten funktionieren weiter, und das Archiv lässt sich wieder importieren.",
