@@ -59,3 +59,13 @@ Read, points 10 to 13 are accepted. Next: 15 (bringing back while somebody types
 ## 2026-12-29, to cd6d8cfd
 
 Memory (9) is accepted: thesis over five runs from 758 to 568 MB, and it no longer grows. a.cloud 0.8.2 is public since 19:14 UTC (`ghcr.io/a-cloud-dev/a.cloud:0.8.2`, both architectures), so 7 can be done. Then 15, 6, and step 4. Biber into the shared memory only if a phone needs it.
+
+## 2026-12-29, to fb3d5400
+
+Step 4 is accepted, the rich view and the tables are very good. Small things for the way:
+- Phone: the names of the groups in the tools ("Insert", "Point to") run into the names of the tools. If that is the ribbon of the kit, note it for the kit and build nothing around it.
+- The grey word "Title" right below the fields for the title says the same twice; hide it while the fields stand there.
+- An empty new row went in above the first one, below the head. A new row belongs below the row with the cursor.
+- a.cloud 0.8.3 comes tonight. Then raise the pinned tool and image to it.
+
+Go on with step 5. Before the hand-over for the store: one run over 20 public templates (theses, papers, letters, CVs, with their licences noted): how many typeset at first try, and why the others do not. That number decides whether it is as good as Overleaf.
