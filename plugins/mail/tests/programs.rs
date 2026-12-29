@@ -49,9 +49,9 @@ impl Program {
     }
 }
 
-const PLAIN: &str = "From: Lena <lena@example.com>\r\nTo: <1@example.org>\r\nSubject: Boat\r\n\
+pub const PLAIN: &str = "From: Lena <lena@example.com>\r\nTo: <1@example.org>\r\nSubject: Boat\r\n\
     Message-ID: <boat@example.com>\r\nDate: Tue, 3 Feb 2026 10:00:00 +0100\r\n\r\nSee you at nine.\r\n";
-const MANY: &str = "From: =?utf-8?Q?J=C3=B6rg?= <joerg@example.com>\r\nSubject: Plan\r\n\
+pub const MANY: &str = "From: =?utf-8?Q?J=C3=B6rg?= <joerg@example.com>\r\nSubject: Plan\r\n\
     MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\n\
     Content-Type: text/plain; charset=utf-8\r\n\r\nThe plan\r\n--b\r\n\
     Content-Type: application/pdf; name=\"plan.pdf\"\r\nContent-Transfer-Encoding: base64\r\n\

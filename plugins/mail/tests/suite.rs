@@ -16,6 +16,8 @@ mod copies;
 #[cfg(test)]
 mod farewells;
 #[cfg(test)]
+mod foreign;
+#[cfg(test)]
 mod forwarding;
 #[cfg(test)]
 mod importing;
