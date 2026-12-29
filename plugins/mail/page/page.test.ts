@@ -10,6 +10,22 @@ test('the list shows people, subject and what is unread', async () => {
   expect(page.find('NavItem', 'Inbox').props).toMatchObject({ active: true, count: 2, strong: true })
 })
 
+test('the places seldom needed unfold under a line of their own', async () => {
+  const lines = (page: Awaited<ReturnType<typeof mail>>) => page.all('NavItem').map((one) => one.props.label)
+  const page = await mail()
+  expect(page.all('NavSection').find((one) => one.props.title === 'Mail')?.props.action).toBeUndefined()
+  expect(lines(page)).not.toContain('Trash')
+  expect(page.find('NavItem', 'More').props.to).toBeUndefined()
+  await page.press(page.find('NavItem', 'More'))
+  expect(lines(page)).toEqual(expect.arrayContaining(['All mail', 'Spam', 'Trash', 'Less']))
+  expect(lines(page)).not.toContain('More')
+  await page.press(page.find('NavItem', 'Less'))
+  expect(lines(page)).not.toContain('Trash')
+  const there = await mail({ place: 'trash' })
+  expect(lines(there)).toEqual(expect.arrayContaining(['Trash', 'More']))
+  expect(lines(there)).not.toContain('Spam')
+})
+
 test('muting has a sign of its own, in the bar and in the menu of a row', async () => {
   const iconsOf = (items: unknown) => (items as { id: string; icon: string }[]).filter((one) => /mute$/.test(one.id)).map((one) => `${one.id} ${one.icon}`)
   const page = await mail({ open })

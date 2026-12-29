@@ -26,9 +26,10 @@ function Spots({ frame, place }: Pick<Props, 'frame' | 'place'>) {
     return <NavItem key={spot.place} label={t(`place.${spot.place}`)} count={amount || undefined} strong={spot.place === 'inbox' && amount > 0} icon={spot.icon} to={placePath(spot.place)} active={place === spot.place || (spot.place === 'inbox' && isInbox(place))} />
   }
   return (
-    <NavSection title={t('nav.mail')} action={all ? t('nav.less') : t('nav.more')} onAction={() => setAll(!all)}>
+    <NavSection title={t('nav.mail')}>
       {main.map(item)}
       {late.filter((spot) => all || spot.place === place).map(item)}
+      <NavItem label={t(all ? 'nav.less' : 'nav.more')} icon={all ? 'arrow-up' : 'arrow-down'} onPress={() => setAll(!all)} />
     </NavSection>
   )
 }

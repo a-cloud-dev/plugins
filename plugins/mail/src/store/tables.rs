@@ -82,6 +82,7 @@ pub struct Letter {
     pub arrived_at: Timestamp,
     pub subject: String,
     pub topic: String,
+    #[person(stays)]
     pub sender: String,
     pub address: String,
     pub recipients: String,
@@ -187,6 +188,7 @@ pub struct Parcel {
     #[index]
     pub letter: i64,
     pub answers: Option<i64>,
+    #[person(goes)]
     pub sender: String,
     pub subject: String,
     pub people: Json<Vec<Reached>>,
@@ -204,6 +206,7 @@ pub struct Errand {
     #[person(goes)]
     pub person: String,
     pub parcel: Option<i64>,
+    #[person(goes)]
     pub sender: String,
     pub domain: String,
     pub people: Json<Vec<String>>,
