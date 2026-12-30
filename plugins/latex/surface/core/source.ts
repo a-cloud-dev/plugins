@@ -1,7 +1,7 @@
 import { pairsIn } from '../editor/ahead.ts'
 
 const MONTH = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/i
-const RAW = /^(doi|url|isbn|issn|eprint)$/i
+export const RAW = /^(doi|url|isbn|issn|eprint)$/i
 const SMALL = /^(a|an|the|on|of|in|der|die|das|ein|eine|zur|zum)$/i
 const MOST_KEY = 40
 
@@ -27,7 +27,7 @@ export function keyFor(author: string, year: string, title: string): string {
   return `${(plain(name ?? '') || plain(word ?? '') || 'source').slice(0, MOST_KEY)}${/\d{4}/.exec(year)?.[0] ?? ''}`
 }
 
-function isNew(key: string, known: readonly string[]): string {
+export function isNew(key: string, known: readonly string[]): string {
   const taken = new Set(known.map((one) => one.toLowerCase()))
   if (!taken.has(key)) return key
   for (let at = 1; ; at += 1) {
@@ -48,21 +48,25 @@ function quoteEnd(source: string, from: number): number {
   return -1
 }
 
-function fieldsIn(source: string, from: number): [string, string][] | null {
+export type Part = { name: string; value: string; from: number; start: number; end: number; next: number }
+
+export function partsIn(source: string, from: number): Part[] | null {
   const pairs = pairsIn(source)
-  const fields: [string, string][] = []
+  const parts: Part[] = []
   const next = /\s*([A-Za-z][\w-]*)\s*=\s*/y
   for (let at = from; ; ) {
     next.lastIndex = at
     const found = next.exec(source)
-    if (!found) return fields
+    if (!found) return parts
     const start = next.lastIndex
     const sign = source[start]
-    const end = sign === '{' ? pairs.get(start) : sign === '"' ? quoteEnd(source, start + 1) : start + (/^[^,}]*/.exec(source.slice(start, start + 100))?.[0].length ?? 0)
+    const isQuoted = sign === '{' || sign === '"'
+    const end = sign === '{' ? pairs.get(start) : sign === '"' ? quoteEnd(source, start + 1) : start + (/^[^,}]*/.exec(source.slice(start, start + 100))?.[0].trimEnd().length ?? 0)
     if (end === undefined || end < 0) return null
-    fields.push([(found[1] ?? '').toLowerCase(), source.slice(sign === '{' || sign === '"' ? start + 1 : start, end).trim()])
-    at = end + (sign === '{' || sign === '"' ? 1 : 0)
-    at += /^\s*,?/.exec(source.slice(at, at + 100))?.[0].length ?? 0
+    const last = end + (isQuoted ? 1 : 0)
+    at = last + (/^\s*,/.exec(source.slice(last, last + 100))?.[0].length ?? 0)
+    parts.push({ name: (found[1] ?? '').toLowerCase(), value: source.slice(isQuoted ? start + 1 : start, end).trim(), from, start, end: last, next: at })
+    from = at
   }
 }
 
@@ -79,7 +83,7 @@ const cleaned = (name: string, value: string): string =>
 
 export function tidied(source: string, known: readonly string[]): { key: string; words: string } | null {
   const start = /^\s*@([A-Za-z]+)\s*\{[^,]{0,500},/.exec(source)
-  const fields = start && fieldsIn(source, start[0].length)
+  const fields = start && partsIn(source, start[0].length)?.map(({ name, value }) => [name, value] as const)
   if (!start || !fields || fields.length === 0) return null
   const all = new Map(fields)
   if (all.has('doi')) all.delete('url')

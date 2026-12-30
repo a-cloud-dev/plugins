@@ -19,6 +19,7 @@ import { Pages, PACKAGE } from './Pages.tsx'
 import { Pasting } from './pasting.ts'
 import { Outline } from './Outline.tsx'
 import { Problems, type Shown } from './Problems.tsx'
+import { Sources } from './Sources.tsx'
 import { Remarks } from './Remarks.tsx'
 import { Letters } from './size.ts'
 import { Symbols } from './Symbols.tsx'
@@ -87,6 +88,8 @@ function Desk({ filing, letters }: { filing: Filing; letters: Letters }) {
   const say = useWords()
   const pasting = useMemo(() => new Pasting(around), [around])
   const tools = useMemo(() => new Tools(around), [around])
+  const { active } = useStore(work.seen)
+  const isList = /\.bib$/i.test(work.entry(active)?.path ?? '')
   const [side, setSide] = useState<Side>('files')
   const [pane, setPane] = useState<Pane>('text')
   const [shown, setShown] = useState<Shown>(null)
@@ -158,7 +161,7 @@ function Desk({ filing, letters }: { filing: Filing; letters: Letters }) {
         ) : (
           <>
             <Tree filing={filing} onOpen={toText} onFind={() => find()} />
-            <Outline onOpen={toText} onCount={() => void tools.run('count', '')} />
+            {isList ? <Sources onOpen={toText} /> : <Outline onOpen={toText} onCount={() => void tools.run('count', '')} />}
           </>
         )}
       </aside>

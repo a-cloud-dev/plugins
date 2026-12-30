@@ -15,6 +15,7 @@ import './rich.css'
 import { Runner } from './tex/running.ts'
 import { App } from './ui/App.tsx'
 import { AroundContext, type Around } from './ui/around.ts'
+import { citeNew, NEW_SOURCE } from './ui/describing.ts'
 import { bringSource, fetchSource, sourcesElsewhere } from './ui/sourcing.ts'
 
 function Root({ around }: { around: Around }) {
@@ -39,7 +40,7 @@ export default function draw(surface: SurfaceArea): void {
     surface.send('news', { words, undo: back !== undefined })
   }
   const around: Around = { work, runner, tell }
-  work.sourcing = { fetch: (file, doi, at) => void fetchSource(around, file, doi, at), elsewhere: (typed) => sourcesElsewhere(around, typed), bring: (source) => bringSource(around, source) }
+  work.sourcing = { fetch: (file, doi, at) => void fetchSource(around, file, doi, at), elsewhere: (typed) => sourcesElsewhere(around, typed), bring: (source) => bringSource(around, source), create: (file, at) => void citeNew(around, file, at), label: () => said(NEW_SOURCE, surface.theme.locale) }
   surface.onFocus(work.focus)
   surface.onMessage(({ type, data }) => {
     if (type === 'undo') undo?.()

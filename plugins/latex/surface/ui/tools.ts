@@ -5,9 +5,11 @@ import { said, type Words } from '../core/words.ts'
 import { hereIn, inLine, list, mark, onOwnLine, pictureWords, setHeading, tableWords } from '../editor/inserting.ts'
 import { intoFirst } from '../rich/gridded.ts'
 import type { Around } from './around.ts'
+import { newSource, NEW_SOURCE } from './describing.ts'
 import { needs } from './needing.ts'
 
 const PICTURES = /\.(png|jpe?g|pdf|eps)$/i
+const NEW = ','
 const REST_MS = 120
 const MOST_PARTS = 40
 const WIDE = { '0.4': ['Small', 'Klein'], '0.7': ['Medium', 'Mittel'], '1': ['As wide as the text', 'So breit wie der Text'] } as const
@@ -82,10 +84,16 @@ export class Tools {
   }
 
   private async cite(view: EditorView): Promise<void> {
-    const { work, tell } = this.around
+    const { work } = this.around
     const sources = work.facts().flatMap((facts) => facts.sources)
-    if (sources.length === 0) return tell(this.say(['There are no sources yet. They stand in a .bib file.', 'Es gibt noch keine Quellen. Sie stehen in einer .bib-Datei.']))
-    const key = await this.choose(['Insert a source', 'Quelle einfügen'], ['Source', 'Quelle'], Object.fromEntries(sources.map(({ key: name, author, year, title }) => [name, [author, year, title].filter(Boolean).join(', ') || name])))
+    if (sources.length === 0) return this.describe(view)
+    const key = await this.choose(['Insert a source', 'Quelle einfügen'], ['Source', 'Quelle'], { ...Object.fromEntries(sources.map(({ key: name, author, year, title }) => [name, [author, year, title].filter(Boolean).join(', ') || name])), [NEW]: this.say(NEW_SOURCE) })
+    if (key === NEW) return this.describe(view)
+    if (key) inLine(view, `\\cite{${key}}`, '')
+  }
+
+  private async describe(view: EditorView): Promise<void> {
+    const key = await newSource(this.around)
     if (key) inLine(view, `\\cite{${key}}`, '')
   }
 

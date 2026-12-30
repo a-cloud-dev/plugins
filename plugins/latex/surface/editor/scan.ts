@@ -70,7 +70,7 @@ function readBib(doc: Text, path: string, facts: Facts): void {
     }
     if (!current) continue
     for (const [, field = '', value = ''] of line.matchAll(/\b(title|author|year|date)\s*=\s*["{]?(.*?)["}]?\s*(?:,\s*$|[}]\s*$|$)/gi)) {
-      const clean = value.replace(/[{}]/g, '')
+      const clean = value.replace(/[{}]/g, '').replace(/\\([&%#_$])/g, '$1')
       if (/title/i.test(field) && !current.title) current.title = clean
       if (/author/i.test(field)) current.author = clean
       if (/year|date/i.test(field)) current.year = clean.slice(0, 4)

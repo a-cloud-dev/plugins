@@ -10,9 +10,9 @@ import type { Around } from './around.ts'
 
 const NO_LIST: Words = ['Make a file for the sources first, such as sources.bib.', 'Leg zuerst eine Datei für die Quellen an, zum Beispiel quellen.bib.']
 
-const listsIn = (work: Workspace) => work.seen.get().entries.filter(({ path, kind }) => kind === 'text' && /\.bib$/i.test(path))
+export const listsIn = (work: Workspace) => work.seen.get().entries.filter(({ path, kind }) => kind === 'text' && /\.bib$/i.test(path))
 
-function append(work: Workspace, list: string, words: string): void {
+export function append(work: Workspace, list: string, words: string): void {
   const doc = work.written(list)?.doc
   if (!doc) return
   const before = doc.length === 0 ? '' : doc.line(doc.lines).length === 0 ? '\n' : '\n\n'
@@ -52,7 +52,7 @@ export async function fetchSource({ work, tell }: Pick<Around, 'work' | 'tell'>,
   move(work, file, spot, null)
 }
 
-async function fetched({ work, tell }: Pick<Around, 'work' | 'tell'>, doi: string, name: (key: string) => void): Promise<void> {
+export async function fetched({ work, tell }: Pick<Around, 'work' | 'tell'>, doi: string, name: (key: string) => void): Promise<void> {
   const say = (words: Words) => tell(said(words, work.surface.theme.locale))
   const lists = listsIn(work)
   for (const { id } of lists) {

@@ -24,7 +24,8 @@ body { font-family: var(--font-sans); font-size: var(--text-sm); line-height: va
 .tree { display: flex; flex: 1 1 60%; flex-direction: column; min-height: 0; }
 .outline { display: flex; flex: 0 1 auto; flex-direction: column; min-height: calc(var(--spacing) * 20); max-height: 45%; border-top: 1px solid var(--border); }
 .loading { width: min(100%, 20rem); height: 6px; margin-top: var(--spacing); accent-color: var(--primary); }
-.outline .quiet { padding-block: 0 calc(var(--spacing) * 3); }
+.outline .by { flex: none; max-width: 45%; margin-inline-start: auto; padding: 0; font-size: var(--text-xs); }
+.outline li.quiet { padding-block: 0 calc(var(--spacing) * 3); }
 .side ul { flex: 1; min-height: 0; margin: 0; padding: 0 calc(var(--spacing) * 2) calc(var(--spacing) * 2); overflow: auto; list-style: none; }
 .side li { display: flex; align-items: center; border-radius: var(--radius-md); }
 .side li:not(.quiet):hover { background: var(--accent); }

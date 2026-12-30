@@ -6,7 +6,7 @@ import { CLASSES, ENVIRONMENTS, inside, PACKAGES, PLAIN, TAKING } from './known.
 import type { Facts, Source } from './scan.ts'
 
 export type Elsewhere = Source & { words: string; project: string }
-export type Sourcing = { fetch: (file: string, doi: string, at: number) => void; elsewhere: (typed: string) => Promise<Elsewhere[]>; bring: (source: Elsewhere) => void }
+export type Sourcing = { fetch: (file: string, doi: string, at: number) => void; elsewhere: (typed: string) => Promise<Elsewhere[]>; bring: (source: Elsewhere) => void; create: (file: string, at: number) => void; label: () => string }
 export type Project = { facts: () => Facts[]; entries: () => readonly Entry[]; file?: string; hasDoi?: () => boolean; sourcing?: () => Sourcing | null }
 
 const FEW = 3
@@ -89,6 +89,11 @@ function fetched(typed: string, project: Project): Completion[] {
   return [{ label: doi, detail: 'doi.org', type: 'constant', apply: choosing(doi, (at) => sourcing.fetch(file, doi, at)) }]
 }
 
+function created({ file, sourcing }: Project): Completion[] {
+  const given = sourcing?.()
+  return file && given ? [{ label: given.label(), type: 'type', apply: choosing('', (at) => given.create(file, at)) }] : []
+}
+
 const citedIn = ({ state, pos }: CompletionContext): string | null => {
   const line = state.doc.lineAt(pos)
   const cited = CITATIONS.exec(line.text.slice(0, pos - line.from))
@@ -133,7 +138,7 @@ export function completing(project: Project): CompletionSource {
     const cited = citedIn(context)
     if (cited !== null) {
       const typed = cited
-      return { from: context.pos - typed.length, options: [...fetched(typed, project), ...sourcesFor(typed, facts().flatMap(({ sources }) => sources))], filter: false }
+      return { from: context.pos - typed.length, options: [...fetched(typed, project), ...sourcesFor(typed, facts().flatMap(({ sources }) => sources)), ...created(project)], filter: false }
     }
     for (const [shape, options] of inBraces) {
       const found = shape.exec(before)
