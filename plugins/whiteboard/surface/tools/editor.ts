@@ -38,6 +38,7 @@ export class Editor {
   readonly me: string
   takenBy: (id: string) => string | null = () => null
   onTaken: (name: string) => void = () => undefined
+  finish: () => void = () => undefined
 
   constructor(private parts: Parts) {
     this.board = parts.board

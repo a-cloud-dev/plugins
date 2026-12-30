@@ -20,6 +20,8 @@ export class Hall {
   most = MOST_OPS
   snapshot: { version: number; data: string } | null = null
   loses: (() => boolean) | null = null
+  fails: (() => boolean) | null = null
+  fault = 503
   refuses: ((op: string) => boolean) | null = null
   private seats: Seat[] = []
   private count = 0
@@ -85,7 +87,7 @@ export class Hall {
   private room(seat: Seat): LiveRoom {
     const through = async (): Promise<void> => {
       await soon()
-      if (seat.isCut) throw new Error('no connection')
+      if (seat.isCut) throw new Error('Network error')
     }
     return {
       send: async (texts, { after, batch = '' }) => {
@@ -122,8 +124,9 @@ export class Hall {
   private store(seat: Seat, texts: readonly string[], after: number, batch: string): { outcome: 'stored' | 'behind' | 'full'; version: number } {
     const before = this.ops.findLast((op) => op.batch === batch)
     if (before) return { outcome: 'stored', version: before.seq }
-    if (new TextEncoder().encode(texts.join('')).length > MOST_BYTES || texts.some((text) => this.refuses?.(text))) throw new Error('refused')
-    if (!seat.write) throw new Error('refused')
+    if (new TextEncoder().encode(texts.join('')).length > MOST_BYTES || texts.some((text) => this.refuses?.(text))) throw new Error('Request failed with status 422')
+    if (this.fails?.()) throw new Error(`Request failed with status ${this.fault}`)
+    if (!seat.write) throw new Error('Request failed with status 403')
     if (after !== this.head) return { outcome: 'behind', version: this.head }
     if (this.ops.length + texts.length > this.most) return { outcome: 'full', version: this.head }
     const added = texts.map((data, at) => ({ seq: this.head + at + 1, by: seat.person, batch, data }))
@@ -188,12 +191,12 @@ export class Drive {
 
 export type Desk = { board: Board; room: Room; change: (changes: Changes) => void; cut: () => void; back: () => void; seat: () => Seat; signals: unknown[] }
 
-export async function sit(hall: Hall, drive: Drive, person: string, write = true, longest = 80): Promise<Desk> {
+export async function sit(hall: Hall, drive: Drive, person: string, write = true, longest = 80, onEnd: () => void = () => undefined): Promise<Desk> {
   const board = new Board()
   const signals: unknown[] = []
   const { join, seat } = hall.join(person, write)
   const times = { flush: 5, rest: 30, longest, known: 60, retry: 10 }
-  const room = new Room({ join, shelf: drive.shelf, board, onSignal: (_, data) => signals.push(data), times }, await drive.shelf.load())
+  const room = new Room({ join, shelf: drive.shelf, board, onSignal: (_, data) => signals.push(data), onEnd, times }, await drive.shelf.load())
   await room.start()
   const change = (changes: Changes): void => {
     board.change(changes)

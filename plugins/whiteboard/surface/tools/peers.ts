@@ -106,10 +106,10 @@ export class Peers {
       peer.at ??= peer.aim
     } else peer.at = peer.aim = null
     if (Array.isArray(data.v) && data.v.length === 4) peer.view = { x: numberOf(data.v[0]), y: numberOf(data.v[1]), w: numberOf(data.v[2], 1), h: numberOf(data.v[3], 1) }
-    peer.edits = typeof data.e === 'string' ? data.e : null
+    peer.edits = member.writes && typeof data.e === 'string' ? data.e : null
     this.peers.set(from, peer)
     this.cheered(peer, data.r)
-    if (Array.isArray(data.l)) {
+    if (member.writes && Array.isArray(data.l)) {
       peer.lifted = new Map(data.l.slice(0, 200).flatMap((raw: unknown) => this.raised(raw)))
       peer.until = Infinity
       this.relift()

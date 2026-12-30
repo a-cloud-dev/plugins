@@ -9,6 +9,7 @@ import { listen } from '../tools/keys.ts'
 import { more } from '../tools/menus.ts'
 import { built, isTemplate, type Template } from '../tools/templates.ts'
 import { out, wayOf } from '../out/out.ts'
+import { whenFirst } from '../tools/first.ts'
 import type { Session } from '../tools/session.ts'
 import { Chosen } from './Chosen.tsx'
 import { Cheers } from './Cheers.tsx'
@@ -51,6 +52,17 @@ function useBar(session: Session): void {
   }, [session])
 }
 
+function useFirst({ area, board, room }: Session, lay: (name: Template) => void): void {
+  useEffect(() => {
+    const name = area.data.template
+    if (!isTemplate(name)) return
+    return whenFirst(room, board, (isEmpty) => {
+      if (isEmpty) lay(name)
+      area.send('laid')
+    })
+  }, [room])
+}
+
 function useLinking(session: Session): () => void {
   const say = useWords()
   return async () => {
@@ -87,10 +99,7 @@ export function Board({ session }: { session: Session }) {
   }
   const template = (name: Template): void => clip.lay(built(name, say))
   useBar(session)
-  useEffect(() => {
-    const name = area.data.template
-    if (isTemplate(name) && session.board.size === 0 && editor.state.writes) template(name)
-  }, [session])
+  useFirst(session, template)
   useEffect(
     () =>
       area.onMessage(({ type, data }) => {

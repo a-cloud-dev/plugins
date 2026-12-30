@@ -6,10 +6,10 @@ import type { Area } from './file/desk.ts'
 import { begin, type Session } from './tools/session.ts'
 import { Board } from './ui/Board.tsx'
 import { nameOf } from './ui/Outline.tsx'
-import { Safe, Stopped } from './ui/Safe.tsx'
+import { Safe, Stopped, type Held } from './ui/Safe.tsx'
 import './whiteboard.css'
 
-function useSession(area: Area, say: ReturnType<typeof useWords>) {
+function useSession(area: Area, held: Held, say: ReturnType<typeof useWords>) {
   const host = useRef<HTMLDivElement>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [isBroken, setBroken] = useState(false)
@@ -19,6 +19,7 @@ function useSession(area: Area, say: ReturnType<typeof useWords>) {
     let stop = (): void => undefined
     begin(area, place, (thing) => (thing.text === '' ? nameOf(thing, say) : thing.text)).then(
       (made) => {
+        held.session = made
         const fit = (): void => made.stage.size(place.clientWidth, place.clientHeight, devicePixelRatio)
         const watch = new ResizeObserver(fit)
         watch.observe(place)
@@ -40,10 +41,10 @@ function useSession(area: Area, say: ReturnType<typeof useWords>) {
   return { host, session, isBroken }
 }
 
-function Shown({ area }: { area: Area }) {
+function Shown({ area, held }: { area: Area; held: Held }) {
   const say = useWords()
-  const { host, session, isBroken } = useSession(area, say)
-  if (isBroken) return <Stopped onAgain={() => area.send('again')} />
+  const { host, session, isBroken } = useSession(area, held, say)
+  if (isBroken) return <Stopped area={area} held={held} />
   return (
     <main className="board" aria-busy={session === null}>
       <div ref={host} className="stage" onPointerDown={({ currentTarget }) => currentTarget.classList.remove('keyed')} onKeyUp={({ currentTarget, key }) => key === 'Tab' && currentTarget.classList.add('keyed')} tabIndex={0} role="application" aria-label={say(['Board. Tab goes from one thing to the next, the arrow keys move it, Enter writes in it.', 'Board. Mit Tab geht es von einem Ding zum nächsten, die Pfeiltasten verschieben es, mit Eingabe schreibst du hinein.'])} />
@@ -53,12 +54,13 @@ function Shown({ area }: { area: Area }) {
 }
 
 function Root({ area }: { area: Area }) {
+  const [held] = useState<Held>({ session: null })
   const [locale, setLocale] = useState(area.theme.locale)
   useEffect(() => area.onTheme((theme) => setLocale(theme.locale)), [area])
   return (
     <LocaleContext value={locale}>
-      <Safe onAgain={() => area.send('again')}>
-        <Shown area={area} />
+      <Safe instead={() => <Stopped area={area} held={held} />}>
+        <Shown area={area} held={held} />
       </Safe>
     </LocaleContext>
   )

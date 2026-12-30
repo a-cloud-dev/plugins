@@ -18,6 +18,12 @@ type Desk = {
 const SLOWEST = 15
 const LATE = 8
 const TRIES = 3
+const REFUSALS = [400, 403, 413, 422]
+
+function isRefusal(failure: unknown): boolean {
+  const [, status] = /status (\d{3})/.exec(failure instanceof Error ? failure.message : '') ?? []
+  return REFUSALS.includes(Number(status))
+}
 
 export class Sender {
   isShut = false
@@ -27,6 +33,7 @@ export class Sender {
 
   async send(text: string, batch: string, isFirst = false): Promise<Sending> {
     let missed = 0
+    let refused = 0
     let behind = 0
     let after = 0
     while (!this.isShut) {
@@ -36,6 +43,7 @@ export class Sender {
       try {
         const { outcome, version } = await room.send([text], { after: Math.max(after, this.desk.log.end), batch })
         missed = 0
+        refused = 0
         this.cut(false)
         if (outcome === 'stored') return this.stored(text, batch, version)
         if (outcome === 'behind' && isFirst) {
@@ -49,9 +57,10 @@ export class Sender {
         }
         behind += 1
         if (behind > 1) await this.rest(Math.random() * Math.min(behind, 8) * (10 + this.desk.crowd() * 10))
-      } catch {
+      } catch (failure) {
         missed += 1
-        if (missed >= TRIES && (await this.desk.answers())) {
+        refused = isRefusal(failure) ? refused + 1 : 0
+        if (refused >= TRIES && (await this.desk.answers())) {
           this.cut(false)
           return 'refused'
         }

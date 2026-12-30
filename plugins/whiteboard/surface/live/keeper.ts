@@ -3,12 +3,14 @@ import { keptText } from './log.ts'
 import type { Shared, Stored } from './roles.ts'
 
 const LOOSE_STEPS = 2000
+const PATIENCE = 4
 
 export class Keeper {
   private timer: ReturnType<typeof setTimeout> | null = null
   private due = 0
   private isSaving = false
   private isFull = false
+  private asked = 0
   private isAgain = false
   private fails = 0
   private mark: Mark | null = null
@@ -76,7 +78,12 @@ export class Keeper {
     if (this.isFull) return
     this.isFull = true
     setTimeout(() => (this.isFull = false), this.shared.times.known)
-    if (!this.shared.members.leads) return void this.shared.live()?.signal('full').catch(() => undefined)
+    if (!this.shared.members.leads) {
+      void this.shared.live()?.signal('full').catch(() => undefined)
+      this.asked += 1
+      if (this.asked < PATIENCE) return
+    }
+    this.asked = 0
     void this.trim().then(() => this.keep())
   }
 

@@ -73,7 +73,7 @@ test('what was not sent goes with the board that is opened again, and the page w
   expect(page.find('Page').props.unsaved).toBe(true)
 
   await tell(page, 'state', { ...state, state: 'opening' })
-  expect(page.surfaced.filter(({ type }) => type === 'carried')).toMatchObject([{ data: '{"batch":"a.1"}' }])
+  expect(page.surfaced.filter(({ type }) => type === 'carried')).toMatchObject([{ data: ['{"batch":"a.1"}'] }])
   await tell(page, 'carried', null)
   expect(page.find('Page').props.unsaved).toBe(false)
   page.close()
@@ -106,5 +106,36 @@ test('a copy goes into the files, where needed into a chosen folder, and is open
   expect(page.surfaced.map(({ type }) => type)).toContain('kept')
   await page.fire(page.find('Toast'), 'action', null)
   expect(page.visits.at(-1)).toMatchObject({ method: 'get', path: '/edit/12' })
+  page.close()
+})
+
+test('unsent work waits through a board that could not be opened, and joins what comes later', async () => {
+  const page = await open('Editor', board)
+  const carried = () => page.surfaced.filter(({ type }) => type === 'carried').map(({ data }) => data)
+  await tell(page, 'state', { ...state, state: 'closed', losing: true })
+  await tell(page, 'again', 'first')
+  await tell(page, 'stopped', null)
+  await tell(page, 'again', null)
+  expect(page.find('Page').props.unsaved).toBe(true)
+  await tell(page, 'again', 'second')
+  await tell(page, 'again', 'second')
+  await tell(page, 'state', { ...state, state: 'opening' })
+
+  expect(carried()).toEqual([['first'], ['first', 'second']])
+  page.close()
+})
+
+test('a copy ends the waiting of unsent work', async () => {
+  const page = await openPage({ view: 'Editor', data: board, visit: ({ path }) => (path === '/bring' ? { value: '12' } : {}) })
+  await tell(page, 'again', 'first')
+  await tell(page, 'copy', 'up1')
+  expect(page.find('Page').props.unsaved).toBe(false)
+  page.close()
+})
+
+test('a template leaves the address once it is laid', async () => {
+  const page = await open('Editor', { ...board, template: 'mind' })
+  await tell(page, 'laid', null)
+  expect(page.visits.findLast(({ method }) => method === 'get')).toMatchObject({ path: '/edit/7' })
   page.close()
 })

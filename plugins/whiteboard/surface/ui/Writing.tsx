@@ -60,10 +60,15 @@ function Field({ session, id, measure }: { session: Session; id: string; measure
   useLayoutEffect(() => {
     field.current?.focus({ preventScroll: true })
     field.current?.select()
-    return () => {
+    const finish = (): void => {
       send()
       const last = board.get(id)
       if (last?.kind === 'text' && last.text.trim() === '') editor.remove([id])
+    }
+    editor.finish = finish
+    return () => {
+      finish()
+      if (editor.finish === finish) editor.finish = () => undefined
     }
   }, [])
   if (!thing) return null

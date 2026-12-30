@@ -24,7 +24,7 @@ async function two(things = [box('old'), box('gone')]) {
 }
 
 const idsOf = (things: readonly { id: string }[]): string[] => things.map(({ id }) => id).sort()
-const over = (from: Desk) => carriedOf(carriedText(from.room.left))
+const over = (from: Desk) => carriedOf(carriedText(from.room.left, from.room.whole().things)).left
 
 describe('a room that was closed', () => {
   it('can only be looked at, at once', async () => {
@@ -69,7 +69,7 @@ describe('a room that was closed', () => {
     hall.close(mine.seat(), 'revoked')
     other.change(removing(['new']))
     await until(() => isEven([other]))
-    expect(mine.room.left.flying.size).toBe(1)
+    expect(mine.room.left.map(({ batch }) => batch !== '')).toEqual([true])
 
     const again = await joined(hall, drive, '1')
     again.room.bring(over(mine))

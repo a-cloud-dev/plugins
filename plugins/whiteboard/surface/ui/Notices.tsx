@@ -26,7 +26,7 @@ const wordsOf = (what: Notice, name: string): Words =>
   })[what]
 
 function lastingOf({ state, saved, left, writes, closed }: Look): Words | null {
-  if (state === 'cut') return ['No connection. You can go on, your changes follow later. Leave this page open.', 'Keine Verbindung. Du kannst weiterarbeiten, deine Änderungen folgen später. Lass diese Seite offen.']
+  if (state === 'cut') return ['No connection. You can go on, your changes follow later. Leave this page open, or keep a copy.', 'Keine Verbindung. Du kannst weiterarbeiten, deine Änderungen folgen später. Lass diese Seite offen oder sichere eine Kopie.']
   if (state === 'closed' && left && closed === 'updated') return ['This app was updated. Your last changes are not saved yet: keep a copy of them, then open the board again.', 'Diese App wurde aktualisiert. Deine letzten Änderungen sind noch nicht gespeichert: Sichere eine Kopie davon und öffne das Board dann neu.']
   if (state === 'closed' && left) return ['This board can no longer be changed here, and your last changes are not saved yet. Open it again, or keep a copy.', 'Dieses Board lässt sich hier nicht mehr ändern, und deine letzten Änderungen sind noch nicht gespeichert. Öffne es neu oder sichere eine Kopie.']
   if (state === 'closed') return ['This board can no longer be changed here. Open it again.', 'Dieses Board lässt sich hier nicht mehr ändern. Öffne es neu.']
@@ -38,8 +38,8 @@ function lastingOf({ state, saved, left, writes, closed }: Look): Words | null {
 
 export function waysOf({ state, saved, left, writes, closed }: Look, room: Session['room']): { mayCopy: boolean; mayReopen: boolean } {
   const isLost = left && (state === 'closed' || (state === 'open' && !writes))
-  const isCarried = !left || (closed !== 'updated' && carriedText(room.left) !== null)
-  return { mayCopy: isLost || saved === 'refused', mayReopen: state === 'closed' && isCarried }
+  const isCarried = !left || (closed !== 'updated' && carriedText(room.left, room.whole().things) !== null)
+  return { mayCopy: isLost || state === 'cut' || saved === 'refused', mayReopen: state === 'closed' && isCarried }
 }
 
 export function Notices({ session }: { session: Session }) {

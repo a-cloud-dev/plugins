@@ -3,7 +3,7 @@ import { Stage } from '../draw/stage.ts'
 import { Page, type Area } from '../file/desk.ts'
 import { Pictures } from '../file/pictures.ts'
 import { FileShelf } from '../file/shelf.ts'
-import { carriedOf, carriedText } from '../live/left.ts'
+import { carriedOf, carriedText, withLeft, type Carried } from '../live/left.ts'
 import { Room } from '../live/room.ts'
 import { Store } from '../core/store.ts'
 import { Board } from '../model/board.ts'
@@ -76,7 +76,7 @@ export async function begin(area: Area, host: HTMLElement, label: (thing: Thing)
   const stage = new Stage({ host, board, measure, picture: pictures.get, label })
   const content = await shelf.first()
   const editor = new Editor({ board, stage, measure, me: area.data.person, onChange: () => parts.room?.soon() })
-  const room = new Room({ join: (handlers) => area.live.join('file', area.data.file, handlers), shelf, board, onSignal: (from, data) => parts.peers?.hear(from, data) }, content)
+  const room = new Room({ join: (handlers) => area.live.join('file', area.data.file, handlers), shelf, board, onSignal: (from, data) => parts.peers?.hear(from, data), onEnd: () => editor.finish() }, content)
   const signals = colours()
   const peers = new Peers(room, stage, board, signals.of)
   Object.assign(parts, { room, peers })
@@ -133,22 +133,31 @@ export async function begin(area: Area, host: HTMLElement, label: (thing: Thing)
     stage.again()
   })
   const copy = async (): Promise<void> => {
+    editor.finish()
     editor.edit(null)
     const made = await shelf.copy(room.whole()).catch(() => null)
     if (!made) return tell('unmade')
     if (made.isBare) tell('bare')
     area.send('copy', made.upload)
   }
-  const again = (): void => area.send('again', carriedText(room.left))
+  const again = (): void => area.send('again', carriedText(room.rest(), room.whole().things))
   area.onMessage(({ type, data }) => {
     if (type === 'kept') room.kept()
     if (type !== 'carried') return
-    room.bring(carriedOf(data))
+    room.bring(carriedOf(data).left)
     area.send('carried')
   })
   watching({ editor, room, tell, peers })
   editor.store.set({ writes: area.data.writable })
   return { area, page, board, stage, editor, desk, room, peers, pointer, clip, pictures, extra, talk, meeting, cheers, drawn, cheer, tell, copy, again, follow, menu }
+}
+
+export async function rescued(area: Area, { left, seen }: Carried): Promise<string | null> {
+  const page = new Page(area)
+  const shelf = new FileShelf(page, new Pictures(page, () => undefined, async () => undefined), measurer())
+  const content = await shelf.first().catch(() => null)
+  const made = await shelf.copy({ things: withLeft(content?.things ?? seen, left), meta: content?.meta ?? {} }).catch(() => null)
+  return made && made.upload
 }
 
 function watching({ editor, room, tell, peers }: Pick<Session, 'editor' | 'room' | 'tell' | 'peers'>): void {

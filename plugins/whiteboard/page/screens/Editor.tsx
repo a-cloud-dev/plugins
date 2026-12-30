@@ -92,6 +92,7 @@ export function Editor({ file = '', name = '', version = '', writable = false, p
   const hear = ({ type, data }: { type: string; data: Json }) => {
     if (type === 'state') return setTold(toldOf(askedOf(data)))
     if (again.hear(type, data)) return
+    if (type === 'laid') return void visit('get', get(`/edit/${file}`))
     if (type === 'pick') return adding.ask(String(askedOf(data).id))
     if (type === 'export') return out.take(askedOf(data))
     if (type === 'comment') return talk.begin(spotOf(askedOf(data)))

@@ -2,20 +2,21 @@ import type { LiveHandlers, LiveRoom } from '@a-cloud/ui/surface'
 import { Bell, Queue } from '../core/bell.ts'
 import { Store } from '../core/store.ts'
 import type { Board } from '../model/board.ts'
-import { beginText, metaText, packed, type Changes } from '../model/change.ts'
+import { metaText, type Changes } from '../model/change.ts'
 import { freshId, type Plain } from '../model/thing.ts'
 import { Carrier } from './carrier.ts'
 import { Keeper } from './keeper.ts'
 import { entryOf, Log, type Entry } from './log.ts'
 import { isLeft, leftOf, NOTHING, put, Refused, withLeft, type Left } from './left.ts'
 import { Members } from './members.ts'
-import { BATCH, type Closed, type Content, type Join, type Look, type Shared, type Shelf, type Times } from './roles.ts'
+import { type Closed, type Content, type Join, type Look, type Shared, type Shelf, type Times } from './roles.ts'
 import { Sender } from './sender.ts'
+import { Settler } from './settler.ts'
 
-type Parts = { readonly join: Join; readonly shelf: Shelf; readonly board: Board; readonly onSignal: (from: string, data: unknown) => void; readonly times?: Partial<Times> }
+type Parts = { readonly join: Join; readonly shelf: Shelf; readonly board: Board; readonly onSignal: (from: string, data: unknown) => void; readonly onEnd?: () => void; readonly times?: Partial<Times> }
 
 const TIMES: Times = { flush: 200, rest: 2000, longest: 15_000, known: 3000, retry: 1000 }
-const LONELY_MS = 60_000
+const PATIENCE = 4
 
 export class Room {
   readonly store = new Store<Look>({ state: 'opening', saved: 'saved', writes: false, refused: 0, left: false, closed: null })
@@ -29,12 +30,13 @@ export class Room {
   private carrier: Carrier
   private keeper: Keeper
   private times: Times
-  private begun = 0
+  private settler: Settler
   private isSettled = false
+  private isShown = false
   private refused = new Refused()
   left = NOTHING
 
-  constructor(private parts: Parts, private content: Content) {
+  constructor(private parts: Parts, content: Content) {
     this.times = { ...TIMES, ...parts.times }
     this.members = new Members(this.key, () => this.live)
     this.sender = new Sender({
@@ -52,6 +54,7 @@ export class Room {
     const shared: Shared = { board, shelf, log: this.log, bell: this.bell, members: this.members, sender: this.sender, store: this.store, times: this.times, live: () => this.live, isSettled: () => this.isSettled, refused: (changes) => this.refused.add(changes) }
     this.carrier = new Carrier(shared, this.key)
     this.keeper = new Keeper(shared, (text) => this.carrier.note(text), () => this.line.run(() => this.moved(null)), content.version)
+    this.settler = new Settler(shared, this.key, content, (at, found) => this.sit(at, found), (found) => this.show(found))
     board.begin(content.things, content.meta)
   }
 
@@ -92,8 +95,14 @@ export class Room {
 
   bring(left: Left): void {
     if (!isLeft(left)) return
-    this.leave(left)
+    this.leave([...left, ...this.left])
     this.restore()
+  }
+
+  rest(): Left {
+    if (this.store.get().state === 'closed') return this.left
+    this.parts.onEnd?.()
+    return [...this.left, ...leftOf(this.parts.board, this.carrier.flying, this.refused.fresh)]
   }
 
   kept(): void {
@@ -113,7 +122,7 @@ export class Room {
   }
 
   private look(isCut: boolean): void {
-    if (this.store.get().state !== 'closed') this.store.set({ state: isCut ? 'cut' : this.isSettled ? 'open' : 'opening' })
+    if (this.store.get().state !== 'closed') this.store.set({ state: isCut ? 'cut' : this.isSettled || this.isShown ? 'open' : 'opening' })
   }
 
   private handlers(): LiveHandlers {
@@ -147,7 +156,9 @@ export class Room {
   }
 
   private close(reason: Closed): void {
+    if (this.store.get().state === 'closed') return
     const { board } = this.parts
+    this.parts.onEnd?.()
     this.sender.isShut = true
     this.hold(reason === 'reverted' ? board.unsaved() : this.refused.fresh)
     this.members.writes = false
@@ -158,7 +169,7 @@ export class Room {
   private hold(unsaved: Changes = this.refused.fresh): void {
     const left = leftOf(this.parts.board, this.carrier.flying, unsaved)
     this.refused.clear()
-    if (isLeft(left)) this.leave(left)
+    if (isLeft(left)) this.leave([...this.left, ...left])
   }
 
   private leave(left: Left): void {
@@ -168,10 +179,7 @@ export class Room {
 
   private restore(): void {
     if (!isLeft(this.left) || !this.isSettled || !this.members.writes || this.sender.isShut) return
-    const { batch, flying, waiting } = this.left
-    const { board } = this.parts
-    if (batch === '' || !this.log.has(batch)) put(board, flying)
-    put(board, waiting)
+    for (const { batch, changes } of this.left) if (batch === '' || !this.log.has(batch)) put(this.parts.board, changes)
     this.leave(NOTHING)
     this.soon()
   }
@@ -179,6 +187,7 @@ export class Room {
   private rights(write: boolean): void {
     const { board } = this.parts
     if (!write) {
+      this.parts.onEnd?.()
       this.hold()
       board.give()
     }
@@ -219,65 +228,21 @@ export class Room {
   }
 
   private settle(): Promise<void> {
-    return this.line.run(() => this.settling())
+    return this.line.run(() => this.settler.settle())
   }
 
-  private get isAnchored(): boolean {
-    return this.log.anchor(this.content.version) !== null
+  private show({ things, meta }: Content): void {
+    this.parts.board.begin(things, meta)
+    this.isShown = true
+    this.look(false)
   }
 
-  private get mayBegin(): boolean {
-    return this.members.begins && this.log.isBlank
-  }
-
-  private async settling(): Promise<void> {
-    for (let tries = 0; !this.isSettled && !this.sender.isShut; tries += 1) {
-      const at = this.log.anchor(this.content.version)
-      if (at !== null) return this.sit(at)
-      if (this.mayBegin || (this.members.begins && tries > 1)) {
-        await this.anew()
-        continue
-      }
-      await this.bell.until(() => this.sender.isShut || this.isAnchored || this.mayBegin, this.times.known)
-      if (this.isAnchored || this.mayBegin) continue
-      if (tries > 0 && this.members.isLed) void this.live?.signal('moved').catch(() => undefined)
-      const isLonely = this.log.isBlank && !this.members.writes
-      if (isLonely) await this.bell.until(() => this.sender.isShut || !this.log.isBlank || this.members.writes, LONELY_MS)
-      else await this.reload()
-    }
-  }
-
-  private async reload(): Promise<void> {
-    this.content = await this.parts.shelf.load().catch(() => this.content)
-  }
-
-  private async anew(): Promise<void> {
-    await this.reload()
-    if (this.isAnchored) return
-    const wasSettled = this.isSettled
-    const isWiped = this.log.isBlank
-    if ((await this.begin(beginText(this.content.version), true)) !== 'stored') return
-    const at = this.log.anchor(this.content.version)
-    if (at === null) return
-    let loose: Changes = wasSettled || isWiped ? this.parts.board.unsaved() : this.log.loose(at)
-    while (loose.size > 0 && !this.sender.isShut) {
-      const { text, changes } = packed(loose, BATCH)
-      await this.begin(text)
-      loose = new Map([...loose].filter(([id]) => !changes.has(id)))
-    }
-  }
-
-  private begin(text: string, isFirst = false) {
-    this.begun += 1
-    return this.sender.send(text, `${this.key}b.${this.begun}`, isFirst)
-  }
-
-  private sit(at: number): void {
+  private sit(at: number, { version, things, meta }: Content): void {
     const { board } = this.parts
-    board.begin(this.content.things, this.content.meta)
+    board.begin(things, meta)
     if (this.carrier.isBusy && this.log.has(this.carrier.flying)) board.drop()
     this.isSettled = true
-    this.keeper.version = this.content.version
+    this.keeper.version = version
     for (const entry of this.log.since(at)) if (this.isSettled) this.apply(entry)
     this.members.ready = true
     this.members.now()
@@ -289,9 +254,12 @@ export class Room {
   private async moved(version: string | null): Promise<void> {
     const isKnown = (newest: string) => this.sender.isShut || !this.isSettled || this.keeper.version === newest || this.log.anchor(newest) !== null
     if (version && (await this.bell.until(() => isKnown(version), this.times.known))) return
-    if (!this.members.leads) return void this.live?.signal('moved').catch(() => undefined)
+    if (!this.members.leads) {
+      void this.live?.signal('moved').catch(() => undefined)
+      if (!this.members.writes || (await this.bell.until(() => isKnown(version ?? ''), this.times.known * PATIENCE))) return
+    }
     const newest = await this.parts.shelf.load().catch(() => null)
     if (!newest || (await this.bell.until(() => isKnown(newest.version), this.times.known))) return
-    await this.anew()
+    await this.settler.anew()
   }
 }
