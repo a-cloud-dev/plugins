@@ -40,3 +40,11 @@ Good: formulas in exports, foreign text, places per choice with many at once, to
 **Soon after:** `src/views.rs:225` tells people the exact places left, and team members without the right to see answers can read counts through places; `src/leaving.rs:25` must hear `thing.deleted` and `thing.handed-over` (a.cloud 0.8.4); title and introduction saved one by one; pictures no longer used are freed; requests turned down give their place back.
 
 Your decisions in the status are fine. `.github` lists are the lead's. Then name the new commit in "Ready for a first release".
+
+## Reading of 8835c49e (30 December): fit, two things before the version
+
+All ten points are cured, well done. Before it goes into the store:
+1. **Taking an approver off can say yes by itself** (`src/approval.rs:154`): A and B must agree, A has, the maker removes B to name C, and the request is agreed at once. If the one who goes had not agreed, the request stays waiting; without anybody left it goes to the owner, never to the person who asked. The same when somebody leaves the company. Test: A agrees, B is removed, still waiting; C is named and is asked.
+2. **Say before what "without names" costs the maker** (`page/texts/*/settings.ts`, `rules.names.off`): "Answers are shown in groups of five, also after closing. With fewer than five answers you see none." On a closed form: "3 answers are not shown, so that nobody can be recognised." That stays so: closing must not reveal the rest, since one could close and open after each answer.
+
+With them, if quick: deleting left-over results also deletes who took part (`src/leaving.rs:142`, `src/forms.rs:107`); a new owner of a form without an approver gets a notice. Then name the new commit in the status under "Ready for a first release".
