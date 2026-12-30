@@ -1,6 +1,6 @@
-import type { SurfaceAnchor, SurfaceEntry } from '@a-cloud/ui/surface'
+import type { SurfaceAnchor } from '@a-cloud/ui/surface'
 import { createContext, useContext, useEffect, useRef, type RefObject } from 'react'
-import { withoutKeys } from './entries.ts'
+import { withoutKeys, type Choice } from './entries.ts'
 import type { Link, MessageView } from './link.ts'
 
 export const LinkContext = createContext<Link | null>(null)
@@ -31,7 +31,7 @@ export function useRun() {
 
 export function useMenu() {
   const { menu } = useLink()
-  return async (label: string, entries: readonly SurfaceEntry[], at: SurfaceAnchor, choose: (id: string) => void): Promise<void> => {
+  return async (label: string, entries: readonly Choice[], at: SurfaceAnchor, choose: (id: string) => void): Promise<void> => {
     const id = await menu(matchMedia('(pointer: coarse)').matches ? withoutKeys(entries) : entries, { at, label })
     if (id !== null) choose(id)
   }
