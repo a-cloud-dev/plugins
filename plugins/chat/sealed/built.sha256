@@ -1,3 +1,5 @@
 015fa156c32ef8d2ef87f36857a502caec0fc72ae4d51269b376433586350181  sources
 6c8518c4720d73506fa3b49d11d6893bf48df6d46fccf6a1de61cfd24842c50e  aarch64-apple-darwin/keys.js
 49a7c43859a5a06df9c8a0e7b8a38512348fa2e31260f4f7062b7801206c4dcc  aarch64-apple-darwin/keys_bg.wasm
+6efbe4f3100a3be7a2c8f0d95c3c95c2bdb75b2c79bb96bc5072577cd34882a9  x86_64-unknown-linux-gnu/keys.js
+f89b8336cb3c7ebfaf8ddbf2d44a2dc12e5ebbdf6b9662812a343c2ce6910ff5  x86_64-unknown-linux-gnu/keys_bg.wasm
