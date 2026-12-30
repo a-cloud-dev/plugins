@@ -195,7 +195,7 @@ pub fn pictures(album: i64, most: i64) -> Result<Pictures> {
                       p."media_type", p."seconds", p."taken",
                       p."favourite" AND p."person" = $2 AS "favourite", p."glance"
                FROM "kept" k JOIN "photo" p ON p."id" = k."photo"
-               WHERE k."album" = $1 ORDER BY p."file", p."person" <> $2, p."id") AS "all"
+               WHERE k."album" = $1 AND p."gone" IS NULL ORDER BY p."file", p."person" <> $2, p."id") AS "all"
            ORDER BY "taken" DESC, "id" DESC"#,
     )
     .bind(album)
@@ -232,7 +232,7 @@ pub fn reachable(ids: &[i64]) -> Result<Vec<(i64, String)>> {
     }
     let rows: Vec<(Id, String)> = statement(
         r#"SELECT DISTINCT p."id", p."file" FROM "kept" k JOIN "photo" p ON p."id" = k."photo"
-           WHERE k."album" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+           WHERE p."gone" IS NULL AND k."album" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
            AND p."id" IN (SELECT cast(jsonb_array_elements_text($2) AS bigint))"#,
     )
     .bind(Json(albums))

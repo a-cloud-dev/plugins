@@ -61,15 +61,26 @@ fn page(person: &str, after: i64) -> Result<Option<i64>> {
     let last = *last;
     let (ids, files): (Vec<i64>, Vec<String>) = rows.into_iter().unzip();
     let open: Vec<String> = open::still(Some(person), &files)?.into_iter().collect();
-    let turned = statement(
-        r#"UPDATE "photo" SET "shut" = NOT "shut"
-           WHERE "id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
-           AND "shut" = ("file" IN (SELECT jsonb_array_elements_text($2)))"#,
+    let hidden = statement(
+        r#"UPDATE "photo" SET "gone" = now() WHERE "gone" IS NULL
+           AND "id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+           AND "file" NOT IN (SELECT jsonb_array_elements_text($2))"#,
+    )
+    .bind(Json(ids.clone()))
+    .bind(Json(open.clone()))
+    .execute()?;
+    statement(
+        r#"UPDATE "source" SET "again" = now() WHERE "again" IS NULL AND "id" IN (
+               SELECT "within"."source" FROM "within"
+               JOIN "photo" ON "photo"."id" = "within"."photo"
+               WHERE "photo"."gone" IS NOT NULL
+               AND "photo"."id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+               AND "photo"."file" IN (SELECT jsonb_array_elements_text($2)))"#,
     )
     .bind(Json(ids))
     .bind(Json(open))
     .execute()?;
-    if turned > 0 {
+    if hidden > 0 {
         acloud::live::changed(sources::subject(person))?;
     }
     Ok(Some(last))

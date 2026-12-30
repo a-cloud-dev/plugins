@@ -19,9 +19,9 @@ fn photo(app: &mut TestApp, name: &'static str) -> acloud::Result<i64> {
             r#"INSERT INTO "photo" ("person", "file", "version", "name", "media_type", "size",
                    "state", "tries", "due", "taken", "width", "height", "seconds", "camera",
                    "lens", "exposure", "glance", "favourite", "archived", "title", "place", "place_de", "words",
-                           "single", "shut", "compared", "print", "sum")
+                           "single", "compared", "print", "sum")
                VALUES ('1', $1, '1', $1, 'image/jpeg', 9, 'read', 0, now(), 0, 9, 9, 0,
-                   '', '', '', '', false, false, '', '', '', '', false, false, false, '', '') RETURNING "id""#,
+                   '', '', '', '', false, false, '', '', '', '', false, false, '', '') RETURNING "id""#,
         )
         .bind(name.to_owned())
         .one()?;

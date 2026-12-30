@@ -1,6 +1,6 @@
 # Photos: status
 
-Branch `app/photos`. Written 30 December 2026. **From the commit "ask for every file before it is shown" on, the branch needs the SDK of a.cloud 0.8.4 (421c95c) and does not build with the `sdk.commit` of `main`; f4512f48 is the last one for 0.8.3.** The marks for people who are gone are in: an album stays for those it was shared with, everything else of the person goes.
+Branch `app/photos`. Written 30 December 2026. The branch pins the SDK of a.cloud 0.8.4 (421c95c) and needs that server. The marks for people who are gone are in: an album stays for those it was shared with, everything else of the person goes.
 
 | Step | State |
 | --- | --- |
@@ -302,6 +302,7 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - The line in the README and in `release-please-config.json` follow with `app/photos-ready`.
 
 ## Needs from the core
+0. **Tell closed from deleted.** `NotFound`, `granted` and `folder.withdrawn` are the same for a rule, a folder taken back and a deleted file. Smallest form: a reason in the event (`closed`, `taken_back`, `deleted`), or `Denied` for the running part when the file still exists.
 1. **Move a file into the bin**, by a person who may. Step 1 asks for it, the files interface has no such call.
 2. **Large files beside an app**: files in the package came with 0.8.4 and the weights of the faces use it. A package of its own, fetched once, is still wished for the search by content, which would pass 50 MB.
 3. **A small picture of a file as bytes for the component** (longest side 1024). Saves decoding 48 megapixels in 64 MiB, and brings HEIC wherever the platform can.
@@ -327,14 +328,36 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 Taken unchanged from `agents/icons/photos.svg`. The four pictures of the catalog are made anew with it and show the app as it is delivered, without people. The other pictures in this file are older and still show the sign before.
 
 ## Towards the first version
-**Not ready yet, but both missing parts are built** against the SDK of 0.8.4 (421c95c) and tested with its test kit on a real PostgreSQL: 51 and 67 tests in Rust, 64 of page and surfaces, all pass; "Everything fits."; the package is 11.6 MB with the weights in it.
+## Ready for a first release
+Branch **`app/photos-ready`**, on the newest `main` (READYBASE). Version 0.1.0, needs **a.cloud 0.8.4**.
 
-**Never run on a server of 0.8.4:** there is no image of 0.8.4, 0.8.5 or 0.9.0 to fetch (asked on 30 December). So `app/photos-ready` is not cut. To do as soon as there is one, about in this order: a picked folder shows its pictures; the hourly look leaves them there; a rule that closes a folder hides them; faces are found with the weights from the package.
+**In it:** timeline, large view, favourites, archive, earlier years, albums and sharing, people by their faces (off until a person switches it on), search by day, place, camera, folder, name and person, duplicates, map, turning, cropping, light and colour, storing and downloading. German and English, light and dark, phone and desktop.
+
+**Not in it:** deleting (done in Files), search by what is in a picture, videos that load in parts. HEIC needs one device that can read it. All in `docs/limits.md`.
+
+**For you to do:** `sdk.commit` is raised to 421c95c in this branch as you wrote, which concerns the other apps too; I ran only the tests of Photos. `build.sh` needs `photos` in `apps` and, in `engine_of_app`, `models/models.sh` and `places/coast.sh` of `plugins/photos`. The line in the README and the entry in `release-please-config.json` are in.
+
+**Checked on a real server of 0.8.4**, 30 December, 387 pictures of NASA:
+
+| What | Result |
+| --- | --- |
+| Pick a folder, faces with the weights from the package | works |
+| The hourly look | leaves all 387 where they are |
+| A rule of the administrator that closes Files | everything gone from all pages at once; the marks of the server follow after 4 s or, another time, not within 25 s |
+| The rule is lifted | all 387 pictures, 9 favourites, all faces and names back, in under 20 s |
+| Answer of a page, five times each, while faces are looked for | timeline 148 to 268 ms, people 59 to 140 ms, the others 51 to 91 ms |
+| Console on six pages | no errors |
+
+**Fault found and repaired:** "delete only on `NotFound`" is not enough. When a rule closes a folder, the server answers `NotFound` to the running part, leaves the folder out of `files::granted` and tells `folder.withdrawn`, exactly as for a deleted one. The app then deleted all pictures it knew, with favourites, faces and names, within seconds; a rule set by mistake was enough. Now whatever is missing is hidden at once, kept for 30 days and deleted by the job at night, or comes back by itself. **Every app that deletes on these signs has the same fault.** The 30 days are my choice. Taking a folder out inside Photos, switching faces off and deleting an account still delete at once.
+
+**Not tested:** a rule for one folder only (the page of the rules offers only all of Files), a file closed inside a shared album on the server, how long `files::still` takes for many thousand files, a real night, a deleted account on a running server, Safari, Firefox, real phones, two fingers, small children, an update from an older version (there is none).
+
+## How it came there
+Both parts that waited for 0.8.4 are built: 51 and 70 tests in Rust on a real PostgreSQL, 64 of page and surfaces, all pass; "Everything fits."; the package is 11.6 MB with the weights in it.
 
 - **Files closed later.** Before a page of the timeline, an album, a search, the map, the people, the duplicates or the search proposals is answered, every file on it is asked for with `files::still`. If one is closed, all files of the person are asked for and the page is made anew without the closed ones, counts and days included.
 - **Once an hour** the permanent part asks for all files in portions of 500 and marks what is closed, so that counts are right even if the closed file is not on the page. Until then, up to an hour, a count or a day out of sight can still include it. That stands in `docs/limits.md`. Marks and corrections are kept, in case the file is opened again.
-- Tested by a file that is gone in Files without the app having been told: eight addresses say nothing of it, neither name, count, day, place, person nor proposal. The test kit knows no rule that forbids, so a real rule is not tried.
-- **To look at first on the server:** the hourly look asks for a person from the background. In the test kit a given folder is enough for that. If the server wants the consent of "read all files" instead, it would call every file closed and the timelines would be empty; then the hourly look has to go another way.
+- Tested by a file that is gone in Files without the app having been told: eight addresses say nothing of it, neither name, count, day, place, person nor proposal. The test kit knows no rule that forbids; on the server one was tried, see above.
 - **Weights from the package**, with a test that compares their checksums. The table, the address and the code of the page that handed them over are gone.
 
 Done on `app/photos`, 30 December:
@@ -362,4 +385,5 @@ By test on a real PostgreSQL: a picture taken out and one like it that comes lat
 - Not checked: that the pass really runs in a night on a real server (the hours are tested with the database only), a deleted account on a running server, Safari, Firefox, real phones, small children.
 
 ## Next
-As soon as a server of 0.8.4 can be fetched: the points above on it, then `app/photos-ready` with the README line and `release-please-config.json`.
+Your reading of `app/photos-ready`. Then, on `app/photos`: deleting with the new `FileActions` of 0.8.4, and what comes out of the list "Not tested".
+

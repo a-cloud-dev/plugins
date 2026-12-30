@@ -227,7 +227,7 @@ fn a_person_is_named_joined_hidden_and_loses_a_wrong_picture_for_good() -> aclou
 }
 
 #[test]
-fn a_folder_taken_back_takes_its_faces_along() -> acloud::Result<()> {
+fn a_folder_taken_back_hides_its_faces() -> acloud::Result<()> {
     let mut app = started()?;
     let (folder, beach, _) = trip(&mut app)?;
     act(&mut app, "/people/on", &json!({}));
@@ -236,8 +236,7 @@ fn a_folder_taken_back_takes_its_faces_along() -> acloud::Result<()> {
     assert_eq!(people(&mut app), Vec::<String>::new());
 
     app.deliver_file_events()?;
-
-    assert_eq!(counts(&mut app), [0, 0, 0, 1, 0]);
+    assert_eq!(people(&mut app), Vec::<String>::new());
     Ok(())
 }
 

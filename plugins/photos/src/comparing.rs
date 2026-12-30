@@ -22,7 +22,7 @@ pub fn claim() -> Result<Vec<i64>> {
     let now = Timestamp::now();
     let taken: Vec<(i64,)> = statement(
         r#"UPDATE "photo" SET "due" = $1, "tries" = "tries" + 1, "compared" = "tries" >= $4
-           WHERE "id" IN (SELECT "id" FROM "photo" WHERE "state" = 'read' AND NOT "compared"
+           WHERE "id" IN (SELECT "id" FROM "photo" WHERE "state" = 'read' AND "gone" IS NULL AND NOT "compared"
                           AND "due" <= $2 ORDER BY "due", "id" LIMIT $3 FOR UPDATE SKIP LOCKED)
            RETURNING "id""#,
     )
@@ -65,7 +65,7 @@ pub fn claim_same_size() -> Result<Option<i64>> {
     let now = Timestamp::now();
     let taken: Option<(i64,)> = statement(
         r#"UPDATE "photo" SET "due" = $1, "tries" = "tries" + 1
-           WHERE "id" = (SELECT "id" FROM "photo" WHERE "state" = 'read' AND "compared"
+           WHERE "id" = (SELECT "id" FROM "photo" WHERE "state" = 'read' AND "gone" IS NULL AND "compared"
                          AND "sum" = '' AND "tries" < $3 AND "due" <= $2 AND EXISTS (
                              SELECT 1 FROM "photo" AS "other"
                              WHERE "other"."person" = "photo"."person"

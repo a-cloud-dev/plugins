@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use acloud::db::statement;
 use acloud::farewell::Farewell;
 use acloud::files;
@@ -8,6 +10,7 @@ use crate::{grouping, walking};
 use crate::{open, seeking};
 
 const MOST: usize = 50;
+const KEPT: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
 #[data]
 #[derive(Clone)]
@@ -78,34 +81,19 @@ pub fn checked<T>(make: impl Fn(&Reach) -> Result<(T, Vec<String>)>) -> Result<(
     Ok((made, reach))
 }
 
-pub fn forget_lost() -> Result<()> {
-    let lost = reach()?.lost.sources;
-    if lost.is_empty() {
-        return Ok(());
-    }
-    statement(
-        r#"DELETE FROM "source" WHERE "person" = $1
-           AND "id" IN (SELECT cast(jsonb_array_elements_text($2) AS bigint))"#,
-    )
-    .bind(me()?.id)
-    .bind(Json(lost))
-    .execute()?;
-    forget_strays(&me()?.id)
-}
-
 pub fn add(folder: &str) -> Result<i64> {
     let entry = files::get(folder)?;
     if !entry.is_folder() {
         return Err(Error::invalid("choose a folder"));
     }
-    if of_person()?.len() >= MOST {
+    if reach()?.open.len() >= MOST {
         return Err(Error::invalid("there are 50 folders at most"));
     }
     let made: Option<(Id,)> = statement(
         r#"INSERT INTO "source" ("person", "folder", "name", "round", "again", "walked")
            VALUES ($1, $2, $3, 0, $4, false)
            ON CONFLICT ("person", "folder")
-           DO UPDATE SET "name" = excluded."name", "again" = excluded."again"
+           DO UPDATE SET "name" = excluded."name", "again" = excluded."again", "gone" = NULL
            RETURNING "id""#,
     )
     .bind(me()?.id)
@@ -154,17 +142,43 @@ pub fn withdrawn(folder: &str) -> Result<()> {
     for source in holding {
         let is_given = granted.iter().any(|grant| grant.folder.id == source.folder);
         if !is_given {
-            drop_source(&source)?;
+            is_missing(source.id)?;
+            acloud::live::changed(subject(&source.person))?;
         }
     }
     walk_all_again()
 }
 
-pub fn drop_source(source: &Source) -> Result<()> {
-    statement(r#"DELETE FROM "source" WHERE "id" = $1"#)
-        .bind(source.id)
+pub fn is_missing(id: Id) -> Result<()> {
+    for hide in [
+        r#"UPDATE "source" SET "gone" = now() WHERE "gone" IS NULL AND "id" = $1"#,
+        r#"UPDATE "photo" SET "gone" = now() WHERE "gone" IS NULL
+           AND "id" IN (SELECT "photo" FROM "within" WHERE "source" = $1)
+           AND NOT EXISTS (
+               SELECT 1 FROM "within" JOIN "source" ON "source"."id" = "within"."source"
+               WHERE "within"."photo" = "photo"."id" AND "source"."gone" IS NULL)"#,
+    ] {
+        statement(hide).bind(id).execute()?;
+    }
+    Ok(())
+}
+
+pub fn look_again_for_missing() -> Result<()> {
+    statement(r#"UPDATE "source" SET "again" = $1 WHERE "again" IS NULL AND "gone" IS NOT NULL"#)
+        .bind(Timestamp::now())
         .execute()?;
-    forget_strays(&source.person)
+    Ok(())
+}
+
+pub fn forget_long_gone() -> Result<()> {
+    let before = Timestamp::now().minus(KEPT);
+    for forget in [
+        r#"DELETE FROM "photo" WHERE "gone" < $1"#,
+        r#"DELETE FROM "source" WHERE "gone" < $1"#,
+    ] {
+        statement(forget).bind(before).execute()?;
+    }
+    grouping::forget_empty()
 }
 
 pub fn walk_all_again() -> Result<()> {

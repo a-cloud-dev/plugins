@@ -90,7 +90,7 @@ macro_rules! own {
         concat!(
             $before,
             r#" FROM "photo" WHERE "person" = $1 AND "state" = 'read' AND NOT "archived"
-                AND NOT "shut" AND "id" NOT IN (SELECT cast(jsonb_array_elements_text($2 -> 'photos') AS bigint))
+                AND "gone" IS NULL AND "id" NOT IN (SELECT cast(jsonb_array_elements_text($2 -> 'photos') AS bigint))
                 AND (jsonb_array_length($2 -> 'sources') = 0 OR "id" IN (
                     SELECT "photo" FROM "within" WHERE "source" NOT IN (
                         SELECT cast(jsonb_array_elements_text($2 -> 'sources') AS bigint)))) "#,
@@ -275,7 +275,7 @@ fn with_common_first(sames: &[(i64, i64)]) -> Vec<(i64, i64)> {
 
 fn waiting(person: &str) -> Result<i64> {
     let count: Option<(i64,)> = statement(
-        r#"SELECT count(*) FROM "photo" WHERE "person" = $1
+        r#"SELECT count(*) FROM "photo" WHERE "person" = $1 AND "gone" IS NULL
            AND ("state" = 'new' OR ("state" = 'read' AND NOT "compared"))"#,
     )
     .bind(person.to_owned())
@@ -297,7 +297,11 @@ pub fn screen() -> Result<Answer> {
         total: i64::try_from(all.len()).unwrap_or(i64::MAX),
         copies: all.iter().filter(|group| group.exact).map(spare).sum(),
         groups: all.into_iter().take(MOST_GROUPS).collect(),
-        waiting: waiting(&person)?,
+        waiting: if reach.open.is_empty() {
+            0
+        } else {
+            waiting(&person)?
+        },
         sources: reach.open,
         albums: albums::all()?,
         faces: ruling::has_faces()?,

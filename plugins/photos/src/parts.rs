@@ -73,8 +73,10 @@ mod service {
     async fn compare() -> Result<Vec<i64>> {
         let ids = claim_for_print().await?;
         for id in ids.clone() {
-            if let Err(error) = print(id).await {
-                acloud::log::warn!("a picture could not be compared: {error}");
+            match print(id).await {
+                Err(error) if walking::is_gone(&error) => hide(id).await?,
+                Err(error) => acloud::log::warn!("a picture could not be compared: {error}"),
+                Ok(()) => {}
             }
         }
         if !ids.is_empty() {
@@ -83,8 +85,10 @@ mod service {
         let Some(id) = claim_same_size().await? else {
             return Ok(Vec::new());
         };
-        if let Err(error) = sum_of(id).await {
-            acloud::log::warn!("a file could not be compared: {error}");
+        match sum_of(id).await {
+            Err(error) if walking::is_gone(&error) => hide(id).await?,
+            Err(error) => acloud::log::warn!("a file could not be compared: {error}"),
+            Ok(()) => {}
         }
         Ok(vec![id])
     }
@@ -164,6 +168,16 @@ mod service {
     #[step]
     fn keep_faces(task: Task, faces: Vec<Seen>) -> Result<()> {
         looking::keep(&task, faces)
+    }
+
+    #[step]
+    fn put_aside(file: String) -> Result<()> {
+        looking::put_aside(&file)
+    }
+
+    #[step]
+    fn hide(id: i64) -> Result<()> {
+        indexing::hide_one(id)
     }
 
     #[step]
@@ -272,8 +286,13 @@ mod service {
                     Some(open) => open,
                     None => opened().await?,
                 };
-                if let Err(error) = look(task, &open).await {
-                    acloud::log::warn!("faces are looked for again later: {error}");
+                let file = task.file.clone();
+                match look(task, &open).await {
+                    Err(error) if walking::is_gone(&error) => put_aside(file).await?,
+                    Err(error) => {
+                        acloud::log::warn!("faces are looked for again later: {error}");
+                    }
+                    Ok(()) => {}
                 }
                 eyes = Some(open);
                 if news.is_ending() {

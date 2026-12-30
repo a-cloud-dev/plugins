@@ -15,6 +15,7 @@ pub struct Source {
     #[index]
     pub again: Option<Timestamp>,
     pub walked: bool,
+    pub gone: Option<Timestamp>,
     pub used: Option<Timestamp>,
 }
 
@@ -68,7 +69,7 @@ pub struct Photo {
     pub favourite: bool,
     pub archived: bool,
     pub single: bool,
-    pub shut: bool,
+    pub gone: Option<Timestamp>,
     pub compared: bool,
     pub print: Vec<u8>,
     pub sum: String,

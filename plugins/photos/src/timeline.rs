@@ -19,7 +19,7 @@ macro_rules! seen {
         concat!(
             $before,
             r#" FROM "photo" WHERE "person" = $1
-                AND NOT "shut" AND "id" NOT IN (SELECT cast(jsonb_array_elements_text($2 -> 'photos') AS bigint))
+                AND "gone" IS NULL AND "id" NOT IN (SELECT cast(jsonb_array_elements_text($2 -> 'photos') AS bigint))
                 AND (jsonb_array_length($2 -> 'sources') = 0 OR EXISTS (
                     SELECT 1 FROM "within" WHERE "within"."photo" = "photo"."id"
                     AND "within"."source" NOT IN (

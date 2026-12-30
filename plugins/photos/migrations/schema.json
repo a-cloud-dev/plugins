@@ -495,9 +495,9 @@
           "references": null
         },
         {
-          "name": "shut",
-          "type": "bool",
-          "nullable": false,
+          "name": "gone",
+          "type": "timestamp",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null
@@ -713,6 +713,14 @@
           "name": "walked",
           "type": "bool",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "gone",
+          "type": "timestamp",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null

@@ -156,7 +156,7 @@ pub fn files_of(ids: &[i64], lost: &Lost) -> Result<Vec<(i64, String)>> {
                SELECT 1 FROM "within" WHERE "within"."photo" = "photo"."id"
                AND "within"."source" NOT IN (
                    SELECT cast(jsonb_array_elements_text($2 -> 'sources') AS bigint))))
-           AND NOT "shut" AND "id" NOT IN (SELECT cast(jsonb_array_elements_text($2 -> 'photos') AS bigint))
+           AND "gone" IS NULL AND "id" NOT IN (SELECT cast(jsonb_array_elements_text($2 -> 'photos') AS bigint))
            AND "id" IN (SELECT cast(jsonb_array_elements_text($3) AS bigint))"#,
     )
     .bind(me()?.id)

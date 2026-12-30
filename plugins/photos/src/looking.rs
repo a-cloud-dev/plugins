@@ -8,7 +8,7 @@ use base64::engine::general_purpose::STANDARD;
 
 use crate::eyes::{self, Picture};
 use crate::knowledge::PIECE;
-use crate::{consent, grouping, people, ruling};
+use crate::{consent, grouping, indexing, people, ruling};
 
 const CLAIM: Duration = Duration::from_secs(300);
 pub const MOST_TRIES: i32 = 3;
@@ -56,7 +56,7 @@ pub fn claim() -> Result<Option<Task>> {
         r#"SELECT "photo"."id", "photo"."person", "photo"."file", "photo"."version"
            FROM "photo" JOIN "consent" ON "consent"."person" = "photo"."person"
            LEFT JOIN "looked" ON "looked"."photo" = "photo"."id"
-           WHERE "photo"."state" = 'read' AND "photo"."media_type" = 'image/jpeg'
+           WHERE "photo"."state" = 'read' AND "photo"."gone" IS NULL AND "photo"."media_type" = 'image/jpeg'
              AND "photo"."size" <= $1
              AND ("looked"."id" IS NULL OR "looked"."version" <> "photo"."version"
                   OR ("looked"."due" <= $2 AND "looked"."tries" < $3))
@@ -108,6 +108,17 @@ pub fn put_back() -> Result<()> {
     .bind(AT_NIGHT)
     .execute()?;
     Ok(())
+}
+
+pub fn put_aside(file: &str) -> Result<()> {
+    statement(
+        r#"UPDATE "looked" SET "tries" = 0, "due" = $1 WHERE "due" IS NOT NULL
+           AND "photo" IN (SELECT "id" FROM "photo" WHERE "file" = $2)"#,
+    )
+    .bind(Timestamp::now())
+    .bind(file.to_owned())
+    .execute()?;
+    indexing::hide(file)
 }
 
 pub fn piece(file: &str, number: u64) -> Result<String> {

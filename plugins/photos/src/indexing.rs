@@ -25,7 +25,7 @@ pub fn claim() -> Result<Vec<i64>> {
     let taken: Vec<(i64,)> = statement(
         r#"UPDATE "photo" SET "due" = $1, "tries" = "tries" + 1,
                   "state" = CASE WHEN "tries" >= $4 THEN 'odd' ELSE "state" END
-           WHERE "id" IN (SELECT "id" FROM "photo" WHERE "state" = 'new' AND "due" <= $2
+           WHERE "id" IN (SELECT "id" FROM "photo" WHERE "state" = 'new' AND "gone" IS NULL AND "due" <= $2
                           ORDER BY "due", "id" LIMIT $3 FOR UPDATE SKIP LOCKED)
            RETURNING "id""#,
     )
@@ -71,7 +71,7 @@ pub fn read(id: i64) -> Result<bool> {
     let content = match files::open(&photo.file) {
         Ok(content) => content,
         Err(error) if walking::is_gone(&error) => {
-            forget(&photo.file)?;
+            hide(&photo.file)?;
             return Ok(false);
         }
         Err(_) => {
@@ -144,6 +144,22 @@ fn keep(photo: &Photo, facts: Option<Facts>) -> Result<()> {
     .bind(photo.id)
     .bind(photo.version.clone())
     .execute()?;
+    Ok(())
+}
+
+pub fn hide_one(id: i64) -> Result<()> {
+    statement(
+        r#"UPDATE "photo" SET "gone" = now(), "tries" = 0 WHERE "gone" IS NULL AND "id" = $1"#,
+    )
+    .bind(id)
+    .execute()?;
+    Ok(())
+}
+
+pub fn hide(file: &str) -> Result<()> {
+    statement(r#"UPDATE "photo" SET "gone" = now() WHERE "gone" IS NULL AND "file" = $1"#)
+        .bind(file.to_owned())
+        .execute()?;
     Ok(())
 }
 

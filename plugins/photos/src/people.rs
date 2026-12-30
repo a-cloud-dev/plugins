@@ -74,7 +74,7 @@ fn rows(every: bool, lost: &Lost, only: &[i64]) -> Result<Vec<PersonRow>> {
                       count(*) OVER (PARTITION BY s."id") AS "seen"
                FROM "someone" s JOIN "face" f ON f."someone" = s."id"
                JOIN "photo" p ON p."id" = f."photo"
-               WHERE s."owner" = $1 AND p."person" = $1 AND NOT p."archived" AND NOT p."shut"
+               WHERE s."owner" = $1 AND p."person" = $1 AND NOT p."archived" AND p."gone" IS NULL
                  AND p."id" NOT IN (SELECT cast(jsonb_array_elements_text($2 -> 'photos') AS bigint))
                  AND (jsonb_array_length($2 -> 'sources') = 0 OR EXISTS (
                      SELECT 1 FROM "within" w WHERE w."photo" = p."id" AND w."source" NOT IN (
@@ -124,7 +124,7 @@ fn waiting(person: &str) -> Result<i64> {
     let count: Option<(i64,)> = statement(
         r#"SELECT count(*) FROM "photo" LEFT JOIN "looked" ON "looked"."photo" = "photo"."id"
            WHERE "photo"."person" = $1 AND "photo"."media_type" = 'image/jpeg'
-             AND "photo"."state" <> 'odd'
+             AND "photo"."state" <> 'odd' AND "photo"."gone" IS NULL
              AND ("looked"."id" IS NULL OR "looked"."version" <> "photo"."version"
                   OR ("looked"."due" IS NOT NULL AND "looked"."tries" < $2))"#,
     )
@@ -187,7 +187,11 @@ pub fn screen(every: bool) -> Result<Answer> {
     let answer = show(&People {
         on,
         every,
-        waiting: if on { waiting(&person)? } else { 0 },
+        waiting: if on && !reach.open.is_empty() {
+            waiting(&person)?
+        } else {
+            0
+        },
         nightly: ruling::night()?.is_some(),
         people,
         alike,

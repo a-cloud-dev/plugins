@@ -68,7 +68,7 @@ type Group = (String, String, String, i64, String);
 fn groups(lost: &Lost) -> Result<Vec<Group>> {
     statement(
         r#"SELECT "camera", "place", "place_de", count(*) AS "many", min("file") FROM "photo"
-           WHERE "person" = $1 AND NOT "shut" AND "id" NOT IN (SELECT cast(jsonb_array_elements_text($2 -> 'photos') AS bigint))
+           WHERE "person" = $1 AND "gone" IS NULL AND "id" NOT IN (SELECT cast(jsonb_array_elements_text($2 -> 'photos') AS bigint))
              AND ("camera" <> '' OR "place" <> '')
              AND (jsonb_array_length($2 -> 'sources') = 0 OR EXISTS (
                  SELECT 1 FROM "within" WHERE "within"."photo" = "photo"."id"

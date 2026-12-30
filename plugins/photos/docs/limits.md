@@ -6,7 +6,8 @@
 - **Turning, cropping, light and colour** work for JPEG, PNG and WebP and make a new version of the file.
 - **Downloading** several pictures at once: 100 files and 400 MB at most.
 - **A shared album** shows a picture only to those who may open its file in Files.
-- **A file closed to you**, by its owner or a rule of your administrator, is gone from the app at once wherever it would be shown. A count or a day in a long list can still include it for about an hour.
+- **A file that is deleted, moved out of your folders or closed to you** is gone from the app at once wherever it would be shown. A count or a day in a long list can still include it for about an hour.
+- **What the app knew about it**, such as albums, favourites, faces and names, is kept out of sight for 30 days, in case the file comes back, and then deleted. The app cannot tell a deleted file from one that is closed for a while. Taking a folder out of Photos deletes it at once.
 - **The map** shows coasts, borders and towns of 15,000 people and more, no streets. Borders are drawn by Natural Earth as they are controlled.
 - **Search** knows days, places, cameras, folders, file names and named people, not what is in a picture.
 - **Duplicates** that only look the same are found for JPEG; files that are the same to the bit for every kind.

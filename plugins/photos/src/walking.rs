@@ -45,7 +45,10 @@ pub fn go_on() -> Result<bool> {
         return Ok(true);
     };
     if !is_given(&source)? {
-        sources::drop_source(&source)?;
+        statement(r#"DELETE FROM "walk" WHERE "source" = $1"#)
+            .bind(source.id)
+            .execute()?;
+        sources::is_missing(source.id)?;
         return Ok(true);
     }
     let listing = inside(&walk)?;
@@ -76,7 +79,7 @@ fn begin() -> Result<bool> {
            WHERE "id" = (SELECT "id" FROM "source" WHERE "again" <= $1
                          AND NOT EXISTS (SELECT 1 FROM "walk" WHERE "walk"."source" = "source"."id")
                          ORDER BY "again" LIMIT 1 FOR UPDATE SKIP LOCKED)
-           RETURNING "id", "person", "folder", "name", "round", "again", "walked", "used""#,
+           RETURNING "id", "person", "folder", "name", "round", "again", "walked", "gone", "used""#,
     )
     .bind(Timestamp::now())
     .one()?;
@@ -147,14 +150,15 @@ fn put(source: &Source, found: Vec<Found>) -> Result<()> {
         r#"INSERT INTO "photo" ("person", "file", "version", "name", "media_type", "size", "state",
                 "tries", "due", "taken", "width", "height", "seconds", "camera", "lens", "exposure",
                 "glance", "favourite", "archived", "title", "place", "place_de", "words",
-                "single", "shut", "compared", "print", "sum")
+                "single", "compared", "print", "sum")
            SELECT $1, "f" ->> 'file', "f" ->> 'version', "f" ->> 'name', "f" ->> 'media_type',
                 cast("f" ->> 'size' AS bigint), 'new', 0, $2, cast("f" ->> 'taken' AS bigint),
                 0, 0, 0, '', '', '', '', false, false,
                 "f" ->> 'title', '', '', '',
-                $4, false, false, '', ''
+                $4, false, '', ''
            FROM jsonb_array_elements($3) AS "f"
            ON CONFLICT ("person", "file") DO UPDATE SET
+                "gone" = NULL,
                 "name" = excluded."name",
                 "title" = excluded."title",
                 "size" = excluded."size",
@@ -191,13 +195,17 @@ fn leave(source: &Source, walk: &Walk) -> Result<()> {
     if !is_done {
         return Ok(());
     }
-    statement(r#"DELETE FROM "within" WHERE "source" = $1 AND "round" < $2"#)
+    for left in [
+        r#"DELETE FROM "within" WHERE "source" = $1 AND "round" < $2 AND EXISTS (
+               SELECT 1 FROM "within" AS "other" WHERE "other"."photo" = "within"."photo"
+               AND "other"."source" <> $1)"#,
+        r#"UPDATE "photo" SET "gone" = now() WHERE "gone" IS NULL AND "id" IN (
+               SELECT "photo" FROM "within" WHERE "source" = $1 AND "round" < $2)"#,
+    ] {
+        statement(left).bind(source.id).bind(walk.round).execute()?;
+    }
+    statement(r#"UPDATE "source" SET "walked" = true, "gone" = NULL WHERE "id" = $1"#)
         .bind(source.id)
-        .bind(walk.round)
         .execute()?;
-    statement(r#"UPDATE "source" SET "walked" = true WHERE "id" = $1"#)
-        .bind(source.id)
-        .execute()?;
-    sources::forget_strays(&source.person)?;
     acloud::live::changed(sources::subject(&source.person))
 }

@@ -26,7 +26,7 @@ fn follow(node: &Node) -> Result<()> {
         r#"UPDATE "photo" SET "name" = $2, "title" = $6, "size" = $3, "due" = $4,
                   "tries" = CASE WHEN "version" = $5 THEN "tries" ELSE 0 END,
                   "state" = CASE WHEN "version" = $5 THEN "state" ELSE 'new' END,
-                  "version" = $5
+                  "version" = $5, "gone" = NULL
            WHERE "file" = $1"#,
     )
     .bind(file.clone())
@@ -52,7 +52,7 @@ fn gone(node: &Node) -> Result<()> {
     match node {
         Node::File(file) => {
             look_again_around(file)?;
-            indexing::forget(file)
+            indexing::hide(file)
         }
         Node::Folder(folder) => sources::withdrawn(folder),
     }

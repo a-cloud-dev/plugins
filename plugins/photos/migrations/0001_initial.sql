@@ -56,7 +56,7 @@ CREATE TABLE "photo" (
     "favourite" boolean NOT NULL,
     "archived" boolean NOT NULL,
     "single" boolean NOT NULL,
-    "shut" boolean NOT NULL,
+    "gone" timestamptz,
     "compared" boolean NOT NULL,
     "print" bytea NOT NULL,
     "sum" text NOT NULL,
@@ -181,6 +181,7 @@ CREATE TABLE "source" (
     "round" bigint NOT NULL,
     "again" timestamptz,
     "walked" boolean NOT NULL,
+    "gone" timestamptz,
     "used" timestamptz,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "source_person_folder_key" UNIQUE ("tenant", "person", "folder")

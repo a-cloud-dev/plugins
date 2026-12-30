@@ -9,6 +9,7 @@ pub mod jobs {
         if !ruling::has_faces()? {
             consent::take_back_all()?;
         }
+        sources::forget_long_gone()?;
         sources::walk_all_again()?;
         indexing::put_back()?;
         looking::put_back()?;
@@ -18,6 +19,7 @@ pub mod jobs {
 
     #[job(every = "1h")]
     fn look_for_shut() -> Result<()> {
+        sources::look_again_for_missing()?;
         shutting::begin()?;
         parts::tell(WORK, "")
     }

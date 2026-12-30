@@ -169,7 +169,6 @@ mod screens {
             w,
         } = sight.0;
         let seen = Seen { w };
-        sources::forget_lost()?;
         let album = album.filter(|_| lens == Lens::Album);
         sight::look(
             seen.view(),
