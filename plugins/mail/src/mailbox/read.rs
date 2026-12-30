@@ -27,8 +27,9 @@ pub fn reach(talks: &[String]) -> Result<(Vec<Head>, bool)> {
     Ok((found.into_iter().map(Head::from).collect(), is_cut))
 }
 
-pub fn older(talks: &[String], than: i64) -> Result<Vec<String>> {
-    Ok(names(&store::older(&person()?, &numbers(talks), than)?))
+pub fn older(talks: &[String], than: i64, place: i64) -> Result<Vec<String>> {
+    let found = store::older(&person()?, &numbers(talks), than, place)?;
+    Ok(names(&found))
 }
 
 pub fn inside(folder: &str, limit: i64) -> Result<Vec<String>> {

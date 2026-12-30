@@ -49,6 +49,7 @@ pub struct Doer<'a> {
     by_hand: bool,
     is_cut: bool,
     is_rest: bool,
+    last_place: i64,
 }
 
 fn ids<'h>(heads: impl IntoIterator<Item = &'h Head>) -> Vec<String> {
@@ -63,11 +64,16 @@ impl<'a> Doer<'a> {
                 "Wähle 1 bis 500 Unterhaltungen.",
             ));
         }
+        let last_place = mailbox::last_place()?;
         let (heads, is_cut) = match deed.messages.is_empty() {
             true => mailbox::reach(&deed.talks)?,
             false => (mailbox::lines(&deed.messages)?, false),
         };
-        Self::over(me, folders, heads, deed).map(|doer| Self { is_cut, ..doer })
+        Self::over(me, folders, heads, deed).map(|doer| Self {
+            is_cut,
+            last_place,
+            ..doer
+        })
     }
 
     fn over(me: &'a Me, folders: &'a Folders, mut heads: Vec<Head>, deed: &Deed) -> Result<Self> {
@@ -88,6 +94,7 @@ impl<'a> Doer<'a> {
             by_hand: false,
             is_cut: false,
             is_rest: false,
+            last_place: 0,
         })
     }
 

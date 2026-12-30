@@ -67,16 +67,23 @@ pub fn of_talks(person: &str, talks: &[i64]) -> Result<Vec<i64>> {
     Ok(found.into_iter().map(|(id,)| id).collect())
 }
 
-pub fn older(person: &str, talks: &[i64], than: i64) -> Result<Vec<i64>> {
+pub fn last_place() -> Result<i64> {
+    let found = statement("SELECT max(id) FROM slot").one::<(Option<i64>,)>()?;
+    Ok(found.and_then(|(id,)| id).unwrap_or(0))
+}
+
+pub fn older(person: &str, talks: &[i64], than: i64, place: i64) -> Result<Vec<i64>> {
     let found = statement(
         "SELECT l.id FROM letter l WHERE l.person = $1 AND l.id < $3
             AND l.talk = ANY(cast(cast($2 AS text) AS bigint[]))
             AND EXISTS (SELECT 1 FROM slot WHERE letter = l.id)
-         ORDER BY l.id DESC LIMIT $4",
+            AND NOT EXISTS (SELECT 1 FROM slot WHERE letter = l.id AND id > $4)
+         ORDER BY l.id DESC LIMIT $5",
     )
     .bind(person.to_owned())
     .bind(numbers(talks))
     .bind(than)
+    .bind(place)
     .bind(MOST_AT_ONCE)
     .rows::<(i64,)>()?;
     Ok(found.into_iter().map(|(id,)| id).collect())

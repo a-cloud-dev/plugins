@@ -15,7 +15,7 @@ use crate::connected;
 use crate::people;
 use crate::store::{self, Wish};
 
-pub use crate::store::A_PORTION;
+pub use crate::store::{A_PORTION, last_place};
 
 pub use delivery::{
     Absence, Act, Look, Rule, absence, rules, set_absence, set_rules, set_signature, signature,

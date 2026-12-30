@@ -1,7 +1,9 @@
 use acloud::db::statement;
+use acloud::farewell::GivenTo;
 use acloud::serde_json::{Value, json};
 
 use super::crowded::double;
+use super::handing::goes;
 use super::kit::Post;
 use super::spam_known::{LENA, befriend};
 
@@ -185,4 +187,108 @@ fn one_old_mail_of_an_endless_conversation_is_reached_by_itself() {
     let deed = json!({"act": "trash", "talks": [row], "messages": [oldest], "place": "inbox"});
     post.ask("/do", deed);
     assert_eq!(within(&mut post, "trash"), 1);
+}
+
+fn next_portion(post: &mut Post) {
+    let job = post
+        .app
+        .stand_ins()
+        .jobs
+        .iter()
+        .position(|job| job.name == "follow");
+    let job = job.map(|at| post.app.stand_ins().jobs.remove(at)).unwrap();
+    post.app.run_job(&job.name, &job.input).unwrap();
+}
+
+fn trashed(size: u32) -> (Post, String) {
+    let mut post = Post::start();
+    post.arrive("tom@example.net", "Harbour", "Hello");
+    double(&mut post, "Harbour", size);
+    let talk = count(&mut post, "SELECT max(talk) FROM letter").to_string();
+    post.deed("trash", &[&talk], "inbox", "");
+    (post, talk)
+}
+
+fn answered(post: &mut Post, talk: &str) -> String {
+    let id = post
+        .arrive("tom@example.net", "Oars", "Still needed")
+        .to_string();
+    let sql = "UPDATE letter SET talk = cast($1 AS bigint) WHERE subject = 'Oars'";
+    let talk = talk.to_owned();
+    post.app
+        .run(|| statement(sql).bind(talk).execute())
+        .unwrap();
+    id
+}
+
+const KEPT: &str = "SELECT count(*) FROM letter WHERE subject = 'Oars'";
+
+#[test]
+fn what_goes_to_the_trash_after_the_press_is_not_deleted_for_good_with_the_rest() {
+    let (mut post, talk) = trashed(10);
+    let id = answered(&mut post, &talk);
+    post.deed("delete", &[&talk], "trash", "");
+    let later = json!({"act": "trash", "talks": [talk], "messages": [id], "place": "inbox"});
+    post.ask("/do", later);
+    follow(&mut post);
+    assert_eq!(count(&mut post, KEPT), 1);
+    assert_eq!(within(&mut post, "trash"), 1);
+}
+
+#[test]
+fn a_mail_moved_back_by_hand_is_not_put_away_again() {
+    let (mut post, row) = endless();
+    post.deed("archive", &[&row], "inbox", "");
+    let newest = count(
+        &mut post,
+        "SELECT max(l.id) FROM letter l JOIN slot s ON s.letter = l.id \
+                       JOIN shelf f ON f.id = s.folder WHERE f.kind = 'archive'",
+    );
+    let back = json!({"act": "inbox", "talks": [row], "messages": [newest.to_string()], "place": "archive"});
+    post.ask("/do", back);
+    follow(&mut post);
+    assert_eq!(within(&mut post, "inbox"), 1);
+    assert_eq!(within(&mut post, "archive"), ALL - 1);
+}
+
+#[test]
+fn undo_between_two_portions_says_that_not_all_came_back() {
+    let (mut post, talk) = trashed(11);
+    let undo = post.deed("delete", &[&talk], "trash", "");
+    next_portion(&mut post);
+    let left = within(&mut post, "trash");
+    assert!(left > 0);
+    assert_eq!(post.ask("/undo", undo), json!({"whole": false}));
+    follow(&mut post);
+    assert_eq!(within(&mut post, "trash"), left);
+}
+
+#[test]
+fn the_opposite_press_calls_off_what_has_not_followed_yet() {
+    let (mut post, row) = endless();
+    change(&mut post, "UPDATE slot SET seen = false, flagged = true");
+    post.deed("read", &[&row], "inbox", "");
+    post.deed("unstar", &[&row], "inbox", "");
+    let one = count(&mut post, "SELECT min(id) FROM letter").to_string();
+    for act in ["unread", "star"] {
+        let deed = json!({"act": act, "talks": [row], "messages": [one], "place": "inbox"});
+        post.ask("/do", deed);
+    }
+    follow(&mut post);
+    let turned = "SELECT count(*) FROM slot WHERE NOT seen AND flagged";
+    assert_eq!(count(&mut post, turned), ALL - 4000 + 1);
+}
+
+#[test]
+fn nothing_follows_in_a_mailbox_the_person_lost() {
+    let (mut post, talk) = trashed(10);
+    post.deed("delete", &[&talk], "trash", "");
+    let left = within(&mut post, "trash");
+    let waiting = post.app.stand_ins().jobs.clone();
+    post.app.stand_ins().jobs.clear();
+    goes(&mut post, "1", GivenTo::TeamFolder("9".to_owned()));
+    for job in waiting.iter().filter(|job| job.name == "follow") {
+        post.app.run_job(&job.name, &job.input).unwrap();
+    }
+    assert_eq!(within(&mut post, "trash"), left);
 }

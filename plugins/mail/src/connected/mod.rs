@@ -94,6 +94,13 @@ pub fn person_of(owner: &str) -> Result<String> {
     Ok(found.person)
 }
 
+pub fn is_open_to(person: &str, owner: &str) -> Result<bool> {
+    match is_connected(owner) {
+        true => Ok(owners(person)?.iter().any(|one| one == owner)),
+        false => Ok(inherited::person_of(owner)? == person),
+    }
+}
+
 fn key(owner: &str) -> Result<Option<String>> {
     match owner.strip_prefix(MARK) {
         Some(id) => Ok(Some(id.to_owned())),
