@@ -2,13 +2,28 @@
 
 ## Ready for a first release
 
-**`app/whiteboard` at commit `733812d3`**, on the newest `main`; later commits there change only this file. The extra branch `app/whiteboard-ready` was not made: the order for this app allows pushing to `app/whiteboard` only. Proposal: the lead cuts it from that commit.
+**`app/whiteboard` at commit `COMMIT`**, on the newest `main`; later commits there change only this file. The extra branch `app/whiteboard-ready` was not made: the order for this app allows pushing to `app/whiteboard` only. Proposal: the lead cuts it from that commit.
 
 - **Needs** a.cloud 0.8.2 or newer (`min_acloud` in the package). It was tried with 0.8.3 only. The package is 0.95 MB, 0.34 MB of it the pictures for the store.
 - **In it:** drawing, working together, comments, templates, voting, timer, sorting, search on the board, presenting, links, saving as picture, SVG and PDF, printing, keys and outline.
 - **Not in it:** what stands with "no" in the table below, and `plugins/whiteboard/docs/limits.md`. Nothing of it is visible in the app.
 - **Stands in** the README, `release-please-config.json`, `.release-please-manifest.json` and under `coming` in `build.sh`, as one commit of its own (`733812d3`). For a release it moves from `coming` to `apps`.
 - **Not tested:** see "Not checked".
+
+## The reading of 733812d3: four points, all cured
+
+1. **A file that is gone.** `FILE_REMOVED` now only marks the file in the table `gone`. The mark goes when the file changes, is opened or is seen again. After 400 days a nightly job looks once more whether the file is there and only then deletes comments, votings, timer, pictures and pins. The trash of a.cloud has no time limit of its own (its source has no age rule, `trash.retention` is only planned), so there is no number to be longer than; 400 days is my proposal. A job sees only files inside given folders: a board given on its own, marked, and opened by nobody for 400 days loses its comments although it may still exist.
+2. **Pictures.** The board is not saved while a picture on it is missing; the bar says "Not saved", a sentence says why, and it is tried again. Each save tells the server which pictures are in the file, and only those copies are released, three days later. A picture that no save held for 30 days goes too. A board whose file already came without a picture can still be saved.
+3. **Undo** of adding, and redo of deleting, leave a thing alone that somebody else changed since, also when I went on writing in it after them.
+4. **A closed room** is read-only at once. What was not sent goes with the board when it is opened again, or into a copy. After an update of the app only the copy is offered, because the new page begins with an empty memory. The same holds for somebody whose right to change is taken back while they were offline. Before opening again the page asks whether the board is still there.
+
+Found and cured on the way: a refused change was shown as a lost connection until the next change; opening a board again whose share was taken back led to the "not found" page and lost the unsent work.
+
+**The eleven smaller points did not arrive in this session.** Please put them into `agents/whiteboard.md` on `lead/briefs`.
+
+**Fields of people:** none are needed.
+
+**Open, with a proposal:** when a given folder itself is withdrawn, only `FOLDER_WITHDRAWN` comes and names no files, so what belongs to its boards is kept without end. Nothing is lost. Proposal: later remember the folder of a board, and mark its boards then.
 
 Branch `app/whiteboard`, folder `plugins/whiteboard`. Working name "Whiteboard", kept in `listing.toml` only.
 
@@ -72,6 +87,7 @@ Sources: public help pages of Miro, FigJam and Microsoft Whiteboard and the publ
 | --- | --- | --- |
 | `opened`, `place` | what I opened, where I save (shared with Office and PDF) | goes |
 | `picture` | an uploaded picture of a board until it is in the file | the author's name goes, the picture stays until it is in the file |
+| `gone` | since when a file is gone | names nobody |
 | `remark` | comments of a board and where they stand | stay, with "Somebody who left" |
 | `reaction` | signs on comments | goes |
 | `ballot`, `vote` | a voting and who voted for what | stay without the person |
@@ -116,8 +132,9 @@ tldraw was not measured: its licence does not fit. **Decided: a small engine of 
 
 ## Checked
 
-- `./build.sh test whiteboard` on the commit above: 32 tests of the server part against PostgreSQL, 106 of page and surface, clippy, types and `acloud-plugin check`, all without a fault.
-- In the running app, English and German, light and dark, 1440 and 390 px: start page, board, comments, voting, result, looked at in all eight combinations (pictures below).
+- `./build.sh test whiteboard` on the commit above: 35 tests of the server part (31 of them against PostgreSQL), 126 of page and surface, clippy, types and `acloud-plugin check`, all without a fault.
+- In the running app, English and German, light and dark, 1440 and 390 px: start page, board, comments, voting, result, looked at in all eight combinations (pictures below); the closed board too.
+- In the running app: a share taken back, made read-only and given again while somebody wrote offline; the app updated meanwhile; a board with a comment put into the trash and restored.
 - By hand with a mouse: following somebody, a link set, refused (`javascript:`) and opened, everything copied to another board and undone, a list to notes, sorting by colour and person, every way out with frames and without.
 - With keys only: placing, writing, joining, moving, resizing, commenting.
 - Hostile files and SVG texts: tests in `surface/tests/file.test.ts` and `out.test.ts`.
@@ -126,6 +143,8 @@ Found and cured on the way: PDF and print failed on a board without frames; link
 
 ## Not checked
 
+- A missing picture in the running app; only by tests of the page and the server.
+- The 400, 30 and 3 days were not waited for; the tests move the dates in the database.
 - Real phones, tablets and pens; the keyboard of iOS; Firefox and Safari. All was measured in Chromium with emulated touch.
 - A computer with a graphics card, and a slow phone.
 - The print window of the browser itself. The pages it gets were made into a PDF and looked at.
@@ -135,7 +154,7 @@ Found and cured on the way: PDF and print failed on a board without frames; link
 
 ## Pictures
 
-In `plugins/whiteboard/pictures/`, each as `<what>-<1440 or 390>-<light or dark>-<en or de>.png`, with made-up content: `start`, `board`, `talk` (comments), `voting`, `result`.
+In `plugins/whiteboard/pictures/`, each as `<what>-<1440 or 390>-<light or dark>-<en or de>.png`, with made-up content: `start`, `board`, `talk` (comments), `voting`, `result`, `closed` (a board that was closed with unsent work).
 
 ![Board](../../plugins/whiteboard/pictures/board-1440-light-en.png)
 ![Voting, German, dark](../../plugins/whiteboard/pictures/voting-1440-dark-de.png)

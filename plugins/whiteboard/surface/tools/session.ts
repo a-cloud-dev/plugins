@@ -134,7 +134,6 @@ export async function begin(area: Area, host: HTMLElement, label: (thing: Thing)
   })
   const copy = async (): Promise<void> => {
     editor.edit(null)
-    tell('making')
     const made = await shelf.copy(room.whole()).catch(() => null)
     if (!made) return tell('unmade')
     if (made.isBare) tell('bare')

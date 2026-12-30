@@ -8,6 +8,8 @@
 | A stroke of the pen | 2,000 points | longer ones are thinned out |
 | Votings kept | the last 20 of a board | |
 | A saved picture | 8,000 pixels a side, 16 million in all | a very large board gets small letters; take the SVG or frames in a PDF |
+| What belongs to a board whose file is gone | comments, votings, timer and pins stay 400 days | the trash of a.cloud keeps files until somebody empties it, so they are there again when the file is |
+| Unsent changes taken along when a board is opened again | about 500 KB | with more, a copy is offered |
 
 ## Not there yet
 
