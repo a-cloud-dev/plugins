@@ -1,11 +1,15 @@
 import type { Board } from './board.ts'
-import { joined, type Change, type Changes } from './change.ts'
+import { after, joined, type Change, type Changes } from './change.ts'
+import { slim, thingOf } from './check.ts'
 import type { Patch, Thing } from './thing.ts'
 
 type Turn = { readonly back: Changes; readonly set: ReadonlyMap<string, Thing | null> }
 const MOST = 200
 
 const same = (first: unknown, second: unknown): boolean => first === second || JSON.stringify(first) === JSON.stringify(second)
+
+const plain = (thing: Thing): string => JSON.stringify(thingOf(slim(thing)))
+const alike = (now: Thing | undefined, mine: Thing | null | undefined): boolean => (now && mine ? now === mine || plain(now) === plain(mine) : !now && !mine)
 
 function picked(from: Thing, keys: readonly string[]): Patch {
   return Object.fromEntries(Object.entries(from).filter(([key]) => keys.includes(key)))
@@ -48,7 +52,9 @@ export class Undo {
       const first = last.back.get(id)
       back.set(id, first ? joined(change, first) : change)
     }
-    this.done = [...this.done.slice(0, -1), this.after(back)]
+    const set = new Map([...this.after(turn).set, ...last.set])
+    for (const id of turn.keys()) if (last.set.has(id)) set.set(id, after(last.set.get(id) ?? undefined, changes.get(id)) ?? null)
+    this.done = [...this.done.slice(0, -1), { back, set }]
     this.told()
   }
 
@@ -92,10 +98,8 @@ export class Undo {
     for (const [id, change] of back) {
       const now = this.board.get(id)
       const mine = set.get(id)
-      if (change.kind === 'new') {
-        if (!now || mine) changes.set(id, change)
-      } else if (change.kind === 'del') {
-        if (now) changes.set(id, change)
+      if (change.kind !== 'set') {
+        if (alike(now, mine)) changes.set(id, change)
       } else if (now && mine) {
         const patch = Object.fromEntries(Object.entries(change.patch).filter(([key]) => same(Reflect.get(now, key), Reflect.get(mine, key))))
         if (Object.keys(patch).length > 0) changes.set(id, { kind: 'set', patch })
