@@ -2,8 +2,9 @@ import { Ahead } from './ahead.ts'
 
 const TOKEN = /%[^\n]*|\\[A-Za-z@]+\*?|\\[^]|[{}]/g
 const OPENING = /^(?:\s|%[^\n]*(?:\n|$))*/
+const PUT_IN = /^\s*(?:\{([^{}\n]{1,400})\}|)/
 const RAW = /^(?:filecontents|verbatim|Verbatim|lstlisting|minted|comment)\*?$/
-const NO_CONDITION = /^\\(?:iff|if(?:thenelse|toggle|bool|def|undef|cs\w+|numcomp|strequal|strempty|blank)[a-z]*)$/
+const NO_CONDITION = /^\\(?:iff|if(?!(?:defined|csname)$)(?:thenelse|toggle|bool|def|undef|cs\w+|numcomp|strequal|strempty|blank)[a-z]*)$/
 
 const BRINGS: Record<string, readonly string[]> = {
   amssymb: ['acmart', 'beamer', 'cas-sc', 'cas-dc', 'newtx', 'newtxmath', 'newpx', 'newpxmath', 'txfonts', 'unicode-math', 'fontsetup'],
@@ -15,6 +16,7 @@ const BRINGS: Record<string, readonly string[]> = {
 const LATER: Record<string, readonly string[]> = { amsmath: ['cleveref', 'mathspec'], hyperref: ['cleveref'] }
 
 const MOST_IN_GROUP = 20_000
+const MOST_UNREAD = 50
 
 type Load = { names: string[]; from: number; to: number; isClass: boolean; isFree: boolean }
 
@@ -56,15 +58,17 @@ function rawEnd(source: string, from: number, ahead: Ahead): number {
   return end < 0 ? from : end
 }
 
-export function loadsIn(source: string): Load[] {
+function headOf(source: string): { loads: Load[]; files: string[] } {
   const loads: Load[] = []
+  const files: string[] = []
+  let unread = 0
   const ahead = new Ahead(source)
   let [depth, conditions] = [0, 0]
   let at = 0
   for (;;) {
     TOKEN.lastIndex = at
     const one = TOKEN.exec(source)
-    if (!one) return loads
+    if (!one || unread > MOST_UNREAD) return { loads, files }
     const [word] = one
     at = TOKEN.lastIndex
     if (word === '{') depth += 1
@@ -75,11 +79,25 @@ export function loadsIn(source: string): Load[] {
     else if (word.startsWith('\\if') && !NO_CONDITION.test(word)) conditions += 1
     else if (/^\\(?:usepackage|RequirePackage|documentclass|LoadClass)$/.test(word)) {
       const load = loadAt(source, at)
-      if (!load) return loads
+      if (!load) {
+        unread += 1
+        continue
+      }
       loads.push({ ...load, from: one.index, isClass: word === '\\documentclass', isFree: depth === 0 && conditions === 0 })
       at = load.to
+    } else if (/^\\(?:input|include|subfile)$/.test(word)) {
+      const name = PUT_IN.exec(source.slice(at, at + 500))?.[1]?.trim()
+      if (name) files.push(name)
     }
   }
+}
+
+export const loadsIn = (source: string): Load[] => headOf(source).loads
+
+export function putIn(source: string): string[] {
+  const { loads, files } = headOf(source)
+  const packages = loads.flatMap(({ names, isClass }) => names.map((name) => `${name}.${isClass ? 'cls' : 'sty'}`))
+  return [...packages, ...files.map((name) => (/\.\w+$/.test(name) ? name : `${name}.tex`))].map((name) => name.replace(/^\.\//, ''))
 }
 
 export const brings = (source: string, name: string): boolean => loadsIn(source).some(({ names }) => names.some((one) => one === name || (BRINGS[name] ?? []).includes(one)))

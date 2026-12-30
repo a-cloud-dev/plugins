@@ -3,7 +3,7 @@ import type { EditorView } from '@codemirror/view'
 import { text } from '../core/fields.ts'
 import { mayWrite, type Entry } from '../core/given.ts'
 import { said } from '../core/words.ts'
-import { onOwnLine, ownLine, pictureWords } from '../editor/inserting.ts'
+import { insteadOnOwnLine, ownLine, pictureWords } from '../editor/inserting.ts'
 import { hold, move, spots } from '../editor/spots.ts'
 import { proseIn } from '../editor/prose.ts'
 import { isInTabular, isTextAt, rowsWords, tableIn, tabularWords } from '../editor/tabular.ts'
@@ -29,7 +29,7 @@ export function pasteProse(around: Pick<Around, 'work' | 'tell'>, view: EditorVi
   const before = view.state.sliceDoc(0, from)
   const words = isTextAt(before) && !isInTabular(before) ? proseIn(html) : null
   if (words === null) return false
-  if (/\n|^\\(?:section|subsection|subsubsection|paragraph)\{/.test(words)) onOwnLine(view, `${words}\n`)
+  if (/\n|^\\(?:section|subsection|subsubsection|paragraph)\{/.test(words)) insteadOnOwnLine(view, `${words}\n`)
   else view.dispatch({ changes: { from, to, insert: words }, selection: { anchor: from + words.length }, scrollIntoView: true, userEvent: 'input.paste' })
   if (words.includes('\\href{')) needs(around, 'hyperref')
   return true
@@ -44,7 +44,7 @@ export function pasteTable(view: EditorView, path: string, html: string): boolea
   if (isInTabular(before)) {
     const insert = rowsWords(rows)
     view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, scrollIntoView: true, userEvent: 'input.paste' })
-  } else onOwnLine(view, `${tabularWords(rows)}\n`)
+  } else insteadOnOwnLine(view, `${tabularWords(rows)}\n`)
   return true
 }
 

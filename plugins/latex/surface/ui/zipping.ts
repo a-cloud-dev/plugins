@@ -69,6 +69,8 @@ export async function zip({ work, tell }: Pick<Around, 'work' | 'tell'>, moment:
   }
 }
 
+const isInside = (path: string): boolean => !/[\\:\0]/.test(path) && path.split('/').every((part) => part !== '' && part !== '.' && part !== '..')
+
 type Lists = { runner: { lists: () => Promise<[string, Uint8Array][] | null> } }
 
 export async function forJournal({ work, tell, runner }: Pick<Around, 'work' | 'tell'> & Lists): Promise<void> {
@@ -78,7 +80,7 @@ export async function forJournal({ work, tell, runner }: Pick<Around, 'work' | '
   if (!lists) return tell(say(['The pages have to be finished and without errors first. Press “Typeset” and try again.', 'Die Seiten müssen erst fertig und ohne Fehler sein. Drück „Setzen“ und versuch es noch einmal.']))
   try {
     const { files, missing } = await now(work)
-    const all = { ...Object.fromEntries(lists), ...files }
+    const all = { ...Object.fromEntries(lists.filter(([path]) => isInside(path))), ...files }
     await work.surface.download(`${work.seen.get().title}, ${say(['to send', 'zum Einreichen'])}.zip`.replace(/[/\\:]/g, '-'), new Blob([new Uint8Array(zipSync(all))], { type: 'application/zip' }))
     if (missing.length > 0) tell(say([`Not in the zip, as you may not see it in Files: ${missing.join(', ')}`, `Nicht in der Zip-Datei, weil du es in Dateien nicht sehen darfst: ${missing.join(', ')}`]))
   } catch {

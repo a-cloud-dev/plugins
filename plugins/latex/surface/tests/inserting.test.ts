@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { hereIn, list, mark, onOwnLine, putSymbol, setHeading, tableWords } from '../editor/inserting.ts'
+import { hereIn, insteadOnOwnLine, list, mark, onOwnLine, putSymbol, setHeading, tableWords } from '../editor/inserting.ts'
 import { gridOf } from '../rich/table.ts'
 import { begun, type Typing } from './typing.ts'
 
@@ -43,4 +43,15 @@ test('a symbol gets its dollars only outside a formula', () => {
   expect(put('\\begin{align}\n  |\n\\end{align}')).toBe('\\begin{align}\n  \\alpha|\n\\end{align}')
   expect(put('$x$ and |')).toBe('$x$ and $\\alpha$|')
   expect(put('|', '\\sqrt{}')).toBe('$\\sqrt{|}$')
+})
+
+test('what is pasted on its own line replaces the selected words', () => {
+  const pasted = (source: string) => {
+    const { view, shown } = begun(source)
+    insteadOnOwnLine(view, 'NEW\n')
+    return shown()
+  }
+  expect(pasted('one |two| three\nfour')).toBe('one \nNEW\n\n| three\nfour')
+  expect(pasted('one\n|two|\nfour')).toBe('one\nNEW\n|\nfour')
+  expect(pasted('one\n|two\nfour|')).toBe('one\nNEW\n\n|')
 })

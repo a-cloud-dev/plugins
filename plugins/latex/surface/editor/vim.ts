@@ -1,6 +1,6 @@
 import { vim } from '@replit/codemirror-vim'
 import { Compartment, Prec, type Extension } from '@codemirror/state'
-import { ViewPlugin } from '@codemirror/view'
+import { EditorView, ViewPlugin } from '@codemirror/view'
 import { Store } from '../core/store.ts'
 
 export const isVim = new Store(false)
@@ -15,4 +15,12 @@ const looking = ViewPlugin.define((view) => {
   return { destroy: () => (clearTimeout(timer), forget()) }
 })
 
-export const vimKeys: Extension = [Prec.highest(place.of([])), looking]
+const LEAVING_MS = 2000
+
+const leaving = EditorView.domEventObservers({
+  keydown(event, view) {
+    if (isVim.get() && event.key === 'Escape' && !event.isComposing) view.setTabFocusMode(LEAVING_MS)
+  },
+})
+
+export const vimKeys: Extension = [leaving, Prec.highest(place.of([])), looking]

@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
-import { withPackage } from '../editor/preamble.ts'
+import { putIn, withPackage } from '../editor/preamble.ts'
+import { needs } from '../ui/needing.ts'
+import { deskOf } from './desk.ts'
 
 const added = (source: string, name = 'amssymb'): string | null => {
   const change = withPackage(source, name)
@@ -32,4 +34,29 @@ test('what brings the package already is known', () => {
   expect(added(head('\\documentclass{article}\n\\usepackage{mathtools}'))).toContain('{amssymb}')
   expect(added('\\documentclass{a}\n\\usepackage{b}\n\\usepackage{cleveref}\n', 'hyperref')).toBe('\\documentclass{a}\n\\usepackage{b}\n\\usepackage{hyperref}\n\\usepackage{cleveref}\n')
   expect(added(head('\\documentclass{amssymbols}'))).toContain('\\usepackage{amssymb}')
+})
+
+test('conditions of the engine end with fi, those of packages do not', () => {
+  expect(added('\\documentclass{a}\n\\ifdefined\\x\n\\usepackage{b}\n\\fi\n\\usepackage{c}\n')).toBe('\\documentclass{a}\n\\ifdefined\\x\n\\usepackage{b}\n\\fi\n\\usepackage{c}\n\\usepackage{amssymb}\n')
+  expect(added('\\documentclass{a}\n\\ifcsname x\\endcsname\n\\usepackage{b}\n\\fi\n')).toBe('\\documentclass{a}\n\\usepackage{amssymb}\n\\ifcsname x\\endcsname\n\\usepackage{b}\n\\fi\n')
+  expect(added('\\documentclass{a}\n\\ifdef{\\x}{}{}\n\\usepackage{b}\n')).toBe('\\documentclass{a}\n\\ifdef{\\x}{}{}\n\\usepackage{b}\n\\usepackage{amssymb}\n')
+})
+
+test('a load that cannot be read does not hide the next ones', () => {
+  expect(added('\\documentclass{a}\n\\usepackage\\mine\n\\usepackage{amssymb}\n')).toBeNull()
+})
+
+test('files count that are put in at the head', () => {
+  expect(putIn('\\documentclass{own}\n% \\input{no}\n\\usepackage{a,b}\n\\input{./head}\n\\begin{document}\\input{late}\\end{document}')).toEqual(['own.cls', 'a.sty', 'b.sty', 'head.tex'])
+})
+
+test('a package that stands only in a file nobody puts in is added', async () => {
+  const main = '\\documentclass{a}\n\\input{head}\n\\begin{document}\n'
+  const wanting = async (head: string) => {
+    const made = await deskOf({ role: 'edit', files: { 'main.tex': main, 'head.tex': head, 'old.tex': '\\usepackage{amssymb}' } })
+    needs(made.around, 'amssymb')
+    return made.words('main.tex')
+  }
+  expect(await wanting('')).toContain('\\usepackage{amssymb}')
+  expect(await wanting('\\usepackage{amssymb}')).toBe(main)
 })

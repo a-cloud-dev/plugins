@@ -22,3 +22,7 @@ test('nested deeper than anybody writes, it is left alone', () => {
   for (let at = 0; at < 5000; at += 1) deep = knot('div', deep)
   expect(proseWords(deep)).toBeNull()
 })
+
+test('a heading with a command in it does not vanish', () => {
+  expect(proseWords(knot('body', knot('h1', 'The \\LaTeX{} way'), knot('p', 'Words')))).toBeNull()
+})

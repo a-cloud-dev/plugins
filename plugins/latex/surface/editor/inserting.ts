@@ -129,6 +129,18 @@ export function onOwnLine(view: Editing, words: string, cursor = words.length): 
   view.dispatch({ changes, selection: { anchor: changes.from + changes.insert.indexOf(words) + cursor }, scrollIntoView: true, userEvent: 'input' })
 }
 
+export function insteadOnOwnLine(view: Editing, words: string): void {
+  const { doc, selection } = view.state
+  const { from, to, empty } = selection.main
+  if (empty) return onOwnLine(view, words)
+  const [first, last] = [doc.lineAt(from), doc.lineAt(to)]
+  const isFirst = doc.sliceString(first.from, from).trim() === ''
+  const isLast = doc.sliceString(to, last.to).trim() === ''
+  const start = isFirst ? first.from : from
+  const insert = `${isFirst ? '' : '\n'}${words}${isLast && last.number < doc.lines ? '' : '\n'}`
+  view.dispatch({ changes: { from: start, to: isLast ? last.to : to, insert }, selection: { anchor: start + insert.length }, scrollIntoView: true, userEvent: 'input.paste' })
+}
+
 export const pictureWords = (path: string, wide: string, caption: string): string =>
   ['\\begin{figure}[ht]', '  \\centering', `  \\includegraphics[width=${wide}\\textwidth]{${path}}`, ...(caption ? [`  \\caption{${caption}}`] : []), '\\end{figure}'].join('\n')
 

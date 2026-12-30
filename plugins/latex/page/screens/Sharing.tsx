@@ -15,7 +15,7 @@ export function Sharing({ project, sharing, isOpen, onClose }: Props) {
   const call = useCall()
   const visit = useVisit()
   const [wrong, setWrong] = useState<string | null>(null)
-  const [heir, setHeir] = useState<string | null>(null)
+  const [heir, setHeir] = useState<{ id: string; title: string } | null>(null)
   const { found, onSearch } = useFound(async (query: string): Promise<Found> => {
     const { data } = await call('get', get('/people'), { q: query })
     return { query, people: peopleIn(data) }
@@ -25,16 +25,17 @@ export function Sharing({ project, sharing, isOpen, onClose }: Props) {
     setWrong(problem)
     return problem === null
   }
-  const chosen = sharing?.entries.find(({ id }) => id === heir)
   const set = async (id: string, role: Role | 'owner') => {
     if (role !== 'owner') return void (await put(id, role))
     if (!id.startsWith('user:')) return setWrong(t('give.group'))
-    if (sharing?.entries.some((one) => one.id === id) || (await put(id, 'edit'))) setHeir(id)
+    const one = sharing?.entries.find((entry) => entry.id === id) ?? found?.people.find((person) => person.id === id)
+    setHeir({ id, title: one?.title ?? id })
   }
   const give = async () => {
-    if (chosen?.role !== 'edit' && !(await put(heir ?? '', 'edit'))) return setHeir(null)
-    const errors = await visit('put', change(`/projects/${project}/owner`), { id: heir ?? '' })
+    if (!heir) return
     setHeir(null)
+    if (sharing?.entries.find(({ id }) => id === heir.id)?.role !== 'edit' && !(await put(heir.id, 'edit'))) return
+    const errors = await visit('put', change(`/projects/${project}/owner`), { id: heir.id })
     const problem = Object.values(errors)[0]
     if (problem === undefined) onClose()
     setWrong(problem ?? null)
@@ -57,8 +58,8 @@ export function Sharing({ project, sharing, isOpen, onClose }: Props) {
           />
         ) : null}
       </Dialog>
-      <Dialog title={t('give.title')} open={isOpen && chosen !== undefined} onClose={() => setHeir(null)} confirm={{ label: t('give.do') }} onConfirm={() => void give()}>
-        <Text>{t('give.about').replaceAll('{name}', chosen?.title ?? '')}</Text>
+      <Dialog title={t('give.title')} open={isOpen && heir !== null} onClose={() => setHeir(null)} confirm={{ label: t('give.do') }} onConfirm={() => void give()}>
+        <Text>{t('give.about').replaceAll('{name}', heir?.title ?? '')}</Text>
       </Dialog>
       {wrong ? <Toast key={wrong} message={wrong} /> : null}
     </>

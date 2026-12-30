@@ -59,7 +59,7 @@ function blocks(knots: Knot['inner'], found: Found, deep: number, indent = ''): 
     const heading = HEADINGS[tag]
     if (heading) {
       found.isRich = true
-      const words = line(one.inner, { ...found }, deep + 1).replace(/\s+/g, ' ').trim()
+      const words = line(one.inner, found, deep + 1).replace(/\s+/g, ' ').trim()
       if (words) done.push(`${indent}\\${heading}{${words}}`)
     } else done.push(...(tag in LISTS ? [list(one, found, deep + 1, indent)] : blocks(one.inner, found, deep + 1, indent)).filter(Boolean))
   }

@@ -3,6 +3,7 @@ import { expect, test } from 'vitest'
 import { noteIn, toldIn, wishIn } from '../screens/heard.ts'
 import '../index.tsx'
 
+const desk = { id: 7, title: 'Harbour', main: 'main.tex', role: 'owner', me: 'user:1', entries: [], remarks: [], saved: 0, left_out: 0, past: [] }
 const row = { id: 7, title: 'Harbour report', owner: 'ada', is_mine: true, role: 'owner', starred: false, archived: false, tags: [], changed_at: '2026-12-01T10:00:00Z', changed_by: 'ada', trashed: false }
 
 test('the list shows projects and the ways to begin', async () => {
@@ -31,4 +32,17 @@ test('what the editor says is taken only in the known form', () => {
 test('a remark of the editor is taken only in the known form', () => {
   expect(noteIn({ key: 'a', do: 'burn', id: '4' })).toMatchObject({ act: 'none' })
   expect(noteIn({ key: 'a', do: 'add', entry: '7', from: 3, to: 5, put: null, body: 'Which?', more: 'x' })).toEqual({ key: 'a', act: 'add', remark: '', body: { entry: 7, from: 3, to: 5, body: 'Which?' } })
+})
+
+test('a new owner is asked for before anybody gets a right', async () => {
+  const people = [{ id: 'user:2', title: 'Ben Cole', group: false }]
+  const page = await openPage({ view: 'Desk', data: { ...desk, sharing: { owner: { id: 'user:1', title: 'Ada' }, entries: [] } }, visit: ({ path }) => (path === '/people' ? { value: people } : {}) })
+  const rights = () => page.visits.filter(({ method, path }) => method === 'put' && /sharing|owner/.test(path)).map(({ path }) => path)
+  await page.fileBar().press('share')
+  await page.fire(page.find('Access'), 'search', 'ben')
+  await page.fire(page.find('Access'), 'add', { id: 'user:2', role: 'owner' })
+  expect(rights()).toEqual([])
+  await page.fire(page.find('Dialog', 'Give the project away'), 'confirm', null)
+  expect(rights()).toEqual(['/projects/7/sharing', '/projects/7/owner'])
+  page.close()
 })
