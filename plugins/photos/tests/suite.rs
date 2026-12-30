@@ -22,3 +22,6 @@ mod secrets;
 #[cfg(test)]
 #[path = "suite/timeline.rs"]
 mod timeline;
+#[cfg(test)]
+#[path = "suite/twins.rs"]
+mod twins;

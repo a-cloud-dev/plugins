@@ -44,6 +44,7 @@ pub struct Photo {
     pub version: String,
     pub name: String,
     pub media_type: String,
+    #[index]
     pub size: i64,
     pub state: String,
     pub tries: i32,
@@ -64,6 +65,20 @@ pub struct Photo {
     pub glance: String,
     pub favourite: bool,
     pub archived: bool,
+    pub compared: bool,
+    pub print: Vec<u8>,
+    pub sum: String,
+}
+
+#[derive(Table)]
+#[table(unique(one, other))]
+pub struct Parted {
+    pub id: Id,
+    #[references(Photo, on_delete = cascade)]
+    pub one: Id,
+    #[references(Photo, on_delete = cascade)]
+    #[index]
+    pub other: Id,
 }
 
 #[derive(Table)]

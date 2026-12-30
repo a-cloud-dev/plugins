@@ -12,19 +12,23 @@ const MOST_PIXELS: usize = 20_000_000;
 const START_OF_JPEG: [u8; 3] = [0xff, 0xd8, 0xff];
 const MOST_INSIDE: usize = 6;
 
-struct Small {
-    width: usize,
-    height: usize,
-    colours: Vec<u8>,
+pub struct Small {
+    pub width: usize,
+    pub height: usize,
+    pub colours: Vec<u8>,
 }
 
 pub fn from_head(head: &[u8]) -> Option<String> {
+    small_inside(head).as_ref().map(told)
+}
+
+pub fn small_inside(head: &[u8]) -> Option<Small> {
     let exif = read(head)?;
     let at = position(&exif, Tag::JPEGInterchangeFormat)?;
     let long = position(&exif, Tag::JPEGInterchangeFormatLength)?;
     let inside = exif.buf().get(at..at.checked_add(long)?)?;
     let small = shrunk(decoded(inside)?)?;
-    Some(told(&turned(small, turn_of(&exif))))
+    Some(turned(small, turn_of(&exif)))
 }
 
 pub fn from_heic(head: &[u8]) -> Option<String> {
@@ -41,9 +45,13 @@ pub fn from_heic(head: &[u8]) -> Option<String> {
 }
 
 pub fn from_whole(content: &[u8]) -> Option<String> {
+    small_of(content).as_ref().map(told)
+}
+
+pub fn small_of(content: &[u8]) -> Option<Small> {
     let turn = read(content).map_or(1, |exif| turn_of(&exif));
     let small = shrunk(decoded(content)?)?;
-    Some(told(&turned(small, turn)))
+    Some(turned(small, turn))
 }
 
 fn read(content: &[u8]) -> Option<Exif> {

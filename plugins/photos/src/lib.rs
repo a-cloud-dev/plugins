@@ -3,6 +3,7 @@ mod asking;
 #[cfg(test)]
 mod asking_tests;
 mod atlas;
+mod comparing;
 mod consent;
 mod content;
 mod days;
@@ -16,6 +17,7 @@ mod grouping;
 mod indexing;
 mod kinds;
 mod knowledge;
+mod likeness;
 mod looking;
 #[cfg(test)]
 mod looking_tests;
@@ -35,6 +37,7 @@ mod sources;
 mod storing;
 mod tables;
 mod timeline;
+mod twins;
 mod walking;
 
 pub use albums::{AlbumRow, Folder};
@@ -46,15 +49,16 @@ pub use sight::Named;
 pub use sources::Place;
 pub use storing::Stored;
 pub use tables::{
-    Album, Apart, Consent, Face, Kept, Knowledge, Looked, Photo, Sight, Someone, Source, Walk,
-    Within,
+    Album, Apart, Consent, Face, Kept, Knowledge, Looked, Parted, Photo, Sight, Someone, Source,
+    Walk, Within,
 };
 pub use timeline::{Cell, Lens, Timeline, Work};
+pub use twins::{Duplicates, Tidied, Twin, Twins};
 
 const WORK: &str = "work";
 const FACES: &str = "faces";
 
-#[acloud::pages(with = [crate::shelf::handlers, crate::gallery::handlers, crate::storing::handlers, crate::finding::handlers])]
+#[acloud::pages(with = [crate::shelf::handlers, crate::gallery::handlers, crate::storing::handlers, crate::finding::handlers, crate::twins::handlers])]
 mod screens {
     use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;

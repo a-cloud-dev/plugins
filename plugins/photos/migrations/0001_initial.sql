@@ -53,11 +53,16 @@ CREATE TABLE "photo" (
     "glance" text NOT NULL,
     "favourite" boolean NOT NULL,
     "archived" boolean NOT NULL,
+    "compared" boolean NOT NULL,
+    "print" bytea NOT NULL,
+    "sum" text NOT NULL,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "photo_person_file_key" UNIQUE ("tenant", "person", "file")
 );
 
 CREATE INDEX "photo_file_idx" ON "photo" ("tenant", "file");
+
+CREATE INDEX "photo_size_idx" ON "photo" ("tenant", "size");
 
 CREATE INDEX "photo_person_archived_taken_id_idx" ON "photo" ("tenant", "person", "archived", "taken", "id");
 
@@ -89,6 +94,19 @@ CREATE TABLE "looked" (
 );
 
 CREATE INDEX "looked_due_id_idx" ON "looked" ("tenant", "due", "id");
+
+CREATE TABLE "parted" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "one" bigint NOT NULL,
+    "other" bigint NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "parted_one_fkey" FOREIGN KEY ("tenant", "one") REFERENCES "photo" ("tenant", "id") ON DELETE CASCADE,
+    CONSTRAINT "parted_other_fkey" FOREIGN KEY ("tenant", "other") REFERENCES "photo" ("tenant", "id") ON DELETE CASCADE,
+    CONSTRAINT "parted_one_other_key" UNIQUE ("tenant", "one", "other")
+);
+
+CREATE INDEX "parted_other_idx" ON "parted" ("tenant", "other");
 
 CREATE TABLE "sight" (
     "tenant" text NOT NULL,

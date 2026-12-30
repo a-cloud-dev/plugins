@@ -108,8 +108,9 @@ fn keep(photo: &Photo, facts: Option<Facts>) -> Result<()> {
         r#"UPDATE "photo" SET "state" = $1, "taken" = coalesce($2, "taken"), "width" = $3,
                   "height" = $4, "seconds" = $5, "camera" = $6, "lens" = $7, "exposure" = $8,
                   "latitude" = $9, "longitude" = $10, "glance" = $11,
-                  "place" = $12, "place_de" = $13, "words" = $14
-           WHERE "id" = $15 AND "version" = $16"#,
+                  "place" = $12, "place_de" = $13, "words" = $14,
+                  "compared" = false, "print" = '', "sum" = '', "tries" = 0, "due" = $15
+           WHERE "id" = $16 AND "version" = $17"#,
     )
     .bind(state.to_owned())
     .bind(facts.taken)
@@ -125,6 +126,7 @@ fn keep(photo: &Photo, facts: Option<Facts>) -> Result<()> {
     .bind(spot.english)
     .bind(spot.german)
     .bind(words)
+    .bind(Timestamp::now())
     .bind(photo.id)
     .bind(photo.version.clone())
     .execute()?;

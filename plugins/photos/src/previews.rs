@@ -58,9 +58,10 @@ mod tests {
                 statement(
                     r#"INSERT INTO "photo" ("person", "file", "version", "name", "media_type", "size",
                            "state", "tries", "due", "taken", "width", "height", "seconds", "camera",
-                           "lens", "exposure", "glance", "favourite", "archived", "title", "place", "place_de", "words")
+                           "lens", "exposure", "glance", "favourite", "archived", "title", "place", "place_de", "words",
+                           "compared", "print", "sum")
                        VALUES ('1', $1, $2, $3, $4, 9, 'read', 0, now(), 0, 9, 9, 0,
-                           '', '', '', '', false, false, '', '', '', '') RETURNING "id""#,
+                           '', '', '', '', false, false, '', '', '', '', false, '', '') RETURNING "id""#,
                 )
                 .bind(file.clone())
                 .bind(version)

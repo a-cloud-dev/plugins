@@ -8,7 +8,7 @@ Branch `app/photos`. Written 30 December 2026. SDK of a.cloud 0.8.3 (62e178d3) i
 | 1 See everything | usable; deleting is missing because the platform has no way for it (see Needs) |
 | 2 Albums and sharing | usable; a shared picture needs its file shared in Files too (see Needs) |
 | 3 People | usable on the test server behind the switch, with tests for its privacy rules; the open points are listed below |
-| 4 Search | by person, day, camera, place, folder and file name: usable. The same picture twice and similar ones: not started |
+| 4 Search | by person, day, camera, place, folder and file name: usable. Duplicates and almost the same pictures: usable |
 | 5 Map, small corrections | not started |
 
 ![Timeline at 1440 px](../../plugins/photos/assets/timeline.webp)
@@ -42,7 +42,8 @@ From their public documentation as I know it; Immich's list of functions looked 
 | Change date, place or description | no | later; would have to be written into the file |
 | Turn, crop, light | no | next, as a new version of the file |
 | Map | no | next, as far as it needs nothing from outside |
-| The same picture twice, similar ones | no | next |
+| The same picture twice, almost the same | yes; almost the same only for JPEG | |
+| Pictures with similar content ("more like this") | no | later, needs the picture model |
 | Link for people without an account | partly: "Share" of the file | an album as a link: later |
 | Comments and hearts in an album | no | later |
 | All pictures of a partner in my timeline | partly: pick their shared folder | |
@@ -172,7 +173,7 @@ a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the mid
 
 - **One field, all together:** "Canon Munich", "Anna Sommer 2022", "Videos 12.3.2025". German and English, with or without accents: years, months, seasons, days, today, video, photo, favourites; everything else is looked for in person, place, camera, lens, file name and folder, and all words have to fit. A person called May wins over the month. Archived pictures are found too.
 - **While typing** the field offers people, albums, folders, places and cameras; choosing one leads there.
-- **Places without asking anybody:** the app carries 31,850 places (GeoNames, CC BY 4.0) with names in English and German. A position gets the nearest place within 40 km, larger towns reach further. **For you: the data is 0.9 MB in git**, because GeoNames has no fixed versions to fetch; the component grew from 6.6 to 7.8 MB, and 8.4 MB (8 MiB) are allowed. **That leaves little room**; the next larger part needs the package of data (Needs 2).
+- **Places without asking anybody:** the app carries 31,850 places (GeoNames, CC BY 4.0) with names in English and German. A position gets the nearest place within 40 km, larger towns reach further. **For you: the data is 0.9 MB in git**, because GeoNames has no fixed versions to fetch; the component grew from 6.6 to 7.8 MB with it, and 8.4 MB (8 MiB) are allowed. **That leaves little room**; the next larger part needs the package of data (Needs 2).
 - **In the search of the whole cloud** an album is found by its name, by those who have it. Single pictures are not in there: their names are found through Files already, and places and people should not leave the app.
 - Tested on a real PostgreSQL: another person finds nothing of my pictures, places, cameras, folders, people or counts, neither by searching nor in the offers; after a folder is taken back its pictures and places are found no more; names somebody else gave are not found; an album is found in the cloud only by its people, and no more after it is renamed or deleted.
 - Seen in Chromium: 33 pictures with made-up positions and cameras, offers, keyboard, nothing found, details with the place, 390 px dark in German.
@@ -188,6 +189,32 @@ a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the mid
 
   My first version took 750 to 2,500 ms: PostgreSQL translated the query into machine code each time (JIT), which took longer than the search itself, 26 to 37 ms (see Needs 14).
 - Not checked: people in the search in the browser (tested on the server only), the search of the whole cloud in the browser, how often the nearest place is the wrong one. A village below 15,000 people gets the name of the next town.
+
+## Duplicates
+![Duplicates](../../plugins/photos/assets/duplicates.webp)
+
+- **Two kinds, side by side:** "exactly the same" (every byte, any kind of file, videos too) and "almost the same" (smaller, sent on, saved again, or the next shot of a series). The best stands first: most pixels, then the larger file, then the favourite, then the shorter name.
+- **What a person can do:** keep the best, keep only this one, keep all, or tidy up all exact copies at once. The others go to the **archive**, nothing is deleted, and every step has "Undo". Once the core can move a file into the bin (Needs 1), this is the place for it. Who keeps all is not asked again until another copy comes.
+- **How:** 64 bytes per JPEG, made in the background after the timeline is complete: where it gets lighter from field to field, and 16 colours. Files of the same size are added up with SHA-256, in parts of 4 MB. No model, nothing to deliver.
+- **Measured** on 474 NASA pictures and copies I made of them, with the same rule written in Python, not with the app's own code:
+
+| Copy | recognised |
+| --- | --- |
+| 1600 px, quality 80 | 99.8 % |
+| 1024 px, quality 60, as messengers send it | 98.7 % |
+| 320 px, quality 40 | 97.0 % |
+| 1.5 % cut off on every side | 67.5 % |
+| made black and white | 78.9 % |
+| made a quarter lighter | 11.8 % |
+
+  Among the 474 pictures themselves it named six pairs: five were the same picture, one was two shots of the same scene. No wrong pair. Edited copies are often missed, on purpose: the first rule without colour took a galaxy and a person in front of a lamp for the same. I chose the limits on these same pictures, so on others it may do worse.
+- **Time:** the page took 0.47 to 0.56 s with 50,024 pictures (50,000 rows added by hand, 999 of them twice), 0.04 s with 24. 28 pictures, among them one of 12 and one of 19 megapixels, were compared in about 3 s.
+- Large files on the real server: JPEG of 12 and 19 megapixels work; two videos of 70 MB are the same, a third with one other byte at the end is not. Parts of 12 MB went over the computing limit, 8 MB passed, so I took 4.
+- Tested on a real PostgreSQL: nobody hears that somebody else has the same picture, not by groups, counts or tidying up; pictures of others and unknown ones get the same answer; a folder taken back leaves no group; a changed file is compared anew.
+- Seen in Chromium: all buttons with "Undo", details, German, dark, 390 px.
+- **Not recognised as almost the same:** PNG, WebP, HEIC and videos (only exact copies), JPEG over 20 megapixels without a small picture inside, and a progressive JPEG of 12 megapixels, which is too much for one step. The last one also has no first glance in the timeline. That was so before.
+- Limits: 30 groups on the page, the next follow; 50 pictures in a group; the first 10,000 pictures that have a copy.
+- Not checked: real series from a phone, real messenger copies, thousands of real duplicates.
 
 ## Step 1: what was checked
 On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
@@ -254,4 +281,4 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - `build.sh` lists the apps by name (`apps=…`); `photos` has to be added by the lead.
 
 ## Next
-The same picture twice, side by side; turn and crop as a new version; the map without anything from outside. `files::still` as soon as it is there.
+Turn and crop as a new version; the map without anything from outside. `files::still` as soon as it is there.

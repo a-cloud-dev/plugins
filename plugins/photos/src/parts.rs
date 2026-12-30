@@ -9,7 +9,7 @@ mod service {
 
     use crate::eyes::{Face, Finder, Knower, Picture, Unfolding};
     use crate::looking::{self, Seen, Task};
-    use crate::{FACES, WORK, grouping, indexing, knowledge, walking};
+    use crate::{FACES, WORK, comparing, grouping, indexing, knowledge, walking};
 
     const ROUNDS_BETWEEN_NEWS: u32 = 10;
     const PAUSE: Duration = Duration::from_secs(5);
@@ -39,6 +39,55 @@ mod service {
         indexing::tell(ids)
     }
 
+    #[step]
+    fn claim_for_print() -> Result<Vec<i64>> {
+        comparing::claim()
+    }
+
+    #[step]
+    fn print(id: i64) -> Result<()> {
+        comparing::print(id)
+    }
+
+    #[step]
+    fn claim_same_size() -> Result<Option<i64>> {
+        comparing::claim_same_size()
+    }
+
+    #[step]
+    fn add_up(id: i64, part: u64, before: String) -> Result<Option<String>> {
+        comparing::add_up(id, part, &before)
+    }
+
+    async fn sum_of(id: i64) -> Result<()> {
+        let mut sum = String::new();
+        let mut part = 0;
+        while let Some(more) = add_up(id, part, sum).await? {
+            sum = more;
+            part += 1;
+        }
+        Ok(())
+    }
+
+    async fn compare() -> Result<Vec<i64>> {
+        let ids = claim_for_print().await?;
+        for id in ids.clone() {
+            if let Err(error) = print(id).await {
+                acloud::log::warn!("a picture could not be compared: {error}");
+            }
+        }
+        if !ids.is_empty() {
+            return Ok(ids);
+        }
+        let Some(id) = claim_same_size().await? else {
+            return Ok(Vec::new());
+        };
+        if let Err(error) = sum_of(id).await {
+            acloud::log::warn!("a file could not be compared: {error}");
+        }
+        Ok(vec![id])
+    }
+
     async fn look_at(id: i64) {
         let seen = match read(id).await {
             Ok(true) => glance(id).await,
@@ -55,7 +104,13 @@ mod service {
         for round in 0_u32.. {
             let is_walking = walk_on().await?;
             let ids = claim().await?;
-            let is_last = (ids.is_empty() && !is_walking) || news.is_ending();
+            let compared = if ids.is_empty() && !is_walking && !news.is_ending() {
+                compare().await?
+            } else {
+                Vec::new()
+            };
+            let is_last =
+                (ids.is_empty() && !is_walking && compared.is_empty()) || news.is_ending();
             if !untold.is_empty() && (is_last || round % ROUNDS_BETWEEN_NEWS == 1) {
                 announce(std::mem::take(&mut untold)).await?;
             }
@@ -66,6 +121,7 @@ mod service {
                 look_at(id).await;
             }
             untold.extend(ids);
+            untold.extend(compared);
         }
         Ok(())
     }
