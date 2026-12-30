@@ -1,5 +1,6 @@
 use crate::smtp::Reply;
 
+const MARKS_OF_A_WORD: usize = 4;
 const LARGEST: usize = 250 * 1024;
 const MOST_FIELDS: usize = 1000;
 const MOST_STOPS: usize = 50;
@@ -13,7 +14,9 @@ pub struct Head<'a> {
 fn name(field: &[u8]) -> String {
     let end = field.iter().position(|byte| *byte == b':');
     let name = &field[..end.unwrap_or(field.len())];
-    String::from_utf8_lossy(name).trim().to_ascii_lowercase()
+    String::from_utf8_lossy(name)
+        .trim_end()
+        .to_ascii_lowercase()
 }
 
 fn is_ours(name: &str) -> bool {
@@ -115,10 +118,16 @@ fn tidied(field: &[u8]) -> Vec<u8> {
     format!("{label}: \"{words}\"\r\n <{address}>\r\n").into_bytes()
 }
 
+fn is_encoding(before: &str) -> bool {
+    let word = before.rfind("=?").map(|start| &before[start..]);
+    word.is_some_and(|word| word.matches('?').count() < MARKS_OF_A_WORD)
+}
+
 fn is_phrase(words: &str) -> bool {
     let (mut is_quoted, mut is_escaped) = (false, false);
-    for c in words.chars() {
+    for (place, c) in words.char_indices() {
         match c {
+            '"' if is_encoding(&words[..place]) => return false,
             _ if is_escaped => is_escaped = false,
             '\\' if is_quoted => is_escaped = true,
             '"' => is_quoted = !is_quoted,

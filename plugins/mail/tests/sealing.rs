@@ -30,6 +30,11 @@ fn a_from_line_that_can_be_read_in_two_ways_is_refused() {
         ("\"Berg, <x> \\\" Ada\"\r\n\t<1@example.org>", "250"),
         ("=?utf-8?q?J=C3=B6rg?= <1@example.org>", "250"),
         ("1@example.org", "250"),
+        (
+            "=?utf-8?q?\"?= <2@example.org>, =?utf-8?q?\"?= <1@example.org>",
+            "553",
+        ),
+        ("\"=?utf-8?q?Ada?=\" <1@example.org>", "250"),
         ("1@example.org (Ada (at home))", "553"),
         ("1@example.org (Ada)", "250"),
         ("Ada (Office) [North] <1@example.org>", "250"),
@@ -166,4 +171,25 @@ fn a_file_taken_from_a_broken_mail_is_encoded_anew() {
     );
     let judge = Judge::new("acloud-a");
     assert!(judge.holds(&judge.sealed(&mail)));
+}
+
+#[test]
+fn a_mail_that_begins_with_a_folded_line_is_refused() {
+    let (mut post, _server) = start();
+    post.app.app_password("1", "ada", "word");
+    let mut client = post.app.connect(465).unwrap();
+    for line in [
+        "EHLO phone",
+        "AUTH PLAIN AGFkYQB3b3Jk",
+        "MAIL FROM:<1@example.org>",
+        "RCPT TO:<2@example.org>",
+        "DATA",
+    ] {
+        talk(&mut client, line);
+    }
+    client
+        .send(" From: 1@example.org\r\n\r\nHi\r\n.\r\n")
+        .unwrap();
+    let said = String::from_utf8(client.received().unwrap()).unwrap();
+    assert!(said.starts_with("553"), "{said}");
 }

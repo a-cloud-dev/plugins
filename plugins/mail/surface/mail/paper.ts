@@ -3,6 +3,8 @@ import { made } from '../list/parts.ts'
 import { drawOpen, hasOwnLook } from './blocks.ts'
 import type { Letter, MailData, Paper } from './types.ts'
 
+const PATIENCE = 10_000
+
 type Source = (key: string) => Promise<string>
 
 function letterOf({ head, blocks, pictures }: Letter): HTMLElement {
@@ -27,7 +29,8 @@ export function printer(surface: SurfaceArea<MailData>, sourceOf: Source) {
     printed = paper.at
     const sheet = made('section', 'paper')
     sheet.append(made('h1', '', paper.title), ...paper.letters.map(letterOf))
-    await Promise.all([...sheet.querySelectorAll('img')].map(ready))
+    const pictures = [...sheet.querySelectorAll('img')]
+    await Promise.race([Promise.all(pictures.map(ready)), new Promise((resolve) => setTimeout(resolve, PATIENCE))])
     document.body.append(sheet)
     addEventListener('afterprint', () => sheet.remove(), { once: true })
     surface.print()

@@ -90,6 +90,17 @@ fn state_of(found: &Found, key: &str) -> State {
     state.map(|(_, state)| *state).unwrap_or_default()
 }
 
+fn remembered(found: Found, before: &Found) -> Found {
+    let keys = found.keys.into_iter().map(|(name, state)| match state {
+        State::Unknown => (name.clone(), state_of(before, &name)),
+        _ => (name, state),
+    });
+    Found {
+        keys: keys.collect(),
+        ..found
+    }
+}
+
 pub fn settle(domain: &str, found: Found) -> Result<()> {
     let zone = Zone::query()
         .filter(Zone::DOMAIN.eq(domain.to_owned()))
@@ -101,23 +112,26 @@ pub fn settle(domain: &str, found: Found) -> Result<()> {
     let now = Timestamp::now();
     zone.seen_at = match state_of(&found, &newest.name) {
         State::There => zone.seen_at.or(Some(now)),
+        State::Unknown => zone.seen_at,
         _ => None,
     };
     let is_long = |at: Option<Timestamp>| {
         at.is_some_and(|at| now.unix_seconds() - at.unix_seconds() >= SETTLED)
     };
     let is_over = is_long(zone.gone_at);
-    zone.gone_at = match state_of(&found, &zone.key) {
-        State::Missing | State::Other => zone.gone_at.or(Some(now)),
+    let state = state_of(&found, &zone.key);
+    let is_bad = matches!(state, State::Missing | State::Other);
+    zone.gone_at = match state {
         State::There => None,
-        State::Unknown => zone.gone_at,
+        _ if is_bad => zone.gone_at.or(Some(now)),
+        _ => zone.gone_at,
     };
     if is_long(zone.seen_at) && zone.key != newest.name {
         zone.key.clone_from(&newest.name);
         zone.since = Some(now);
         zone.gone_at = None;
         zone.stopped_at = None;
-    } else if is_over && zone.gone_at.is_some() && !zone.key.is_empty() {
+    } else if is_over && is_bad && !zone.key.is_empty() {
         acloud::log::warn!("mail of {domain} is no longer signed, its entry is gone or wrong");
         zone.key.clear();
         zone.since = None;
@@ -128,7 +142,7 @@ pub fn settle(domain: &str, found: Found) -> Result<()> {
         zone.key == newest.name && [found.spf, found.dmarc, found.host] == [State::There; 3];
     zone.due_at = after(if is_whole { LATER } else { SOON });
     zone.checked_at = Some(now);
-    zone.found = Json(found);
+    zone.found = Json(remembered(found, &zone.found.0));
     zone.update()?;
     keys::retire()?;
     acloud::live::changed(topic())

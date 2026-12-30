@@ -71,9 +71,7 @@ pub async fn look<N: Names>(names: &N, asked: &Asked) -> Found {
     let mut found = asked.found.clone();
     found.keys = Vec::new();
     for one in &asked.keys {
-        let before = asked.found.keys.iter().find(|(name, _)| *name == one.name);
-        let before = before.map(|(_, state)| *state).unwrap_or_default();
-        let state = key(names, &asked.domain, one).await.unwrap_or(before);
+        let state = key(names, &asked.domain, one).await.unwrap_or_default();
         found.keys.push((one.name.clone(), state));
     }
     let ips = names.addresses(&asked.host).await;

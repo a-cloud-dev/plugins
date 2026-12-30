@@ -41,7 +41,7 @@ summary { display: inline-grid; place-items: center; width: 34px; height: 18px; 
 summary::-webkit-details-marker { display: none; }
 .paper { display: none; }
 @media print {
-  html { overflow: visible; }
+  html, body { overflow: visible; background: #fff !important; }
   main { display: none; }
   .paper { display: block; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; color: #000; background: #fff; color-scheme: light; }
   .paper h1 { margin: 0 0 16px; font-size: 20px; font-weight: 600; }

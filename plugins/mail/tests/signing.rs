@@ -212,6 +212,19 @@ fn an_entry_that_is_gone_or_wrong_ends_the_signing_and_silence_does_not() {
 }
 
 #[test]
+fn a_bad_look_and_a_silent_one_do_not_end_the_signing() {
+    let (mut post, mut server) = start();
+    signing(&mut post);
+    let name = "acloud-a._domainkey.example.org";
+    post.app.stand_ins().names.txt(name, &["v=DKIM1; p=other"]);
+    check(&mut post);
+    pass(&mut post, 61 * 60);
+    post.app.stand_ins().names.set_broken(name, true);
+    check(&mut post);
+    assert!(send(&mut post, &mut server, "Boat").contains("DKIM-Signature"));
+}
+
+#[test]
 fn an_entry_that_is_back_at_the_next_look_changes_nothing() {
     let (mut post, mut server) = start();
     signing(&mut post);
