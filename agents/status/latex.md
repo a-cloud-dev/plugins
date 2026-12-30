@@ -4,7 +4,7 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 202
 
 ## a.cloud 0.8.4 and the engine, 2026-12-30, evening
 
-- **The draft release of the engine is not made yet.** Both files are here and their sums are the ones you name. My order from the owner says "no releases", so I ask the owner directly first. The files stay where they are.
+- **The draft release of the engine is not made: this session has no right to it.** The owner said yes to me directly. Both sums were compared again and are the ones you name. The `gh release create` you gave was refused at the first step: "HTTP 403: Creating, editing, or deleting releases is not permitted for this session type." Nothing was uploaded, no draft and no tag exist, and I looked for no other way. Both files are kept in `/opt/tl/kept/new` of this container, which does not last for ever. `engine/engine.sh` makes them again with the same sums.
 - **SDK 421c95cb:** the app builds and its tests pass with it: `./build.sh test latex` with `sdk.commit` raised in a tree of its own, exit 0, 261 tests of the web part and 155 of the Rust part. One line in a test was missing; it now fits the old and the new SDK. `sdk.commit` stands for all apps and lies outside my folder, so I have not changed it. Not tried in a running a.cloud 0.8.4.
 - **`surface/assets/word.js` is no longer in git.** It is built, as `tex.js` and `pdf.js` are, and the one in git was older than its source. `engine/take.sh` ends with `bundle.sh`, which makes it anew, so a package made with `build.sh` was never wrong. The packages I measured by hand today held the old one; made anew it has 49,981,918 bytes.
 
