@@ -15,3 +15,7 @@ Several people draw at once in a sandboxed surface: compare building on an open 
 6. **For everybody:** usable by keyboard as far as drawing allows, and an outline of the board as a list for screen readers.
 
 Step 1 and 2 are done when three browsers work on one board of 1,000 objects at once, one loses its connection and comes back, and nothing is lost or doubled, on 1440 and 390 px.
+
+## Two limits that others ran into
+
+One batch of shared steps holds at most 64 KiB and one answer of the database 512 KiB. Split below them from the start and test with large content (a pasted picture, 5,000 objects), and never let one refused batch hold back later ones silently.
