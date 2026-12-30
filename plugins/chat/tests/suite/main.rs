@@ -79,6 +79,8 @@ mod storage;
 #[cfg(test)]
 mod tags;
 #[cfg(test)]
+mod taking;
+#[cfg(test)]
 mod talking;
 #[cfg(test)]
 mod talks;

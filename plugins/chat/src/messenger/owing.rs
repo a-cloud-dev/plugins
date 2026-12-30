@@ -102,7 +102,7 @@ fn next(caller: &Caller, before: Option<Timestamp>) -> Result<Vec<Owed>> {
 }
 
 fn paid(owed: Owed) -> Result<()> {
-    let outcome = done(&owed);
+    let outcome = acloud::db::attempt(|| done(&owed));
     if matches!(outcome, Ok(true)) {
         Owed::delete(owed.id)?;
     } else {
@@ -123,6 +123,14 @@ fn paid_all(owed: Vec<Owed>) -> Result<()> {
 
 pub fn pay(caller: &Caller) -> Result<()> {
     paid_all(next(caller, None)?)
+}
+
+pub fn pay_for(caller: &Caller, thing: &Resource) -> Result<()> {
+    let own = Owed::query()
+        .filter(Owed::PERSON.eq(caller.id.as_str()))
+        .filter(Owed::KIND.eq(thing.kind()))
+        .filter(Owed::THING.eq(thing.id()));
+    paid_all(own.all()?)
 }
 
 pub fn pay_again(caller: &Caller, pause: Duration) -> Result<()> {

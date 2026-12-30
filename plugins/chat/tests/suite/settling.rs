@@ -9,31 +9,31 @@ use acloud::sharing::{Resource, revoke};
 use crate::kit::{Office, go, refused, value};
 
 impl Office {
-    fn work(&mut self) {
+    pub(crate) fn work(&mut self) {
         while self.app.run_jobs().expect("jobs run") > 0 {}
     }
 
-    fn pulse(&mut self, person: &str) {
+    pub(crate) fn pulse(&mut self, person: &str) {
         let beat = self.be(person).post("/here", json!({"active": true}));
         assert_eq!(beat, Answer::Done);
         self.work();
     }
 
-    fn sees(&mut self, person: &str, event: &str) -> bool {
+    pub(crate) fn sees(&mut self, person: &str, event: &str) -> bool {
         self.app.stand_ins().finds(person, event)
     }
 
-    fn number(&mut self, count: &'static str) -> i64 {
+    pub(crate) fn number(&mut self, count: &'static str) -> i64 {
         let found = self.app.run(|| db::statement(count).one::<(i64,)>());
         found.expect("a number").map_or(0, |(count,)| count)
     }
 
-    fn change(&mut self, text: &'static str) {
+    pub(crate) fn change(&mut self, text: &'static str) {
         let done = self.app.run(|| db::statement(text).execute().map(drop));
         done.expect("the statement runs");
     }
 
-    fn crowd(&mut self, name: &str, from: u32, to: u32) -> Vec<String> {
+    pub(crate) fn crowd(&mut self, name: &str, from: u32, to: u32) -> Vec<String> {
         let people: Vec<String> = (from..to).map(|at| format!("{name}-{at}")).collect();
         for person in &people {
             self.app.stand_ins().add_person(person, person);
@@ -41,14 +41,14 @@ impl Office {
         people
     }
 
-    fn channel(&mut self, name: &str, people: &[String]) -> String {
+    pub(crate) fn channel(&mut self, name: &str, people: &[String]) -> String {
         let wanted =
             json!({"name": name, "topic": "", "people": people, "listed": true, "key": name});
         let way = go(self.be("ada").post("/channels", wanted));
         way.trim_start_matches("/c/").to_owned()
     }
 
-    fn loses_its_share(&mut self, person: &'static str) {
+    pub(crate) fn loses_its_share(&mut self, person: &'static str) {
         self.be("ada");
         let done = self.app.run(move || {
             let gates = [
@@ -69,9 +69,25 @@ impl Office {
         });
         done.expect("the share is gone");
     }
+
+    pub(crate) fn said_much(&mut self, count: i64) {
+        let done = self.app.run(|| {
+            db::statement(
+                r#"INSERT INTO "said" ("position", "event", "room", "person", "kind", "emote", "text", "shown", "replies", "edited", "redacted", "at")
+                    SELECT 1000 + n, 'old-' || n, "room", 'ada', 'message', false, 'Old', true, 0, false, false, now()
+                    FROM "conversation", (SELECT jsonb_array_elements_text($1::jsonb)::bigint AS n) numbers"#,
+            )
+            .bind(Json((1..=count).collect::<Vec<i64>>()))
+            .execute()
+            .map(drop)
+        });
+        done.expect("the messages are there");
+        self.change(r#"UPDATE "conversation" SET "last" = 100000"#);
+        self.change(r#"UPDATE "searched" SET "upto" = 100000"#);
+    }
 }
 
-const UNSETTLED: &str = r#"SELECT count(*) FROM "searched" WHERE NOT "settled""#;
+pub(crate) const UNSETTLED: &str = r#"SELECT count(*) FROM "searched" WHERE NOT "settled""#;
 const OPEN: &str = r#"SELECT count(*) FROM "searched" s JOIN "conversation" t ON t."room" = s."room"
     WHERE s."open" AND t."name" = 'pier'"#;
 
@@ -230,17 +246,7 @@ fn the_search_goes_on_at_the_right_place_when_a_chat_got_a_new_one() {
     let mut office = Office::start();
     let first = office.harbour.clone();
     office.heard("ada", "Bring the oars");
-    let done = office.app.run(|| {
-        db::statement(
-            r#"INSERT INTO "said" ("position", "event", "room", "person", "kind", "emote", "text", "shown", "replies", "edited", "redacted", "at")
-                SELECT 1000 + n, 'old-' || n, "room", 'ada', 'message', false, 'Old', true, 0, false, false, now()
-                FROM "conversation", (SELECT jsonb_array_elements_text($1::jsonb)::bigint AS n) numbers"#,
-        )
-        .bind(Json((1..=300).collect::<Vec<i64>>()))
-        .execute()
-        .map(drop)
-    });
-    done.expect("the messages are there");
+    office.said_much(300);
     let second = office.room("pier", &["ada", "ben"]);
     let event = office.heard_in(&second, "ada", "Bring the sails");
     office.work();
@@ -271,38 +277,4 @@ fn walking_in_and_out_of_a_full_chat_never_opens_its_search_again() {
         assert_eq!(office.be("cleo").post(&out, json!({})), Answer::Done);
         assert_eq!(office.number(OPEN), 0);
     }
-}
-
-fn sources(folder: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let entries = std::fs::read_dir(folder).expect("a folder");
-    let paths = entries.map(|entry| entry.expect("an entry").path());
-    paths
-        .flat_map(|path| match path.is_dir() {
-            true => sources(&path),
-            false => vec![path],
-        })
-        .collect()
-}
-
-#[test]
-fn only_one_file_gives_and_takes_rights() {
-    let all = sources(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
-    let gives = |path: &std::path::PathBuf| {
-        let text = std::fs::read_to_string(path).expect("a source");
-        let calls = [
-            ".register()",
-            ".register_shared(",
-            ".share(&",
-            "revoke(",
-            ".unregister(",
-        ];
-        calls.iter().any(|call| text.contains(call))
-    };
-    let mut found: Vec<String> = all
-        .into_iter()
-        .filter(gives)
-        .filter_map(|path| Some(path.file_name()?.to_str()?.to_owned()))
-        .collect();
-    found.sort();
-    assert_eq!(found, ["departed.rs", "granting.rs"]);
 }

@@ -108,7 +108,7 @@ fn ring(caller: &Caller, room: &str, call: &Call, others: &[(String, String)]) -
         },
     )?;
     bell::wait(call)?;
-    chat::even_out(caller)?;
+    chat::even_out_in(caller, room, &call.resource())?;
     bell::ring(caller, room, call, &people)
 }
 

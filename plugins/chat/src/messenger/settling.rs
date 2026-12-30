@@ -1,11 +1,14 @@
 use std::collections::HashSet;
 use std::time::Duration;
 
+use acloud::db::{attempt, save};
+use acloud::log::warn;
 use acloud::prelude::*;
-use acloud::search;
+use acloud::sharing::Resource;
 
 use super::balance::Work;
 use super::circles::{self, first_said};
+use super::emptying::emptied;
 use super::tables::{Away, Membership, Searched};
 use super::{access, owing, tally};
 use crate::context::Caller;
@@ -15,8 +18,6 @@ const MOST_PEOPLE: i64 = 200;
 const FEW_ENOUGH: i64 = 190;
 const ROOMS_AT_ONCE: usize = 5;
 const ROOMS_ASKED: i64 = 50;
-const EMPTIED_AT_ONCE: i64 = 900;
-const MOST_ROUNDS: usize = 60;
 const PAUSE: Duration = Duration::from_secs(300);
 const PATIENCE: Duration = Duration::from_secs(86_400);
 
@@ -29,7 +30,8 @@ pub fn mark(room: &str, by: &str, takes: bool) -> Result<()> {
     acloud::db::statement(
         r#"INSERT INTO "searched" ("room", "upto", "open", "settled", "takes", "stirred")
             VALUES ($1, 0, false, false, $3, $2)
-            ON CONFLICT ("room") DO UPDATE SET "settled" = false, "stirred" = excluded."stirred",
+            ON CONFLICT ("room") DO UPDATE SET "settled" = false, 
+                "stirred" = coalesce(nullif(excluded."stirred", ''), "searched"."stirred"),
                 "takes" = "searched"."takes" OR excluded."takes", "tried" = NULL"#,
     )
     .bind(room.to_owned())
@@ -43,44 +45,34 @@ fn gate(room: &str) -> Result<Option<Searched>> {
     Searched::query().filter(Searched::ROOM.eq(room)).first()
 }
 
-fn joined(gate: &Searched) -> Result<Vec<Membership>> {
+struct Inside {
+    people: Vec<Membership>,
+    is_crowded: bool,
+}
+
+fn joined(gate: &Searched) -> Result<Inside> {
     let inside = || {
         Membership::query()
             .filter(Membership::ROOM.eq(gate.room.as_str()))
             .filter(Membership::STATE.eq("join"))
     };
-    let most = if gate.open { MOST_PEOPLE } else { FEW_ENOUGH };
-    if access::talk(&gate.room)?.encrypted || inside().count()? > most {
-        return Ok(Vec::new());
-    }
-    inside().all()
+    let most = if gate.crowded {
+        FEW_ENOUGH
+    } else {
+        MOST_PEOPLE
+    };
+    let is_crowded = inside().count()? > most;
+    let people = if is_crowded || access::talk(&gate.room)?.encrypted {
+        Vec::new()
+    } else {
+        inside().all()?
+    };
+    Ok(Inside { people, is_crowded })
 }
 
 fn away(room: &str) -> Result<HashSet<String>> {
     let found = Away::query().filter(Away::ROOM.eq(room)).all()?;
     Ok(found.into_iter().map(|one| one.person).collect())
-}
-
-fn emptied(room: &str) -> Result<bool> {
-    let mut before = i64::MAX;
-    for _ in 0..MOST_ROUNDS {
-        let next: Vec<(String, i64)> = acloud::db::statement(
-            r#"SELECT "event", "position" FROM "said" WHERE "room" = $1 AND "kind" = 'message'
-                AND "position" < $2 ORDER BY "position" DESC LIMIT $3"#,
-        )
-        .bind(room.to_owned())
-        .bind(before)
-        .bind(EMPTIED_AT_ONCE)
-        .rows()?;
-        let Some((_, last)) = next.last() else {
-            return Ok(true);
-        };
-        before = *last;
-        let events: Vec<String> = next.into_iter().map(|(event, _)| event).collect();
-        search::remove(&events)?;
-        acloud::db::save()?;
-    }
-    Ok(false)
 }
 
 fn compare(caller: &Caller, room: &str, was_emptied: bool) -> Result<Compared> {
@@ -92,10 +84,10 @@ fn compare(caller: &Caller, room: &str, was_emptied: bool) -> Result<Compared> {
         return Ok(Compared::Exposed);
     }
     let inside = joined(&gate)?;
-    let mut places = if inside.is_empty() {
+    let mut places = if inside.people.is_empty() {
         circles::closing(&gate)?
     } else {
-        circles::wanted(&gate, &inside)?
+        circles::wanted(&gate, &inside.people)?
     };
     let now = Timestamp::now();
     let mut work = Work {
@@ -124,14 +116,16 @@ fn compare(caller: &Caller, room: &str, was_emptied: bool) -> Result<Compared> {
     }
     let refused = gate.refused.unwrap_or(now);
     acloud::db::statement(
-        r#"UPDATE "searched" SET "settled" = $2, "refused" = $3, "takes" = false, "stirred" = ''
+        r#"UPDATE "searched" SET "settled" = $2, "refused" = $3, "takes" = false, "stirred" = '',
+                "crowded" = $4
             WHERE "room" = $1"#,
     )
     .bind(room.to_owned())
     .bind(work.is_whole)
     .bind((!work.is_whole).then_some(refused))
+    .bind(inside.is_crowded)
     .execute()?;
-    if work.is_behind {
+    if work.is_behind || gate.takes {
         behind(room, work.upto)?;
     }
     Ok(Compared::Even)
@@ -149,22 +143,29 @@ fn behind(room: &str, upto: i64) -> Result<()> {
 }
 
 fn settle(caller: &Caller, room: &str) -> Result<()> {
-    let compared = acloud::db::attempt(|| compare(caller, room, false))?;
-    acloud::db::save()?;
+    let compared = attempt(|| compare(caller, room, false))?;
+    save()?;
     if matches!(compared, Compared::Even) {
         return Ok(());
     }
+    attempt(|| behind(room, 0))?;
+    save()?;
     let is_empty = emptied(room)?;
     if is_empty {
-        owing::emptied(room)?;
+        attempt(|| owing::emptied(room))?;
     }
-    behind(room, 0)?;
-    acloud::db::attempt(|| compare(caller, room, true))?;
-    acloud::db::save()?;
-    if is_empty {
-        return Ok(());
+    attempt(|| compare(caller, room, true))?;
+    save()?;
+    if !is_empty {
+        warn!("the search of a large chat is still being cleared");
     }
-    Err(Error::conflict("problem.searchLate"))
+    Ok(())
+}
+
+fn noted(outcome: Result<()>) {
+    if let Err(why) = outcome {
+        warn!("the search is not settled yet, it is tried again: {why}");
+    }
 }
 
 fn next(caller: &Caller, after: &str) -> Result<Option<String>> {
@@ -177,14 +178,43 @@ fn next(caller: &Caller, after: &str) -> Result<Option<String>> {
     Ok(next.map(|gate| gate.room))
 }
 
-pub fn even_out(caller: &Caller) -> Result<()> {
-    acloud::db::save()?;
-    let (mut done, mut at) = (Ok(()), String::new());
-    while let Some(room) = next(caller, &at)? {
-        done = done.and(settle(caller, &room));
+fn settle_stirred(caller: &Caller) -> Result<()> {
+    let mut at = String::new();
+    while let Some(room) = attempt(|| next(caller, &at))? {
+        noted(settle(caller, &room));
         at = room;
     }
-    done.and(owing::pay(caller))
+    Ok(())
+}
+
+pub fn even_out(caller: &Caller) -> Result<()> {
+    save()?;
+    noted(settle_stirred(caller));
+    noted(owing::pay(caller));
+    Ok(())
+}
+
+pub fn even_out_in(caller: &Caller, room: &str, thing: &Resource) -> Result<()> {
+    save()?;
+    noted(settle(caller, room));
+    noted(owing::pay_for(caller, thing));
+    Ok(())
+}
+
+pub fn wrote(caller: &Caller, room: &str) -> Result<()> {
+    let Some(gate) = gate(room)? else {
+        return mark(room, &caller.id, false);
+    };
+    let rested = Timestamp::now().minus(PAUSE);
+    if gate.settled || gate.tried.is_some_and(|at| at > rested) || !is_able(room)? {
+        return Ok(());
+    }
+    acloud::db::statement(r#"UPDATE "searched" SET "stirred" = $2, "tried" = $3 WHERE "room" = $1"#)
+        .bind(room.to_owned())
+        .bind(caller.id.clone())
+        .bind(Timestamp::now())
+        .execute()
+        .map(drop)
 }
 
 fn come_back(caller: &Caller) -> Result<()> {
@@ -195,10 +225,8 @@ fn come_back(caller: &Caller) -> Result<()> {
     back.iter().try_for_each(|(room,)| mark(room, "", false))
 }
 
-pub fn even_out_some(caller: &Caller) -> Result<()> {
-    come_back(caller)?;
-    let mut done = even_out(caller);
-    let waiting: Vec<(String,)> = acloud::db::statement(
+fn waiting(caller: &Caller) -> Result<Vec<(String,)>> {
+    acloud::db::statement(
         r#"SELECT m."room" FROM "membership" m LEFT JOIN "searched" s ON s."room" = m."room"
             WHERE m."person" = $1 AND m."state" = 'join' AND NOT coalesce(s."settled", false)
                 AND (s."tried" IS NULL OR s."tried" < $2)
@@ -207,22 +235,32 @@ pub fn even_out_some(caller: &Caller) -> Result<()> {
     .bind(caller.id.clone())
     .bind(Timestamp::now().minus(PAUSE))
     .bind(ROOMS_ASKED)
-    .rows()?;
+    .rows()
+}
+
+fn settle_waiting(caller: &Caller) -> Result<()> {
     let mut turns = 0;
-    for (room,) in waiting {
-        if !is_able(&room)? {
-            continue;
-        }
-        tried(&room)?;
-        turns += 1;
-        done = done.and(settle(caller, &room));
+    for (room,) in attempt(|| waiting(caller))? {
         if turns == ROOMS_AT_ONCE {
             break;
         }
+        if attempt(|| is_able(&room))? {
+            attempt(|| tried(&room))?;
+            save()?;
+            noted(settle(caller, &room));
+            turns += 1;
+        }
     }
-    owing::pay_again(caller, PAUSE)?;
-    owing::pay_old(caller)?;
-    done
+    Ok(())
+}
+
+pub fn even_out_some(caller: &Caller) -> Result<()> {
+    noted(attempt(|| come_back(caller)));
+    even_out(caller)?;
+    noted(settle_waiting(caller));
+    noted(owing::pay_again(caller, PAUSE));
+    noted(owing::pay_old(caller));
+    Ok(())
 }
 
 fn is_able(room: &str) -> Result<bool> {
@@ -230,7 +268,8 @@ fn is_able(room: &str) -> Result<bool> {
         return Ok(true);
     };
     let now = Timestamp::now();
-    if gate.refused.is_some_and(|at| at.plus(PATIENCE) < now) || circles::are_held(&gate)? {
+    let is_late = gate.refused.is_some_and(|at| at.plus(PATIENCE) < now);
+    if gate.takes || is_late || circles::are_held(&gate)? {
         return Ok(true);
     }
     acloud::db::statement(
@@ -249,6 +288,6 @@ fn tried(room: &str) -> Result<()> {
     acloud::db::statement(r#"UPDATE "searched" SET "tried" = $2 WHERE "room" = $1"#)
         .bind(room.to_owned())
         .bind(Timestamp::now())
-        .execute()?;
-    acloud::db::save()
+        .execute()
+        .map(drop)
 }

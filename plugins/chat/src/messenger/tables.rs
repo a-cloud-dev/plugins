@@ -146,6 +146,13 @@ pub struct Searched {
     pub stirred: String,
     pub tried: Option<Timestamp>,
     pub refused: Option<Timestamp>,
+    pub crowded: bool,
+}
+
+impl Searched {
+    pub fn is_exposed(&self) -> bool {
+        self.takes && self.open
+    }
 }
 
 #[acloud::resource("view", "share")]

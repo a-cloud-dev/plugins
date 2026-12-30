@@ -4,6 +4,7 @@ mod bell;
 mod carry;
 mod circles;
 mod departed;
+mod emptying;
 mod entries;
 mod finding;
 mod folders;
@@ -53,7 +54,7 @@ pub use rest::rest;
 pub use rooms::{open, rooms, summaries};
 pub use seeking::{everything, take_in};
 pub use settings::set_room;
-pub use settling::{even_out, even_out_some};
+pub use settling::{even_out, even_out_in, even_out_some};
 pub use tally::hold;
 pub use types::{
     Change, Details, Entry, Mark, Member, MembershipChange, Message, NewRoom, Notify, Position,

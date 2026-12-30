@@ -140,6 +140,9 @@ pub fn take_in(room: &str) -> Result<()> {
     let Some(gate) = gate(room)? else {
         return Ok(());
     };
+    if gate.is_exposed() {
+        return Ok(());
+    }
     let page = told(&gate, &after(room, gate.upto)?)?;
     let Some(upto) = page.upto else {
         return owing::emptied(room);
@@ -153,7 +156,24 @@ pub fn refresh(room: &str, events: &[String]) -> Result<()> {
     let Some(gate) = gate(room)?.filter(|gate| gate.open) else {
         return Ok(());
     };
-    save(&told(&gate, &rows(room, events)?)?)
+    let rows = rows(room, events)?;
+    let mut page = told(&gate, &rows)?;
+    if gate.is_exposed() {
+        page.entries.clear();
+        wait(&gate, &rows)?;
+    }
+    save(&page)
+}
+
+fn wait(gate: &Searched, rows: &[Row]) -> Result<()> {
+    let Some(first) = rows.first().map(|row| row.1) else {
+        return Ok(());
+    };
+    acloud::db::statement(r#"UPDATE "searched" SET "upto" = least("upto", $2) WHERE "id" = $1"#)
+        .bind(gate.id)
+        .bind(first - 1)
+        .execute()
+        .map(drop)
 }
 
 pub fn everything(from: Option<&str>) -> Result<Batch> {
@@ -169,9 +189,13 @@ pub fn everything(from: Option<&str>) -> Result<Batch> {
         return Ok(Batch::default());
     };
     let position = if gate.id == Id::from(at) { position } else { 0 };
-    let page = told(&gate, &after(&gate.room, position)?)?;
+    let mut rows = after(&gate.room, position)?;
+    if gate.is_exposed() {
+        rows.retain(|row| row.1 <= gate.upto);
+    }
+    let page = told(&gate, &rows)?;
     let next = page.upto.map_or_else(
-        || format!("{} {position}", gate.id.get() + 1),
+        || format!("{} 0", gate.id.get() + 1),
         |upto| format!("{} {upto}", gate.id),
     );
     Ok(Batch {

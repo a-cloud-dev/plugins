@@ -165,7 +165,9 @@ pub mod said {
 
     #[post("/c/{room}/forward")]
     fn forward(room: String, passed: Json<Passed>) -> Result<Answer> {
-        passing::forward(&caller()?, &room, &passed.0)?;
+        let caller = caller()?;
+        passing::forward(&caller, &room, &passed.0)?;
+        chat::even_out(&caller)?;
         data(&Outcome::default())
     }
 

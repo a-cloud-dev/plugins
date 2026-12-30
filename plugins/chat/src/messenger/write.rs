@@ -6,7 +6,7 @@ use super::access::{self, Access};
 use super::log::{self, Fresh};
 use super::tables::{Conversation, Membership, Said};
 use super::types::{Content, Message};
-use super::{bell, names, seeking, tally};
+use super::{bell, names, seeking, settling, tally};
 use crate::context::Caller;
 
 const MOST_AT_ONCE: usize = 20;
@@ -160,6 +160,7 @@ pub fn send(caller: &Caller, messages: &[Message]) -> Result<Vec<String>> {
         if !one.talk.encrypted {
             seeking::refresh(&one.talk.room, &sent)?;
         }
+        settling::wrote(caller, &one.talk.room)?;
         log::announce(&one.talk.room)?;
     }
     Ok(sent)

@@ -1,5 +1,5 @@
 {
-  "migration": 24,
+  "migration": 25,
   "floor": 7,
   "tables": [
     {
@@ -2075,6 +2075,14 @@
           "name": "refused",
           "type": "timestamp",
           "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "crowded",
+          "type": "bool",
+          "nullable": false,
           "unique": false,
           "index": false,
           "references": null
