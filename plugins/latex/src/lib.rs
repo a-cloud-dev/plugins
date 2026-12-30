@@ -9,6 +9,7 @@ mod incoming;
 mod index;
 mod language;
 mod leaving;
+mod links;
 mod long;
 mod notify;
 mod paths;

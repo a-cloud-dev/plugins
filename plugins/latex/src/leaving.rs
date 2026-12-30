@@ -18,7 +18,25 @@ const OWN: [&str; 4] = [
 mod heard {
     use acloud::events::platform;
     use acloud::farewell::Farewell;
+    use acloud::files::Node;
     use acloud::prelude::*;
+
+    use crate::links;
+
+    #[on(platform::FILE_CHANGED)]
+    fn file_changed(node: Node) -> Result<()> {
+        links::changed(&node)
+    }
+
+    #[on(platform::FILE_REMOVED)]
+    fn file_removed(node: Node) -> Result<()> {
+        links::changed(&node)
+    }
+
+    #[on(platform::FOLDER_WITHDRAWN)]
+    fn folder_withdrawn(node: Node) -> Result<()> {
+        links::changed(&node)
+    }
 
     #[on(platform::PERSON_REMOVED)]
     fn person_removed(gone: Farewell) -> Result<()> {

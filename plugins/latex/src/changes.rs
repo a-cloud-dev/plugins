@@ -26,7 +26,7 @@ type Marks = BTreeMap<String, (String, String)>;
 fn now(project: Id) -> Result<Marks> {
     let entries = entries::of(project)?.into_iter();
     let held = entries.filter(|entry| entry.kind != "folder").map(|entry| {
-        let mark = match &entry.blob {
+        let mark = match entry.blob.as_ref().or(entry.linked.as_ref()) {
             Some(blob) => blob.clone(),
             None => digest(&entry.body()?),
         };
@@ -43,7 +43,7 @@ fn then(project: Id, kept: Vec<Kept>) -> Result<Marks> {
     let held = kept.into_iter().filter(|kept| kept.kind != "folder");
     let held = held.map(|kept| {
         let content = kept.content.and_then(|id| known.get(&id).cloned());
-        let mark = content.or(kept.blob).unwrap_or_default();
+        let mark = content.or(kept.blob).or(kept.linked).unwrap_or_default();
         (kept.path, (kept.kind, mark))
     });
     Ok(held.collect())

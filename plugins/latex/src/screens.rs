@@ -62,7 +62,7 @@ mod handlers {
     use crate::projects::{self, ProjectInput};
     use crate::remarks::{self, RemarkInput, StateInput};
     use crate::tables::Project;
-    use crate::{changes, drive, history, notify, room, taking};
+    use crate::{changes, drive, history, links, notify, room, taking};
 
     fn to(project: &Project) -> Answer {
         redirect(format!("/projects/{}", project.id))
@@ -121,9 +121,14 @@ mod handlers {
     #[get("/projects/{id}", read_only)]
     fn desk(id: Id, asked: Query<At>) -> Result<Answer> {
         let held = any(id, Role::View)?;
-        let entries = entries::list(id)?;
+        let mut entries = entries::list(id)?;
+        let mut linked = Vec::new();
+        links::show(&mut entries, |key, file| {
+            linked.push((key.to_owned(), file.to_owned()));
+        })?;
         let blobs: Vec<String> = entries
             .iter()
+            .filter(|entry| entry.kind == "file")
             .filter_map(|entry| entry.blob.clone())
             .collect();
         let is_asked = held.role == Role::Owner && wants("sharing");
@@ -151,6 +156,7 @@ mod handlers {
         for blob in blobs {
             answer = answer.kept_file(&blob, &blob, Presentation::Inline);
         }
+        answer = links::with(answer, &linked);
         Ok(answer.watch(Subject::new("project", id), &[]))
     }
 
@@ -247,8 +253,19 @@ mod handlers {
     #[post("/projects/{id}/from-files")]
     fn take_file(id: Id, input: Json<FromFiles>) -> Result<Answer> {
         current(id, Role::Edit)?;
+        if links::link(&changing(id)?, &input.folder, &input.file)? {
+            wrote(id)?;
+            return data(&Vec::<taking::Fresh>::new());
+        }
         let blob = drive::copied(&input.file)?;
         take(id, &input.folder, vec![blob])
+    }
+
+    #[post("/projects/{id}/entries/{entry}/own")]
+    fn own_file(id: Id, entry: Id) -> Result<Answer> {
+        links::own(&changing(id)?, entry)?;
+        wrote(id)?;
+        Ok(done())
     }
 
     #[post("/projects/{id}/pdf")]

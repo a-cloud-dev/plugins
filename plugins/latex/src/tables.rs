@@ -39,6 +39,8 @@ pub struct Entry {
     pub kind: String,
     pub body: String,
     pub blob: Option<String>,
+    #[index]
+    pub linked: Option<String>,
     pub media_type: String,
     pub size: i64,
     pub changed_at: Timestamp,
@@ -78,6 +80,8 @@ pub struct Kept {
     pub kind: String,
     pub content: Option<Id>,
     pub blob: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub linked: Option<String>,
     pub media_type: String,
     pub size: i64,
 }

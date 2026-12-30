@@ -67,6 +67,13 @@ const LEAVINGS: [&str; 24] = [
     "synctex",
 ];
 
+pub fn inside(folder: &str, name: &str) -> String {
+    match folder {
+        "" => name.to_owned(),
+        folder => format!("{folder}/{name}"),
+    }
+}
+
 pub fn ending(path: &str) -> String {
     let name = name(path);
     let after = name.rsplit_once('.').map_or(name, |(_, ending)| ending);

@@ -15,11 +15,7 @@ pub struct Fresh {
 pub fn take(project: &Project, folder: &str, blob: Blob) -> Result<Option<Fresh>> {
     let mut room = room_left(project.id)?;
     let name = blob.name.rsplit(['/', '\\']).next().unwrap_or_default();
-    let path = match folder {
-        "" => name.to_owned(),
-        folder => format!("{folder}/{name}"),
-    };
-    let path = paths::clean(&path)?;
+    let path = paths::clean(&paths::inside(folder, name))?;
     let Some(before) = at(project.id, &path)? else {
         let holds = holding(&path, blob, &mut room)?;
         return add(project, &path, holds).map(|_| None);
@@ -43,7 +39,7 @@ pub fn take(project: &Project, folder: &str, blob: Blob) -> Result<Option<Fresh>
     }
 }
 
-fn instead(project: &Project, before: Item, holds: Holds) -> Result<()> {
+pub fn instead(project: &Project, before: Item, holds: Holds) -> Result<()> {
     let is_same_kind = matches!((&holds, before.kind.as_str()), (Holds::File(_), "file"));
     if !is_same_kind {
         let path = before.path.clone();
@@ -56,6 +52,7 @@ fn instead(project: &Project, before: Item, holds: Holds) -> Result<()> {
         kind: made.kind,
         content: None,
         blob: made.blob,
+        linked: made.linked,
         media_type: made.media_type,
         size: made.size,
     };

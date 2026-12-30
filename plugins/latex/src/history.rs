@@ -102,6 +102,7 @@ fn kept(project: Id) -> Result<Vec<Kept>> {
             kind: entry.kind,
             content,
             blob: entry.blob,
+            linked: entry.linked,
             media_type: entry.media_type,
             size: entry.size,
         })
@@ -156,6 +157,7 @@ pub fn left(held: &Held, input: &Late) -> Result<Option<Id>> {
         kind: "text".to_owned(),
         content: Some(content(project, &input.text)?),
         blob: None,
+        linked: None,
         media_type: "text/plain".to_owned(),
         size: i64::try_from(input.text.len())?,
     };
@@ -289,7 +291,13 @@ fn holding(project: Id, kept: &Kept) -> Result<Holds> {
     Ok(match (&kept.content, &kept.blob) {
         (Some(content), _) => Holds::Text(body(project, *content)?),
         (None, Some(blob)) => Holds::File(acloud::blobs::get(blob)?),
-        (None, None) => Holds::Folder,
+        (None, None) => match &kept.linked {
+            Some(file) => Holds::Link {
+                file: file.clone(),
+                media_type: kept.media_type.clone(),
+            },
+            None => Holds::Folder,
+        },
     })
 }
 

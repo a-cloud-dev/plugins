@@ -10,6 +10,7 @@ use crate::access::{Held, Role};
 use crate::entries::{self, Holds};
 use crate::incoming::{self, Brought};
 use crate::language::refuse;
+use crate::links;
 use crate::people::Names;
 use crate::tables::{NewProject, Project};
 use crate::{history, index, paths, room, templates, tidying};
@@ -178,10 +179,11 @@ pub fn copy(held: &Held, title: &str) -> Result<Project> {
     history::hold(held.project.id)?;
     let mut files = Vec::new();
     for entry in entries::of(held.project.id)? {
-        let holds = match entries::blob_of(&entry)? {
-            Some(blob) => Holds::File(blob),
-            None if entry.kind == "folder" => Holds::Folder,
-            None => Holds::Text(entry.body()?),
+        let holds = match (links::copy_of(&entry), entries::blob_of(&entry)?) {
+            (Some(link), _) => link,
+            (None, Some(blob)) => Holds::File(blob),
+            (None, None) if entry.kind == "folder" => Holds::Folder,
+            (None, None) => Holds::Text(entry.body()?),
         };
         files.push((entry.path, holds));
     }

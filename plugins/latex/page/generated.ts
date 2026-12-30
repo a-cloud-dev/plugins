@@ -1,7 +1,7 @@
 export type Content = { id: number; project: number; digest: string; body: string }
 export type NewContent = { project: number; digest: string; body: string }
-export type Entry = { id: number; project: number; path: string; kind: string; body: string; blob: string | null; media_type: string; size: number; changed_at: string }
-export type NewEntry = { project: number; path: string; kind: string; body: string; blob?: string | null; media_type: string; size: number; changed_at: string }
+export type Entry = { id: number; project: number; path: string; kind: string; body: string; blob: string | null; linked: string | null; media_type: string; size: number; changed_at: string }
+export type NewEntry = { project: number; path: string; kind: string; body: string; blob?: string | null; linked?: string | null; media_type: string; size: number; changed_at: string }
 export type Findable = { id: number; project: number; entry: number | null; title: string; changed_at: string; pieces: number }
 export type NewFindable = { project: number; entry?: number | null; title: string; changed_at: string; pieces: number }
 export type Habit = { id: number; person: string; is_rich: boolean }
@@ -25,14 +25,14 @@ export type Open = { file: string; name: string }
 export type Projects = { query: string; projects: Array<Listed> }
 export type Role = "view" | "comment" | "edit" | "owner"
 export type InFiles = { file: string; name: string }
-export type Shown = { id: number; path: string; kind: string; size: number; blob: string | null }
+export type Shown = { id: number; path: string; kind: string; size: number; blob: string | null; linked: string | null }
 export type Said = { id: number; entry: number; parent: number | null; kind: string; author: string; name: string; body: string; put: string; quote: string; from: number; to: number; state: string; created_at: string; edited: boolean }
 export type Sharing = { owner: Named; entries: Array<Named> }
 export type Listed = { id: number; title: string; owner: string; is_mine: boolean; role: Role; starred: boolean; changed_at: string; changed_by: string; trashed: boolean }
 export type Named = { id: string; title: string; group: boolean; role: Role | null }
 
 export type GetPath = '/' | `/open/${string}` | '/people' | `/projects/${string}` | `/projects/${string}/contents/${string}/${string}` | `/projects/${string}/entries/${string}` | `/projects/${string}/people` | `/projects/${string}/versions` | `/projects/${string}/versions/${string}` | `/projects/${string}/versions/${string}/changes` | `/projects/${string}/versions/${string}/text`
-export type PostPath = '/projects' | '/projects/from-files' | '/projects/zip' | `/projects/${string}/copy` | `/projects/${string}/entries` | `/projects/${string}/entries/${string}/bring` | `/projects/${string}/files` | `/projects/${string}/from-files` | `/projects/${string}/keep` | `/projects/${string}/late` | `/projects/${string}/pdf` | `/projects/${string}/remarks` | `/projects/${string}/restore` | `/projects/${string}/save` | `/projects/${string}/versions`
+export type PostPath = '/projects' | '/projects/from-files' | '/projects/zip' | `/projects/${string}/copy` | `/projects/${string}/entries` | `/projects/${string}/entries/${string}/bring` | `/projects/${string}/entries/${string}/own` | `/projects/${string}/files` | `/projects/${string}/from-files` | `/projects/${string}/keep` | `/projects/${string}/late` | `/projects/${string}/pdf` | `/projects/${string}/remarks` | `/projects/${string}/restore` | `/projects/${string}/save` | `/projects/${string}/versions`
 export type PutPath = `/projects/${string}` | `/projects/${string}/entries/${string}` | `/projects/${string}/remarks/${string}` | `/projects/${string}/sharing` | `/projects/${string}/starred` | `/projects/${string}/trashed` | '/rich'
 export type DeletePath = `/projects/${string}` | `/projects/${string}/entries/${string}` | `/projects/${string}/remarks/${string}`
 

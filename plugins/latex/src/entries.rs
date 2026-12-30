@@ -7,7 +7,7 @@ use acloud::prelude::*;
 use crate::language::refuse;
 use crate::long::{self, Place};
 use crate::tables::{Entry, Kept, NewEntry, Project};
-use crate::{history, paths, remarks, tidying};
+use crate::{history, links, paths, remarks, tidying};
 
 pub const MOST_ENTRIES: usize = 2000;
 const MOST_NAMES: usize = 200_000;
@@ -22,11 +22,13 @@ pub struct Shown {
     pub kind: String,
     pub size: i64,
     pub blob: Option<String>,
+    pub linked: Option<String>,
 }
 
 pub enum Holds {
     Text(String),
     File(Blob),
+    Link { file: String, media_type: String },
     Folder,
 }
 
@@ -36,20 +38,30 @@ pub struct Item {
     pub path: String,
     pub kind: String,
     pub blob: Option<String>,
+    pub linked: Option<String>,
     pub media_type: String,
     pub size: i64,
 }
 
-type Row = (Id, String, String, Option<String>, String, i64);
+type Row = (
+    Id,
+    String,
+    String,
+    Option<String>,
+    Option<String>,
+    String,
+    i64,
+);
 
 impl Item {
-    fn from(project: Id, (id, path, kind, blob, media_type, size): Row) -> Self {
+    fn from(project: Id, (id, path, kind, blob, linked, media_type, size): Row) -> Self {
         Self {
             id,
             project,
             path,
             kind,
             blob,
+            linked,
             media_type,
             size,
         }
@@ -62,7 +74,7 @@ impl Item {
 
 pub fn of(project: Id) -> Result<Vec<Item>> {
     let rows: Vec<Row> = statement(
-        "SELECT id, path, kind, blob, media_type, size FROM entry WHERE project = $1 ORDER BY path",
+        "SELECT id, path, kind, blob, linked, media_type, size FROM entry WHERE project = $1 ORDER BY path",
     )
     .bind(project)
     .rows()?;
@@ -77,13 +89,14 @@ pub fn list(project: Id) -> Result<Vec<Shown>> {
         kind: item.kind,
         size: item.size,
         blob: item.blob,
+        linked: item.linked,
     };
     Ok(of(project)?.into_iter().map(shown).collect())
 }
 
 pub fn at(project: Id, path: &str) -> Result<Option<Item>> {
     let row: Option<Row> = statement(
-        "SELECT id, path, kind, blob, media_type, size FROM entry WHERE project = $1 AND path = $2",
+        "SELECT id, path, kind, blob, linked, media_type, size FROM entry WHERE project = $1 AND path = $2",
     )
     .bind(project)
     .bind(path.to_owned())
@@ -93,7 +106,7 @@ pub fn at(project: Id, path: &str) -> Result<Option<Item>> {
 
 pub fn get(project: Id, id: Id) -> Result<Item> {
     let row: Option<Row> = statement(
-        "SELECT id, path, kind, blob, media_type, size FROM entry WHERE project = $1 AND id = $2",
+        "SELECT id, path, kind, blob, linked, media_type, size FROM entry WHERE project = $1 AND id = $2",
     )
     .bind(project)
     .bind(id)
@@ -110,6 +123,7 @@ pub fn new(project: Id, path: String, holds: Holds) -> Result<NewEntry> {
         kind: "folder".to_owned(),
         body: String::new(),
         blob: None,
+        linked: None,
         media_type: String::new(),
         size: 0,
         changed_at: now,
@@ -121,6 +135,12 @@ pub fn new(project: Id, path: String, holds: Holds) -> Result<NewEntry> {
             size: i64::try_from(body.len())?,
             media_type: "text/plain".to_owned(),
             body,
+            ..plain
+        },
+        Holds::Link { file, media_type } => NewEntry {
+            kind: links::KIND.to_owned(),
+            linked: Some(file),
+            media_type,
             ..plain
         },
         Holds::File(blob) => {
@@ -324,7 +344,7 @@ pub fn take_out(entry: &Item) -> Result<()> {
 
 pub fn becomes(entry: &Item, kept: &Kept) -> Result<()> {
     statement(
-        "UPDATE entry SET kind = $2, blob = $3, media_type = $4, size = $5, changed_at = $6, body = ''
+        "UPDATE entry SET kind = $2, blob = $3, media_type = $4, size = $5, changed_at = $6, linked = $7, body = ''
          WHERE id = $1",
     )
     .bind(entry.id)
@@ -333,6 +353,7 @@ pub fn becomes(entry: &Item, kept: &Kept) -> Result<()> {
     .bind(kept.media_type.clone())
     .bind(kept.size)
     .bind(Timestamp::now())
+    .bind(kept.linked.clone())
     .execute()?;
     Ok(())
 }

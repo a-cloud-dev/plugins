@@ -1,5 +1,5 @@
 {
-  "migration": 5,
+  "migration": 6,
   "floor": 0,
   "tables": [
     {
@@ -80,6 +80,14 @@
           "nullable": true,
           "unique": false,
           "index": false,
+          "references": null
+        },
+        {
+          "name": "linked",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": true,
           "references": null
         },
         {
