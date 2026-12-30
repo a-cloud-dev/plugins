@@ -1,10 +1,11 @@
-import { Icon, type IconName } from '@a-cloud/ui/surface-react'
+import { Icon } from '@a-cloud/ui/surface-react'
 import { useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { mayWrite, type Entry } from '../core/given.ts'
 import { isHidden } from '../core/linked.ts'
 import { useStore } from '../core/store.ts'
 import { useWords, type Words } from '../core/words.ts'
 import { useAround } from './around.ts'
+import { FileSign } from './FileSign.tsx'
 import { hasFiles, type Filing } from './filing.ts'
 import { Key } from './Key.tsx'
 import { forJournal, zip } from './zipping.ts'
@@ -12,13 +13,6 @@ import { folderOf, joinedPath, nameOf, rowsOf, type Row } from './tree.ts'
 
 const LINKED: Words = ['Linked from Files', 'Verknüpft aus Dateien']
 const HIDDEN: Words = ['Lies in Files, you may not see it', 'Liegt in Dateien, du darfst es nicht sehen']
-const iconOf = ({ kind, path }: Entry): IconName => {
-  if (kind === 'folder') return 'folder'
-  if (/\.(png|jpe?g|webp|gif|svg|eps)$/i.test(path)) return 'picture'
-  if (/\.pdf$/i.test(path)) return 'pdf'
-  if (/\.bib$/i.test(path)) return 'citation'
-  return kind === 'text' ? 'note' : 'file'
-}
 
 type Props = { filing: Filing; onOpen: () => void; onFind: () => void }
 
@@ -111,7 +105,8 @@ export function Tree({ filing, onOpen, onFind }: Props) {
         {rows.map((row, at) => (
           <li key={row.entry.id} style={{ paddingInlineStart: row.depth * 16 }} aria-current={row.entry.id === active} draggable={mayChange} onDragStart={({ dataTransfer }) => dataTransfer.setData('text/plain', row.entry.id)} onDrop={(event) => drop(event, folderOf(row.entry))}>
             <button type="button" className="name" tabIndex={row.entry.id === active || (active === null && at === 0) ? 0 : -1} aria-expanded={row.entry.kind === 'folder' ? row.isOpen : undefined} onClick={() => press(row)} onContextMenu={(event) => (event.preventDefault(), mayChange && void menu(event, row.entry))}>
-              <Icon name={iconOf(row.entry)} size={16} />
+              <span className="turn" data-is={row.entry.kind !== 'folder' ? 'none' : row.isOpen ? 'open' : 'closed'} />
+              <FileSign entry={row.entry} />
               <span>{row.name}</span>
               {row.entry.kind === 'linked' ? <span className="mark" role="img" aria-label={say(isHidden(row.entry) ? HIDDEN : LINKED)} title={say(isHidden(row.entry) ? HIDDEN : LINKED)}><Icon name={isHidden(row.entry) ? 'warning' : 'link'} size={14} /></span> : null}
               {row.entry.path === main ? <span className="ac-chip">{say(['Main', 'Haupt'])}</span> : null}
