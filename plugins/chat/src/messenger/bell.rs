@@ -2,7 +2,6 @@ use std::time::Duration;
 
 use acloud::notifications::Notification;
 use acloud::prelude::*;
-use acloud::sharing::Grantee;
 
 use super::access;
 use super::log::Fresh;
@@ -14,11 +13,6 @@ use crate::work;
 const LONGEST: usize = 120;
 const AT_ONCE: usize = 500;
 const PATIENCE: Duration = Duration::from_secs(2);
-
-pub fn hang(talk: &Conversation) -> Result<()> {
-    talk.resource()
-        .register_shared(&[(Grantee::Everyone, &["view", "share"])])
-}
 
 #[data]
 pub struct Rung {

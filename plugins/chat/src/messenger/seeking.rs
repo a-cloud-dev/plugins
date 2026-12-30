@@ -3,10 +3,10 @@ use acloud::blobs::Blob;
 use acloud::prelude::*;
 use acloud::search::{self, Batch, Entry};
 
-use super::circles;
+use super::owing;
 use super::tables::{Circle, Searched};
 use super::tally;
-use crate::context::{Caller, shortened};
+use crate::context::shortened;
 use crate::work;
 
 const LONGEST_TITLE: usize = 74;
@@ -142,7 +142,7 @@ pub fn take_in(room: &str) -> Result<()> {
     };
     let page = told(&gate, &after(room, gate.upto)?)?;
     let Some(upto) = page.upto else {
-        return Ok(());
+        return owing::emptied(room);
     };
     save(&page)?;
     Searched { upto, ..gate }.update()?;
@@ -156,29 +156,24 @@ pub fn refresh(room: &str, events: &[String]) -> Result<()> {
     save(&told(&gate, &rows(room, events)?)?)
 }
 
-pub fn said(caller: &Caller, room: &str, events: &[String]) -> Result<()> {
-    if gate(room)?.is_none_or(|gate| !gate.settled) {
-        circles::settle(caller, room)?;
-    }
-    refresh(room, events)
-}
-
 pub fn everything(from: Option<&str>) -> Result<Batch> {
     let mut parts = from.unwrap_or("0 0").split(' ');
     let mut part = || parts.next().and_then(|one| one.parse().ok()).unwrap_or(0);
-    let (done, position): (i64, i64) = (part(), part());
+    let (at, position): (i64, i64) = (part(), part());
     let next = Searched::query()
-        .filter(Searched::ID.gt(Id::from(done)))
+        .filter(Searched::ID.ge(Id::from(at)))
         .filter(Searched::OPEN.eq(true))
         .order_by(Searched::ID)
         .first()?;
     let Some(gate) = next else {
         return Ok(Batch::default());
     };
+    let position = if gate.id == Id::from(at) { position } else { 0 };
     let page = told(&gate, &after(&gate.room, position)?)?;
-    let next = page
-        .upto
-        .map_or_else(|| format!("{} 0", gate.id), |upto| format!("{done} {upto}"));
+    let next = page.upto.map_or_else(
+        || format!("{} {position}", gate.id.get() + 1),
+        |upto| format!("{} {upto}", gate.id),
+    );
     Ok(Batch {
         entries: page.entries,
         next: Some(next),

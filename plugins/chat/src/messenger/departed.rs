@@ -4,11 +4,19 @@ use super::access::OWNS;
 use super::log::{self, Fresh};
 use super::removal::let_go;
 use super::tables::{Conversation, Membership, Said};
-use super::{circles, members, tally};
+use super::{members, settling, tally};
 use crate::work;
 
 const AT_ONCE: i64 = 400;
 const GONE: &str = "gone";
+const ROOMS_AT_ONCE: usize = 500;
+
+#[data]
+pub struct Parted {
+    pub room: String,
+    pub person: String,
+    pub chosen: Option<String>,
+}
 
 fn joined(room: &str) -> Result<Vec<Membership>> {
     Membership::query()
@@ -45,38 +53,62 @@ fn pass_on(room: &str, chosen: Option<&str>) -> Result<()> {
     }
     .update()?;
     let mut numbers = tally::reserve(room, 1)?;
-    log::append(&mut numbers, &[given])?;
+    log::append(&mut numbers, &[given]).map(drop)
+}
+
+pub fn part(parted: &Parted) -> Result<()> {
+    let Parted {
+        room,
+        person,
+        chosen,
+    } = parted;
+    let Some(member) = super::access::membership(room, person)? else {
+        return Ok(());
+    };
+    tally::hold(room)?;
+    if matches!(member.state.as_str(), "join" | "invite") {
+        members::gone(member, person)?;
+        settling::mark(room, "", false)?;
+    }
+    acloud::db::statement(
+        r#"UPDATE "membership" SET "state" = $3 WHERE "room" = $1 AND "person" = $2"#,
+    )
+    .bind(room.clone())
+    .bind(person.clone())
+    .bind(GONE.to_owned())
+    .execute()?;
+    if super::access::talk(room)?.kind != "dm" {
+        pass_on(room, chosen.as_deref())?;
+    }
+    if is_deserted(room)? {
+        work::CLEAR_OUT.key(room).enqueue(room)?;
+    }
     log::announce(room)
 }
 
 pub fn forget(person: &str, chosen: Option<&str>) -> Result<()> {
-    let known = Membership::query()
-        .filter(Membership::PERSON.eq(person))
-        .order_by("room")
-        .all()?;
-    for member in known.into_iter().filter(|one| one.state != GONE) {
-        let room = member.room.clone();
-        if matches!(member.state.as_str(), "join" | "invite") {
-            circles::unsettle(&room)?;
-            members::gone(member, person)?;
+    let known: Vec<(String,)> = acloud::db::statement(
+        r#"SELECT "room" FROM "membership" WHERE "person" = $1 AND "state" <> $2 ORDER BY "room""#,
+    )
+    .bind(person.to_owned())
+    .bind(GONE.to_owned())
+    .rows()?;
+    for some in known.chunks(ROOMS_AT_ONCE) {
+        for (room,) in some {
+            work::PART.key([room, person].join(" ")).enqueue(&Parted {
+                room: room.clone(),
+                person: person.to_owned(),
+                chosen: chosen.map(str::to_owned),
+            })?;
         }
-        acloud::db::statement(
-            r#"UPDATE "membership" SET "state" = $3 WHERE "room" = $1 AND "person" = $2"#,
-        )
-        .bind(room.clone())
-        .bind(person.to_owned())
-        .bind(GONE.to_owned())
-        .execute()?;
-        if super::access::talk(&room)?.kind != "dm" {
-            pass_on(&room, chosen)?;
-        }
-        if is_deserted(&room)? {
-            work::CLEAR_OUT.key(&room).enqueue(&room)?;
-        }
+        acloud::db::save()?;
     }
     for forgotten in [
         r#"DELETE FROM "mention" WHERE "person" = $1"#,
         r#"DELETE FROM "typing" WHERE "person" = $1"#,
+        r#"DELETE FROM "away" WHERE "person" = $1"#,
+        r#"DELETE FROM "owed" WHERE "person" = $1"#,
+        r#"UPDATE "searched" SET "stirred" = '' WHERE "stirred" = $1"#,
     ] {
         acloud::db::statement(forgotten)
             .bind(person.to_owned())
@@ -143,6 +175,8 @@ pub fn clear_out(room: &str) -> Result<()> {
         r#"DELETE FROM "channel" WHERE "room" = $1"#,
         r#"DELETE FROM "circle" WHERE "room" = $1"#,
         r#"DELETE FROM "searched" WHERE "room" = $1"#,
+        r#"DELETE FROM "away" WHERE "room" = $1"#,
+        r#"DELETE FROM "owed" WHERE "room" = $1"#,
         r#"DELETE FROM "membership" WHERE "room" = $1"#,
         r#"DELETE FROM "conversation" WHERE "room" = $1"#,
     ] {

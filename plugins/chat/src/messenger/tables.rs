@@ -140,6 +140,12 @@ pub struct Searched {
     pub upto: i64,
     pub open: bool,
     pub settled: bool,
+    pub takes: bool,
+    #[person(goes)]
+    #[index]
+    pub stirred: String,
+    pub tried: Option<Timestamp>,
+    pub refused: Option<Timestamp>,
 }
 
 #[acloud::resource("view", "share")]
@@ -150,4 +156,30 @@ pub struct Circle {
     pub room: String,
     pub begins: i64,
     pub open: bool,
+}
+
+#[derive(Table)]
+#[table(unique(room, person))]
+pub struct Away {
+    pub id: Id,
+    pub room: String,
+    #[person(goes)]
+    #[index]
+    pub person: String,
+}
+
+#[derive(Table)]
+pub struct Owed {
+    pub id: Id,
+    pub kind: String,
+    pub thing: String,
+    pub step: String,
+    #[index]
+    pub room: String,
+    #[person(goes)]
+    #[index]
+    pub person: String,
+    pub people: Json<Vec<String>>,
+    pub tried: Option<Timestamp>,
+    pub since: Timestamp,
 }

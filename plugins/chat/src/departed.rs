@@ -1,4 +1,5 @@
-use acloud::farewell::{Farewell, GivenTo};
+use acloud::ErrorKind;
+use acloud::farewell::{Farewell, GivenTo, Thing};
 use acloud::prelude::*;
 
 use crate::live;
@@ -11,12 +12,23 @@ pub fn farewell(gone: &Farewell) -> Result<()> {
         GivenTo::Person(person) => Some(person.as_str()),
         _ => None,
     };
-    let things = gone.things()?;
-    for thing in things.iter().filter(|thing| thing.shares.is_empty()) {
+    let mut things = gone.things()?;
+    things.retain(|thing| thing.shares.is_empty());
+    for thing in &things {
         crate::messenger::closed(&thing.kind, &thing.id)?;
-        gone.unregister(thing)?;
+    }
+    acloud::db::save()?;
+    for thing in &things {
+        close(gone, thing)?;
     }
     forget(gone.person(), chosen)
+}
+
+fn close(gone: &Farewell, thing: &Thing) -> Result<()> {
+    match gone.unregister(thing) {
+        Err(why) if matches!(why.kind(), ErrorKind::NotFound | ErrorKind::Conflict) => Ok(()),
+        done => done,
+    }
 }
 
 fn forget(person: &str, chosen: Option<&str>) -> Result<()> {

@@ -1,4 +1,5 @@
 use crate::messenger::{self as chat, MembershipChange, NewRoom};
+use acloud::ErrorKind;
 use acloud::prelude::*;
 
 use crate::channels::{Register, channel_name, register};
@@ -172,6 +173,13 @@ fn channels(team: Id) -> Result<Vec<Channel>> {
     Channel::query().filter(Channel::TEAM.eq(Some(team))).all()
 }
 
+fn tried(change: impl FnOnce() -> Result<()>) -> Result<bool> {
+    match acloud::db::attempt(change) {
+        Err(why) if why.kind() == ErrorKind::Denied => Ok(false),
+        done => done.map(|()| true),
+    }
+}
+
 pub fn add(caller: &Caller, team: Id, people: &[TeamPerson]) -> Result<Option<String>> {
     owned(caller, team)?;
     if people.is_empty() || people.len() > MOST_ADDED {
@@ -180,25 +188,25 @@ pub fn add(caller: &Caller, team: Id, people: &[TeamPerson]) -> Result<Option<St
     for person in people {
         join(team, &person.id, &person.name, false)?;
     }
-    let mut is_missing = false;
+    let (mut is_missing, mut rooms) = (false, Vec::new());
     for channel in channels(team)?.into_iter().filter(|channel| channel.listed) {
         let Ok(details) = chat::open(caller, &channel.room) else {
             is_missing = true;
             continue;
         };
-        for person in people {
-            let is_inside = details.members.iter().any(|member| {
+        let is_outside = |person: &&TeamPerson| {
+            !details.members.iter().any(|member| {
                 member.person == person.id
                     && matches!(member.membership.as_str(), "join" | "invite")
-            });
-            if !is_inside {
-                let change = MembershipChange::Add;
-                is_missing |=
-                    chat::change_membership(caller, &channel.room, &person.id, change).is_err();
-            }
-        }
-        live::room_changed(&channel.room)?;
+            })
+        };
+        let coming = people.iter().filter(is_outside);
+        let coming: Vec<String> = coming.map(|person| person.id.clone()).collect();
+        is_missing |=
+            !tried(|| chat::bring(caller, &channel.room, &coming, MembershipChange::Add))?;
+        rooms.push(channel.room);
     }
+    chat::announce_all(&rooms, None)?;
     Ok(is_missing.then(|| "note.someChannels".to_owned()))
 }
 
@@ -222,7 +230,7 @@ pub fn remove(caller: &Caller, team: Id, person: &str) -> Result<Option<String>>
     if gone.owner && owners(team)? < 2 {
         return Err(Error::conflict("problem.lastOwner"));
     }
-    let mut is_missing = false;
+    let (mut is_missing, mut rooms) = (false, Vec::new());
     for channel in channels(team)? {
         let Ok(details) = chat::open(caller, &channel.room) else {
             is_missing |= !own;
@@ -234,16 +242,20 @@ pub fn remove(caller: &Caller, team: Id, person: &str) -> Result<Option<String>>
         if !is_inside {
             continue;
         }
-        is_missing |= if own {
-            chat::leave(caller, &channel.room).is_err()
-        } else {
-            chat::change_membership(caller, &channel.room, person, MembershipChange::Remove)
-                .is_err()
-        };
+        let is_out = tried(|| match own {
+            true => chat::step_out(caller, &channel.room),
+            false => chat::take_out(caller, &channel.room, person),
+        })?;
+        if !is_out {
+            is_missing = true;
+            continue;
+        }
         crate::calls::shut_out(&channel.room, person)?;
-        live::room_changed(&channel.room)?;
+        rooms.push(channel.room);
     }
     Teammate::delete(gone.id)?;
+    crate::alarm::heard(person, &rooms)?;
+    chat::announce_all(&rooms, None)?;
     live::inbox_changed(person)?;
     Ok(is_missing.then(|| "note.someChannels".to_owned()))
 }

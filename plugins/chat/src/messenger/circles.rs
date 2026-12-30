@@ -1,36 +1,23 @@
 use acloud::prelude::*;
+use acloud::sharing::Resource;
 
-use super::access;
-use super::granting::{Given, end, give};
-use super::tables::{Circle, Membership, NewCircle, NewSearched, Searched};
-use super::tally;
-use crate::context::Caller;
-use crate::work;
+use super::owing;
+use super::tables::{Circle, Membership, NewCircle, Searched};
 
-const MOST_PEOPLE: i64 = 200;
 const MOST_CIRCLES: usize = 50;
-const ROOMS_AT_ONCE: usize = 5;
-const ROOMS_WAITING: i64 = 200;
 
-struct Acting<'a> {
-    me: &'a str,
-    room: &'a str,
-    removes: bool,
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Gate,
+    Circle,
 }
 
-fn gate(room: &str) -> Result<Searched> {
-    let known = Searched::query().filter(Searched::ROOM.eq(room)).first()?;
-    known.map_or_else(
-        || {
-            Searched::insert(NewSearched {
-                room: room.to_owned(),
-                upto: 0,
-                open: false,
-                settled: false,
-            })
-        },
-        Ok,
-    )
+pub struct Place {
+    pub kind: Kind,
+    pub thing: Resource,
+    pub begins: i64,
+    pub is_open: bool,
+    pub people: Vec<String>,
 }
 
 fn circles(room: &str) -> Result<Vec<Circle>> {
@@ -48,7 +35,7 @@ fn begin_circle(room: &str, begins: i64) -> Result<Circle> {
     })
 }
 
-fn first_said(room: &str, from: i64, to: i64) -> Result<Option<i64>> {
+pub fn first_said(room: &str, from: i64, to: i64) -> Result<Option<i64>> {
     let found: Option<(i64,)> = acloud::db::statement(
         r#"SELECT "position" FROM "said" WHERE "room" = $1 AND "position" >= $2 AND "position" < $3
             AND "kind" = 'message' ORDER BY "position" LIMIT 1"#,
@@ -77,192 +64,95 @@ fn cut(room: &str, inside: &[Membership]) -> Result<Vec<Circle>> {
     Ok(all)
 }
 
-fn save_circle(circle: &Circle, open: bool) -> Result<()> {
-    acloud::db::statement(r#"UPDATE "circle" SET "open" = $2 WHERE "id" = $1"#)
-        .bind(circle.id)
-        .bind(open)
-        .execute()
-        .map(drop)
+fn at_gate(gate: &Searched, people: Vec<String>) -> Place {
+    Place {
+        kind: Kind::Gate,
+        thing: gate.resource(),
+        begins: 0,
+        is_open: gate.open,
+        people,
+    }
 }
 
-fn renewed(circle: Circle) -> Result<Circle> {
-    let (room, begins) = (circle.room.clone(), circle.begins);
-    acloud::db::statement(r#"DELETE FROM "circle" WHERE "id" = $1"#)
-        .bind(circle.id)
-        .execute()?;
-    begin_circle(&room, begins)
+fn at_circle(circle: &Circle, people: Vec<String>) -> Place {
+    Place {
+        kind: Kind::Circle,
+        thing: circle.resource(),
+        begins: circle.begins,
+        is_open: circle.open,
+        people,
+    }
 }
 
-fn give_circle(
-    acting: &Acting<'_>,
-    circle: Circle,
-    ends: i64,
-    inside: &[Membership],
-) -> Result<Given> {
-    let first = first_said(acting.room, circle.begins, ends)?;
-    let people: Vec<String> = inside
-        .iter()
-        .filter(|one| first.is_none_or(|first| one.since <= first))
-        .map(|one| one.person.clone())
-        .collect();
-    let mut circle = circle;
-    let mut given = give(&circle.resource(), circle.open, &people, acting.me)?;
-    if given == Given::Refused && acting.removes {
-        circle = renewed(circle)?;
-        given = give(&circle.resource(), false, &people, acting.me)?;
-        given = if given == Given::Whole {
-            Given::Fresh
-        } else {
-            given
+pub fn closing(gate: &Searched) -> Result<Vec<Place>> {
+    let all = circles(&gate.room)?;
+    let all = all.iter().map(|circle| at_circle(circle, Vec::new()));
+    Ok([at_gate(gate, Vec::new())].into_iter().chain(all).collect())
+}
+
+pub fn wanted(gate: &Searched, inside: &[Membership]) -> Result<Vec<Place>> {
+    let all = cut(&gate.room, inside)?;
+    let next = all.iter().skip(1).map(|circle| circle.begins);
+    let ends: Vec<i64> = next.chain([i64::MAX]).collect();
+    let everybody = inside.iter().map(|one| one.person.clone()).collect();
+    let mut places = vec![at_gate(gate, everybody)];
+    for (circle, ends) in all.iter().zip(ends) {
+        let first = first_said(&gate.room, circle.begins, ends)?;
+        let people = inside
+            .iter()
+            .filter(|one| first.is_none_or(|first| one.since <= first))
+            .map(|one| one.person.clone())
+            .collect();
+        places.push(at_circle(circle, people));
+    }
+    Ok(places)
+}
+
+impl Place {
+    pub fn set_open(&mut self, is_open: bool) -> Result<()> {
+        self.is_open = is_open;
+        let text = match self.kind {
+            Kind::Gate => r#"UPDATE "searched" SET "open" = $2 WHERE "id" = $1"#,
+            Kind::Circle => r#"UPDATE "circle" SET "open" = $2 WHERE "id" = $1"#,
         };
+        acloud::db::statement(text)
+            .bind(self.thing.id().parse::<i64>()?)
+            .bind(is_open)
+            .execute()
+            .map(drop)
     }
-    let is_open = given != Given::Closed;
-    if is_open != circle.open {
-        save_circle(&circle, is_open)?;
-    }
-    Ok(match given {
-        Given::Partly if !circle.open => Given::Fresh,
-        given => given,
-    })
-}
 
-fn close(room: &str) -> Result<()> {
-    let gate = gate(room)?;
-    if gate.open {
-        end(&gate.resource())?;
+    pub fn renew(&mut self, room: &str) -> Result<()> {
+        owing::retire(room, &self.thing)?;
+        let text = match self.kind {
+            Kind::Gate => {
+                r#"UPDATE "searched" SET "id" = DEFAULT, "open" = false WHERE "id" = $1 RETURNING "id""#
+            }
+            Kind::Circle => {
+                r#"UPDATE "circle" SET "id" = DEFAULT, "open" = false WHERE "id" = $1 RETURNING "id""#
+            }
+        };
+        let made: Option<(i64,)> = acloud::db::statement(text)
+            .bind(self.thing.id().parse::<i64>()?)
+            .one()?;
+        let (id,) = made.ok_or_else(Error::not_found)?;
+        self.thing = Resource::new(self.thing.owner(), self.thing.kind(), id);
+        self.is_open = false;
+        Ok(())
     }
-    for circle in circles(room)?.iter().filter(|circle| circle.open) {
-        end(&circle.resource())?;
-        save_circle(circle, false)?;
-    }
-    if !gate.open && gate.settled {
-        return Ok(());
-    }
-    Searched {
-        upto: 0,
-        open: false,
-        settled: true,
-        ..gate
-    }
-    .update()?;
-    queue(room)
-}
-
-fn queue(room: &str) -> Result<()> {
-    work::FIND.key(room).enqueue(&room.to_owned())
-}
-
-fn settled(acting: &Acting<'_>) -> Result<()> {
-    let room = acting.room;
-    tally::hold(room)?;
-    let inside = || {
-        Membership::query()
-            .filter(Membership::ROOM.eq(room))
-            .filter(Membership::STATE.eq("join"))
-    };
-    let is_kept = (1..=MOST_PEOPLE).contains(&inside().count()?);
-    if access::talk(room)?.encrypted || !is_kept {
-        return close(room);
-    }
-    let inside = inside().all()?;
-    let mut gate = gate(room)?;
-    let (mut is_whole, mut upto) = (true, gate.upto);
-    let all = cut(room, &inside)?;
-    let ends: Vec<i64> = all
-        .iter()
-        .skip(1)
-        .map(|circle| circle.begins)
-        .chain([i64::MAX])
-        .collect();
-    for (circle, ends) in all.into_iter().zip(ends) {
-        let begins = circle.begins;
-        match give_circle(acting, circle, ends, &inside)? {
-            Given::Whole | Given::Closed => {}
-            Given::Fresh => upto = upto.min(begins - 1).max(0),
-            Given::Partly | Given::Refused => is_whole = false,
-        }
-    }
-    let people: Vec<String> = inside.iter().map(|one| one.person.clone()).collect();
-    let mut given = give(&gate.resource(), gate.open, &people, acting.me)?;
-    if given == Given::Refused && acting.removes {
-        acloud::db::statement(r#"DELETE FROM "searched" WHERE "id" = $1"#)
-            .bind(gate.id)
-            .execute()?;
-        gate = self::gate(room)?;
-        given = give(&gate.resource(), false, &people, acting.me)?;
-    }
-    let is_open = given != Given::Closed;
-    if !gate.open {
-        upto = 0;
-    }
-    let is_behind = is_open && (!gate.open || upto < gate.upto);
-    Searched {
-        upto,
-        open: is_open,
-        settled: is_whole && matches!(given, Given::Whole | Given::Fresh),
-        ..gate
-    }
-    .update()?;
-    if is_behind && first_said(room, upto + 1, i64::MAX)?.is_some() {
-        return queue(room);
-    }
-    Ok(())
-}
-
-pub fn settle(caller: &Caller, room: &str) -> Result<()> {
-    settled(&Acting {
-        me: &caller.id,
-        room,
-        removes: false,
-    })
-}
-
-pub fn shown_out(caller: &Caller, room: &str) -> Result<()> {
-    settled(&Acting {
-        me: &caller.id,
-        room,
-        removes: true,
-    })
-}
-
-pub fn unsettle(room: &str) -> Result<()> {
-    acloud::db::statement(r#"UPDATE "searched" SET "settled" = false WHERE "room" = $1"#)
-        .bind(room.to_owned())
-        .execute()
-        .map(drop)
-}
-
-pub fn settle_some(caller: &Caller) -> Result<()> {
-    let waiting: Vec<(String,)> = acloud::db::statement(
-        r#"SELECT m."room" FROM "membership" m
-            JOIN "conversation" t ON t."room" = m."room" AND NOT t."encrypted"
-            LEFT JOIN "searched" s ON s."room" = m."room"
-            WHERE m."person" = $1 AND m."state" = 'join' AND NOT coalesce(s."settled", false)
-            ORDER BY m."id" LIMIT $2"#,
-    )
-    .bind(caller.id.clone())
-    .bind(ROOMS_WAITING)
-    .rows()?;
-    if waiting.is_empty() {
-        return Ok(());
-    }
-    let minute = usize::try_from(Timestamp::now().unix_seconds() / 60).unwrap_or(0);
-    let turn = minute * ROOMS_AT_ONCE % waiting.len();
-    let next = waiting.iter().cycle().skip(turn);
-    let next = next.take(waiting.len().min(ROOMS_AT_ONCE));
-    let mut rooms: Vec<String> = next.map(|(room,)| room.clone()).collect();
-    rooms.sort();
-    rooms.iter().try_for_each(|room| settle(caller, room))
 }
 
 pub fn closed(kind: &str, id: &str) -> Result<()> {
     let shut = match kind {
         "searched" => r#"UPDATE "searched" SET "open" = false, "settled" = false WHERE "id" = $1"#,
-        "circle" => r#"UPDATE "circle" SET "open" = false WHERE "id" = $1"#,
+        "circle" => {
+            r#"WITH shut AS (UPDATE "circle" SET "open" = false WHERE "id" = $1 RETURNING "room")
+                UPDATE "searched" SET "settled" = false WHERE "room" IN (SELECT "room" FROM shut)"#
+        }
         _ => return Ok(()),
     };
     acloud::db::statement(shut)
         .bind(id.parse::<i64>()?)
-        .execute()
-        .map(drop)
+        .execute()?;
+    owing::forgotten(kind, id)
 }

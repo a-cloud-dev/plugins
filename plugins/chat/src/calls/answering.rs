@@ -70,6 +70,7 @@ pub mod answered {
         let line = line.ok_or_else(Error::not_found)?;
         if line.entering || line.invited {
             chat::join(&caller, &room)?;
+            chat::even_out(&caller)?;
         }
         let answer = show(&InCall {
             status: frame.status.clone(),

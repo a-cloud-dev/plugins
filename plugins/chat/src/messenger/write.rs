@@ -158,7 +158,7 @@ pub fn send(caller: &Caller, messages: &[Message]) -> Result<Vec<String>> {
     }
     for one in &access {
         if !one.talk.encrypted {
-            seeking::said(caller, &one.talk.room, &sent)?;
+            seeking::refresh(&one.talk.room, &sent)?;
         }
         log::announce(&one.talk.room)?;
     }

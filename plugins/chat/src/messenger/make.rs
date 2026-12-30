@@ -7,7 +7,7 @@ use super::log::{self, Fresh};
 use super::members;
 use super::tables::{Conversation, Membership, NewMembership};
 use super::types::{MembershipChange, NewRoom, Notify};
-use super::{bell, circles, names, tally};
+use super::{names, owing, settling, tally};
 use crate::context::Caller;
 
 const MOST_PEOPLE: usize = 500;
@@ -176,7 +176,7 @@ fn beginning(wanted: &Wanted<'_>, room: &str) -> Vec<Fresh> {
 
 fn made(wanted: &Wanted<'_>, room: String) -> Result<String> {
     let talk = access::talk(&room)?;
-    bell::hang(&talk)?;
+    owing::hang(wanted.me, &talk.resource(), &[])?;
     let first = beginning(wanted, &room);
     let placed = log::append(&mut tally::Numbers::first(), &first)?;
     let members: Vec<NewMembership> = first
@@ -207,7 +207,7 @@ fn made(wanted: &Wanted<'_>, room: String) -> Result<String> {
         .collect();
     Membership::insert_all(members)?;
     if !wanted.room.sealed {
-        circles::settle(wanted.me, &room)?;
+        settling::mark(&room, &wanted.me.id, false)?;
     }
     log::announce(&room)?;
     Ok(room)

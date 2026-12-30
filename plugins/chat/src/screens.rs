@@ -112,6 +112,7 @@ pub fn opened(
     let room = line.id.clone();
     if line.entering {
         chat::join(caller, &room)?;
+        chat::even_out(caller)?;
     }
     let mut files = match place.panel.as_deref() {
         Some("files") => Some(folders::view(caller, &room, &place)?),

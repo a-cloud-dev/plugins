@@ -104,9 +104,12 @@ pub mod said {
             && words.nodes.is_empty()
             && let Some(outcome) = commands::run(&caller, &room, &words.0)?
         {
+            chat::even_out(&caller)?;
             return data(&outcome);
         }
-        data(&writing::say(&caller, &room, &words.0, &files)?)
+        let outcome = writing::say(&caller, &room, &words.0, &files)?;
+        chat::even_out(&caller)?;
+        data(&outcome)
     }
 
     #[post("/c/{room}/poll")]
@@ -154,7 +157,10 @@ pub mod said {
 
     #[post("/c/{room}/spread")]
     fn spread(room: String, wished: Json<Spread>) -> Result<Answer> {
-        data(&passing::spread(&caller()?, &room, wished.0)?)
+        let caller = caller()?;
+        let outcome = passing::spread(&caller, &room, wished.0)?;
+        chat::even_out(&caller)?;
+        data(&outcome)
     }
 
     #[post("/c/{room}/forward")]
@@ -232,19 +238,25 @@ pub mod said {
 
     #[post("/c/{room}/save")]
     fn save(room: String, pointed: Json<Pointed>) -> Result<Answer> {
-        shelf::save(&caller()?, &room, &pointed.event, pointed.on)?;
+        let caller = caller()?;
+        shelf::save(&caller, &room, &pointed.event, pointed.on)?;
+        chat::even_out(&caller)?;
         Ok(done())
     }
 
     #[post("/c/{room}/remind")]
     fn remind_message(room: String, later: Json<RemindAt>) -> Result<Answer> {
-        shelf::remind_message(&caller()?, &room, &later.event, later.at)?;
+        let caller = caller()?;
+        shelf::remind_message(&caller, &room, &later.event, later.at)?;
+        chat::even_out(&caller)?;
         Ok(done())
     }
 
     #[post("/reminders")]
     fn remind(wanted: Json<WantedReminder>) -> Result<Answer> {
-        shelf::remind(&caller()?, &wanted.0)?;
+        let caller = caller()?;
+        shelf::remind(&caller, &wanted.0)?;
+        chat::even_out(&caller)?;
         Ok(done())
     }
 }

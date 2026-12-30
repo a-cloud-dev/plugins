@@ -112,6 +112,7 @@ fn a_person_who_is_gone_leaves_nothing_behind() {
         .app
         .deliver(platform::PERSON_REMOVED, "ada")
         .expect("the event is handled");
+    while office.app.run_jobs().expect("jobs run") > 0 {}
     assert_eq!(office.props("/later")["saved"], json!([]));
     assert_eq!(office.props("/")["frame"]["rooms"], json!([]));
     let shown = office.be("ben").talk();

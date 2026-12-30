@@ -1,4 +1,4 @@
-pub use jobs::{ALARM, CLEAR, CLEAR_OUT, FIND, REMIND, RING, STAGE, UNANSWERED};
+pub use jobs::{ALARM, CLEAR, CLEAR_OUT, FIND, PART, REMIND, RING, STAGE, UNANSWERED};
 
 #[acloud::jobs]
 mod jobs {
@@ -7,7 +7,7 @@ mod jobs {
 
     use crate::alarm::Again;
     use crate::calls::{Order, Unanswered};
-    use crate::messenger::Rung;
+    use crate::messenger::{Parted, Rung};
     use crate::shelf::Due;
     use crate::tables::Saved;
     use crate::writing::Hidden;
@@ -35,6 +35,11 @@ mod jobs {
     #[job]
     fn clear_out(room: String) -> Result<()> {
         crate::messenger::clear_out(&room)
+    }
+
+    #[job]
+    fn part(parted: Parted) -> Result<()> {
+        crate::messenger::part(&parted)
     }
 
     #[job]
@@ -66,6 +71,7 @@ mod jobs {
     fn clean() -> Result<()> {
         crate::notices::forget_old()?;
         crate::stations::tidy()?;
+        crate::messenger::tidy_owed()?;
         crate::programs::tidy()
     }
 }
