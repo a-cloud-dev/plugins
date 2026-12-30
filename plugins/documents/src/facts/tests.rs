@@ -135,3 +135,32 @@ fn sums_in_passing_are_no_amount_of_the_letter() {
     let torn = "Rechnung\nGesamtbetrag 2293, 72 EUR";
     assert_eq!(amount(torn), Some(229_372));
 }
+
+#[test]
+fn labels_and_sums_torn_apart_find_each_other() {
+    let torn = "Rechnung\nTelefon\nSumme netto\nUmsatzsteuer\nZu zahlender Betrag\n\nEUR\n40,00\n40,00\n7,60\n47,60\n";
+    assert_eq!(read(torn).amount, Some(4_760));
+    let under = "Invoice\nTotal charges\n$553.00\nYOUR RESPONSIBILITY\n$75.32\n";
+    assert_eq!(read(under).amount, Some(7_532));
+}
+
+#[test]
+fn what_is_left_to_pay_wins_over_the_whole() {
+    let advance =
+        "FACTURE\nTotal TTC\t1 368,60 €\nAcompte versé\t-400,00 €\nNET À PAYER\t968,60 €\n";
+    assert_eq!(read(advance).amount, Some(96_860));
+    let settled = "Betriebskostenabrechnung\nSumme\t1.705,55\nIhre Vorauszahlungen\t1.860,00\nErgebnis zu Ihren Gunsten\t154,45\n";
+    assert_eq!(read(settled).amount, Some(15_445));
+    let nameless = "Fatura\nKalem\t100,00 TL\nDiğer\t50,00 TL\nXyz\t150,00 TL\n";
+    assert_eq!(read(nameless).amount, Some(15_000));
+}
+
+#[test]
+fn a_sum_in_brackets_a_rate_and_a_change_are_not_the_amount() {
+    let aside = "Beitragsrechnung\nJahresbeitrag mit Versicherungsteuer (66,82 €)\n418,53 €\n";
+    assert_eq!(read(aside).amount, Some(41_853));
+    let rate = "Gentili genitori,\nda versare sono € 4,80 a pasto.\nCordiali saluti\n";
+    assert_eq!(read(rate).amount, None);
+    let change = "Liebe Mitglieder,\nJahresbeitrag steigt von 48 € auf 55 €\nViele Grüße\n";
+    assert_eq!(read(change).amount, None);
+}

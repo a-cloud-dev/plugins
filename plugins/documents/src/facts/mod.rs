@@ -1,13 +1,17 @@
 mod amounts;
 mod dates;
+mod headings;
 mod kinds;
 mod lines;
 mod money;
 mod names;
 mod numbers;
+mod reckoned;
 mod senders;
+mod sums;
 #[cfg(test)]
 mod tests;
+mod torn;
 
 use acloud::prelude::*;
 

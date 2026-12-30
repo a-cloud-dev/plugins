@@ -1,149 +1,13 @@
 use super::lines::Line;
 use super::money::{COUNTRIES, cents, currency, split};
+use super::reckoned::Reckoned;
+use super::sums::{LAST, OTHER, PART, WHOLE};
+use super::torn::beside;
 use super::{Class, Found};
 
-const LAST: &[&str] = &[
-    "zu zahlen",
-    "zahlbetrag",
-    "zahlungsbetrag",
-    "auszahlungsbetrag",
-    "auszahlung",
-    "please pay",
-    "amount due",
-    "total due",
-    "balance due",
-    "amount payable",
-    "to pay",
-    "a payer",
-    "a pagar",
-    "da pagare",
-    "te betalen",
-    "do zaplaty",
-    "odenecek",
-    "ihr guthaben",
-    "guthaben von",
-    "wird erstattet",
-    "nachzahlung",
-    "totale dovuto",
-    "offener betrag",
-    "restbetrag",
-    "net pay",
-    "net a payer",
-    "total a pagar",
-    "fordern",
-    "erstattungsbetrag",
-    "af te schrijven",
-    "refund of",
-    "zu bezahlen",
-    "offen",
-    "te voldoen",
-    "pendiente",
-    "da versare",
-    "uberweisung",
-    "still to pay",
-    "reste a payer",
-];
-const WHOLE: &[&str] = &[
-    "gesamt",
-    "rechnungsbetrag",
-    "endbetrag",
-    "endsumme",
-    "bruttobetrag",
-    "forderung",
-    "erstattung",
-    "grand total",
-    "total",
-    "montant",
-    "totaal",
-    "totale",
-    "razem",
-    "toplam",
-    "rechnungssumme",
-    "angebotssumme",
-    "summe brutto",
-    "ihr beitrag",
-    "jahresbeitrag",
-    "monatsbeitrag",
-    "ogolem",
-    "lacznie",
-    "suma",
-    "entschadigung",
-    "festpreis",
-    "endpreis",
-    "laczna",
-    "komplettpreis",
-    "gesamtpreis",
-    "inkl. ust",
-    "inkl. mwst",
-    "incl. vat",
-    "including vat",
-    "ttc",
-];
-const PART: &[&str] = &[
-    "summe",
-    "betrag",
-    "brutto",
-    "sum",
-    "amount",
-    "importe",
-    "kwota",
-    "bedrag",
-    "charge of",
-    "fee of",
-    "geldbusse",
-    "gebuhr",
-    "miete",
-    "renta",
-    "loyer",
-    "rent ",
-    "contribution",
-    "guthaben",
-    "beitrag",
-    "in hohe von",
-];
-const OTHER: &[&str] = &[
-    "netto",
-    "net ",
-    "mwst",
-    "ust",
-    "umsatzsteuer",
-    "vat",
-    "tax",
-    "tva",
-    "iva",
-    "btw",
-    "kdv",
-    "zwischensumme",
-    "subtotal",
-    "sub total",
-    "sub-total",
-    "rabatt",
-    "skonto",
-    "discount",
-    "ubertrag",
-    "stundensatz",
-    "total ht",
-    "imponible",
-    "versicherungssumme",
-    "selbstbeteiligung",
-    "einkommen",
-    "abschlag",
-    "raten",
-    "kapital",
-    "capital",
-    "increased",
-    "deposit",
-    "saldo",
-    "balance brought",
-    "paid out",
-    "paid in",
-    "enthalten",
-    "mahngebuhr",
-    "gerundet",
-    "vorauszahlung",
-    "income",
-];
-const SURE: i32 = 60;
+const RATES: &[&str] = &["pro", "per", "je", "a", "par", "por", "each", "al", "für"];
+const SURE: i32 = 55;
+const SURER: i32 = 80;
 
 pub struct Money {
     pub cents: i64,
@@ -164,7 +28,7 @@ fn torn(line: &Line<'_>, at: usize) -> Option<Money> {
     })
 }
 
-fn read(line: &Line<'_>, at: usize) -> Option<Money> {
+pub fn read(line: &Line<'_>, at: usize) -> Option<Money> {
     if let Some(money) = torn(line, at) {
         return Some(money);
     }
@@ -204,11 +68,22 @@ pub fn count(line: &Line<'_>) -> usize {
 }
 
 fn score(line: &Line<'_>) -> i32 {
+    if line.has(&["vorauszahlung", "vorausbezahlt", "abschlagszahlung"]) {
+        return 10;
+    }
     let last = line.has(LAST);
     let whole = line.has(WHOLE);
     let part = line.has(PART);
-    let is_gross = line.has(&["inkl.", "incl.", "including", "ttc"]);
-    let other = line.has(OTHER) && !is_gross;
+    let is_gross = line.has(&[
+        "inkl.",
+        "incl.",
+        "including",
+        "ttc",
+        "einschl.",
+        "einschliesslich",
+        "inclusief",
+    ]);
+    let other = line.has_beside(OTHER, LAST) && !is_gross;
     match (last, whole, part, other) {
         (true, .., false) => 80,
         (true, .., true) => 25,
@@ -219,13 +94,62 @@ fn score(line: &Line<'_>) -> i32 {
     }
 }
 
+fn is_aside(line: &Line<'_>, at: usize) -> bool {
+    let words = line.tokens[..=at].iter().map(|token| token.text);
+    let many = |sign: char| words.clone().map(|word| word.matches(sign).count()).sum();
+    let (opened, closed): (usize, usize) = (many('('), many(')'));
+    opened > closed || (opened > 0 && line.tokens[at].text.ends_with(')'))
+}
+
+fn is_change(line: &Line<'_>) -> bool {
+    line.has(&[
+        "bisher",
+        "statt",
+        "previously",
+        "instead of",
+        "anhebung",
+        "increase",
+    ]) || (count(line) == 2
+        && [
+            ("von ", " auf "),
+            ("from ", " to "),
+            ("de ", " a "),
+            ("van ", " naar "),
+        ]
+        .iter()
+        .any(|(from, to)| {
+            let after = line.low.find(from).map(|at| &line.low[at..]);
+            after.is_some_and(|after| after.contains(to))
+        }))
+}
+
+fn is_digit(one: char) -> bool {
+    one.is_ascii_digit()
+}
+
+fn is_rate(line: &Line<'_>, at: usize) -> bool {
+    let Some(place) = line.tokens.iter().position(|token| token.at == at) else {
+        return false;
+    };
+    let after = line.tokens[place + 1..].iter();
+    let next = after
+        .map(|token| token.text)
+        .find(|word| currency(word).is_none());
+    next.is_some_and(|next| RATES.contains(&next))
+}
+
 fn last(line: &Line<'_>, is_yearly: bool) -> Option<Found<Money>> {
-    let mut all = (0..line.tokens.len()).filter(|at| read(line, *at).is_some());
+    let all = (0..line.tokens.len()).filter(|at| read(line, *at).is_some());
+    let mut said = all.filter(|at| !is_aside(line, *at));
     let at = if is_yearly {
-        all.next()
+        said.next()
     } else {
-        all.next_back()
+        said.next_back()
     }?;
+    found(line, at)
+}
+
+fn found(line: &Line<'_>, at: usize) -> Option<Found<Money>> {
     Some(Found {
         value: read(line, at)?,
         page: line.page,
@@ -233,29 +157,50 @@ fn last(line: &Line<'_>, is_yearly: bool) -> Option<Found<Money>> {
     })
 }
 
+fn under<'l, 'a>(lines: &'l [Line<'a>], at: usize) -> Option<&'l Line<'a>> {
+    match beside(lines, at) {
+        Some(line) => Some(line),
+        None => lines.get(at + 1).filter(|next| next.tokens.len() <= 3),
+    }
+}
+
 fn labelled(lines: &[Line<'_>], least: i32) -> Option<Found<Money>> {
-    let is_yearly = lines.iter().any(|line| line.has(&["year to date", "ytd"]));
+    let is_yearly = lines
+        .iter()
+        .any(|line| line.has(&["year to date", "ytd", "this year"]));
+    let reckoned = Reckoned::of(lines);
     let mut best: Option<(i32, Found<Money>)> = None;
     for (at, line) in lines.iter().enumerate() {
         let score = score(line) - if line.is_sentence() { 25 } else { 0 };
-        if score < least {
+        let is_row = least == SURER && line.text.trim_start().starts_with(is_digit);
+        if score < least || is_row || is_change(line) {
             continue;
         }
-        let under = || {
-            let next = lines.get(at + 1).filter(|next| next.tokens.len() <= 3);
-            next.and_then(|line| last(line, is_yearly))
-        };
         let (found, score) = match last(line, is_yearly) {
             Some(found) => {
                 let many = i32::from(count(line) > 2) * 15;
                 (Some(found), score - many)
             }
-            None => (under(), score - 10),
+            None => (
+                under(lines, at).and_then(|line| last(line, is_yearly)),
+                score - 5,
+            ),
         };
         let Some(found) = found.filter(|found| found.value.cents != 0) else {
             continue;
         };
-        let score = score + if found.value.currency.is_some() { 5 } else { 0 };
+        let score = score
+            + if found.value.currency.is_some() { 5 } else { 0 }
+            + if reckoned.is_last(found.value.cents) {
+                12
+            } else {
+                0
+            }
+            - if found.value.cents < 0 { 15 } else { 0 }
+            - if is_rate(line, found.at) { 50 } else { 0 };
+        if score < least {
+            continue;
+        }
         let is_better = best.as_ref().is_none_or(|(most, before)| {
             score > *most || (score == *most && found.value.cents >= before.value.cents)
         });
@@ -264,6 +209,11 @@ fn labelled(lines: &[Line<'_>], least: i32) -> Option<Found<Money>> {
         }
     }
     best.map(|best| best.1)
+}
+
+fn reckoned(lines: &[Line<'_>]) -> Option<Found<Money>> {
+    let (line, at) = Reckoned::of(lines).last?;
+    found(&lines[line], at)
 }
 
 fn only(lines: &[Line<'_>]) -> Option<Found<Money>> {
@@ -296,15 +246,18 @@ pub fn find(lines: &[Line<'_>], kind: Option<Class>) -> Option<Found<Money>> {
             .filter(|token| token.text.chars().count() != 2 || token.text != "Fr")
             .find_map(|token| split(token.text).0.or_else(|| currency(token.text)))
     };
-    let is_about_money = match kind {
-        Some(Class::Statement | Class::Contract | Class::Termination) => return None,
-        None | Some(Class::Letter) => false,
-        Some(_) => true,
+    let least = match kind {
+        Some(Class::Contract | Class::Termination) => return None,
+        Some(Class::Statement) => SURER,
+        None | Some(Class::Letter) => SURE,
+        Some(_) => 5,
     };
-    let mut found = if is_about_money {
-        labelled(lines, 5).or_else(|| only(lines))?
+    let mut found = if least < SURE {
+        labelled(lines, least)
+            .or_else(|| reckoned(lines))
+            .or_else(|| only(lines))?
     } else {
-        labelled(lines, SURE)?
+        labelled(lines, least)?
     };
     found.value.cents = found.value.cents.abs();
     found.value.currency = found

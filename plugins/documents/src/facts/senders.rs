@@ -16,7 +16,13 @@ fn trimmed(text: &str) -> &str {
         .trim();
     let last = text.rsplit(' ').next().unwrap_or_default();
     match text.strip_suffix('.') {
-        Some(short) if last.matches('.').count() == 1 && !is_legal(&low(last)) => short,
+        Some(short)
+            if last.matches('.').count() == 1
+                && !is_legal(&low(last))
+                && !low(text).ends_with(" e. v.") =>
+        {
+            short
+        }
         _ => text,
     }
 }

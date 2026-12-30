@@ -1,5 +1,6 @@
 use acloud::prelude::*;
 
+use super::headings::{HELLO, WORDS};
 use super::lines::Line;
 use crate::folded::folded;
 
@@ -82,252 +83,6 @@ const CLASSES: [Class; 12] = [
     Class::Letter,
 ];
 
-const WORDS: &[(Class, &[&str])] = &[
-    (
-        Class::Reminder,
-        &[
-            "mahnung",
-            "zahlungsaufforderung",
-            "inkasso",
-            "letter before action",
-            "zahlungserinnerung",
-            "payment reminder",
-            "reminder",
-            "overdue",
-            "final notice",
-            "rappel",
-            "mise en demeure",
-            "cuotas pendientes",
-            "importe pendiente",
-            "sollecito",
-            "wezwanie do zaplaty",
-            "aanmaning",
-            "betalingsherinnering",
-            "recordatorio de pago",
-            "odeme hatirlatma",
-        ],
-    ),
-    (
-        Class::Termination,
-        &[
-            "kundigung",
-            "deine kundigung vom",
-            "ihre kundigung vom",
-            "your cancellation request",
-            "termination",
-            "cancellation",
-            "resiliation",
-            "disdetta",
-            "recesso",
-            "opzegging",
-            "wypowiedzenie",
-            "rescision",
-        ],
-    ),
-    (
-        Class::Notice,
-        &[
-            "bescheid",
-            "notice of assessment",
-            "penalty charge notice",
-            "tax calculation",
-            "avviso di pagamento",
-            "notice of violation",
-            "final decision",
-            "avis d'imposition",
-            "avis d'impot",
-            "aanslag",
-            "aanslagbiljet",
-            "decyzja",
-            "avviso di accertamento",
-            "notificacion",
-            "ladung",
-            "beschluss",
-            "determination",
-        ],
-    ),
-    (
-        Class::Policy,
-        &[
-            "versicherungsschein",
-            "versicherungspolice",
-            "insurance policy",
-            "auto policy",
-            "polisblad",
-            "police",
-            "policy schedule",
-            "declarations",
-            "polizza",
-            "poliza",
-            "polisa",
-            "certificate of insurance",
-            "conditions particulieres",
-        ],
-    ),
-    (
-        Class::Payslip,
-        &[
-            "gehaltsabrechnung",
-            "lohnabrechnung",
-            "entgeltabrechnung",
-            "verdienstabrechnung",
-            "brutto/netto-bezuge",
-            "bezugemitteilung",
-            "payslip",
-            "pay slip",
-            "pay statement",
-            "earnings statement",
-            "bulletin de paie",
-            "busta paga",
-            "nomina",
-            "loonstrook",
-            "salarisspecificatie",
-        ],
-    ),
-    (
-        Class::Statement,
-        &[
-            "kontoauszug",
-            "account statement",
-            "bank statement",
-            "annual summary",
-            "closing balance",
-            "standmitteilung",
-            "mitteilung zum stand",
-            "statement date",
-            "statement period",
-            "statement of account",
-            "releve de compte",
-            "depotauszug",
-            "rekeningafschrift",
-            "estratto conto",
-            "extracto",
-            "wyciag",
-            "rechnungsabschluss",
-        ],
-    ),
-    (
-        Class::Contract,
-        &[
-            "vertrag",
-            "vereinbarung",
-            "contract",
-            "agreement",
-            "contrat",
-            "contrato",
-            "contratto",
-            "umowa",
-            "overeenkomst",
-            "sozlesme",
-            "bail",
-        ],
-    ),
-    (
-        Class::Offer,
-        &[
-            "angebot",
-            "kostenvoranschlag",
-            "kostenplan",
-            "quotation",
-            "quote",
-            "estimate",
-            "offer",
-            "devis",
-            "presupuesto",
-            "preventivo",
-            "offerte",
-            "oferta",
-            "teklif",
-        ],
-    ),
-    (
-        Class::Certificate,
-        &[
-            "zeugnis",
-            "urkunde",
-            "bescheinigung",
-            "bestatigung uber",
-            "zuwendungsbestatigung",
-            "certificate",
-            "attestation",
-            "proof of",
-            "zertifikat",
-            "zaswiadczenie",
-            "certificado",
-            "certificato",
-            "verklaring",
-        ],
-    ),
-    (
-        Class::Receipt,
-        &[
-            "quittung",
-            "kassenbon",
-            "kassenbeleg",
-            "receipt",
-            "recu",
-            "ricevuta",
-            "recibo",
-            "quittance",
-            "paragon",
-            "kwitantie",
-            "transaction",
-            "cashier",
-            "ruckgeld",
-            "dankend erhalten",
-            "bon",
-        ],
-    ),
-    (
-        Class::Invoice,
-        &[
-            "rechnung",
-            "abrechnung",
-            "invoice",
-            "facture",
-            "factura",
-            "fattura",
-            "bolletta",
-            "factuur",
-            "faktura",
-            "fatura",
-            "gutschrift",
-            "bill to",
-            "bill date",
-            "payment due",
-            "amount due",
-            "rechnungsnummer",
-            "rechnungsdatum",
-            "invoice number",
-        ],
-    ),
-];
-const HELLO: &[&str] = &[
-    "sehr geehrte",
-    "dear ",
-    "liebe ",
-    "lieber ",
-    "hallo ",
-    "hi ",
-    "guten tag",
-    "madame",
-    "monsieur",
-    "estimad",
-    "gentil",
-    "geachte",
-    "beste ",
-    "szanown",
-    "mit freundlichen",
-    "sincerely",
-    "cordial",
-    "distinti saluti",
-    "atentamente",
-    "vriendelijke groet",
-    "z powazaniem",
-    "querid",
-    "cher",
-    "love",
-];
 const LOOKED: usize = 45;
 const LEAST: usize = 24;
 
@@ -348,14 +103,26 @@ fn weight(line: &Line<'_>, column: &str, word: &str) -> usize {
         || column.starts_with(char::is_lowercase)
         || line.has(HELLO);
     let words = part.split(' ').count();
-    let is_first = part.starts_with(word)
+    let is_first = part
+        .trim_start_matches(|one: char| one.is_ascii_digit() || matches!(one, '.' | ' '))
+        .starts_with(word)
         || word.len() >= 12
         || (is_whole
             && part
                 .split(' ')
                 .next()
                 .is_some_and(|one| one.ends_with(word)));
-    let is_older = word.contains("vertrag") && part.contains(" vom ");
+    let is_earlier = [
+        "vertrag",
+        "devis",
+        "angebot",
+        "preventivo",
+        "presupuesto",
+        "quot",
+    ]
+    .iter()
+    .any(|one| word.contains(one));
+    let is_older = is_earlier && [" vom ", " accept"].iter().any(|one| part.contains(one));
     let is_loud = !column.chars().any(char::is_lowercase);
     let is_phrase = word.contains(' ') && word.len() > 14;
     let is_row = super::amounts::count(line) > 0 && words > 2;

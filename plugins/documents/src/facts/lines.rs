@@ -63,17 +63,25 @@ pub fn of(page: usize, text: &str) -> impl Iterator<Item = Line<'_>> {
         })
 }
 
+fn has(low: &str, words: &[&str]) -> bool {
+    words.iter().any(|word| {
+        let is_edge = |one: Option<char>| one.is_none_or(|one| !one.is_alphanumeric());
+        low.match_indices(word).any(|(at, _)| {
+            word.len() > 5
+                || (is_edge(low[..at].chars().next_back())
+                    && (word.ends_with(' ') || is_edge(low[at + word.len()..].chars().next())))
+        })
+    })
+}
+
 impl Line<'_> {
     pub fn has(&self, words: &[&str]) -> bool {
-        words.iter().any(|word| {
-            let is_edge = |one: Option<char>| one.is_none_or(|one| !one.is_alphanumeric());
-            self.low.match_indices(word).any(|(at, _)| {
-                word.len() > 5
-                    || (is_edge(self.low[..at].chars().next_back())
-                        && (word.ends_with(' ')
-                            || is_edge(self.low[at + word.len()..].chars().next())))
-            })
-        })
+        has(&self.low, words)
+    }
+
+    pub fn has_beside(&self, words: &[&str], known: &[&str]) -> bool {
+        let without = |rest: String, word: &&str| rest.replace(*word, "\n");
+        has(&known.iter().fold(self.low.clone(), without), words)
     }
 
     pub fn is_sentence(&self) -> bool {
