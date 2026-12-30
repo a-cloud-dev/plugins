@@ -23,12 +23,23 @@ const COMMANDS: Completion[] = [
   ...TAKING.map(([name, count]) => command(name, count, 1)),
 ]
 
-const CLOSED = /^[^\s{}\\,]*(?:\s*,\s*[^\s{}\\,]*)*\s*\}/
 const MOST_AHEAD = 2000
 
+function isClosed(ahead: string): boolean {
+  let [hasWord, hasGap] = [false, false]
+  for (const sign of ahead) {
+    if (sign === '}') return true
+    if (sign === '{' || sign === '\\') return false
+    if (sign === ',') [hasWord, hasGap] = [false, false]
+    else if (/\s/.test(sign)) hasGap = hasWord
+    else if (hasGap) return false
+    else hasWord = true
+  }
+  return false
+}
+
 export function choose(view: Pick<EditorView, 'state' | 'dispatch'>, completion: Completion, words: string, from: number, to: number): void {
-  const isClosed = CLOSED.test(view.state.sliceDoc(to, to + MOST_AHEAD))
-  const insert = isClosed ? words : `${words}}`
+  const insert = isClosed(view.state.sliceDoc(to, to + MOST_AHEAD)) ? words : `${words}}`
   view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, scrollIntoView: true, userEvent: 'input.complete', annotations: pickedCompletion.of(completion) })
 }
 

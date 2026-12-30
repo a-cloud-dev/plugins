@@ -2,7 +2,8 @@ import { Ahead } from './ahead.ts'
 
 const TOKEN = /%[^\n]*|\\[A-Za-z@]+\*?|\\[^]|[{}]/g
 const OPENING = /^(?:\s|%[^\n]*(?:\n|$))*/
-const PUT_IN = /^\s*(?:\{([^{}\n]{1,400})\}|)/
+const PUT_IN = /^\s*\{([^{}\n]{1,400})\}/
+const PUT_IN_BARE = /^\s+([^\s{}\\%]{1,400})/
 const RAW = /^(?:filecontents|verbatim|Verbatim|lstlisting|minted|comment)\*?$/
 const NO_CONDITION = /^\\(?:iff|if(?!(?:defined|csname)$)(?:thenelse|toggle|bool|def|undef|cs\w+|numcomp|strequal|strempty|blank)[a-z]*)$/
 
@@ -86,7 +87,8 @@ function headOf(source: string): { loads: Load[]; files: string[] } {
       loads.push({ ...load, from: one.index, isClass: word === '\\documentclass', isFree: depth === 0 && conditions === 0 })
       at = load.to
     } else if (/^\\(?:input|include|subfile)$/.test(word)) {
-      const name = PUT_IN.exec(source.slice(at, at + 500))?.[1]?.trim()
+      const rest = source.slice(at, at + 500)
+      const name = (PUT_IN.exec(rest) ?? (word === '\\input' ? PUT_IN_BARE.exec(rest) : null))?.[1]?.trim()
       if (name) files.push(name)
     }
   }

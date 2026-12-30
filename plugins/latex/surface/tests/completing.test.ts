@@ -55,3 +55,10 @@ test('what is chosen ends with one brace', async () => {
   expect(await chosen('\\footnote{See \\ref{sec', ' and more}')).toBe('\\footnote{See \\ref{sec:one} and more}')
   expect(await chosen('\\input{', '')).toBe('\\input{a}')
 })
+
+test('a line with many commas and no brace is read once', async () => {
+  const words = ', '.repeat(200)
+  const { view, shown } = begun(`\\cite{knu|${words}`, [])
+  choose(view, { label: 'knuth1984' }, 'knuth1984', 6, 9)
+  expect(shown()).toBe(`\\cite{knuth1984}|${words}`)
+})

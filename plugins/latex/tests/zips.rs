@@ -128,7 +128,10 @@ fn a_word_or_markdown_file_begins_a_project_that_holds_it_untouched() {
     ] {
         let project = Desk::made(&bring(&mut desk, name, bytes));
         let shown = desk.props(&format!("/projects/{project}"));
-        assert_eq!((&shown["title"], &shown["main"]), (&json!(title), &json!("")));
+        assert_eq!(
+            (&shown["title"], &shown["main"]),
+            (&json!(title), &json!(""))
+        );
         assert_eq!(desk.paths(project), [name]);
     }
 }

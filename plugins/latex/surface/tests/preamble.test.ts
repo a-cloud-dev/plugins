@@ -48,6 +48,7 @@ test('a load that cannot be read does not hide the next ones', () => {
 
 test('files count that are put in at the head', () => {
   expect(putIn('\\documentclass{own}\n% \\input{no}\n\\usepackage{a,b}\n\\input{./head}\n\\begin{document}\\input{late}\\end{document}')).toEqual(['own.cls', 'a.sty', 'b.sty', 'head.tex'])
+  expect(putIn('\\input head\n\\input ./b.tex % \\input no\n\\include{c}\n{\\input d}\n\\input\\jobname')).toEqual(['head.tex', 'b.tex', 'c.tex', 'd.tex'])
 })
 
 test('a package that stands only in a file nobody puts in is added', async () => {

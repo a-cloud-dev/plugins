@@ -1,7 +1,7 @@
 import { MapMode, type ChangeSet, type Text } from '@codemirror/state'
 import { MOST_QUOTE, placeOf, quoteOf, type Remark, type Span } from './remarks.ts'
 
-type Place = Span & { file: string; quote: string; put: string; isSure: boolean }
+type Place = Span & { file: string; quote: string; put: string; isSure: boolean; told: string }
 
 const onlyOne = (words: string, quote: string): number => {
   const at = words.indexOf(quote)
@@ -9,6 +9,8 @@ const onlyOne = (words: string, quote: string): number => {
 }
 
 const isLong = (quote: string): boolean => Array.from(quote).length >= MOST_QUOTE
+
+const toldAt = ({ from, to }: Span): string => `${from}.${to}`
 
 function isSureAt(doc: Text, { quote, from, to }: Remark, place: Span): boolean {
   if (quote === '') return from === to && place.from === from && doc.lineAt(place.from).text.trim() === ''
@@ -50,11 +52,13 @@ export class Places {
 
   private fix(remark: Remark, doc: Text | undefined): Place | undefined {
     const { id, entry: file, quote, put } = remark
-    const before = this.held.get(id)
-    if (before?.file === file && before.quote === quote && before.put === put) return before
+    const told = toldAt(remark)
+    const held = this.held.get(id)
+    const before = held?.file === file && held.quote === quote && held.put === put ? held : undefined
+    if (before && (before.isSure || before.told === told)) return before
     const place = doc && placeOf(doc, remark)
-    if (!doc || !place) return undefined
-    const made = { ...place, file, quote, put, isSure: isSureAt(doc, remark, place) }
+    if (!doc || !place) return before
+    const made = { ...place, file, quote, put, isSure: isSureAt(doc, remark, place), told }
     this.held.set(id, made)
     return made
   }
@@ -70,8 +74,9 @@ export class Places {
     return { from: place.from, to: place.to }
   }
 
-  put({ id, entry: file, quote, put }: Remark, { from, to }: Span): void {
-    this.held.set(id, { file, quote, put, from, to, isSure: true })
+  put(remark: Remark, { from, to }: Span): void {
+    const { id, entry: file, quote, put } = remark
+    this.held.set(id, { file, quote, put, from, to, isSure: true, told: toldAt(remark) })
   }
 
   forget(id: string): void {
