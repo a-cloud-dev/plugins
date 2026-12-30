@@ -1,5 +1,5 @@
 {
-  "migration": 12,
+  "migration": 14,
   "floor": 11,
   "tables": [
     {
@@ -806,6 +806,22 @@
         {
           "name": "label",
           "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "without_alike",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "begun",
+          "type": "bool",
           "nullable": false,
           "unique": false,
           "index": false,

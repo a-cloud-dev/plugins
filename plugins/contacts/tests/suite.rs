@@ -1,4 +1,7 @@
 #[cfg(test)]
+mod drive;
+
+#[cfg(test)]
 mod finding;
 
 #[cfg(test)]

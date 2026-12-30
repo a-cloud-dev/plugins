@@ -70,6 +70,7 @@ pub struct EditPerson {
 #[acloud::view]
 pub struct Merge {
     pub frame: Frame,
+    pub of: String,
     pub suggestions: Groups,
 }
 
@@ -82,6 +83,7 @@ pub struct MergeChosen {
 #[acloud::view]
 pub struct Exchange {
     pub frame: Frame,
+    pub problem: String,
     pub label: String,
     pub book: String,
 }

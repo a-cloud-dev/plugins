@@ -2,13 +2,13 @@ use acloud::blobs::{self, Blob};
 use acloud::prelude::*;
 use sha2::{Digest, Sha256};
 
+use super::drive::{MOST_BYTES, too_large};
 use super::survey::{CardSurvey, Survey, TableSurvey};
 use super::{decode, mend, table};
 use crate::language::refuse;
 use crate::tables::Cut;
 use crate::vcard::{self, Fields, Node};
 
-const MOST_BYTES: u64 = 25 * 1024 * 1024;
 const MOST_WIDE_BYTES: u64 = 8 * 1024 * 1024;
 pub const MOST_PEOPLE: usize = 25_000;
 pub const AT_ONCE: usize = 100;
@@ -147,10 +147,7 @@ fn narrow(blob: &Blob) -> Result<Option<Blob>> {
     let is_wide = decode::is_wide(&start);
     let most = if is_wide { MOST_WIDE_BYTES } else { MOST_BYTES };
     if blob.size > most {
-        return Err(refuse(
-            "The file can have at most 25 MB, or 8 MB in the encoding UTF-16",
-            "Die Datei darf höchstens 25 MB haben, in der Kodierung UTF-16 höchstens 8 MB",
-        ));
+        return Err(too_large());
     }
     if !is_wide {
         return Ok(None);

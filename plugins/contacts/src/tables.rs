@@ -163,6 +163,8 @@ pub struct Import {
     pub blob: String,
     pub collection: String,
     pub label: String,
+    pub without_alike: bool,
+    pub begun: bool,
     pub cuts: Json<Vec<Cut>>,
     pub place: i64,
     pub total: i64,

@@ -84,9 +84,20 @@ pub struct LabelGone {
 #[data]
 pub struct ImportInput {
     #[serde(default)]
-    pub book: String,
+    pub file: String,
+}
+
+#[data]
+pub struct FolderInput {
+    pub folder: String,
+}
+
+#[data]
+pub struct MergeQuery {
     #[serde(default)]
-    pub label: String,
+    pub page: i64,
+    #[serde(default)]
+    pub of: String,
 }
 
 #[data]
@@ -166,6 +177,7 @@ pub struct NewQuery {
 }
 
 #[data]
+#[derive(Default)]
 pub struct ExchangeQuery {
     #[serde(default)]
     pub label: String,
@@ -210,4 +222,6 @@ impl PrintQuery {
 pub struct AgainInput {
     #[serde(default)]
     pub step: String,
+    #[serde(default)]
+    pub of: String,
 }

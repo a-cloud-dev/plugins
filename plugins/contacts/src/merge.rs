@@ -174,8 +174,33 @@ pub fn pictured(groups: &[Group]) -> Vec<Id> {
     members.filter(|one| one.photo).map(|one| one.id).collect()
 }
 
-pub fn suggestions(books: &Books, person: &str, page: usize) -> Result<Groups> {
-    let found = find(books, person)?;
+fn within(books: &Books, step: &str) -> Result<BTreeSet<Id>> {
+    let row: Option<(Json<BTreeSet<Id>>,)> = statement(
+        "SELECT coalesce(jsonb_agg(DISTINCT c.id), '[]')
+         FROM change h JOIN card c ON c.book = h.book AND c.uid = h.uid
+         WHERE h.step = $1 AND h.scope = ANY(cast(cast($2 AS text) AS bigint[]))",
+    )
+    .bind(step.to_owned())
+    .bind(id_list(&books.scopes()))
+    .one()?;
+    Ok(row.map(|(ids,)| ids.0).unwrap_or_default())
+}
+
+fn find_with(books: &Books, person: &str, step: &str) -> Result<Vec<Likely>> {
+    let mut found = find(books, person)?;
+    if !step.is_empty() && !found.is_empty() {
+        let new = within(books, step)?;
+        found.retain(|one| one.ids.iter().any(|id| new.contains(id)));
+    }
+    Ok(found)
+}
+
+pub fn count_with(books: &Books, person: &str, step: &str) -> Result<usize> {
+    Ok(find_with(books, person, step)?.len())
+}
+
+pub fn suggestions(books: &Books, person: &str, page: usize, step: &str) -> Result<Groups> {
+    let found = find_with(books, person, step)?;
     let pages = found.len().div_ceil(PER_PAGE);
     let page = page.min(pages.saturating_sub(1));
     let end = found.len().min((page + 1) * PER_PAGE);
@@ -266,8 +291,8 @@ pub fn merge(books: &Books, choice: &Choice) -> Result<Id> {
     Ok(kept)
 }
 
-pub fn merge_all(books: &Books, step: &Step) -> Result<bool> {
-    let mut found = find(books, &step.person)?;
+pub fn merge_all(books: &Books, step: &Step, of: &str) -> Result<bool> {
+    let mut found = find_with(books, &step.person, of)?;
     found.retain(|one| one.sure);
     let (mut merged, mut seen, mut budget) = (0, 0, change::call_budget());
     for some in found.chunks(AT_ONCE) {

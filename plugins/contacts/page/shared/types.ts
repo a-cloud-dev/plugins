@@ -74,6 +74,26 @@ export type Deed = { id: number; step: string; action: string; kind: Event['kind
 export type Deeds = { rows: Deed[]; page: number; pages: number; total: number }
 export type Outcome = { restored: number; skipped: number }
 
+export type Seen = { place: number; name: string; company: string; email: string; phone: string; state: string; like: number | null; like_name: string }
+export type Report = {
+  id: number
+  name: string
+  book: string
+  book_name: string
+  label: string
+  begun: boolean
+  place: number
+  total: number
+  created: number
+  skipped: number
+  failed: string[]
+  step: string
+  done: boolean
+  undone: boolean
+  alike: number
+  sight: { rows: Seen[]; page: number; pages: number } | null
+}
+
 export type Member = { id: number; name: string; email: string; phone: string; company: string; book: string; fields: Fields; photo: boolean }
 export type Group = { sure: boolean; reason: string; shared: string; members: Member[]; result: Fields }
 

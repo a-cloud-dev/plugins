@@ -7,9 +7,11 @@ fn import(kit: &mut Kit, name: &str, text: &str, label: &str) -> Value {
     kit.app
         .stand_ins()
         .attach(name, "text/plain", text.as_bytes());
-    let Answer::Redirect(path) = kit.post("/import", json!({"label": label})) else {
+    let Answer::Redirect(path) = kit.post("/import", json!({})) else {
         panic!("not taken")
     };
+    let way = json!({"label": label});
+    assert_eq!(kit.post(&path, way), Answer::Done);
     for _ in 0..40 {
         let report = kit.props(&path)["report"].clone();
         if report["done"] == true {
