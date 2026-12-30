@@ -62,7 +62,7 @@ pub struct Forward {
     pub guests: Vec<String>,
 }
 
-fn new_uid() -> String {
+pub fn new_uid() -> String {
     Uuid::random().to_string()
 }
 
@@ -75,7 +75,10 @@ fn load(calendar: &str, uid: &str, sequence: i64) -> Result<Stored> {
 }
 
 pub fn create(wanted: &Create) -> Result<Changes> {
-    let uid = new_uid();
+    create_as(new_uid(), wanted)
+}
+
+pub fn create_as(uid: String, wanted: &Create) -> Result<Changes> {
     let data = ical::create(
         &uid,
         &wanted.fields,

@@ -25,6 +25,7 @@
 
 ## [Unreleased]
 
+- Other apps can begin an event or a task here, and a meeting can begin a mail or a message to all its guests.
 - A calendar others use stays with them when its owner is gone for good, or goes to the person the administrator chose, private events included; what nobody else has goes with them. Private events of somebody gone stay hidden from those who keep a calendar, and it goes with its last share.
 - Files on an event are linked from Files instead of copied. Uploads go into a folder of the person there, which is remembered; older copies can be saved to Files.
 - The search of the cloud finds events and tasks and opens them. Only who may read one finds it: private events of a shared calendar are found by their owner alone, and what is deleted or no longer shared is gone.

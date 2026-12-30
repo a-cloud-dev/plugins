@@ -56,6 +56,11 @@ pub fn duration(start: &str, end: &str, zone: &str) -> Result<String> {
     Ok(format_duration(seconds, false))
 }
 
+pub fn instant_in(start: &str, zone: &str) -> Result<i64> {
+    super::check_zone(Some(zone))?;
+    Ok(When::build(parse_local(start)?, Some(zone), false).instant())
+}
+
 pub fn shift(zone: Option<&str>, at: i64) -> i64 {
     local_of(zone, at).and_utc().timestamp() - at
 }

@@ -16,6 +16,7 @@ const STARTS: &str = "DTSTART";
 const DUE: &str = "DUE";
 const DONE_AT: &str = "COMPLETED";
 const ORDER: &str = "X-APPLE-SORT-ORDER";
+const ABOUT: &str = "X-ACLOUD-ABOUT";
 const RELATED: &str = "RELATED-TO";
 const PRIORITY: &str = "PRIORITY";
 const BEFORE_STAR: &str = "X-ACLOUD-PRIORITY";
@@ -32,6 +33,12 @@ pub struct Due {
     pub time_zone: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct About {
+    pub title: String,
+    pub to: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Task {
@@ -43,6 +50,7 @@ pub struct Task {
     pub is_starred: bool,
     pub order: i64,
     pub parent: Option<String>,
+    pub about: Option<About>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -59,6 +67,8 @@ pub struct Wish {
     pub order: Option<i64>,
     #[serde(skip)]
     pub parent: Option<Option<String>>,
+    #[serde(skip)]
+    pub about: Option<About>,
 }
 
 fn present<'de, D: serde::Deserializer<'de>>(from: D) -> Result<Option<Option<Due>>, D::Error> {
@@ -136,6 +146,14 @@ fn parent_of(node: &Node) -> Option<String> {
     Some(link.value.clone()).filter(|uid| !uid.is_empty())
 }
 
+fn about_of(node: &Node) -> Option<About> {
+    let prop = node.get(ABOUT)?;
+    let to = prop.value.trim().to_owned();
+    let title = prop.param("X-TITLE")?.to_owned();
+    to.starts_with(crate::begin::APPS)
+        .then_some(About { title, to })
+}
+
 fn read(node: &Node) -> Task {
     Task {
         title: node.text("SUMMARY").unwrap_or_default(),
@@ -149,6 +167,7 @@ fn read(node: &Node) -> Task {
         is_starred: is_starred(node),
         order: order_of(node),
         parent: parent_of(node),
+        about: about_of(node),
     }
 }
 
@@ -263,6 +282,10 @@ fn write(node: &mut Node, wish: &Wish) -> Result<()> {
         None => {}
     }
     write_place(node, wish);
+    if let Some(About { title, to }) = &wish.about {
+        let title = title.replace(['"', '\r', '\n'], " ");
+        node.replace(Prop::new(ABOUT, &[], to).with_param("X-TITLE", &title));
+    }
     if let Some(rules) = &wish.rules {
         check_rules(rules)?;
         node.remove("RRULE");
