@@ -78,7 +78,8 @@ impl Item {
 
 pub fn of(project: Id) -> Result<Vec<Item>> {
     let rows: Vec<Row> = statement(
-        "SELECT id, path, kind, blob, linked, media_type, size FROM entry WHERE project = $1 ORDER BY path",
+        "SELECT id, path, kind, blob, linked, media_type, size FROM entry WHERE project = $1
+         ORDER BY lower(path) COLLATE \"C\", path COLLATE \"C\"",
     )
     .bind(project)
     .rows()?;
