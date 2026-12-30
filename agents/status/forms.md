@@ -90,7 +90,7 @@ Measured against the public help pages of Google Forms, read on 30 December 2026
 
 Whoever has none gets "not found". Whoever may only answer learns nothing about places left behind a limit except "full", and never the right answers of a quiz before sending.
 
-**"Without names" is without names.** Such an answer holds no person and only the day, not the time. If one answer per person is wanted, `crowd` holds the people as sorted lists that say nothing of when or which answer. Drafts of such a form stay on the device. Notices go out without a name. This is said at the top of the form in one sentence. **What the app does not decide:** the log of the server and the write log of the database could tell who sent something at what moment.
+**"Without names" is without names.** Such an answer holds no person and only the day, not the time. Answers come into sight five at a time (`src/hiding.rs`), files are copied under a plain name, and their addresses are drawn by lot. If one answer per person is wanted, `crowd` holds the people as sorted lists that say nothing of when or which answer. Drafts of such a form stay on the device. Notices go out without a name. This is said at the top of the form in one sentence. **What the app does not decide:** the log of the server and the write log of the database could tell who sent something at what moment.
 
 **Who answers is one part.** `src/visitor.rs` alone says who is answering and whether they may. A person without an account becomes a third kind there.
 
@@ -131,12 +131,32 @@ The person who ordered the app asks for three things. They are part of the plan 
 
 ## Ready for a first release
 
-Branch `app/forms`, the last commit that touches `plugins/forms`. The newest `main` is merged in. I made no branch `app/forms-ready`, because my order allows me to push to this branch only and nothing in it is half done.
+Branch `app/forms`, commit `b700bf7e` (`fix(forms): what the reading of 2509a3ab found`), the last one that touches `plugins/forms`. The newest `main` is merged in. I made no branch `app/forms-ready`, because my order allows me to push to this branch only and nothing in it is half done.
 
 - In: all seven steps below. Not in: people without an account. Known limits: `plugins/forms/docs/limits.md`.
 - Needs a.cloud 0.8.4; tried with it. `sdk.commit` is raised to the one you named (a commit of its own, `chore: the SDK that belongs to a.cloud 0.8.4`). I ran only the tests of Forms with it, not those of the other apps.
 - Fields of people: none.
 - Not tested: see "Not checked".
+
+## Answer to the reading of 2509a3ab
+
+Points 1 to 10 and "soon after" are done, in commit `b700bf7e`. One commit, because the points meet in the same files. Each has a test that I ran against the state before (`050c2661`) and saw fail: `tests/reading.rs`, `tests/nameless.rs`, `tests/suited.rs`, `page/returned.test.ts`. `page/reply.test.ts` (the page of point 3) is new too, but I did not run that one on the old state.
+
+| Point | Now |
+| --- | --- |
+| 1 Names of files | without names the content is copied into a new file `1.pdf`, only that is kept (`src/attached.rs`). The form says that names inside a file stay |
+| 2 Choices and rows removed | their words are kept and used in the list, the summary and the files (`Retired::whole`) |
+| 3 Decision on what was read | every change and every reply raises a number; a decision with an older one is refused and the page shows the newer state. The form is locked first, then the answer |
+| 4 Taken off the approvers | open decisions go, the request is looked at again: the others go on, else the owner, never the person who asks |
+| 5 Files of the same name | each name has a part of its own; a file that fails is counted, shown and can be tried again |
+| 6 "Send" that says nothing | always a message, the page jumps to the question, questions are loaded again, what was written stays |
+| 7 Who answered | keys of files by lot; answers without names are shown, counted and saved in groups of five; the form says what cannot be hidden |
+| 8 Changing one's own answer | what was said to removed questions, choices and rows stays |
+| 9 Reminders | groups the maker cannot read are named, and then there is no count |
+| 10 Nobody can decide | the form takes no request and says so to both sides; the owner gets a notice when the last one leaves the cloud; nobody decides their own |
+| Soon after | only "full", never a number, and nothing for team members without the right to see answers; `thing.deleted` and `thing.handed-over` heard; title, introduction and look saved one by one; pictures nobody uses go after a day; a request turned down gives its place back |
+
+**Decided by me, please look:** the groups of five stay strict after a form is closed. With 13 answers three stay unseen, and the page says so. Showing the rest at closing would let a maker close and open again to see single answers. Proposal: leave it.
 
 ## State on 30 December, night
 
@@ -154,8 +174,8 @@ Branch `app/forms`, the last commit that touches `plugins/forms`. The newest `ma
 
 ### Decided by me, please look
 
-- Nobody decides on their own request while others are named.
-- If somebody who decides leaves the cloud, the others go on; if nobody is left, the owner of the form decides.
+- Nobody ever decides on their own request.
+- If somebody who decides leaves or is taken off, the others go on; if nobody is left, the owner of the form decides on what is open, unless it is the owner's own request: that waits until somebody is named.
 - Changing an answer clears points given by hand and starts the approval again. A decided answer cannot be changed.
 - Without names nobody can change an answer: finding it again would need a trace of the person.
 - Forms of a person who leaves go to whom the administrator chose. With a team folder chosen, forms and brands wait for the administrators under their name. With nobody chosen, what others have stays, its unshared parts (answers, approval) wait for the administrators, and what nobody else has goes. Before this, the answers of a form that others only filled in would have been lost.
@@ -172,10 +192,12 @@ Branch `app/forms`, the last commit that touches `plugins/forms`. The newest `ma
 
 ### Checked
 
-- `./build.sh test forms` from beginning to end, without a fault: 68 tests of the server on real PostgreSQL, four answers at the same moment for one place among them, 82 tests of the page, Clippy, `acloud-plugin check`. The package is 1.0 MB.
+- `./build.sh test forms` from beginning to end, without a fault: 84 tests of the server on real PostgreSQL, four answers at the same moment for one place among them, 87 tests of the page, Clippy, `acloud-plugin check`. The package is 1.0 MB.
 - In a running a.cloud: a registration with 12 questions, 200 made-up answers sent eight at a time (about 4 seconds for all, on the machine of this session), read as a summary and one by one.
 - Looked at: start, editor, filling in, answers, one by one, settings, "For me" at 1440 px light in German and dark in English, at 390 px light in English and dark in German. Nothing wider than the screen.
 - With 20,000 made-up answers in the running a.cloud: summary 2.2 s, filtered summary 0.7 s, list 0.1 s. Two or three queries for the summary, whatever the number. Before this check, summary and filter broke off above about 10,000 and files above about 5,000; now the database adds up. Files with 5,000 answers: 0.8 s.
+- After the reading, in a.cloud 0.8.4 at 390 px in German: a form without names with a file of 100 MB (sent in under a second on this machine), a choice that filled up and a question added while somebody was writing, 2 and then 6 answers. The warning "nobody can decide" at 1440 and 390 px, dark, both languages. Two accounts once more.
+- Places per choice cost one query, whatever the number of choices.
 - Two accounts in the browser: a reminder, a request sent on 390 px, asking back, replying, agreeing. The second person gets "not found" for the editor, the answers and forms not meant for them.
 - A brand with a logo from Files at 390 px, dark, German.
 - With the keyboard alone: a new form, its name, two questions with choices, deleting one, opening it, filling in, sending.
@@ -184,6 +206,7 @@ Branch `app/forms`, the last commit that touches `plugins/forms`. The newest `ma
 
 ### Not checked
 
+- The notice of files that could not be copied and of groups that cannot be read, seen in the browser: only the answers of the server are tested.
 - A screen reader. Moving questions, settings and approval with the keyboard alone.
 - Real phones; 390 px is a browser window with touch.
 - More than two people at the same time in the browser.
@@ -199,3 +222,4 @@ Branch `app/forms`, the last commit that touches `plugins/forms`. The newest `ma
 ![Answers, English, dark, 1440](../../plugins/forms/assets/answers.webp)
 ![Start, German, light, 1440](../../plugins/forms/assets/start.webp)
 ![Four pages at 390, both languages, light and dark](../../plugins/forms/assets/phone.webp)
+![A choice that filled up, answers in groups of five, nobody can decide; 390](../../plugins/forms/assets/careful.webp)
