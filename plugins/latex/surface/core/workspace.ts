@@ -92,13 +92,11 @@ export class Workspace {
 
   readonly text = (id: string): Text | undefined => this.room.text(id)
 
-  facts(): Facts[] {
-    return factsIn(this.seen.get().entries, (entry) => this.text(entry.id) ?? this.linked.get(entry))
-  }
+  private readonly words = (entry: Entry): Text | undefined => this.text(entry.id) ?? this.linked.get(entry)
 
-  sources(): Source[] {
-    return sourcesIn(this.seen.get().entries, ({ id }) => this.text(id))
-  }
+  readonly facts = (): Facts[] => factsIn(this.seen.get().entries, this.words)
+
+  readonly sources = (): Source[] => sourcesIn(this.seen.get().entries, this.words)
 
   private told(now: Given): void {
     const before = this.seen.get()

@@ -14,6 +14,14 @@ export function hiddenIn(message: string, entries: readonly Entry[]): Entry | un
   return entries.find((entry) => isHidden(entry) && message.includes(plainName(entry.path)))
 }
 
+function wordsOf(bytes: ArrayBuffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes)
+  }
+}
+
 export class LinkedTexts {
   private readonly held = new Map<string, Text | null>()
 
@@ -35,8 +43,7 @@ export class LinkedTexts {
   private async fetch(blob: string): Promise<void> {
     this.held.set(blob, null)
     try {
-      const words = new TextDecoder().decode(await this.read(blob))
-      this.held.set(blob, Text.of(words.split(/\r\n?|\n/)))
+      this.held.set(blob, Text.of(wordsOf(await this.read(blob)).split(/\r\n?|\n/)))
       this.onRead()
     } catch {
       setTimeout(() => this.held.delete(blob), AGAIN_MS)

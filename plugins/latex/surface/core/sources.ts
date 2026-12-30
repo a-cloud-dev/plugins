@@ -15,8 +15,8 @@ export function factsIn(entries: readonly Entry[], read: Read): Facts[] {
 export function sourcesIn(entries: readonly Entry[], read: Read): Source[] {
   return entries.flatMap((entry): Source[] => {
     const { path, kind, blob } = entry
-    if (kind === 'file' || kind === 'linked') return blob ? [{ path, blob }] : []
-    const doc = kind === 'text' ? read(entry) : undefined
-    return doc ? [{ path, text: doc }] : []
+    const doc = kind === 'folder' || kind === 'file' ? undefined : read(entry)
+    if (doc) return [{ path, text: doc }]
+    return blob && kind !== 'text' ? [{ path, blob }] : []
   })
 }

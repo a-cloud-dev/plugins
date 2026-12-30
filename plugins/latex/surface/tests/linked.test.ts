@@ -25,3 +25,14 @@ test('a file that may not be seen is named where it is missing', () => {
   expect(hiddenIn("File `figures/pier' not found", entries)).toBeUndefined()
   expect(hiddenIn('quay is undefined', entries)).toBeUndefined()
 })
+
+test('an old bibliography in Windows letters is read as it was meant', async () => {
+  const bytes = Uint8Array.from('@book{grass, author = {G\u00fcnter Gra\u00df}}', (sign) => sign.charCodeAt(0))
+  const old = entry('old.bib', '9-1')
+  const texts = await new Promise<LinkedTexts>((resolve) => {
+    const made: LinkedTexts = new LinkedTexts(async () => bytes.buffer, () => resolve(made))
+    made.ahead([old])
+  })
+  const [source] = sourcesIn([old], (one) => texts.get(one))
+  expect(source && 'text' in source ? String(source.text) : '').toContain('G\u00fcnter Gra\u00df')
+})
