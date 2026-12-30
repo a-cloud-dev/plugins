@@ -119,8 +119,7 @@ mod handlers {
 
     #[post("/projects/{id}/zotero")]
     fn zotero_fetch(id: Id, input: Json<Chosen>) -> Result<Answer> {
-        let blob = zotero::fetched(&current(id, Role::Edit)?, &input)?;
-        taking::all(id, "", vec![blob])
+        zotero::bring(&current(id, Role::Edit)?, &input)
     }
 
     #[post("/projects/from-files")]

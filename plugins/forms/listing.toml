@@ -1,0 +1,69 @@
+category = "productivity"
+icon = "assets/icon.svg"
+
+[names]
+en = "Forms"
+de = "Formulare"
+
+[summaries]
+en = "Ask questions, collect answers and see the result at once."
+de = "Fragen stellen, Antworten sammeln und das Ergebnis sofort sehen."
+
+[descriptions]
+en = """
+Make a registration, a survey, an order or a quiz in a few minutes. Choose a template or start empty, pick a design, and everything saves by itself. Ask with choices, scales, stars, grids, dates, files and more, split long forms into pages, and show a question only when it fits.
+
+Send the link to people and groups of your cloud. The form looks like a page of its own, with your picture, logo and colour. Decide whether names are kept, how many answers there may be and until when. Places that are limited are never given away twice.
+
+See charts while the answers come in, read them one by one, and take them with you as Excel or CSV. Keep a table in Files that is brought up to date when you open the answers. Give points in a quiz, or let requests be agreed to by the people you name.
+"""
+de = """
+Mach in wenigen Minuten eine Anmeldung, eine Umfrage, eine Bestellung oder ein Quiz. Nimm eine Vorlage oder fang leer an, wähle ein Design, gespeichert wird von selbst. Frage mit Auswahl, Skalen, Sternen, Tabellen, Datum, Dateien und mehr, teile lange Formulare in Seiten und zeige eine Frage nur, wenn sie passt.
+
+Schick den Link an Personen und Gruppen deiner Cloud. Das Formular sieht aus wie eine eigene Seite, mit deinem Bild, Logo und deiner Farbe. Lege fest, ob Namen gespeichert werden, wie viele Antworten es geben darf und bis wann. Begrenzte Plätze werden nie doppelt vergeben.
+
+Sieh Diagramme, während die Antworten kommen, lies sie einzeln und nimm sie als Excel oder CSV mit. Führe in Dateien eine Tabelle, die beim Öffnen der Antworten auf den neuesten Stand kommt. Vergib Punkte im Quiz, oder lass Anträge von den Personen genehmigen, die du nennst.
+"""
+
+[[screenshots]]
+file = "assets/make.webp"
+
+[screenshots.alt]
+en = "A registration in the making, with a picture on top and its questions below"
+de = "Eine Anmeldung in Arbeit, mit Titelbild und den Fragen darunter"
+
+[[screenshots]]
+file = "assets/fill.webp"
+
+[screenshots.alt]
+en = "The form as a page of its own, in the dark look"
+de = "Das Formular als eigene Seite, in der dunklen Ansicht"
+
+[[screenshots]]
+file = "assets/answers.webp"
+
+[screenshots.alt]
+en = "The answers of 200 people in charts, in the dark look"
+de = "Die Antworten von 200 Personen in Diagrammen, in der dunklen Ansicht"
+
+[[screenshots]]
+file = "assets/phone.webp"
+
+[screenshots.alt]
+en = "Filling in, reading answers and editing on a phone, light and dark"
+de = "Ausfüllen, Antworten lesen und Bearbeiten auf dem Handy, hell und dunkel"
+
+[[screenshots]]
+file = "assets/start.webp"
+
+[screenshots.alt]
+en = "The start page with templates and the own forms"
+de = "Die Startseite mit Vorlagen und den eigenen Formularen"
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-30"
+
+[changelog.entries]
+en = ["The first version."]
+de = ["Die erste Version."]

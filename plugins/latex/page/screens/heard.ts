@@ -92,6 +92,10 @@ export function pastIn(data: unknown): Look {
 
 export const partIn = (data: unknown): { text: string; isLast: boolean } => ({ text: words(fields(data).text), isLast: fields(data).is_last !== false })
 
+const listIn = (data: unknown): unknown[] => (Array.isArray(data) ? data : [])
+
+export const missingIn = (data: unknown): { count: number; names: string[] } => ({ count: Number(fields(data).missing) || 0, names: listIn(fields(data).names).map(String) })
+
 export const freshIn = (data: unknown): { id: string; content: string }[] => (Array.isArray(data) ? data.map(fields).map(({ id, content }) => ({ id: String(id), content: String(content) })) : [])
 
 export const hasWritten = (data: unknown): boolean => fields(data).wrote === true

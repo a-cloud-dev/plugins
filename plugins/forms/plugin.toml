@@ -1,0 +1,35 @@
+[notifications.answer]
+en = "New answer to {title}"
+de = "Neue Antwort auf {title}"
+
+[notifications.answers]
+en = "New answers to {title}: {count}"
+de = "Neue Antworten auf {title}: {count}"
+
+[notifications.request]
+en = "Please decide: {title}"
+de = "Bitte entscheiden: {title}"
+
+[notifications.replied]
+en = "There is an answer to your question about {title}"
+de = "Auf deine Rückfrage zu {title} gibt es eine Antwort"
+
+[notifications.agreed]
+en = "Your request was agreed to: {title}"
+de = "Dein Antrag wurde genehmigt: {title}"
+
+[notifications.refused]
+en = "Your request was turned down: {title}"
+de = "Dein Antrag wurde abgelehnt: {title}"
+
+[notifications.asked]
+en = "There is a question about your request: {title}"
+de = "Es gibt eine Rückfrage zu deinem Antrag: {title}"
+
+[notifications.undecided]
+en = "Nobody is left to decide on {title}"
+de = "Niemand ist mehr da, der über {title} entscheiden kann"
+
+[notifications.reminder]
+en = "Your answer is still missing: {title}"
+de = "Deine Antwort fehlt noch: {title}"

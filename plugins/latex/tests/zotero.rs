@@ -25,11 +25,13 @@ fn on() -> Desk {
 fn list(desk: &mut Desk, source: &str, pages: &[&str]) {
     let mut held = desk.app.stand_ins();
     let at = format!(
-        "{API}/{source}/items/top?format=bibtex&sort=dateAdded&direction=asc&limit=100&start="
+        "{API}/{source}/items/top?format=json&include=bibtex&sort=dateAdded&direction=asc&limit=100&start="
     );
-    held.answer(&at, 200, "");
+    held.answer(&at, 200, "[]");
     for (number, page) in pages.iter().enumerate() {
-        held.answer(&format!("{at}{}", number * 100), 200, *page);
+        let one = json!({"key": "ABCD2345", "bibtex": page});
+        let page = json!([one]).to_string();
+        held.answer(&format!("{at}{}", number * 100), 200, page.as_str());
     }
 }
 
@@ -61,7 +63,10 @@ fn a_list_of_zotero_becomes_a_file_and_is_fetched_again() {
     let source = "users/12/collections/ABCD2345";
     list(&mut desk, source, &[SEA, SEA]);
     let wish = json!({"source": source, "name": "Tides"});
-    assert_eq!(Desk::answered(&desk.post(&path, wish.clone())), json!([]));
+    assert_eq!(
+        Desk::answered(&desk.post(&path, wish.clone())),
+        json!({"fresh": [], "missing": 0, "names": []})
+    );
     assert_eq!(body(&mut desk, project).matches("@book{sea").count(), 2);
     assert!(body(&mut desk, project).contains("@book{sea-2,"));
     let shown = desk.data(&path);
@@ -71,7 +76,7 @@ fn a_list_of_zotero_becomes_a_file_and_is_fetched_again() {
     );
     list(&mut desk, source, &["@book{tide,\n}"]);
     let fresh = Desk::answered(&desk.post(&path, wish));
-    assert_eq!(fresh.as_array().map(Vec::len), Some(1));
+    assert_eq!(fresh["fresh"].as_array().map(Vec::len), Some(1));
     for one in &desk.app.stand_ins().requests {
         let is_signed = one
             .headers
@@ -133,4 +138,36 @@ fn a_group_the_key_may_not_read_does_not_hide_the_other_lists() {
     assert_eq!(shown["is_refused"], false);
     let sources = shown["shelves"].as_array().map(Vec::len);
     assert_eq!(sources, Some(2), "{shown}");
+}
+
+#[test]
+fn what_zotero_gives_no_source_for_is_counted_and_named() {
+    let mut desk = on();
+    let project = desk.project("blank");
+    let path = format!("/projects/{project}/zotero");
+    desk.put(&path, json!({"key": "abc"}));
+    let items = json!([
+        {"key": "AAAA2345", "bibtex": SEA},
+        {"key": "BBBB2345", "bibtex": "\n"},
+        {"key": "CCCC2345"},
+        {"key": "../x", "bibtex": ""},
+    ]);
+    let named = json!([
+        {"key": "BBBB2345", "data": {"title": "", "note": "<p>Ask <b>the</b> pilot &amp; crew</p>"}},
+        {"key": "CCCC2345", "data": {"title": "Chart.pdf"}},
+    ]);
+    let mut held = desk.app.stand_ins();
+    let top = format!(
+        "{API}/users/12/items/top?format=json&include=bibtex&sort=dateAdded&direction=asc&limit=100&start="
+    );
+    held.answer(&format!("{top}0"), 200, items.to_string());
+    held.answer(&format!("{top}100"), 200, "[]");
+    let asked = format!("{API}/users/12/items?itemKey=BBBB2345,CCCC2345");
+    held.answer(&asked, 200, named.to_string());
+    drop(held);
+    let wish = json!({"source": "users/12", "name": "x"});
+    let told = Desk::answered(&desk.post(&path, wish));
+    assert_eq!(told["missing"], 3);
+    assert_eq!(told["names"], json!(["Ask the pilot & crew", "Chart.pdf"]));
+    assert!(body(&mut desk, project).contains("@book{sea,"));
 }

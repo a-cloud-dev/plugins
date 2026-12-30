@@ -148,7 +148,7 @@ fn what_is_too_much_for_one_request_is_unpacked_later() {
     ];
     let answer = desk.send("/projects/zip", json!({}), "Thesis.zip", &zipped(&files));
     let project = Desk::made(&answer);
-    assert_eq!(desk.paths(project), ["Thesis.zip", "main.tex", "one.pdf"]);
+    assert_eq!(desk.paths(project), ["main.tex", "one.pdf", "Thesis.zip"]);
     let zip = desk.entry(project, "Thesis.zip");
     let to = Answer::Redirect(format!("/projects/{project}?unpack={zip}"));
     assert_eq!(answer, to);

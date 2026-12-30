@@ -220,6 +220,7 @@ export const en = {
   'zotero.how': 'The list is written into zotero.bib. What stands in that file now is replaced.',
   'zotero.fetch': 'Fetch the list',
   'zotero.again': 'Fetch again',
+  'zotero.missing': 'Zotero gives no source for {count} of them, such as a loose note or a file without details.',
   'zotero.done': 'zotero.bib is up to date.',
   'code.behind': 'Somebody sent something there meanwhile. Fetch the changes first.',
   'code.so.far': '{count} files are here. The rest is on its way.',

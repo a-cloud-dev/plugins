@@ -18,6 +18,10 @@ pub struct Fresh {
 }
 
 pub fn all(id: Id, folder: &str, blobs: Vec<Blob>) -> Result<Answer> {
+    data(&fresh(id, folder, blobs)?)
+}
+
+pub fn fresh(id: Id, folder: &str, blobs: Vec<Blob>) -> Result<Vec<Fresh>> {
     room::save(&current(id, Role::Edit)?, false)?;
     let project = current(id, Role::Edit)?.project;
     history::before_change(&project)?;
@@ -29,7 +33,7 @@ pub fn all(id: Id, folder: &str, blobs: Vec<Blob>) -> Result<Answer> {
     if fresh.len() < count {
         wrote(id)?;
     }
-    data(&fresh)
+    Ok(fresh)
 }
 
 fn take(project: &Project, folder: &str, blob: Blob) -> Result<Option<Fresh>> {

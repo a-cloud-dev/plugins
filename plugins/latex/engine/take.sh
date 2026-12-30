@@ -3,12 +3,13 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 app=$(dirname "$here")
 most=50000000
+released=https://github.com/a-cloud-dev/plugins/releases/download/latex-engine-1
 read -r sum name < "$here/release.txt"
 taken=$here/built/taken
 got=$here/built/got
 
 is_there() {
-  [ -f "$taken" ] && [ "$(head -n 1 "$taken")" = "$sum" ] && (cd "$app/surface/assets/tex" && sha256sum --status -c <(tail -n +2 "$taken"))
+  [ -f "$taken" ] && [ "$(head -n 1 "$taken")" = "$sum" ] && (cd "$app" && sha256sum --status -c <(tail -n +2 "$taken")) 2>/dev/null
 }
 
 refuse() {
@@ -18,11 +19,7 @@ refuse() {
 }
 
 fetch() {
-  local from=${LATEX_ENGINE_FROM:-}
-  if [ -z "$from" ]; then
-    echo "Set LATEX_ENGINE_FROM to the https address of $name. How it is made: engine/engine.sh." >&2
-    exit 1
-  fi
+  local from=${LATEX_ENGINE_FROM:-$released/$name}
   mkdir -p "$got"
   echo "$sum  $got/$name" | sha256sum --status -c - 2>/dev/null && return
   rm -f "$got/$name"
@@ -34,11 +31,12 @@ unpack() {
   local new=$here/built/new
   rm -rf "$new"
   mkdir -p "$new" "$app/surface/assets"
-  tar -xJf "$got/$name" --no-same-owner -C "$new" tex
-  rm -rf "$app/surface/assets/tex"
+  tar -xJf "$got/$name" --no-same-owner -C "$new" tex programs
+  rm -rf "$app/surface/assets/tex" "$here/built/programs"
   mv "$new/tex" "$app/surface/assets/tex"
+  mv "$new/programs" "$here/built/programs"
   rmdir "$new"
-  { echo "$sum"; (cd "$app/surface/assets/tex" && sha256sum ./*); } > "$taken"
+  { echo "$sum"; (cd "$app" && sha256sum surface/assets/tex/* engine/built/programs/*); } > "$taken"
 }
 
 if ! is_there; then

@@ -3,7 +3,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")" && pwd)
 apps=(calendar chat contacts mail office pdf projects wiki)
-coming=(documents latex orgchart)
+coming=(documents forms latex orgchart photos whiteboard)
 sdk=$root/.sdk
 source_of_sdk=https://github.com/a-cloud-dev/sdk.git
 
@@ -45,6 +45,10 @@ engine_of_app() {
   if [ "$app" = office ]; then "$root/kit/office/engine.sh"; fi
   if [ "$app" = latex ]; then "$root/plugins/latex/engine/take.sh"; fi
   if [ "$app" = documents ]; then "$root/plugins/documents/engine/engine.sh"; fi
+  if [ "$app" = photos ]; then
+    "$root/plugins/photos/models/models.sh"
+    "$root/plugins/photos/places/coast.sh"
+  fi
 }
 
 keys_of_app() {
