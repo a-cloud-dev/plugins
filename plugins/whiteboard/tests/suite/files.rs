@@ -214,3 +214,27 @@ fn boards_are_pinned_searched_and_forgotten() -> acloud::Result<()> {
     assert_eq!(names(&mut app, "/"), [trip.as_str()]);
     Ok(())
 }
+
+#[test]
+fn a_picture_of_a_board_goes_only_where_somebody_may_write() -> acloud::Result<()> {
+    let mut app = started()?;
+    let file = opened(&mut app, "Fair.excalidraw");
+    let folder = app.stand_ins().add_folder(None, "Pictures");
+    let hidden = app.stand_ins().add_file(None, "Secret.excalidraw", b"{}");
+    let export = |app: &mut TestApp, file: &str, ending: &str| {
+        app.stand_ins().attach("board", TYPE, PNG);
+        let wanted = json!({ "name": "Fair", "ending": ending, "folder": folder });
+        app.visit(Method::Post, &format!("/edit/{file}/export"), &wanted)
+    };
+
+    let closed = export(&mut app, &file, "png");
+    app.stand_ins().give_file("1", &folder, true);
+    let first = props(export(&mut app, &file, "png"));
+    let second = props(export(&mut app, &file, "png"));
+
+    assert!(!matches!(closed, Answer::Data(_)));
+    assert_eq!((first, second), (json!("Fair.png"), json!("Fair 2.png")));
+    assert!(!matches!(export(&mut app, &file, "exe"), Answer::Data(_)));
+    assert!(!matches!(export(&mut app, &hidden, "png"), Answer::Data(_)));
+    Ok(())
+}

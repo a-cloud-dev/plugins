@@ -61,7 +61,8 @@ function flow(say: Speak): Thing[] {
   const again = shape('blue', { x: 260, y: 360, w: 200, h: 90, text: say(['Change it', 'Ändern']) })
   const end = shape('red', { form: 'oval', x: -100, y: 570, w: 200, h: 80, text: say(['End', 'Ende']) })
   const says = (text: Words, x: number, y: number): Thing => words(say(text), { x, y, w: 60, size: 20, h: 25 })
-  return [begin, step, ask, again, end, line(begin, step), line(step, ask), line(ask, again), line(ask, end), line(again, step, { route: 'elbow' }), says(['No', 'Nein'], 165, 370), says(['Yes', 'Ja'], 16, 510)]
+  const back = line(again, step, { x: 360, y: 360, points: [0, 0, 0, -155, -260, -155], start: { id: again.id, fx: 0.5, fy: 0 }, end: { id: step.id, fx: 1, fy: 0.5 } })
+  return [begin, step, ask, again, end, line(begin, step), line(step, ask), line(ask, again), line(ask, end), back, says(['No', 'Nein'], 165, 370), says(['Yes', 'Ja'], 16, 510)]
 }
 
 const BUILD: Readonly<Record<Template, (say: Speak) => Thing[]>> = {

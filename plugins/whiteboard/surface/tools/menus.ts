@@ -5,7 +5,7 @@ import { linesOf, split } from './lines.ts'
 import { SHADES } from './style.ts'
 import type { Editor } from './editor.ts'
 
-export type Doing = { readonly comment: (() => void) | null; readonly link: () => void }
+export type Doing = { readonly comment: (() => void) | null; readonly link: () => void; readonly picture: () => void }
 
 const SIDES: readonly { side: Side; words: Words; icon: Choice['icon'] }[] = [
   { side: 'left', words: ['Align left', 'Links ausrichten'], icon: 'align-left' },
@@ -37,7 +37,7 @@ export function arranging(editor: Editor): readonly (readonly Choice[])[] {
   ]
 }
 
-export function more(editor: Editor, { comment, link }: Doing): readonly (readonly Choice[])[] {
+export function more(editor: Editor, { comment, link, picture }: Doing): readonly (readonly Choice[])[] {
   const things = editor.chosen
   const isLocked = things.every(({ locked }) => locked)
   if (isLocked) return [[{ words: ['Unlock', 'Entsperren'], icon: 'lock', keys: 'mod+shift+l', run: () => editor.lock(false) }]]
@@ -59,6 +59,6 @@ export function more(editor: Editor, { comment, link }: Doing): readonly (readon
     ],
     grouping,
     [...(comment ? [{ words: ['Comment', 'Kommentieren'], icon: 'comment', run: comment } satisfies Choice] : []), { words: ['Link', 'Link'], icon: 'link', disabled: things.length !== 1, run: link }],
-    [{ words: ['Duplicate', 'Duplizieren'], icon: 'copy', keys: 'mod+d', run: () => void editor.duplicate() }, { words: ['Delete', 'Löschen'], icon: 'trash', danger: true, keys: 'delete', run: () => editor.remove() }],
+    [{ words: ['Duplicate', 'Duplizieren'], icon: 'copy', keys: 'mod+d', run: () => void editor.duplicate() }, { words: ['Save as a picture', 'Als Bild sichern'], icon: 'picture', run: picture }, { words: ['Delete', 'Löschen'], icon: 'trash', danger: true, keys: 'delete', run: () => editor.remove() }],
   ]
 }

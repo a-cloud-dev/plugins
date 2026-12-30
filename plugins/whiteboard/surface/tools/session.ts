@@ -17,7 +17,7 @@ import { Peers } from './peers.ts'
 import { Pointer } from './pointer.ts'
 import { Talk } from './talk.ts'
 
-export type Notice = 'kind' | 'size' | 'full' | 'sent' | 'much' | 'taken' | 'part' | 'frames'
+export type Notice = 'kind' | 'size' | 'full' | 'sent' | 'much' | 'taken' | 'part' | 'frames' | 'making' | 'nothing' | 'missing' | 'unmade'
 export type Extra = { readonly notice: { readonly what: Notice; readonly nth: number; readonly name: string } | null; readonly following: string | null}
 
 export type Session = {
@@ -26,6 +26,7 @@ export type Session = {
   readonly board: Board
   readonly stage: Stage
   readonly editor: Editor
+  readonly desk: Desk
   readonly room: Room
   readonly peers: Peers
   readonly pointer: Pointer
@@ -129,7 +130,7 @@ export async function begin(area: Area, host: HTMLElement, label: (thing: Thing)
   })
   watching({ editor, room, tell, peers })
   editor.store.set({ writes: area.data.writable })
-  return { area, page, board, stage, editor, room, peers, pointer, clip, pictures, extra, talk, meeting, cheers, drawn, cheer, tell, follow, menu }
+  return { area, page, board, stage, editor, desk, room, peers, pointer, clip, pictures, extra, talk, meeting, cheers, drawn, cheer, tell, follow, menu }
 }
 
 function watching({ editor, room, tell, peers }: Pick<Session, 'editor' | 'room' | 'tell' | 'peers'>): void {

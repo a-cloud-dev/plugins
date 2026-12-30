@@ -8,6 +8,8 @@ const LARGEST_FILE = 40_000_000
 const QUALITY = 0.86
 const KINDS = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml', 'image/avif', 'image/bmp']
 const VECTOR_SCALE = 2
+const READY_MS = 250
+const READY_TRIES = 40
 
 export type Added = { readonly key: string; readonly w: number; readonly h: number }
 export type Refusal = 'kind' | 'size' | 'full' | 'sent'
@@ -86,6 +88,15 @@ export class Pictures {
     if (answer?.kept !== true) return 'sent'
     this.urls.set(key, url)
     return { key, w: made.w, h: made.h }
+  }
+
+  async ready(key: string): Promise<Shown | null> {
+    for (let tries = 0; tries < READY_TRIES; tries += 1) {
+      const shown = await this.load(key)
+      if (shown) return shown
+      await new Promise((done) => setTimeout(done, READY_MS))
+    }
+    return null
   }
 
   async load(key: string): Promise<Shown | null> {

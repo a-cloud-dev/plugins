@@ -14,6 +14,10 @@ const wordsOf = (what: Notice, name: string): Words =>
     much: ['That is too much at once. Up to 5,000 things are possible.', 'Das ist zu viel auf einmal. Möglich sind bis zu 5.000 Dinge.'] as const,
     taken: [`${name} is writing here right now.`, `${name} schreibt hier gerade.`] as const,
     frames: ['Draw a frame first. Every frame is then shown on its own.', 'Zeichne zuerst einen Rahmen. Jeder Rahmen wird dann einzeln gezeigt.'] as const,
+    making: ['One moment, the board is being drawn …', 'Einen Moment, das Board wird gezeichnet …'] as const,
+    nothing: ['There is nothing on this board yet.', 'Auf diesem Board ist noch nichts.'] as const,
+    missing: ['Some pictures have not arrived yet. Try again in a moment.', 'Einige Bilder sind noch nicht da. Versuche es gleich noch einmal.'] as const,
+    unmade: ['That did not work. Try again.', 'Das hat nicht geklappt. Versuche es noch einmal.'] as const,
     part: ['One of your changes was not accepted and was taken back.', 'Eine deiner Änderungen wurde nicht angenommen und zurückgenommen.'] as const,
   })[what]
 

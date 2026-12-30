@@ -68,6 +68,13 @@ mod screens {
     }
 
     #[data]
+    struct Export {
+        name: String,
+        ending: String,
+        folder: String,
+    }
+
+    #[data]
     struct Done {
         done: bool,
     }
@@ -235,6 +242,16 @@ mod screens {
     #[post("/edit/{file}/save")]
     fn save(file: String, version: Json<Version>) -> Result<Answer> {
         data(&work::save(&file, &version.version, version.kept)?)
+    }
+
+    #[post("/edit/{file}/export")]
+    fn export(file: String, wanted: Json<Export>) -> Result<Answer> {
+        let Export {
+            name,
+            ending,
+            folder,
+        } = wanted.0;
+        data(&work::export(&file, &name, &ending, &folder)?)
     }
 
     #[post("/edit/{file}/pictures")]

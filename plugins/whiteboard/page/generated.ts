@@ -26,7 +26,7 @@ export type Given = { sign: string; count: number; mine: boolean; people: Array<
 export type Counted = { thing: string; count: number }
 
 export type GetPath = '/' | `/edit/${string}` | `/edit/${string}/as/${string}` | `/edit/${string}/talk/${string}` | `/edit/${string}/with/${string}` | '/people' | '/pinned'
-export type PostPath = '/bring' | `/edit/${string}/pictures` | `/edit/${string}/remarks` | `/edit/${string}/save` | `/edit/${string}/seen` | `/edit/${string}/votings` | '/new' | '/open' | `/recent/${string}/pin` | `/remarks/${string}/back` | `/votings/${string}/end`
+export type PostPath = '/bring' | `/edit/${string}/export` | `/edit/${string}/pictures` | `/edit/${string}/remarks` | `/edit/${string}/save` | `/edit/${string}/seen` | `/edit/${string}/votings` | '/new' | '/open' | `/recent/${string}/pin` | `/remarks/${string}/back` | `/votings/${string}/end`
 export type PutPath = `/edit/${string}/clock` | `/remarks/${string}` | `/remarks/${string}/done` | `/remarks/${string}/reaction` | `/votings/${string}/vote`
 export type DeletePath = `/edit/${string}/clock` | `/recent/${string}` | `/remarks/${string}` | `/votings/${string}`
 

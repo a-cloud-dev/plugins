@@ -1,15 +1,20 @@
+import type { Desk } from './desk.ts'
 import type { Editor } from './editor.ts'
 import type { Pointer } from './pointer.ts'
 import { shifted } from '../model/arrange.ts'
 import type { Tool } from './style.ts'
+import { joinTowards, placeHere, resized } from './typing.ts'
 
 const TOOLS: Readonly<Record<string, Tool>> = { v: 'select', h: 'hand', n: 'note', t: 'text', s: 'shape', r: 'shape', l: 'line', a: 'line', p: 'pen', m: 'marker', e: 'eraser', f: 'frame', c: 'comment' }
-const ARROWS: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+const ARROWS: Readonly<Record<string, readonly [-1 | 0 | 1, -1 | 0 | 1]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
 export type Acts = { readonly [name: string]: () => void }
 
-function withMod(event: KeyboardEvent, editor: Editor, acts: Acts): (() => void) | null {
+function withMod(event: KeyboardEvent, desk: Desk, acts: Acts): (() => void) | null {
+  const { editor } = desk
   const key = event.key.toLowerCase()
+  const arrow = ARROWS[event.key]
+  if (arrow) return () => joinTowards(desk, { x: arrow[0], y: arrow[1] })
   const { shiftKey: shift, altKey: alt, code } = event
   if (key === 'z') return () => (shift ? editor.redo() : editor.undo())
   if (key === 'y') return () => editor.redo()
@@ -38,9 +43,11 @@ function walk(editor: Editor, isBack: boolean): void {
   editor.reveal([next])
 }
 
-function plain(event: KeyboardEvent, editor: Editor, acts: Acts): (() => void) | null {
+function plain(event: KeyboardEvent, desk: Desk, acts: Acts): (() => void) | null {
+  const { editor } = desk
   const { chosen } = editor.state
   const arrow = ARROWS[event.key]
+  if (arrow && event.altKey) return () => editor.patch(resized(editor.chosen, { x: arrow[0], y: arrow[1] }), event.repeat)
   if (arrow && chosen.size > 0) {
     const step = event.shiftKey ? 10 : 1
     return () => editor.patch(shifted(editor.withContents(editor.chosen).filter(({ locked }) => !locked), arrow[0] * step, arrow[1] * step), event.repeat)
@@ -51,13 +58,13 @@ function plain(event: KeyboardEvent, editor: Editor, acts: Acts): (() => void) |
   }
   if (event.key === 'Tab') return leaving.now ? null : () => walk(editor, event.shiftKey)
   if (event.key === 'Delete' || event.key === 'Backspace') return () => editor.remove()
+  if (event.key === 'Enter' && chosen.size === 0) return () => (editor.state.tool === 'comment' ? acts.comment?.() : void placeHere(desk))
   if (event.key === 'Enter' && chosen.size === 1) return () => editor.edit([...chosen][0] ?? null)
   if (event.key === 'PageDown') return () => editor.order('back')
   if (event.key === 'PageUp') return () => editor.order('front')
   if (event.code === 'Digit1' && (event.shiftKey || event.altKey)) return () => editor.show()
   if (event.code === 'Digit2' && (event.shiftKey || event.altKey)) return () => editor.show(chosen.size > 0 ? editor.chosen : undefined, 2)
   if (event.key === '+' || event.key === '-') return () => editor.zoom(event.key === '+' ? 1.25 : 0.8)
-  if (event.key === '?') return acts.keys ?? null
   const tool = event.altKey ? undefined : TOOLS[event.key.toLowerCase()]
   return tool ? () => editor.use(tool, event.shiftKey) : null
 }
@@ -67,7 +74,8 @@ const leaving = { now: false }
 const isTyping = (target: EventTarget | null): boolean => target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
 const isControl = (target: EventTarget | null): boolean => target instanceof HTMLElement && target.closest('button, a, [role=menu], [role=dialog], [role=listbox]') !== null
 
-export function listen(editor: Editor, pointer: Pointer, acts: Acts): () => void {
+export function listen(desk: Desk, pointer: Pointer, acts: Acts): () => void {
+  const { editor } = desk
   const down = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || isTyping(event.target) || event.isComposing) return
     const isMod = event.ctrlKey || event.metaKey
@@ -86,7 +94,7 @@ export function listen(editor: Editor, pointer: Pointer, acts: Acts): () => void
       return
     }
     if (event.key !== 'Tab') leaving.now = false
-    const run = isMod ? withMod(event, editor, acts) : plain(event, editor, acts)
+    const run = isMod ? withMod(event, desk, acts) : plain(event, desk, acts)
     if (!run) return
     event.preventDefault()
     run()

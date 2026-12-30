@@ -44,3 +44,21 @@ test('votes and the timer go to the server', async () => {
   ])
   page.close()
 })
+
+test('a picture of the board goes into the folder somebody chose, and asks again where it is refused', async () => {
+  let kept = false
+  const page = await openPage({ view: 'Editor', data: board, visit: ({ path }) => (path === '/edit/7/export' && kept ? { value: 'Fair.png' } : path === '/edit/7/export' ? { errors: { folder: 'no' } } : {}) })
+  const picker = () => page.find('FilePicker', 'Where should it go?')
+  await tell(page, 'export', { upload: 'u1', way: 'png' })
+  expect(picker().props.open).toBe(true)
+
+  await page.fire(picker(), 'choose', { id: '3' })
+  expect(picker().props.open).toBe(true)
+  kept = true
+  await page.fire(picker(), 'choose', { id: '4' })
+
+  expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/edit/7/export', data: { name: 'Fair', ending: 'png', folder: '4' }, files: ['u1'] })
+  expect(picker().props.open).toBe(false)
+  expect(page.find('Toast').props.message).toBe('Fair.png is in your files.')
+  page.close()
+})

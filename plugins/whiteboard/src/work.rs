@@ -16,6 +16,7 @@ const MEDIA_TYPE: &str = "application/json";
 const BLANK: &[u8] = include_bytes!("../assets/blank.json");
 const LARGEST_PICTURE: u64 = 12_000_000;
 const LONGEST_KEY: usize = 40;
+const EXPORTS: [&str; 3] = ["png", "svg", "pdf"];
 const PICTURES: [&str; 8] = ["png", "jpg", "jpeg", "webp", "gif", "svg", "avif", "bmp"];
 
 #[acloud::view]
@@ -246,6 +247,16 @@ fn put(stem: &str, folder: Option<String>, content: &Blob) -> Result<Entry> {
     model::keep_place(&folder)?;
     model::remember(&made)?;
     Ok(made)
+}
+
+pub fn export(file: &str, name: &str, ending: &str, folder: &str) -> Result<String> {
+    openable(file)?;
+    let content = sent()?;
+    if name.trim().is_empty() || !EXPORTS.contains(&ending) {
+        return Err(Error::invalid("this kind of file cannot be written"));
+    }
+    let free = names::free(&taken(folder)?, name.trim(), ending);
+    Ok(files::create(folder, &free, &content)?.name)
 }
 
 #[cfg(test)]

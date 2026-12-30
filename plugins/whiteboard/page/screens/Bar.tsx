@@ -59,6 +59,10 @@ export function Bar({ file, name, told, surface, talking, onWork, onBack }: Prop
           items: [
             { id: 'rename', label: t('rename'), icon: 'edit', cloud: 'rename' },
             { id: 'versions', label: t('versions'), icon: 'clock', cloud: 'versions', disabled: !isStill },
+            { id: 'out png', label: t('out.png'), icon: 'picture', separator: true },
+            { id: 'out svg', label: t('out.svg'), icon: 'shapes' },
+            { id: 'out pdf', label: t('out.pdf'), icon: 'file' },
+            { id: 'out print', label: t('out.print'), icon: 'print', keys: 'mod+p' },
             { id: 'download', label: t('download'), icon: 'download', cloud: 'download', disabled: !isStill },
           ],
         },

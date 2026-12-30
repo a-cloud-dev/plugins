@@ -6,7 +6,7 @@ import { strung } from './drawing.ts'
 import { made } from './style.ts'
 
 const EDGE = 14
-const GAP = 80
+export const GAP = 80
 
 function side(value: number, reach: number): number | null {
   if (value < reach) return 0

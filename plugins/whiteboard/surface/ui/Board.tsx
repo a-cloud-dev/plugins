@@ -8,6 +8,7 @@ import { linkOf } from '../model/check.ts'
 import { listen } from '../tools/keys.ts'
 import { more } from '../tools/menus.ts'
 import { built, isTemplate, type Template } from '../tools/templates.ts'
+import { out, wayOf } from '../out/out.ts'
 import type { Session } from '../tools/session.ts'
 import { Chosen } from './Chosen.tsx'
 import { Cheers } from './Cheers.tsx'
@@ -77,7 +78,7 @@ export function Board({ session }: { session: Session }) {
   const [isOver, setOver] = useState(false)
   const measure = useMemo(measurer, [])
   const link = useLinking(session)
-  const doing = { comment: () => session.talk.beside(editor.chosen), link: () => void link() }
+  const doing = { comment: () => session.talk.beside(editor.chosen), link: () => void link(), picture: () => void out(session, 'png', editor.chosen) }
   const fromFiles = async (): Promise<void> => {
     const at = editor.middle()
     const file = await session.page.picked()
@@ -105,7 +106,7 @@ export function Board({ session }: { session: Session }) {
     }
   })
   useEffect(() => {
-    const stop = listen(editor, pointer, { find: () => setMode('search') })
+    const stop = listen(session.desk, pointer, { comment: () => (session.talk.begin(editor.middle()), editor.used()), find: () => setMode('search'), print: () => void out(session, 'print') })
     const isWriting = (event: Event): boolean => event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement
     const copy = (event: ClipboardEvent): void => void (!isWriting(event) && clip.copy(event, false))
     const cut = (event: ClipboardEvent): void => void (!isWriting(event) && clip.copy(event, true))
@@ -117,6 +118,8 @@ export function Board({ session }: { session: Session }) {
       if (type !== 'run') return
       if (data === 'undo') editor.undo()
       if (data === 'redo') editor.redo()
+      const way = wayOf(data)
+      if (way) void out(session, way)
     })
     return () => {
       stop()

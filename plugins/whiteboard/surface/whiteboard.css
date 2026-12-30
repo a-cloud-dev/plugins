@@ -95,6 +95,18 @@ p, ul { margin: 0; padding: 0; }
 .showing > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .popup .heading { padding: 10px 12px 4px; color: var(--muted-foreground); font-size: 13px; }
 
+.printed { display: none; }
+@page across { size: A4 landscape; margin: 10mm; }
+@page upright { size: A4 portrait; margin: 10mm; }
+@media print {
+  html, body { height: auto; overflow: visible; background: #fff; }
+  #root, .popup { display: none; }
+  .printed { display: block; }
+  .printed > div { display: grid; place-items: center; overflow: hidden; break-after: page; }
+  .printed > div:last-of-type { break-after: auto; }
+  .printed img { width: 100%; height: 100%; object-fit: contain; }
+}
+
 @media (max-width: 759px), (pointer: coarse) {
   .vote { min-height: 44px; border-radius: 22px; }
   .vote > button { width: 44px; height: 44px; }

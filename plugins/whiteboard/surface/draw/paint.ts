@@ -1,8 +1,9 @@
 import { centre, outline, pairs, path, type Find, type Point } from '../model/geometry.ts'
-import { isMono, laid, LINE, PADDING, room, type Laid, type Measure } from '../model/layout.ts'
+import { isMono, PADDING, type Measure } from '../model/layout.ts'
 import { CLEAR, type Thing } from '../model/thing.ts'
 import { inkOn, onPaper } from './colour.ts'
 import { fontOf } from './measure.ts'
+import { cornerOf, dashes, headSize, placed, smooth, wings } from './shapes.ts'
 
 export type Pen = CanvasRenderingContext2D
 export type Shown = { readonly image: CanvasImageSource; readonly w: number; readonly h: number }
@@ -18,45 +19,14 @@ export type Scene = {
 
 const READABLE = 3.5
 const VISIBLE = 1.2
-const CORNER = 12
-const NOTE_CORNER = 3
 const TITLE = 13
 
-const texts = new WeakMap<Thing, Laid>()
 const strokes = new WeakMap<Thing, Path2D>()
-
-export function laidOnce(thing: Thing, measure: Measure): Laid {
-  const known = texts.get(thing)
-  if (known) return known
-  const made = laid(thing, measure)
-  texts.set(thing, made)
-  return made
-}
-
-export const forget = (thing: Thing): boolean => texts.delete(thing)
-
-function dashed(pen: Pen, { dash, width }: Thing): void {
-  pen.setLineDash(dash === 'dashed' ? [width * 4, width * 3] : dash === 'dotted' ? [0.1, width * 2.2] : [])
-}
-
-function smooth(points: readonly Point[]): Path2D {
-  const made = new Path2D()
-  const [first, ...rest] = points
-  if (!first) return made
-  made.moveTo(first.x, first.y)
-  if (rest.length === 0) made.lineTo(first.x + 0.1, first.y)
-  rest.forEach((point, at) => {
-    const next = rest[at + 1]
-    if (next) made.quadraticCurveTo(point.x, point.y, (point.x + next.x) / 2, (point.y + next.y) / 2)
-    else made.lineTo(point.x, point.y)
-  })
-  return made
-}
 
 function stroke(pen: Pen, thing: Thing, scene: Scene): void {
   let made = strokes.get(thing)
   if (!made) {
-    made = smooth(pairs(thing.points))
+    made = new Path2D(smooth(pairs(thing.points)))
     strokes.set(thing, made)
   }
   pen.save()
@@ -72,18 +42,16 @@ function stroke(pen: Pen, thing: Thing, scene: Scene): void {
 
 function head(pen: Pen, kind: Thing['head'], tip: Point, from: Point, width: number): void {
   if (kind === 'none') return
-  const size = 8 + width * 2.5
-  const angle = Math.atan2(tip.y - from.y, tip.x - from.x)
   pen.setLineDash([])
   pen.beginPath()
   if (kind === 'dot') {
-    pen.arc(tip.x, tip.y, size / 3, 0, Math.PI * 2)
+    pen.arc(tip.x, tip.y, headSize(width) / 3, 0, Math.PI * 2)
     pen.fill()
     return
   }
-  for (const side of [-0.45, 0.45]) {
+  for (const { x, y } of wings(tip, from, width)) {
     pen.moveTo(tip.x, tip.y)
-    pen.lineTo(tip.x - size * Math.cos(angle + side), tip.y - size * Math.sin(angle + side))
+    pen.lineTo(x, y)
   }
   pen.stroke()
 }
@@ -97,7 +65,7 @@ function line(pen: Pen, thing: Thing, scene: Scene): void {
   pen.lineWidth = thing.width
   pen.lineCap = 'round'
   pen.lineJoin = 'round'
-  dashed(pen, thing)
+  pen.setLineDash([...dashes(thing)])
   pen.beginPath()
   points.forEach(({ x, y }, at) => (at === 0 ? pen.moveTo(x, y) : pen.lineTo(x, y)))
   pen.stroke()
@@ -108,10 +76,9 @@ function line(pen: Pen, thing: Thing, scene: Scene): void {
 }
 
 function shaped(pen: Pen, thing: Thing): void {
-  const { x, y, w, h, form, kind } = thing
+  const { x, y, w, h, form } = thing
   pen.beginPath()
-  if (kind === 'note') pen.roundRect(x, y, w, h, NOTE_CORNER)
-  else if (form === 'round') pen.roundRect(x, y, w, h, Math.min(CORNER, w / 4, h / 4))
+  if (cornerOf(thing) > 0) pen.roundRect(x, y, w, h, cornerOf(thing))
   else if (form === 'oval') pen.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2)
   else {
     outline(thing).forEach((point, at) => (at === 0 ? pen.moveTo(point.x, point.y) : pen.lineTo(point.x, point.y)))
@@ -123,16 +90,12 @@ function words(pen: Pen, thing: Thing, scene: Scene): void {
   if (thing.text === '' || scene.editing === thing.id) return
   const about = (thing.size || 20) * scene.zoom
   if (about < VISIBLE) return
-  const { lines, size } = laidOnce(thing, scene.measure)
-  const inner = thing.kind === 'text' ? { w: thing.w, h: thing.h } : room(thing)
-  const height = size * LINE
-  const top = thing.kind === 'text' ? thing.y : thing.y + (thing.h - lines.length * height) / 2
-  const left = thing.x + (thing.w - inner.w) / 2
+  const { lines, size, x, left, top, height, wide: most } = placed(thing, scene.measure)
   pen.fillStyle = inkOn(thing.ink, thing.kind === 'text' ? CLEAR : thing.fill, scene.dark)
   if (size * scene.zoom < READABLE) {
     pen.globalAlpha *= 0.45
     lines.forEach((said, at) => {
-      const wide = Math.min(inner.w, said.length * size * 0.5)
+      const wide = Math.min(most, said.length * size * 0.5)
       pen.fillRect(thing.align === 'center' ? thing.x + (thing.w - wide) / 2 : left, top + at * height + size * 0.35, wide, size * 0.5)
     })
     return
@@ -140,7 +103,6 @@ function words(pen: Pen, thing: Thing, scene: Scene): void {
   pen.font = fontOf(size, isMono(thing))
   pen.textAlign = thing.align
   pen.textBaseline = 'middle'
-  const x = thing.align === 'center' ? thing.x + thing.w / 2 : thing.align === 'right' ? left + inner.w : left
   lines.forEach((said, at) => pen.fillText(said, x, top + (at + 0.5) * height))
 }
 
@@ -161,7 +123,7 @@ function box(pen: Pen, thing: Thing, scene: Scene): void {
     pen.strokeStyle = onPaper(thing.stroke, scene.dark)
     pen.lineWidth = thing.width
     pen.lineCap = 'round'
-    dashed(pen, thing)
+    pen.setLineDash([...dashes(thing)])
     pen.stroke()
     pen.setLineDash([])
   }
