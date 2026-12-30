@@ -9,7 +9,7 @@ Branch `app/photos`. Written 30 December 2026. SDK of a.cloud 0.8.3 (62e178d3) i
 | 2 Albums and sharing | usable; a shared picture needs its file shared in Files too (see Needs) |
 | 3 People | usable on the test server behind the switch, with tests for its privacy rules; the open points are listed below |
 | 4 Search | by person, day, camera, place, folder and file name: usable. Duplicates and almost the same pictures: usable |
-| 5 Map, small corrections | not started |
+| 5 Map, small corrections | turn and crop: usable. Light and the map: not started |
 
 ![Timeline at 1440 px](../../plugins/photos/assets/timeline.webp)
 ![Large view](../../plugins/photos/assets/large.webp)
