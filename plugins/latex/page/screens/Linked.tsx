@@ -16,6 +16,7 @@ export function Linked({ project, entry, mayWrite, onClose, tell }: Props) {
   return (
     <Dialog title={name} open onClose={onClose}>
       <Text>{t(entry.linked == null ? 'linked.hidden' : 'linked.about')}</Text>
+      {entry.called == null || entry.called === name ? null : <Text>{t('linked.called').replace('{name}', entry.called)}</Text>}
       {entry.linked == null ? null : (
         <Row>
           <FileLink label={t('linked.open')} node={Number(entry.linked)} name={name} variant="filled" />

@@ -46,6 +46,7 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
   const [open, setOpen] = useState<'share' | 'settings' | null>(null)
   const [turn, setTurn] = useState(0)
   const [linked, setLinked] = useState('')
+  const askAgain = () => void visit('get', get(`/projects/${id}`), {}, { only: ['entries'], background: true })
   const [here, setHere] = useState(NOWHERE)
   const [news, setNews] = useState<News | null>(left > 0 ? { words: t(left === 1 ? 'left.one' : 'left.many').replace('{count}', String(left)), undo: false } : null)
   const say = (words: string) => setNews({ words, undo: false })
@@ -75,7 +76,10 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     if (type === 'entry') void change(wishIn(data)).then((isDone) => surface.send('changed', isDone))
     if (type === 'remark') void talk.remark(data)
     if (type === 'readers') void talk.readers(data)
-    if (type === 'linked') setLinked(String(data))
+    if (type === 'linked') {
+      setLinked(typeof data === 'string' ? data : '')
+      askAgain()
+    }
     if (type === 'pick') drive.pick(String(data))
     if (type === 'pdf') void drive.store(String(data))
     if (type === 'past') void talk.past(data)

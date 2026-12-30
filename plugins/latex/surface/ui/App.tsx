@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { redo, undo } from '@codemirror/commands'
 import { isRecord, text } from '../core/fields.ts'
+import { isHidden } from '../core/linked.ts'
 import { landed } from '../core/landing.ts'
 import { useStore } from '../core/store.ts'
 import { Editor } from '../editor/Editor.tsx'
@@ -30,6 +31,17 @@ function useLanding(): void {
   const { work } = useAround()
   const { goal, isReady } = useStore(work.seen)
   useEffect(() => void (isReady && goal && landed(work, goal)), [work, goal, isReady])
+}
+
+function useReturn(): void {
+  const { work } = useAround()
+  const isWaiting = useStore(work.seen).entries.some(isHidden)
+  useEffect(() => {
+    if (!isWaiting) return undefined
+    const back = () => document.visibilityState === 'visible' && work.surface.send('linked', '')
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [work, isWaiting])
 }
 
 function useKeys(find: () => void): void {
@@ -108,6 +120,7 @@ export function App() {
   useEffect(() => work.onMoved(tools.tellHere), [work, tools])
   useEffect(() => work.talk.onWanted(() => (setSide('remarks'), setPane('remarks'))), [work])
   useLanding()
+  useReturn()
   const toText = () => setPane('text')
   return (
     <div className="desk" data-pane={pane} data-side={side ?? 'none'}>

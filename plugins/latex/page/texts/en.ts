@@ -16,6 +16,7 @@ export const en = {
   'drive.take': 'Take a file into the project',
   'linked.about': 'This file lies in Files and is only linked here. Change it there and it is changed here too. Only people who may see it in Files see it in this project.',
   'linked.hidden': 'This file lies in Files, and you may not see it there, or it is gone. Ask who put it here to share it with you.',
+  'linked.called': 'In Files it is called {name} now. Here it keeps its name, as your text uses it.',
   'linked.open': 'Open in Files',
   'linked.own': 'Copy into the project',
   'drive.where': 'Where should the PDF go?',

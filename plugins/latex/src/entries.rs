@@ -23,6 +23,7 @@ pub struct Shown {
     pub size: i64,
     pub blob: Option<String>,
     pub linked: Option<String>,
+    pub called: Option<String>,
 }
 
 pub enum Holds {
@@ -90,6 +91,7 @@ pub fn list(project: Id) -> Result<Vec<Shown>> {
         size: item.size,
         blob: item.blob,
         linked: item.linked,
+        called: None,
     };
     Ok(of(project)?.into_iter().map(shown).collect())
 }

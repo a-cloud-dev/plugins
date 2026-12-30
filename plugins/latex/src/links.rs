@@ -76,6 +76,7 @@ pub fn show(shown: &mut [Shown], mut answer: impl FnMut(&str, &str)) -> Result<(
             let key = format!("{file}-{}", entry.version);
             answer(&key, &file);
             one.size = i64::try_from(entry.size)?;
+            one.called = Some(entry.name);
             one.blob = Some(key);
             one.linked = Some(file);
         }

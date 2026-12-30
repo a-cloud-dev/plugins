@@ -33,6 +33,7 @@ fn a_picture_from_files_is_linked_and_follows_its_file() {
     assert_eq!(first["kind"], "linked");
     assert_eq!(first["linked"], json!(file));
     assert_eq!(first["size"], 5);
+    assert_eq!(first["called"], "quay.png");
     desk.app.stand_ins().write_file(&file, b"second");
     let second = entry(&mut desk, project, "figures/quay.png");
     assert_eq!(second["size"], 6);
@@ -54,6 +55,7 @@ fn a_linked_file_is_seen_only_by_whom_files_lets() {
     let hidden = entry(desk.ben(), project, "figures/refs.bib");
     assert_eq!(hidden["blob"], Value::Null);
     assert_eq!(hidden["linked"], Value::Null);
+    assert_eq!(hidden["called"], Value::Null);
     assert_eq!(hidden["size"], 0);
     let id = hidden["id"].clone();
     let own = desk.post(&format!("{path}/entries/{id}/own"), json!({}));

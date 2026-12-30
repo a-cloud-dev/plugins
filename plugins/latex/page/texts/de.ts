@@ -18,6 +18,7 @@ export const de: Record<keyof typeof en, string> = {
   'drive.take': 'Eine Datei ins Projekt nehmen',
   'linked.about': 'Diese Datei liegt in Dateien und ist hier nur verknüpft. Änderst du sie dort, ist sie auch hier geändert. Nur wer sie in Dateien sehen darf, sieht sie in diesem Projekt.',
   'linked.hidden': 'Diese Datei liegt in Dateien, und du darfst sie dort nicht sehen, oder es gibt sie nicht mehr. Bitte darum, dass sie dir freigegeben wird.',
+  'linked.called': 'In Dateien heißt sie jetzt {name}. Hier behält sie ihren Namen, weil dein Text ihn benutzt.',
   'linked.open': 'In Dateien öffnen',
   'linked.own': 'Ins Projekt kopieren',
   'drive.where': 'Wohin soll das PDF?',
