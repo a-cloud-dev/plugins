@@ -119,6 +119,7 @@ export const de: Record<keyof typeof en, string> = {
   'state.refused': 'Nicht gespeichert',
   'state.cut': 'Keine Verbindung',
   'state.closed': 'Geschlossen',
+  'state.stopped': 'Nicht angezeigt',
   'state.looking': 'Nur ansehen',
   'state.opening': 'Wird geöffnet',
 }

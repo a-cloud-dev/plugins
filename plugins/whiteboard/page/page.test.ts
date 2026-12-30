@@ -75,5 +75,6 @@ test.each([
   [{ state: 'cut', saved: 'waiting', writes: true }, 'cut'],
   [{ state: 'open', saved: 'failed', writes: true }, 'failed'],
   [{ state: 'open', saved: 'saved', writes: false }, 'looking'],
+  [{ state: 'stopped', saved: 'saved', writes: false }, 'stopped'],
   [{ state: 'odd', saved: 'saved', writes: true }, 'opening'],
 ])('the bar says how it stands: %o', (told, state) => expect(stateOf({ undo: false, redo: false, losing: false, ...told })).toBe(state))

@@ -88,9 +88,10 @@ export function Editor({ file = '', name = '', version = '', writable = false, p
     setTold(null)
     setTurn((held) => held + 1)
   }
-  const again = useAgain({ file, surface, act: talk.act, isReady: told !== null, onTurn })
+  const again = useAgain({ file, surface, act: talk.act, isReady: told !== null && told.state !== 'stopped', onTurn })
   const hear = ({ type, data }: { type: string; data: Json }) => {
     if (type === 'state') return setTold(toldOf(askedOf(data)))
+    if (type === 'stopped') setTold((held) => ({ undo: false, redo: false, writes: false, state: 'stopped', saved: 'saved', losing: held?.losing ?? false }))
     if (again.hear(type, data)) return
     if (type === 'laid') return void visit('get', get(`/edit/${file}`))
     if (type === 'pick') return adding.ask(String(askedOf(data).id))

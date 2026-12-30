@@ -16,6 +16,8 @@ export class Hall {
   ops: LiveOperation[] = []
   head = 0
   asked = 0
+  isShut = false
+  greets = true
   late = 2
   most = MOST_OPS
   snapshot: { version: number; data: string } | null = null
@@ -34,9 +36,9 @@ export class Hall {
       return held.seat
     }
     const join = async (handlers: LiveHandlers): Promise<LiveRoom> => {
-      held.seat = { id: `m${this.count}`, person, write, state: null, handlers, isCut: false, seen: 0 }
+      held.seat = { id: `m${this.count}`, person, write, state: null, handlers, isCut: this.isShut, seen: 0 }
       this.seats.push(held.seat)
-      setTimeout(() => this.greet(seat()), 0)
+      if (this.greets) setTimeout(() => this.greet(seat()), 0)
       return this.room(seat())
     }
     return { join, seat }

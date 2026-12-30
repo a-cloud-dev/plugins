@@ -168,7 +168,7 @@ function watching({ editor, room, tell, peers }: Pick<Session, 'editor' | 'room'
     const { writes, refused: now, state, left } = room.store.get()
     if (now > refused && !left) tell('part')
     refused = now
-    if (state !== 'opening' && writes !== editor.state.writes) {
+    if ((room.isGreeted || state === 'closed') && state !== 'opening' && writes !== editor.state.writes) {
       editor.store.set({ writes })
       if (!writes) {
         editor.edit(null)

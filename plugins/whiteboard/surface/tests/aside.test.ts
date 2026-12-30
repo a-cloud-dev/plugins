@@ -16,7 +16,7 @@ const theirs = {
   appState: { viewBackgroundColor: 'ivory', gridSize: 20, gridModeEnabled: true },
   files: { b: { id: 'b', mimeType: 'image/bmp', dataURL: BMP }, i: { id: 'i', mimeType: 'image/x-icon', dataURL: ICO } },
   elements: [
-    { ...base, id: 'named', type: 'rectangle', strokeColor: 'tomato', backgroundColor: 'rgb(255, 128, 0)', link: '/notes/7', roundness: { type: 2 }, groupIds: Array.from({ length: 30 }, (_, at) => `g${at}`) },
+    { ...base, id: 'named', type: 'rectangle', seed: 77, strokeColor: 'tomato', backgroundColor: 'rgb(255, 128, 0)', link: '/notes/7', roundness: { type: 2 }, groupIds: Array.from({ length: 30 }, (_, at) => `g${at}`) },
     { ...base, id: 'held', type: 'ellipse', boundElements: [{ type: 'text', id: 'words' }] },
     { ...base, id: 'words', type: 'text', text: `${LONG}\n`, originalText: LONG, fontSize: 20, fontFamily: 5, textAlign: 'center', verticalAlign: 'top', lineHeight: 1.15, autoResize: true, containerId: 'held', strokeColor: 'rebeccapurple' },
     { ...base, id: 'free', type: 'text', text: LONG, originalText: LONG, fontSize: 20, fontFamily: 5, textAlign: 'left', verticalAlign: 'top', lineHeight: 1.15, autoResize: true, containerId: null },

@@ -5,7 +5,7 @@ import { isPlace, places } from '../model/order.ts'
 import { ALIGNS, CLEAR, DASHES, FORMS, HEADS, INK, PLAIN, round, ROUTES, type Bind, type Plain, type Thing } from '../model/thing.ts'
 import { asideOf } from './aside.ts'
 import { DERIVED, KNOWN, PEN, TEXT_KNOWN, USUAL } from './names.ts'
-import { elements } from './write.ts'
+import { elements, seedOf } from './write.ts'
 
 type Raw = Record<string, unknown>
 export type Pictures = ReadonlyMap<string, string>
@@ -21,7 +21,7 @@ const tintOf = (value: unknown, instead?: string): string => colourOf(hexOf(valu
 const ours = (raw: Raw): Raw => (isRecord(raw.customData) && isRecord(raw.customData.board) ? raw.customData.board : {})
 
 function leftover(raw: Raw, known: readonly string[]): Plain {
-  const rest = Object.entries(raw).filter(([key, value]) => !known.includes(key) && !DERIVED.includes(key) && !(key in USUAL && JSON.stringify(value) === USUAL[key]))
+  const rest = Object.entries(raw).filter(([key, value]) => !known.includes(key) && !DERIVED.includes(key) && !(key === 'seed' && value === seedOf(String(raw.id))) && !(key in USUAL && JSON.stringify(value) === USUAL[key]))
   const { customData, ...others } = Object.fromEntries(rest)
   const theirs = isRecord(customData) ? Object.fromEntries(Object.entries(customData).filter(([key]) => key !== 'board')) : {}
   return plainOf({ ...others, ...(Object.keys(theirs).length > 0 ? { customData: theirs } : {}) }, WHOLE)

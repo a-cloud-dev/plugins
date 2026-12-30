@@ -8,7 +8,7 @@ import { PEN } from './names.ts'
 const EXTENSION = 'https://excalidraw.com'
 const TYPES: Partial<Record<Thing['form'], string>> = { rect: 'rectangle', round: 'rectangle', oval: 'ellipse', diamond: 'diamond' }
 
-function seedOf(id: string): number {
+export function seedOf(id: string): number {
   let seed = 7
   for (const letter of id) seed = (seed * 31 + letter.charCodeAt(0)) % 2147483647
   return seed + 1
@@ -29,6 +29,7 @@ function common(thing: Thing, bound: readonly Plain[]): Plain {
   return {
     roughness: 0,
     fillStyle: 'solid',
+    seed,
     ...more,
     id: thing.id,
     x: thing.x,
@@ -47,7 +48,6 @@ function common(thing: Thing, bound: readonly Plain[]): Plain {
     link: thing.link,
     roundness: null,
     index: thing.z,
-    seed,
     version: 1,
     versionNonce: seed,
     updated: 1,

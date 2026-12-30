@@ -117,6 +117,7 @@ export const en = {
   'state.refused': 'Not saved',
   'state.cut': 'No connection',
   'state.closed': 'Closed',
+  'state.stopped': 'Not shown',
   'state.looking': 'Only looking',
   'state.opening': 'Opening',
 }

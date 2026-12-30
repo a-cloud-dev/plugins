@@ -63,6 +63,24 @@ describe('unsent work of two boards', () => {
   })
 })
 
+describe('a board whose connection never comes', () => {
+  it.each([true, false])('says so, offers a copy of what was made, and goes on when it comes (greeted: %s)', async (isGreeted) => {
+    const [hall, drive] = [new Hall(), new Drive([box('old')])]
+    hall.isShut = true
+    hall.greets = isGreeted
+    const mine = await joined(hall, drive, '1')
+    mine.change(adding([box('new')]))
+    await until(() => mine.room.store.get().state === 'cut')
+    expect(waysOf(mine.room.store.get(), mine.room).mayCopy).toBe(true)
+    expect(mine.room.isGreeted).toBe(isGreeted)
+
+    hall.isShut = false
+    mine.back()
+    await until(() => isEven(there) && drive.things.length === 2)
+    expect(idsOf(drive.things)).toEqual(['new', 'old'])
+  })
+})
+
 describe('words that are being typed', () => {
   it.each(['closed', 'taken back'])('are in the unsent work of a board that is %s', async (how) => {
     const [hall, drive] = [new Hall(), new Drive([box('old')])]

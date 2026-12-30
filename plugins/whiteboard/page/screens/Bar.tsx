@@ -11,6 +11,7 @@ const STATES = {
   refused: { icon: 'lock', signal: 'red' },
   cut: { icon: 'offline', signal: 'red' },
   closed: { icon: 'lock', signal: 'red' },
+  stopped: { icon: 'warning', signal: 'red' },
   looking: { icon: 'eye' },
   opening: { icon: 'timer' },
 } satisfies Record<string, Look>

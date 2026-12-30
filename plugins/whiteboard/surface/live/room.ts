@@ -33,6 +33,8 @@ export class Room {
   private settler: Settler
   private isSettled = false
   private isShown = false
+  private isLate = false
+  isGreeted = false
   private refused = new Refused()
   left = NOTHING
 
@@ -59,8 +61,15 @@ export class Room {
   }
 
   async start(): Promise<void> {
+    void this.wait()
     this.live = await this.parts.join(this.handlers())
     this.members.again()
+  }
+
+  private async wait(): Promise<void> {
+    if (await this.bell.until(() => this.isSeen || this.sender.isShut, this.times.known * 2)) return
+    this.isLate = true
+    this.look(false)
   }
 
   soon(): void {
@@ -121,13 +130,19 @@ export class Room {
     this.bell.ring()
   }
 
+  private get isSeen(): boolean {
+    return this.isSettled || this.isShown
+  }
+
   private look(isCut: boolean): void {
-    if (this.store.get().state !== 'closed') this.store.set({ state: isCut ? 'cut' : this.isSettled || this.isShown ? 'open' : 'opening' })
+    if (this.isSeen) this.isLate = false
+    if (this.store.get().state !== 'closed') this.store.set({ state: isCut || this.isLate ? 'cut' : this.isSeen ? 'open' : 'opening' })
   }
 
   private handlers(): LiveHandlers {
     return {
       onSnapshot: ({ write, snapshot }) => {
+        this.isGreeted = true
         this.rights(write)
         if (snapshot && snapshot.version > this.log.end) {
           this.log.start(snapshot)
