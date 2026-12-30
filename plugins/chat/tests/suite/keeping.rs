@@ -1,5 +1,6 @@
 use crate::kit::{Office, go, refused, texts, value};
 use acloud::events::platform;
+use acloud::farewell::GivenTo;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::prelude::Timestamp;
@@ -106,6 +107,7 @@ fn a_person_who_is_gone_leaves_nothing_behind() {
     let event = office.heard("ben", "Bye");
     office.does("save", json!({"event": event, "on": true}));
     office.does("draft", json!({"text": "so long"}));
+    office.app.stand_ins().remove_person("ada", GivenTo::Nobody);
     office
         .app
         .deliver(platform::PERSON_REMOVED, "ada")

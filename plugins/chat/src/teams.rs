@@ -202,7 +202,7 @@ pub fn add(caller: &Caller, team: Id, people: &[TeamPerson]) -> Result<Option<St
     Ok(is_missing.then(|| "note.someChannels".to_owned()))
 }
 
-fn owners(team: Id) -> Result<i64> {
+pub fn owners(team: Id) -> Result<i64> {
     Teammate::query()
         .filter(Teammate::TEAM.eq(team))
         .filter(Teammate::OWNER.eq(true))

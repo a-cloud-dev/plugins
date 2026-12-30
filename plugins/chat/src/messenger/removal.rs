@@ -71,7 +71,7 @@ fn wipe(said: &Said) -> Result<()> {
     count_answer(said, -1)
 }
 
-fn let_go(blob: Option<&str>) -> Result<()> {
+pub fn let_go(blob: Option<&str>) -> Result<()> {
     let Some(blob) = blob else {
         return Ok(());
     };

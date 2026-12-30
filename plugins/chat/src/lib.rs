@@ -11,6 +11,7 @@ mod commands;
 mod company;
 mod context;
 mod datebook;
+mod departed;
 mod folders;
 mod frame;
 mod here;

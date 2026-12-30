@@ -55,7 +55,7 @@ pub fn leave(caller: &Caller, room: &str) -> Result<()> {
     circles::settle(caller, room)
 }
 
-fn gone(member: Membership, by: &str) -> Result<()> {
+pub fn gone(member: Membership, by: &str) -> Result<()> {
     let (room, person) = (member.room.clone(), member.person.clone());
     let placed = stated(&room, by, &person, "leave")?;
     moved(member, "leave", placed.position)?;
@@ -381,25 +381,4 @@ pub fn set_typing(caller: &Caller, room: &str, on: bool) -> Result<()> {
     .bind(Timestamp::now().plus(TYPING))
     .execute()
     .map(drop)
-}
-
-pub fn forget(person: &str) -> Result<()> {
-    let inside = Membership::query()
-        .filter(Membership::PERSON.eq(person))
-        .filter(Membership::STATE.is_in(["join", "invite"]))
-        .order_by("room")
-        .all()?;
-    for member in inside {
-        circles::unsettle(&member.room)?;
-        gone(member, person)?;
-    }
-    for forgotten in [
-        r#"DELETE FROM "mention" WHERE "person" = $1"#,
-        r#"DELETE FROM "typing" WHERE "person" = $1"#,
-    ] {
-        acloud::db::statement(forgotten)
-            .bind(person.to_owned())
-            .execute()?;
-    }
-    Ok(())
 }

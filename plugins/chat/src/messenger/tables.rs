@@ -21,6 +21,7 @@ pub struct Conversation {
     pub heard: Timestamp,
     #[unique]
     pub pair: Option<String>,
+    #[person(stays)]
     pub person: String,
     pub key: String,
     pub made_at: Timestamp,
@@ -34,9 +35,11 @@ pub struct Said {
     #[unique]
     pub event: String,
     pub room: String,
+    #[person(stays)]
     pub person: String,
     pub kind: String,
     pub emote: bool,
+    #[person(stays)]
     pub whom: Option<String>,
     pub text: String,
     pub file: Option<Json<Blob>>,
@@ -63,6 +66,7 @@ pub struct Mention {
     pub id: Id,
     pub event: String,
     pub room: String,
+    #[person(goes)]
     pub person: String,
     pub position: i64,
 }
@@ -73,6 +77,7 @@ pub struct Parting {
     #[unique]
     pub event: String,
     pub room: String,
+    #[person(stays)]
     pub person: String,
     pub key: String,
     #[index]
@@ -86,6 +91,7 @@ pub struct Parting {
 pub struct Membership {
     pub id: Id,
     pub room: String,
+    #[person(stays)]
     pub person: String,
     pub name: String,
     pub state: String,
@@ -102,6 +108,7 @@ pub struct Membership {
 pub struct Typing {
     pub id: Id,
     pub room: String,
+    #[person(goes)]
     pub person: String,
     pub until: Timestamp,
 }

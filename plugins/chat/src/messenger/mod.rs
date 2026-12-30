@@ -2,6 +2,7 @@ mod access;
 mod bell;
 mod carry;
 mod circles;
+mod departed;
 mod entries;
 mod finding;
 mod folders;
@@ -24,7 +25,8 @@ mod write;
 pub use access::seated;
 pub use bell::{Rung, ring, tell_available};
 pub use carry::{linked_in, own_copy};
-pub use circles::settle_some;
+pub use circles::{closed, settle_some};
+pub use departed::{clear_out, forget};
 pub use entries::{answered_by, blobs, changed, events, files, placed, read};
 pub use finding::{Sought, find};
 pub use folders::{
@@ -33,7 +35,7 @@ pub use folders::{
 pub use log::new_id;
 pub use make::create;
 pub use members::{
-    change_membership, forget, is_known, join, leave, mark_read, set_notify, set_role, set_room,
+    change_membership, is_known, join, leave, mark_read, set_notify, set_role, set_room,
     set_typing, walk_in,
 };
 pub use names::{others, partners, together};

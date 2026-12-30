@@ -34,6 +34,8 @@ mod folders;
 #[cfg(test)]
 mod found;
 #[cfg(test)]
+mod gone;
+#[cfg(test)]
 mod here;
 #[cfg(test)]
 mod keeping;

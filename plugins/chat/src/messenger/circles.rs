@@ -254,3 +254,15 @@ pub fn settle_some(caller: &Caller) -> Result<()> {
     rooms.sort();
     rooms.iter().try_for_each(|room| settle(caller, room))
 }
+
+pub fn closed(kind: &str, id: &str) -> Result<()> {
+    let shut = match kind {
+        "searched" => r#"UPDATE "searched" SET "open" = false, "settled" = false WHERE "id" = $1"#,
+        "circle" => r#"UPDATE "circle" SET "open" = false WHERE "id" = $1"#,
+        _ => return Ok(()),
+    };
+    acloud::db::statement(shut)
+        .bind(id.parse::<i64>()?)
+        .execute()
+        .map(drop)
+}
