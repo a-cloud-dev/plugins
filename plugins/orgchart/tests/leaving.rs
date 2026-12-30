@@ -1,0 +1,97 @@
+use acloud::events::platform;
+use acloud::farewell::GivenTo;
+use acloud::pages::Answer;
+use acloud::serde_json::json;
+
+use crate::kit::Kit;
+
+impl Kit {
+    fn leaves(&mut self, person: &str, given_to: GivenTo) {
+        self.app.stand_ins().remove_person(person, given_to);
+        let heard = self.app.deliver(platform::PERSON_REMOVED, person);
+        heard.expect("the farewell is heard");
+    }
+
+    fn rows_with(&mut self, words: &str) -> i64 {
+        let words = format!("%{words}%");
+        let found: acloud::Result<Option<(i64,)>> = self.app.run(|| {
+            acloud::db::statement(
+                r#"SELECT (SELECT count(*) FROM "change" WHERE "before"::text LIKE $1 OR "after"::text LIKE $1)
+                 + (SELECT count(*) FROM "holder" WHERE "name" LIKE $1)
+                 + (SELECT count(*) FROM "planned" WHERE "patch"::text LIKE $1)
+                 + (SELECT count(*) FROM "profile" WHERE "person" = '2')"#,
+            )
+            .bind(words)
+            .one()
+        });
+        found.expect("counted").expect("a number").0
+    }
+}
+
+#[test]
+fn a_gone_account_leaves_an_open_position_and_the_team_stays() {
+    let mut kit = Kit::start();
+    let ben = kit.account("2", "Head of Workshop", None);
+    kit.changed(ben, json!({"department": "Workshop"}));
+    let under = kit.person("Omar Haddad", "Engineer", Some(ben));
+    let path = kit.at(&format!("/seats/{under}"));
+    let held = kit.card(ben)["holders"].clone();
+    kit.put(
+        &path,
+        json!({"patch": {"holders": held}, "day": "2199-01-01"}),
+    );
+    assert!(kit.rows_with("Ben Cole") > 0);
+    kit.leaves("2", GivenTo::Nobody);
+    kit.ada();
+    let open = kit.named("Head of Workshop");
+    assert_eq!(
+        (open.id, open.name.as_str(), open.department.as_str()),
+        (ben, "", "Workshop")
+    );
+    assert_eq!(kit.named("Omar Haddad").lead, Some(ben));
+    assert_eq!(kit.rows_with("Ben Cole"), 0);
+}
+
+#[test]
+fn a_chart_goes_to_whom_the_administrator_chose() {
+    let mut kit = Kit::start();
+    kit.person("Mara Lindqvist", "Director", None);
+    kit.leaves("1", GivenTo::Person("2".to_owned()));
+    let path = kit.at("/settings");
+    let access = kit.ben().props(&path)["access"].clone();
+    assert_eq!(access["owner"]["title"], "Ben Cole");
+}
+
+#[test]
+fn a_shared_chart_stays_when_nobody_was_chosen() {
+    let mut kit = Kit::start();
+    kit.person("Mara Lindqvist", "Director", None);
+    kit.leaves("1", GivenTo::Nobody);
+    assert_eq!(kit.cleo().places().len(), 1);
+}
+
+#[test]
+fn a_chart_nobody_else_sees_goes_with_its_owner() {
+    let mut kit = Kit::start();
+    kit.person("Mara Lindqvist", "Director", None);
+    kit.let_in("group:10", None);
+    kit.leaves("1", GivenTo::Nobody);
+    assert_eq!(kit.rows_with("Mara"), 0);
+    let path = kit.at("");
+    assert_eq!(kit.cleo().get(&path), Answer::NotFound);
+}
+
+#[test]
+fn every_position_of_a_gone_account_is_left_not_only_the_first_fifty() {
+    let mut kit = Kit::start();
+    for at in 0..60 {
+        let made = kit.post("/charts", json!({"name": format!("Branch {at}")}));
+        let Answer::Redirect(path) = made else {
+            panic!("a chart")
+        };
+        kit.chart = path[3..].parse().expect("an id");
+        kit.account("2", "Clerk", None);
+    }
+    kit.leaves("2", GivenTo::Nobody);
+    assert_eq!(kit.rows_with("Ben Cole"), 0);
+}

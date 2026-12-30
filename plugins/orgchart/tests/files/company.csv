@@ -1,0 +1,61 @@
+Name,Email,Title,Department,Location,Phone,Manager,Second lead,Start date
+Mara Lindqvist,mara.lindqvist@example.org,Managing Director,Management,Hamburg,+49 40 5550 100,,,2015-03-01
+Jonas Barkholt,jonas.barkholt@example.org,Head of Production,Production,Lübeck,+49 40 5550 101,mara.lindqvist@example.org,,2017-11-01
+Elif Yildirim,elif.yildirim@example.org,Head of Sales,Sales,Hamburg,+49 40 5550 102,mara.lindqvist@example.org,,2006-02-01
+Tobias Ahrens,tobias.ahrens@example.org,Head of Development,Development,Hamburg,+49 40 5550 103,mara.lindqvist@example.org,,2022-02-01
+Priya Raman,priya.raman@example.org,Head of Finance,Finance,Hamburg,+49 40 5550 104,mara.lindqvist@example.org,,2016-10-01
+Lukas Vossberg,lukas.vossberg@example.org,Head of People,People,Hamburg,+49 40 5550 105,mara.lindqvist@example.org,,2006-09-01
+Hanna Petersen,hanna.petersen@example.org,Assistant to the Management,Management,Hamburg,+49 40 5550 106,mara.lindqvist@example.org,,2011-01-01
+Omar Haddad,omar.haddad@example.org,Lead Early Shift,Production,Lübeck,+49 40 5550 107,jonas.barkholt@example.org,,2007-07-01
+Clara Neumeister,clara.neumeister@example.org,Toolmaker,Production,Lübeck,+49 40 5550 108,omar.haddad@example.org,,2018-02-01
+Mateo Alvarez,mateo.alvarez@example.org,Machine Operator,Production,Lübeck,+49 40 5550 109,omar.haddad@example.org,,2012-02-01
+Ines Moreira,ines.moreira@example.org,Machine Operator,Production,Lübeck,+49 40 5550 110,omar.haddad@example.org,,2022-07-01
+Felix Brandt,felix.brandt@example.org,Toolmaker,Production,Lübeck,+49 40 5550 111,omar.haddad@example.org,,2006-10-01
+Aylin Demirci,aylin.demirci@example.org,Machine Operator,Production,Lübeck,+49 40 5550 112,omar.haddad@example.org,,2008-04-01
+Noah Falkner,noah.falkner@example.org,Machine Operator,Production,Lübeck,+49 40 5550 113,omar.haddad@example.org,,2025-11-01
+Greta Holm,greta.holm@example.org,Toolmaker,Production,Lübeck,+49 40 5550 114,omar.haddad@example.org,,2023-01-01
+Samir Nassar,samir.nassar@example.org,Lead Late Shift,Production,Lübeck,+49 40 5550 115,jonas.barkholt@example.org,,2023-10-01
+Lea Winterfeld,lea.winterfeld@example.org,Toolmaker,Production,Lübeck,+49 40 5550 116,samir.nassar@example.org,,2017-01-01
+Viktor Sokolow,viktor.sokolow@example.org,Machine Operator,Production,Lübeck,+49 40 5550 117,samir.nassar@example.org,,2012-01-01
+Nora Engel,nora.engel@example.org,Machine Operator,Production,Lübeck,+49 40 5550 118,samir.nassar@example.org,,2022-03-01
+Emil Strand,emil.strand@example.org,Toolmaker,Production,Lübeck,+49 40 5550 119,samir.nassar@example.org,,2014-07-01
+Yuki Tanaka,yuki.tanaka@example.org,Machine Operator,Production,Lübeck,+49 40 5550 120,samir.nassar@example.org,,2009-09-01
+Paula Reuter,paula.reuter@example.org,Machine Operator,Production,Lübeck,+49 40 5550 121,samir.nassar@example.org,,2008-10-01
+Anton Kowalski,anton.kowalski@example.org,Lead Quality,Quality,Lübeck,+49 40 5550 122,jonas.barkholt@example.org,,2014-09-01
+Zoe Marlow,zoe.marlow@example.org,Quality Inspector,Quality,Lübeck,+49 40 5550 123,anton.kowalski@example.org,,2010-02-01
+Karim Benali,karim.benali@example.org,Quality Inspector,Quality,Lübeck,+49 40 5550 124,anton.kowalski@example.org,,2023-10-01
+Ida Thorsen,ida.thorsen@example.org,Quality Inspector,Quality,Lübeck,+49 40 5550 125,anton.kowalski@example.org,,2025-04-01
+Moritz Lohmann,moritz.lohmann@example.org,Warehouse Clerk,Logistics,Lübeck,+49 40 5550 126,jonas.barkholt@example.org,,2016-02-01
+Selma Aydin,selma.aydin@example.org,Warehouse Clerk,Logistics,Lübeck,+49 40 5550 127,jonas.barkholt@example.org,,2022-12-01
+Hugo Castell,hugo.castell@example.org,Sales Lead North,Sales,Hamburg,+49 40 5550 128,elif.yildirim@example.org,,2007-10-01
+Amira Rahimi,amira.rahimi@example.org,Account Manager,Sales,Hamburg,+49 40 5550 129,hugo.castell@example.org,,2006-10-01
+Theo Kessler,theo.kessler@example.org,Account Manager,Sales,Hamburg,+49 40 5550 130,hugo.castell@example.org,,2011-08-01
+Lina Novak,lina.novak@example.org,Account Manager,Sales,Hamburg,+49 40 5550 131,hugo.castell@example.org,,2022-07-01
+Oskar Bergstroem,oskar.bergstroem@example.org,Account Manager,Sales,Hamburg,+49 40 5550 132,hugo.castell@example.org,,2015-08-01
+Mila Jansen,mila.jansen@example.org,Sales Lead South,Sales,München,+49 40 5550 133,elif.yildirim@example.org,,2023-08-01
+Rafael Duarte,rafael.duarte@example.org,Account Manager,Sales,München,+49 40 5550 134,mila.jansen@example.org,,2016-05-01
+Edda Falck,edda.falck@example.org,Account Manager,Sales,München,+49 40 5550 135,mila.jansen@example.org,,2012-03-01
+Bruno Santoro,bruno.santoro@example.org,Account Manager,Sales,München,+49 40 5550 136,mila.jansen@example.org,,2012-02-01
+Nadia Petrova,nadia.petrova@example.org,Account Manager,Sales,München,+49 40 5550 137,mila.jansen@example.org,,2023-05-01
+Kian Rostami,kian.rostami@example.org,Marketing Manager,Marketing,Hamburg,+49 40 5550 138,elif.yildirim@example.org,,2021-08-01
+Frieda Ohlsen,frieda.ohlsen@example.org,Designer,Marketing,Hamburg,+49 40 5550 139,elif.yildirim@example.org,,2015-12-01
+Leon Hartwig,leon.hartwig@example.org,Lead Mechanics,Development,Hamburg,+49 40 5550 140,tobias.ahrens@example.org,,2019-05-01
+Tessa Quist,tessa.quist@example.org,Design Engineer,Development,Hamburg,+49 40 5550 141,leon.hartwig@example.org,,2024-02-01
+Milan Horvat,milan.horvat@example.org,Design Engineer,Development,Hamburg,+49 40 5550 142,leon.hartwig@example.org,,2008-09-01
+Rosa Lindner,rosa.lindner@example.org,Design Engineer,Development,Hamburg,+49 40 5550 143,leon.hartwig@example.org,,2018-03-01
+Jannik Meinert,jannik.meinert@example.org,Design Engineer,Development,Hamburg,+49 40 5550 144,leon.hartwig@example.org,,2015-03-01
+Alma Vidal,alma.vidal@example.org,Lead Software,Development,Hamburg,+49 40 5550 145,tobias.ahrens@example.org,,2020-07-01
+Deniz Kaya,deniz.kaya@example.org,Software Developer,Development,Hamburg,+49 40 5550 146,alma.vidal@example.org,,2006-11-01
+Judith Sommer,judith.sommer@example.org,Software Developer,Development,Hamburg,+49 40 5550 147,alma.vidal@example.org,,2007-09-01
+Carl Oldenburg,carl.oldenburg@example.org,Software Developer,Development,Hamburg,+49 40 5550 148,alma.vidal@example.org,,2023-06-01
+Sofia Ricci,sofia.ricci@example.org,Software Developer,Development,Hamburg,+49 40 5550 149,alma.vidal@example.org,,2015-12-01
+Erik Nyholm,erik.nyholm@example.org,Software Developer,Development,Hamburg,+49 40 5550 150,alma.vidal@example.org,,2016-10-01
+Malin Dahl,malin.dahl@example.org,Accountant,Finance,Hamburg,+49 40 5550 151,priya.raman@example.org,,2020-10-01
+Arno Wiesner,arno.wiesner@example.org,Accountant,Finance,Hamburg,+49 40 5550 152,priya.raman@example.org,,2019-02-01
+Leyla Arslan,leyla.arslan@example.org,Controller,Finance,Hamburg,+49 40 5550 153,priya.raman@example.org,mara.lindqvist@example.org,2007-05-01
+Till Gerlach,till.gerlach@example.org,Recruiter,People,Hamburg,+49 40 5550 154,lukas.vossberg@example.org,,2020-12-01
+Marta Zielinska,marta.zielinska@example.org,Trainee,People,Hamburg,+49 40 5550 155,lukas.vossberg@example.org,,2007-01-01
+Ruben Amsel,ruben.amsel@example.org,Trainee,People,Hamburg,+49 40 5550 156,lukas.vossberg@example.org,,2014-11-01
+Ella Fontane,ella.fontane@example.org,Trainee,People,Hamburg,+49 40 5550 157,lukas.vossberg@example.org,,2023-11-01
+,,Data Analyst,Finance,Hamburg,,priya.raman@example.org,,
+,,"Toolmaker, night",Production,Lübeck,,jonas.barkholt@example.org,,
