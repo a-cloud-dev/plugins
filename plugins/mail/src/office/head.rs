@@ -60,6 +60,38 @@ pub fn read(raw: &[u8]) -> Result<Head<'_>, Reply> {
     })
 }
 
+fn plain_address(field: &[u8]) -> Option<String> {
+    let (_, value) = std::str::from_utf8(field).ok()?.split_once(':')?;
+    let value = value.trim().replace("\r\n", "").replace('\t', " ");
+    if value.contains(char::is_control) {
+        return None;
+    }
+    let address = match value.strip_suffix('>') {
+        None => value.as_str(),
+        Some(open) => {
+            let (words, address) = open.rsplit_once('<')?;
+            is_phrase(words).then_some(address)?
+        }
+    };
+    let is_plain = !address.contains(|c: char| c.is_whitespace() || "<>()[]:;,\\\"".contains(c));
+    let is_known = is_plain && crate::store::parse_address(address).is_some();
+    is_known.then(|| address.to_owned())
+}
+
+fn is_phrase(words: &str) -> bool {
+    let (mut is_quoted, mut is_escaped) = (false, false);
+    for c in words.chars() {
+        match c {
+            _ if is_escaped => is_escaped = false,
+            '\\' if is_quoted => is_escaped = true,
+            '"' => is_quoted = !is_quoted,
+            _ if !is_quoted && "<>()[]@:;,\\".contains(c) => return false,
+            _ => {}
+        }
+    }
+    !is_quoted
+}
+
 impl Head<'_> {
     pub fn without(&self, gone: &str) -> Option<Vec<u8>> {
         let kept: Vec<&&[u8]> = self
@@ -87,6 +119,14 @@ impl Head<'_> {
     pub fn count(&self, wanted: &str) -> usize {
         let same = self.fields.iter().filter(|field| name(field) == wanted);
         same.count()
+    }
+
+    pub fn only_address(&self, wanted: &str) -> Option<String> {
+        let mut same = self.fields.iter().filter(|field| name(field) == wanted);
+        match (same.next(), same.next()) {
+            (Some(field), None) => plain_address(field),
+            _ => None,
+        }
     }
 
     pub fn sent(&self) -> Vec<u8> {

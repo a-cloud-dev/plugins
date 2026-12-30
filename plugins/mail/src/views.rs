@@ -79,6 +79,7 @@ pub struct Setup {
     pub subscriptions: Vec<SubscriptionRow>,
     pub accounts: Vec<AccountRow>,
     pub inherited: Vec<InheritedRow>,
+    pub signing: Option<crate::signing::SigningView>,
 }
 
 const SHOWN_BYTES: u64 = 180 * 1024;

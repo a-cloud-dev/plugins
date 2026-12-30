@@ -4,6 +4,7 @@ use acloud::prelude::*;
 
 pub const FAREWELLS: &str = "farewells";
 pub const OUTBOX: &str = "outbox";
+pub const RECORDS: &str = "records";
 pub const MAILBOXES: &str = "mailboxes";
 pub const POSTERS: &str = "posters";
 const LOOK_AGAIN: Duration = Duration::from_secs(60);
@@ -25,7 +26,7 @@ pub mod ports {
     use acloud::prelude::*;
     use acloud::service::{Connection, News};
 
-    use super::{FAREWELLS, LOOK_AGAIN, MAILBOXES, OUTBOX, POSTERS};
+    use super::{FAREWELLS, LOOK_AGAIN, MAILBOXES, OUTBOX, POSTERS, RECORDS};
     use crate::abroad::{Fate, Load};
     use crate::connected::{
         self, At, Brought, Counted, Laid, Looked, Outcome, Signs, Task, Window,
@@ -36,6 +37,7 @@ pub mod ports {
     use crate::office::{self, Receiving, errands};
     use crate::posting::{self, Departing, Posted};
     use crate::running::{AT_ONCE, deliver, fetch_all, post};
+    use crate::signing::{self, Asked, Found};
     use crate::smtp::{Handed, Reach, Role};
     use crate::store::programs::{self, Line, Marked, Opened, Shown, Since, Totals};
     use crate::store::{self, Hunt, Inside, Marks, Turn};
@@ -216,6 +218,28 @@ pub mod ports {
         while news.next(LOOK_AGAIN).await? {
             while let Some(one) = goodbye().await? {
                 parted(one.id, farewell::call(&farewell::Internet, &one.link).await).await?;
+            }
+        }
+        Ok(())
+    }
+
+    #[step]
+    pub fn records() -> Result<Option<Asked>> {
+        signing::next()
+    }
+
+    #[step]
+    pub fn records_found(domain: String, found: Found) -> Result<()> {
+        signing::settle(&domain, found)
+    }
+
+    #[worker]
+    async fn registrar(mut news: News) -> Result<()> {
+        news.listen(RECORDS)?;
+        while news.next(LOOK_AGAIN).await? {
+            while let Some(asked) = records().await? {
+                let found = signing::look(&crate::proof::Internet, &asked).await;
+                records_found(asked.domain, found).await?;
             }
         }
         Ok(())

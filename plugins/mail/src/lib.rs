@@ -54,6 +54,7 @@ mod search;
 mod searched;
 mod sections;
 mod shown;
+pub mod signing;
 pub mod smtp;
 mod snippets;
 mod snooze;

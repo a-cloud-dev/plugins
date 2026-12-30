@@ -38,6 +38,8 @@ mod inbox;
 #[cfg(test)]
 mod invitations;
 #[cfg(test)]
+mod judge;
+#[cfg(test)]
 mod kit;
 #[cfg(test)]
 mod leaving;
@@ -72,6 +74,8 @@ mod rounds;
 mod search;
 #[cfg(test)]
 mod sent;
+#[cfg(test)]
+mod signing;
 #[cfg(test)]
 mod slow;
 #[cfg(test)]

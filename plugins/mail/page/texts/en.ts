@@ -1,4 +1,5 @@
 import { boxesEn } from './boxes.en.ts'
+import { domainsEn } from './domains.en.ts'
 import { actsEn, settingsEn } from './more.en.ts'
 
 export const en = {
@@ -6,6 +7,7 @@ export const en = {
   ...actsEn,
   ...settingsEn,
   ...boxesEn,
+  ...domainsEn,
   me: 'me',
   'me.to': 'me',
   to: 'To',

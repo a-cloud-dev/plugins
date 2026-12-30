@@ -9,6 +9,7 @@ use super::returned::{Returned, Undelivered, give_back};
 use crate::abroad::{Fate, Load};
 use crate::connected;
 use crate::gate;
+use crate::signing;
 use crate::store::tables::{Errand, NewErrand, Parcel};
 use crate::store::{self, Turn};
 
@@ -25,6 +26,7 @@ pub struct Outgoing<'a> {
     pub sender: &'a str,
     pub blob: &'a Blob,
     pub is_german: bool,
+    pub is_signed: bool,
 }
 
 fn soon(seconds: i64) -> Timestamp {
@@ -57,6 +59,11 @@ pub fn dispatch(outgoing: &Outgoing<'_>, addresses: &[String]) -> Result<()> {
         let whole = format!("{local}@{}", mark.domain);
         domains.entry(mark.domain).or_default().push(whole);
     }
+    let seal = match outgoing.is_signed && !domains.is_empty() {
+        true => signing::seal(outgoing.blob)?,
+        false => String::new(),
+    };
+    let size = i64::try_from(outgoing.blob.size)? + i64::try_from(seal.len())?;
     for (domain, people) in domains {
         for some in people.chunks(AT_ONCE) {
             outgoing.blob.keep()?;
@@ -67,12 +74,13 @@ pub fn dispatch(outgoing: &Outgoing<'_>, addresses: &[String]) -> Result<()> {
                 domain: domain.clone(),
                 people: Json(some.to_vec()),
                 blob: outgoing.blob.id.clone(),
-                size: i64::try_from(outgoing.blob.size)?,
+                size,
                 attempts: 0,
                 next_at: Timestamp::now(),
                 until: soon(LIFETIME),
                 said: String::new(),
                 german: outgoing.is_german,
+                seal: seal.clone(),
             })?;
         }
     }
@@ -106,7 +114,11 @@ pub fn next() -> Result<Option<Load>> {
 pub fn piece(errand: i64, start: u64, size: u32) -> Result<Vec<u8>> {
     let found = Errand::query().filter(Errand::ID.eq(errand)).first()?;
     let found = found.ok_or_else(Error::not_found)?;
-    blobs::get(&found.blob)?.read(start, size)
+    let seal = found.seal.into_bytes();
+    match seal.get(usize::try_from(start)?..) {
+        Some(rest) if !rest.is_empty() => Ok(rest.to_vec()),
+        _ => blobs::get(&found.blob)?.read(start - seal.len() as u64, size),
+    }
 }
 
 fn note(parcel: Option<i64>, fates: &[(&String, &Fate)]) -> Result<()> {

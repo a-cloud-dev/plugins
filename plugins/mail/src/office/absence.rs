@@ -7,6 +7,8 @@ use crate::mime::Envelope;
 use crate::store;
 use crate::store::tables::Absence;
 
+const LONGEST_SUBJECT: usize = 80;
+
 const MACHINES: [&str; 5] = [
     "noreply",
     "no-reply",
@@ -59,13 +61,20 @@ pub fn ask(person: &str, sender: &str, envelope: &Envelope) -> Result<()> {
     })
 }
 
+fn short(subject: &str) -> String {
+    match subject.char_indices().nth(LONGEST_SUBJECT) {
+        Some((end, _)) => format!("{}…", subject[..end].trim_end()),
+        None => subject.to_owned(),
+    }
+}
+
 pub fn reply(reply: &Reply) -> Result<()> {
     let absence = store::absence(&reply.person)?;
     if !is_active(&absence) {
         return Ok(());
     }
     let subject = match absence.subject.is_empty() {
-        true => format!("Re: {}", reply.subject),
+        true => format!("Re: {}", short(&reply.subject)),
         false => absence.subject,
     };
     let Some(from) = store::addresses(&reply.person)?.into_iter().next() else {
@@ -79,5 +88,6 @@ pub fn reply(reply: &Reply) -> Result<()> {
         text: absence.text,
         parent: reply.parent.clone(),
         is_automatic: true,
+        is_signed: true,
     })
 }
