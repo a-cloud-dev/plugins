@@ -74,6 +74,35 @@ describe('a file nobody can trust', () => {
     expect(pictures.size).toBe(0)
   })
 
+  it('keeps numbers, words and lists within limits', () => {
+    const wide = { id: 'a', type: 'rectangle', x: 1e300, y: -1e300, width: 1e300, height: 1, strokeWidth: 1e9, opacity: -4, groupIds: Array.from({ length: 900 }, (_, at) => `g${at}`), link: 'file:///etc/passwd' }
+    const words = { id: 'w', type: 'text', text: '<img src=https://bad onerror=alert(1)>'.repeat(5000), fontSize: 1e12 }
+    const [box, text] = things([wide, words])
+    if (!box || !text) throw new Error('lost')
+    for (const value of [box.x, box.y, box.w, box.width, text.size]) expect(Math.abs(value)).toBeLessThanOrEqual(10_000_000)
+    expect(box.opacity).toBeGreaterThanOrEqual(0)
+    expect(box.groups.length).toBeLessThanOrEqual(20)
+    expect(box.link).toBeNull()
+    expect(text.text.length).toBeLessThanOrEqual(10_000)
+  })
+
+  it('may use one name twice and point in circles', () => {
+    const { things: held } = opened(JSON.stringify({ elements: [
+      { id: 'a', type: 'frame', frameId: 'b' },
+      { id: 'b', type: 'frame', frameId: 'a' },
+      { id: 'b', type: 'ellipse' },
+      { id: 't', type: 'text', text: 'x', containerId: 't' },
+      { id: 'l', type: 'arrow', points: [[0, 0], [5, 5]], startBinding: { elementId: 'l' }, endBinding: { elementId: 'nobody' } },
+    ] }))
+    expect(new Set(held.map(({ id }) => id)).size).toBe(held.length)
+    expect(() => written(held, {}, new Map(), measure)).not.toThrow()
+  })
+
+  it('may hold too much', () => {
+    const many = JSON.stringify({ elements: Array.from({ length: 50_001 }, (_, at) => ({ id: `e${at}`, type: 'ellipse' })) })
+    expect(() => opened(many)).toThrow()
+  })
+
   it('may be deep', () => {
     const deep = `{"elements":[{"id":"a","type":"rectangle","more":${'['.repeat(50_000)}${']'.repeat(50_000)}}]}`
     expect(opened(deep).things).toHaveLength(1)

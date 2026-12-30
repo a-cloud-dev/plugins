@@ -1,5 +1,5 @@
 import { isRecord, idOf, numberOf, parsed, patchOf, slim, textOf, thingOf } from './check.ts'
-import type { Json, Patch, Plain, Thing } from './thing.ts'
+import { LONGEST_THING, type Json, type Patch, type Plain, type Thing } from './thing.ts'
 
 export type Change = { readonly kind: 'new'; readonly thing: Thing } | { readonly kind: 'set'; readonly patch: Patch } | { readonly kind: 'del' }
 export type Changes = ReadonlyMap<string, Change>
@@ -24,8 +24,15 @@ export function joined(first: Change | undefined, second: Change): Change {
   return { kind: 'set', patch: { ...first.patch, ...second.patch } }
 }
 
+function fitting(thing: Thing): string {
+  const whole = JSON.stringify(slim(thing))
+  if (whole.length <= LONGEST_THING) return whole
+  const less = thingOf({ ...slim(thing), more: {} })
+  return less ? JSON.stringify(slim(less)) : whole
+}
+
 function written(id: string, change: Change): string {
-  if (change.kind === 'new') return JSON.stringify({ n: slim(change.thing) })
+  if (change.kind === 'new') return `{"n":${fitting(change.thing)}}`
   return JSON.stringify(change.kind === 'del' ? { d: id } : { i: id, p: change.patch })
 }
 

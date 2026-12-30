@@ -126,6 +126,8 @@ export class Drive {
   version = 1
   saves = 0
   isAway = false
+  onStoring: (() => void) | null = null
+  onStored: (() => void) | null = null
   private text = '[]'
   private meta: Plain = {}
 
@@ -154,8 +156,10 @@ export class Drive {
       await soon()
       if (this.isAway) return { outcome: 'failed', version: null }
       if (version !== String(this.version)) return { outcome: 'conflict', version: null }
+      this.onStoring?.()
       this.put(held, meta)
       this.saves += 1
+      this.onStored?.()
       return { outcome: 'saved', version: String(this.version) }
     },
   }

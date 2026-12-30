@@ -115,6 +115,14 @@ describe('what is written', () => {
     await until(() => isEven(desks) && pick(desks, 1).board.get('old4999')?.x === 1234.56 && pick(desks, 0).board.size === 5012)
   })
 
+  it('takes in a drawing from a file that is too long for one bundle', async () => {
+    const desks = await together(new Hall(), new Drive(), ['1', '2'])
+    const points = Array.from({ length: 60_000 }, (_, at) => at + 0.25)
+    pick(desks, 0).change(adding([box('long', { kind: 'pen', points, more: { other: 'x'.repeat(70_000) } })]))
+    await until(() => isEven(desks) && (pick(desks, 1).board.get('long')?.points.length ?? 0) > 1000)
+    expect(pick(desks, 0).room.store.get().refused).toBe(0)
+  })
+
   it('goes on when one part is refused, and says so', async () => {
     const hall = new Hall()
     const desks = await together(hall, new Drive(), ['1', '2'])
