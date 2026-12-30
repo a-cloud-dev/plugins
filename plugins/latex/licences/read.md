@@ -65,7 +65,12 @@ beside the release. The app itself holds only the files typesetting needs.
 | One for each language: MIT, LPPL, GPL, LGPL, MPL, BSD, Unlicense, public domain, or free copying in words of the author | hyphenation patterns |
 
 `preprint` states LPPL in its header and in its README. Its file `authblk.sty` also
-repeats an older note, "non-profit purposes". The newer statement was taken.
+repeats an older note, "non-profit purposes". It stays: the README, written by the holder of the
+copyright, puts "these packages" under LPPL as a whole, the header of the file itself does the same, and
+Debian carries it in `texlive-latex-extra` of its free section.
+
+`tikz-kalender` says CC BY-SA without a version; the catalogue of CTAN names 1.0, so that text is here.
+`facture` names CC BY-SA 2.0 in its French form.
 
 ## Words that are not the licence
 

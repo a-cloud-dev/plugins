@@ -53,7 +53,7 @@ name = "A selection of the packages, fonts and hyphenation patterns of TeX Live 
 source = "https://ctan.org, https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2026/texlive-20260301-texmf.tar.xz (SHA-256 349eb7c5c2c15333d77490a52934b053c6dcb88834f2224978f7a4edf67940e7)"
 licence = "LPPL-1.3c, GPL, MIT, OFL-1.1 and others, named for each package in the texts"
 files = ["../surface/assets/tex/base.bin", "../surface/assets/tex/pdflatex.bin", "../surface/assets/tex/xelatex.bin", "../surface/assets/tex/index.bin", "../surface/assets/tex/0*.bin", "../surface/assets/tex/1*.bin", "../surface/assets/tex/2*.bin", "../surface/assets/tex/3*.bin", "../surface/assets/tex/4*.bin", "../surface/assets/tex/5*.bin", "../surface/assets/tex/6*.bin", "../surface/assets/tex/7*.bin", "../surface/assets/tex/8*.bin", "../surface/assets/tex/9*.bin"]
-texts = ["tex/ctan.txt", "tex/packages.txt", "tex/ec.txt", "tex/lppl-1-3c.txt", "tex/gpl-2.txt", "tex/gpl-3.txt", "tex/agpl-3.txt", "tex/lgpl-2.1.txt", "tex/lgpl-3.txt", "tex/mpl-2.txt", "tex/cecill-b.txt", "tex/ofl-1.1.txt", "tex/gust-font.txt", "tex/apache-2.txt", "tex/fdl-1.3.txt", "tex/cc0.txt", "tex/cc-by-4.txt", "tex/cc-by-sa-4.txt"]
+texts = ["tex/ctan.txt", "tex/packages.txt", "tex/ec.txt", "tex/lppl-1-3c.txt", "tex/gpl-2.txt", "tex/gpl-3.txt", "tex/agpl-3.txt", "tex/lgpl-2.1.txt", "tex/lgpl-3.txt", "tex/mpl-2.txt", "tex/cecill-b.txt", "tex/ofl-1.1.txt", "tex/gust-font.txt", "tex/apache-2.txt", "tex/fdl-1.3.txt", "tex/cc0.txt", "tex/cc-by-3.txt", "tex/cc-by-4.txt", "tex/cc-by-sa-1.txt", "tex/cc-by-sa-2-fr.txt", "tex/cc-by-sa-3.txt", "tex/cc-by-sa-4.txt"]
 
 [[data]]
 name = "PDF.js, which shows the pages"
