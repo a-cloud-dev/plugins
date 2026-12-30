@@ -46,3 +46,16 @@ test('a new owner is asked for before anybody gets a right', async () => {
   expect(rights()).toEqual(['/projects/7/sharing', '/projects/7/owner'])
   page.close()
 })
+
+test('a reader asks for the right to write, and the owner lands at the sharing', async () => {
+  const desk = { id: 7, title: 'Harbour', main: 'main.tex', me: 'user:2', entries: [], remarks: [], saved: 0, left_out: 0, past: [] }
+  const reader = await openPage({ view: 'Desk', data: { ...desk, role: 'view' } })
+  await reader.fileBar().press('wish')
+  expect(reader.visits.find(({ path }) => path === '/projects/7/wish')?.method).toBe('post')
+  await expect.poll(() => JSON.stringify(reader.all('Toast').map(({ props }) => props))).toContain('The owner has been told')
+  reader.close()
+  const owner = await openPage({ view: 'Desk', data: { ...desk, role: 'owner', shares: true } })
+  expect(owner.find('Dialog', 'Who can open this project').props.open).toBe(true)
+  expect(JSON.stringify(owner.find('FileBar').props)).not.toContain('Ask to write')
+  owner.close()
+})

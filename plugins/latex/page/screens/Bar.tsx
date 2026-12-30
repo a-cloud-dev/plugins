@@ -43,6 +43,7 @@ export function Bar({ title, told, open, mayWrite, mayShare, onAction, onRename,
           icon: 'more',
           items: [
             ...(mayWrite ? [{ id: 'suggest', label: t('bar.suggest'), checked: told.suggesting }] : []),
+            ...(mayWrite || mayShare ? [] : [{ id: 'wish', label: t('bar.wish'), icon: 'edit' as const }]),
             { id: 'past', label: t('bar.past'), icon: 'clock' },
             { id: 'symbols', label: t('bar.symbols'), icon: 'function' },
             ...(isNarrow ? [] : [{ id: 'find', label: t('bar.find'), icon: 'search' as const, keys: 'mod+shift+f' }, { id: 'count', label: t('bar.count'), icon: 'sum' as const }]),

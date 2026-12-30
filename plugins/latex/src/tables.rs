@@ -173,6 +173,17 @@ pub struct KeptPdf {
 }
 
 #[derive(Table)]
+#[table(unique(project, person))]
+pub struct Wish {
+    pub id: Id,
+    #[references(Project, on_delete = cascade)]
+    pub project: Id,
+    #[person(goes)]
+    pub person: String,
+    pub at: Timestamp,
+}
+
+#[derive(Table)]
 pub struct Library {
     pub id: Id,
     #[unique]

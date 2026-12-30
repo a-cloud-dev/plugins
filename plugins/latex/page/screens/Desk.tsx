@@ -40,14 +40,14 @@ function useEntries(id: string, surface: ReturnType<typeof useSurface>, tell: (w
   }
 }
 
-export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex', language = '', role = 'view', me = '', entries = [], remarks = [], sharing, left_out: left = 0, is_rich: isRich = false, file, remark, kept_pdf: kept, past = [], only_pages: isPages = false, is_template: isTemplate = false, has_doi: hasDoi = false, has_code: hasCode = false, has_zotero: hasZotero = false, unpack, fetches = false }: Partial<Props>) {
+export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex', language = '', role = 'view', me = '', entries = [], remarks = [], sharing, left_out: left = 0, is_rich: isRich = false, file, remark, kept_pdf: kept, past = [], only_pages: isPages = false, is_template: isTemplate = false, has_doi: hasDoi = false, has_code: hasCode = false, has_zotero: hasZotero = false, unpack, fetches = false, shares = false }: Partial<Props>) {
   const id = String(given)
   const t = useT()
   const call = useCall()
   const visit = useVisit()
   const surface = useSurface()
   const [told, setTold] = useState<Told>(UNTOLD)
-  const [open, setOpen] = useState<'share' | 'settings' | 'pages' | 'code' | 'zotero' | null>(null)
+  const [open, setOpen] = useState<'share' | 'settings' | 'pages' | 'code' | 'zotero' | null>(shares ? 'share' : null)
   const [turn, setTurn] = useState(0)
   const [linked, setLinked] = useState('')
   const askAgain = () => void visit('get', get(`/projects/${id}`), {}, { only: ['entries'], background: true })
@@ -121,8 +121,13 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     if (type === 'left') say(t('left.late'))
     if (type === 'news') show(newsIn(data))
   }
+  const wish = async () => {
+    const wrong = Object.values((await call('post', post(`/projects/${id}/wish`))).errors)[0]
+    say(wrong === undefined ? t('wish.sent') : wrong.startsWith('failed') ? t('refused') : wrong)
+  }
   const run = (action: string) => {
     if (action === 'share' || action === 'settings' || action === 'code' || action === 'zotero') setOpen(action)
+    else if (action === 'wish') void wish()
     else if (action === 'write') void visit('get', get(`/projects/${id}`))
     else surface.send('run', action)
   }

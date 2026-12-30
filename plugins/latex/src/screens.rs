@@ -13,7 +13,6 @@ mod handlers {
     use crate::entries::{self, Holds};
     use crate::history::Late;
     use crate::language::refuse;
-    use crate::long::{self, Place};
     use crate::people::{self, wrote};
     use crate::projects::{self, ProjectInput};
     use crate::remarks::{self, RemarkInput, StateInput};
@@ -285,11 +284,7 @@ mod handlers {
     #[get("/projects/{id}/entries/{entry}", read_only)]
     fn entry_text(id: Id, entry: Id, asked: Query<PartQuery>) -> Result<Answer> {
         any(id, Role::View)?;
-        let entry = entries::get(id, entry)?;
-        if entry.kind != "text" {
-            return Err(Error::not_found());
-        }
-        data(&long::part(Place::Entry, entry.id, asked.part)?)
+        data(&entries::part(id, entry, asked.part)?)
     }
 
     #[put("/projects/{id}/entries/{entry}")]
@@ -318,6 +313,11 @@ mod handlers {
             &input.id,
             input.role,
         ))
+    }
+
+    #[post("/projects/{id}/wish")]
+    fn wish(id: Id) -> Result<Answer> {
+        did(notify::wish(&current(id, Role::View)?))
     }
 
     #[put("/projects/{id}/owner")]

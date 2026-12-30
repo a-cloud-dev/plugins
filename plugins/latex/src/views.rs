@@ -27,6 +27,7 @@ pub struct Desk {
     pub saved: i64,
     pub left_out: usize,
     pub is_template: bool,
+    pub shares: bool,
     pub unpack: Option<Id>,
     pub fetches: bool,
     pub has_doi: bool,

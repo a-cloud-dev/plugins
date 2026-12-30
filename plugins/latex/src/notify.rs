@@ -4,7 +4,7 @@ use acloud::db::statement;
 use acloud::notifications::Notification;
 use acloud::prelude::*;
 
-use crate::access::Held;
+use crate::access::{Held, Role};
 use crate::people::Names;
 use crate::tables::Project;
 
@@ -98,6 +98,30 @@ fn tell(held: &Held, kind: &str, thread: Id, people: &BTreeSet<String>) -> Resul
 pub fn given(held: &Held, to: &str) -> Result<()> {
     let path = format!("/projects/{}", held.project.id);
     send(held, "given", path, &[to.to_owned()])
+}
+
+pub fn wish(held: &Held) -> Result<()> {
+    if held.role >= Role::Edit {
+        return Ok(());
+    }
+    let made = statement(
+        "INSERT INTO wish (project, person, at) VALUES ($1, $2, now())
+         ON CONFLICT (tenant, project, person) DO UPDATE SET at = excluded.at
+         WHERE wish.at < now() - interval '1 day'",
+    )
+    .bind(held.project.id)
+    .bind(held.me.clone())
+    .execute()?;
+    if made == 0 {
+        return Ok(());
+    }
+    let path = format!("/projects/{}?shares=true", held.project.id);
+    send(
+        held,
+        "wish",
+        path,
+        std::slice::from_ref(&held.project.owner),
+    )
 }
 
 fn send(held: &Held, kind: &str, path: String, people: &[String]) -> Result<()> {

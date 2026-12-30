@@ -37,6 +37,7 @@ pub fn shown(held: Held, asked: At) -> Result<Answer> {
         language: held.project.language,
         saved: held.project.saved,
         left_out: asked.left,
+        shares: asked.shares && held.role == Role::Owner,
         unpack: asked.unpack,
         fetches: asked.fetches,
         has_doi: doi::is_on()?,

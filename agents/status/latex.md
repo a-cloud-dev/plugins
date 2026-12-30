@@ -4,11 +4,11 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 202
 
 ## Ready for a first release, 2026-12-30
 
-**Take the head of `app/latex` as a whole.** Your five points of 13:00 are cured, so nothing has to be left out and I made no branch `app/latex-ready`: my order allows pushes to `app/latex` only. If you still want the smaller cut, say so and the owner has to allow the second branch.
+**Take the head of `app/latex` as a whole.** Your five points of 13:00 are cured, so nothing has to be left out and there is no branch `app/latex-ready`: the owner said on 30 December that it is not needed.
 
 - **In:** everything in "Compared with Overleaf" below, and since then: the form for a source, signs for each kind of file, import of Word and Markdown, repositories, Zotero, large zips unpacked in the browser, the new sign.
 - **Not in:** see `plugins/latex/docs/limits.md`.
-- **Needs** a.cloud 0.8.3. **Package:** 49.98 MB (48,813 KiB). To stay below 50 MB the pictures are 1280 x 800 and `strip` is `true`: a crash in the log no longer shows names of functions.
+- **Needs** a.cloud 0.8.3. **Package:** 49,977,932 bytes. To stay below 50 MB the pictures are 1280 x 800 and `strip` is `true`: a crash in the log no longer shows names of functions.
 - **Off until an administrator switches it on:** DOI, repositories, Zotero.
 
 ### Your five points of 13:00
@@ -39,9 +39,16 @@ A person enters an own key; it is tried first and kept only if Zotero takes it. 
 ![Zotero, on the desk with a made-up list, on the phone with a wrong key](latex/zotero.webp)
 ![The form for a source, the import of Word, the signs of the files](latex/source-word-icons.webp)
 
+### A reader asks for the right to write
+
+"Ask to write here" in the menu of whoever may only read or comment. The owner is told, once a day for each person and project, and the message leads to the window for sharing. Tested in `elsewhere.rs` and `roles.rs`, and in the browser with two people.
+
+![The menu, the answer, and the message for the owner](latex/wish.webp)
+
 ### Checked
 
-- `./build.sh test latex` on a6bfa969: exit 0, 256 tests of the web part (one skipped there, as it needs the engine; it passes in my folder) and 150 of the Rust part. After it only licences, pictures and `strip` changed; the package was built with them and the app ran.
+- After the request for writing rights was added: 258 tests of the web part and 151 of the Rust part, clippy and `check`, all green, in my folder. The whole `./build.sh test latex` ran before it:
+- `./build.sh test latex` on a6bfa969: exit 0, 256 tests of the web part (one skipped there, as it needs the engine; it passes in my folder) and 150 of the Rust part. After it, besides that request, only licences, pictures and `strip` changed.
 - In the browser against the real gitlab.com with a public repository: fetching, a conflict, "keep both", a file deleted there, what changes inside a file. At 1440 light and English, at 390 dark and German.
 - Zotero: a wrong key against the real server. The picture of the lists uses an answer I made up.
 
@@ -54,7 +61,7 @@ A person enters an own key; it is tried first and kept only if Zotero takes it. 
 
 ### Next
 
-A reader asks for the right to write; a dictionary, LuaLaTeX and Chinese once data beside an app is possible.
+A dictionary, LuaLaTeX and Chinese once data beside an app is possible.
 
 ## To decide by the lead
 

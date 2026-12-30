@@ -143,6 +143,8 @@ export const en = {
   'state.refused': 'Not saved yet, your text is kept here',
   'state.long': 'Not saved: a text is longer than 2 MB',
   'state.read': 'Read only',
+  'bar.wish': 'Ask to write here',
+  'wish.sent': 'The owner has been told.',
   'share.title': 'Who can open this project',
   'give': 'Make owner',
   'give.group': 'Only one person can own the project, not a group.',

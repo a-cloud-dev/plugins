@@ -109,6 +109,14 @@ pub fn at(project: Id, path: &str) -> Result<Option<Item>> {
     Ok(row.map(|row| Item::from(project, row)))
 }
 
+pub fn part(project: Id, entry: Id, number: i32) -> Result<long::Part> {
+    let entry = get(project, entry)?;
+    match entry.kind == "text" {
+        true => long::part(long::Place::Entry, entry.id, number),
+        false => Err(Error::not_found()),
+    }
+}
+
 pub fn get(project: Id, id: Id) -> Result<Item> {
     let row: Option<Row> = statement(
         "SELECT id, path, kind, blob, linked, media_type, size FROM entry WHERE project = $1 AND id = $2",

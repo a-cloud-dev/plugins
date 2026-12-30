@@ -145,6 +145,8 @@ export const de: Record<keyof typeof en, string> = {
   'state.refused': 'Noch nicht gespeichert, dein Text bleibt hier',
   'state.long': 'Nicht gespeichert: Ein Text ist länger als 2 MB',
   'state.read': 'Nur lesen',
+  'bar.wish': 'Um Schreibrecht bitten',
+  'wish.sent': 'Die Person, der das Projekt gehört, weiß Bescheid.',
   'share.title': 'Wer dieses Projekt öffnen kann',
   'give': 'Projekt übergeben',
   'give.group': 'Das Projekt kann nur einer Person gehören, nicht einer Gruppe.',

@@ -24,6 +24,8 @@ pub struct Words {
 #[data]
 pub struct At {
     #[serde(default)]
+    pub shares: bool,
+    #[serde(default)]
     pub unpack: Option<Id>,
     #[serde(default)]
     pub left: usize,

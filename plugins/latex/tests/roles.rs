@@ -89,6 +89,7 @@ fn ways(entry: i64, spare: i64, linked: i64, packed: i64, version: &Value) -> Ve
     let mut ways = vec![
         way(Method::Get, "", json!({}), VIEW),
         way(Method::Post, "/copy", json!({"title": "Copy"}), VIEW),
+        way(Method::Post, "/wish", json!({}), VIEW),
         way(Method::Put, "/starred", json!({"on": true}), VIEW),
         way(Method::Put, "/archived", json!({"on": true}), VIEW),
         way(Method::Put, "/tags", json!({"tags": ["a"]}), VIEW),

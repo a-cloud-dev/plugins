@@ -7,7 +7,8 @@ use crate::access::belongs_to;
 use crate::tables::Project;
 use crate::tidying;
 
-const OWN: [&str; 4] = [
+const OWN: [&str; 5] = [
+    "DELETE FROM wish WHERE person = $1",
     "DELETE FROM mentioned WHERE person = $1",
     "DELETE FROM shelf WHERE person = $1",
     "DELETE FROM habit WHERE person = $1",
