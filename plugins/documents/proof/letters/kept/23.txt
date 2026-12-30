@@ -1,0 +1,25 @@
+Copperleaf Logistics Inc.		Earnings Statement
+700 Depot Way		Advice No. DD-20551
+Sparrow Gap, NV 89999		Pay Date: 04/11/2025
+		Period: 03/23/2025 - 04/05/2025
+
+Employee: Tamsin O. Birdwhistle		Employee ID: 06618
+Filing status: Single		SSN: XXX-XX-0042
+
+Earnings	Rate	Hours	This Period	Year to Date
+Regular	22.50	72.00	1,620.00	12,960.00
+Overtime	33.75	4.00	135.00	540.00
+Gross Pay			1,755.00	13,500.00
+
+Deductions
+Federal Income Tax			-139.60	-1,071.00
+Social Security			-108.81	-837.00
+Medicare			-25.45	-195.75
+Medical pre-tax			-62.30	-498.40
+401(k)			-52.70	-405.00
+Net Pay			1,366.14	10,492.85
+
+Deposited to checking account ending 7719			$1,366.14
+
+THIS IS NOT A CHECK - NON-NEGOTIABLE
+Vacation balance: 41.5 hrs    Sick balance: 16.0 hrs

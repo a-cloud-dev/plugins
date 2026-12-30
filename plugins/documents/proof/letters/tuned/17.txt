@@ -1,0 +1,36 @@
+Aguas de Valdeoca, S.A.
+C.I.F. A-00012345
+Plaza del Pozo, 1 - 18999 Valdeoca
+Atención al cliente: 900 000 212
+
+FACTURA DE AGUA
+Nº de factura: A25/0099127
+Fecha de emisión: 6 de mayo de 2025
+Periodo de facturación: 01/02/2025 a 31/03/2025
+Nº de contrato: 7741209
+
+Titular: Remedios Olivenza Tarrago
+NIF: 00000014Z
+Dirección de suministro: C/ Almendro 23, 2º B
+
+D. / Dña.
+REMEDIOS OLIVENZA TARRAGO
+C/ ALMENDRO 23, 2º B
+18999 VALDEOCA (GRANADELLA)
+
+Lectura anterior 01/02: 1.204 m3    Lectura actual 31/03: 1.231 m3
+Consumo: 27 m3
+
+CONCEPTOS	IMPORTE
+Cuota fija de servicio	12,40
+Consumo bloque 1 (20 m3 x 0,68)	13,60
+Consumo bloque 2 (7 m3 x 1,12)	7,84
+Alcantarillado	8,25
+Canon de depuración	6,20
+Base imponible	48,29
+IVA 10 %	4,83
+
+TOTAL FACTURA	53,12 €
+
+Domiciliación bancaria: fecha de cargo 20/05/2025
+IBAN ES00 9999 0001 **** **** 4471

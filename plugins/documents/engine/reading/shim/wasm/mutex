@@ -1,0 +1,7 @@
+#pragma once
+#include_next <mutex>
+#include <utility>
+namespace std {
+struct quiet_mutex { void lock() {} void unlock() {} bool try_lock() { return true; } };
+}
+#define mutex quiet_mutex

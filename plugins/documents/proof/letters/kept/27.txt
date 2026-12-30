@@ -1,0 +1,27 @@
+BULLETIN DE PAIE	Période du 01/12/2024 au 31/12/2024
+	Paiement le 31/12/2024 par virement
+
+SARL Le Fournil d'Ambroise	Matricule S00342
+8 rue du Four	M. Corentin LESTRADIER
+35999 CHÂTEAU-MERLAN	27 rue des Lavandières
+SIRET 000 342 118 00011  APE 1071C	35999 CHÂTEAU-MERLAN
+Convention : Boulangerie-pâtisserie artisanale	N° SS 1 88 04 35 000 118 42
+
+Emploi : Boulanger qualifié  Coeff. 185   Entrée le 02/05/2019
+
+Rubrique	Base	Taux	Part salarié	Part employeur
+Salaire de base	151,67	13,20	2 002,04
+Heures supp. 25 %	17,33	16,50	285,95
+Salaire brut			2 287,99
+Santé, prévoyance	2 287,99		-24,48	-190,22
+Retraite	2 287,99		-258,77	-388,96
+CSG déductible	2 247,95	6,80 %	-152,86
+CSG/CRDS non déductible	2 247,95	2,90 %	-65,19
+Allègement heures supp.			+32,34
+Net imposable			1 884,22
+Impôt prélevé à la source	1 884,22	1,83 %	-34,48
+
+NET À PAYER			1 784,55 €
+
+Congés acquis : 15,00   pris : 6,00   solde : 9,00
+Dans votre intérêt, conservez ce bulletin sans limitation de durée.
