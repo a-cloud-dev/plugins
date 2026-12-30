@@ -1,7 +1,7 @@
 #[acloud::pages]
 mod handlers {
     use acloud::blobs::Blob;
-    use acloud::pages::{Answer, Presentation, data, done, files, invalid, redirect, show, wants};
+    use acloud::pages::{Answer, data, done, files, invalid, redirect, show};
     use acloud::prelude::*;
 
     use crate::access::{Role, any, current};
@@ -10,6 +10,7 @@ mod handlers {
         PartQuery, PathInput, PdfInput, RestoreInput, SaveInput, ShareInput, TagsInput, TextQuery,
         Words,
     };
+    use crate::code::{self, KeyInput, PullInput, PushInput, Wanted};
     use crate::entries::{self, Holds};
     use crate::history::Late;
     use crate::language::refuse;
@@ -18,8 +19,8 @@ mod handlers {
     use crate::projects::{self, ProjectInput};
     use crate::remarks::{self, RemarkInput, StateInput};
     use crate::tables::Project;
-    use crate::views::{Desk, Open, Past, Projects, brought, to};
-    use crate::{changes, doi, drive, history, links, notify, room, shelf, sources, taking};
+    use crate::views::{Open, Past, Projects, brought, to};
+    use crate::{changes, desk, doi, drive, history, links, notify, room, shelf, sources, taking};
 
     fn changing(id: Id) -> Result<Project> {
         let project = current(id, Role::Edit)?.project;
@@ -50,6 +51,45 @@ mod handlers {
         Ok(brought(&project, left_out))
     }
 
+    #[post("/projects/code")]
+    fn begin_from_code(input: Json<Wanted>) -> Result<Answer> {
+        let (project, left_out) = code::begin(&input)?;
+        Ok(brought(&project, left_out))
+    }
+
+    #[get("/projects/{id}/code")]
+    fn code_shown(id: Id) -> Result<Answer> {
+        data(&code::shown(&current(id, Role::Edit)?)?)
+    }
+
+    #[put("/projects/{id}/code")]
+    fn code_connect(id: Id, input: Json<Wanted>) -> Result<Answer> {
+        code::connect(&current(id, Role::Owner)?, &input)?;
+        Ok(done())
+    }
+
+    #[delete("/projects/{id}/code")]
+    fn code_unlink(id: Id) -> Result<Answer> {
+        code::unlink(current(id, Role::Owner)?.project.id)?;
+        Ok(done())
+    }
+
+    #[put("/projects/{id}/code/key")]
+    fn code_key(id: Id, input: Json<KeyInput>) -> Result<Answer> {
+        code::write_key(&current(id, Role::Edit)?, &input.key)?;
+        Ok(done())
+    }
+
+    #[post("/projects/{id}/code/fetch")]
+    fn code_fetch(id: Id, input: Json<PullInput>) -> Result<Answer> {
+        data(&code::pull(&current(id, Role::Edit)?, &input)?)
+    }
+
+    #[post("/projects/{id}/code/send")]
+    fn code_send(id: Id, input: Json<PushInput>) -> Result<Answer> {
+        data(&code::push(&current(id, Role::Edit)?, &input)?)
+    }
+
     #[post("/projects/from-files")]
     fn begin_from_files(input: Json<FromFiles>) -> Result<Answer> {
         let (project, left_out) = drive::begin(&input.file)?;
@@ -66,51 +106,7 @@ mod handlers {
 
     #[get("/projects/{id}", read_only)]
     fn desk(id: Id, asked: Query<At>) -> Result<Answer> {
-        let held = any(id, Role::View)?;
-        let mut entries = entries::list(id)?;
-        let mut linked = Vec::new();
-        links::show(&mut entries, |key, file| {
-            linked.push((key.to_owned(), file.to_owned()));
-        })?;
-        let blobs: Vec<String> = entries
-            .iter()
-            .filter(|entry| entry.kind == "file")
-            .filter_map(|entry| entry.blob.clone())
-            .collect();
-        let is_asked = held.role == Role::Owner && wants("sharing");
-        let sharing = is_asked.then(|| people::sharing(&held)).transpose()?;
-        let kept_pdf = drive::kept(&held)?;
-        let past = asked.past.map(|version| changes::blobs_in(id, version));
-        let past = past.transpose()?.unwrap_or_default();
-        let mut answer = show(&Desk {
-            id,
-            sharing,
-            entries,
-            remarks: remarks::list(id)?,
-            role: held.role,
-            me: held.me,
-            trashed: held.project.trashed_at.is_some(),
-            title: held.project.title,
-            main: held.project.main,
-            program: held.project.program,
-            language: held.project.language,
-            saved: held.project.saved,
-            left_out: asked.left,
-            has_doi: doi::is_on()?,
-            is_template: held.project.is_template == Some(true),
-            file: asked.file,
-            remark: asked.remark,
-            kept_pdf,
-            is_rich: shelf::is_rich()?,
-            only_pages: asked.pages,
-            past: past.clone(),
-        })?;
-        let old = past.into_iter().filter(|blob| !blobs.contains(blob));
-        for blob in old.chain(blobs.iter().cloned()) {
-            answer = answer.kept_file(&blob, &blob, Presentation::Inline);
-        }
-        answer = links::with(answer, &linked);
-        Ok(answer.watch(Subject::new("project", id), &[]))
+        desk::shown(any(id, Role::View)?, asked.0)
     }
 
     #[put("/projects/{id}")]

@@ -13,6 +13,12 @@ const MOST_ENTRY: usize = 64 * 1024;
 struct Options {
     #[setting(default = false)]
     sources_by_doi: bool,
+    #[setting(default = false)]
+    code_hosts: bool,
+}
+
+pub fn has_code() -> Result<bool> {
+    Ok(Options::load()?.code_hosts)
 }
 
 pub fn is_on() -> Result<bool> {

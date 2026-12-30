@@ -2,11 +2,22 @@
 keeps = true
 
 [fetch]
-hosts = ["doi.org", "api.crossref.org", "data.crosscite.org"]
+hosts = ["doi.org", "api.crossref.org", "data.crosscite.org", "api.github.com", "codeload.github.com", "gitlab.com"]
+
+[secrets]
+own_keys = "Leave this empty: everyone brings an own key for GitHub, GitLab, Gitea or Forgejo"
+
+[servers.code]
+why = { en = "Projects are kept in step with repositories on these servers for GitLab, Gitea or Forgejo", de = "Projekte werden mit Repositories auf diesen Servern für GitLab, Gitea oder Forgejo abgeglichen" }
+many = true
 
 [settings.sources_by_doi]
 name = { en = "Sources by DOI", de = "Quellen über DOI" }
 hint = { en = "Whoever types a DOI into \\cite can have its details fetched from doi.org. Only the DOI is sent, by this server.", de = "Wer einen DOI in \\cite schreibt, kann sich die Angaben dazu von doi.org holen lassen. Gesendet wird nur der DOI, von diesem Server aus." }
+
+[settings.code_hosts]
+name = { en = "GitHub and GitLab", de = "GitHub und GitLab" }
+hint = { en = "Whoever may write in a project can send its files to a repository and fetch them from there, each with an own key. The files then leave this cloud.", de = "Wer in einem Projekt schreiben darf, kann dessen Dateien an ein Repository senden und von dort holen, jede Person mit eigenem Schlüssel. Die Dateien verlassen dabei diese Cloud." }
 
 [notifications.mention]
 en = "{person} mentioned you in {title}"

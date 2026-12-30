@@ -260,7 +260,7 @@ pub fn text(project: Id, version: Id, path: &str, number: i32) -> Result<Part> {
     part(project, content, number)
 }
 
-fn body(project: Id, content: Id) -> Result<String> {
+pub fn body(project: Id, content: Id) -> Result<String> {
     owned(project, content)?;
     long::read(Place::Content, content)
 }
@@ -349,7 +349,7 @@ fn anew(project: &Project, kept: &Kept, holds: Holds) -> Result<()> {
     with_remarks(project, &entry)
 }
 
-fn all_anew(project: &Project, gone: Vec<(String, Holds)>) -> Result<()> {
+pub fn all_anew(project: &Project, gone: Vec<(String, Holds)>) -> Result<()> {
     let paths: BTreeSet<String> = gone.iter().map(|(path, _)| path.clone()).collect();
     entries::put_all(project.id, gone)?;
     for path in remarks::parked(project.id)? {
@@ -379,7 +379,7 @@ fn with_remarks(project: &Project, entry: &Item) -> Result<()> {
     }
 }
 
-fn put_back(project: &Project, kept: &Kept, entry: Option<Item>) -> Result<()> {
+pub fn put_back(project: &Project, kept: &Kept, entry: Option<Item>) -> Result<()> {
     let holds = holding(project.id, kept)?;
     let Some(entry) = entry else {
         return anew(project, kept, holds);

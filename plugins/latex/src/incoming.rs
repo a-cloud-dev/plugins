@@ -14,6 +14,7 @@ use rawzip::{
 
 use crate::entries::{self, Holds, MOST_ENTRIES, MOST_TEXT, MOST_TEXTS};
 use crate::language::refuse;
+use crate::marks;
 use crate::paths;
 
 const PIECE: usize = 512 * 1024;
@@ -160,7 +161,13 @@ fn opened(archive: &ZipArchive<Disk>, one: &Packed, room: &mut i64) -> Result<Ho
     unpacked(&mut whole.by_ref().take(most), one, room)
 }
 
-pub fn from_zip(blob: Blob) -> Result<Brought> {
+pub struct Opened {
+    archive: ZipArchive<Disk>,
+    found: Vec<Packed>,
+    pub left_out: usize,
+}
+
+pub fn open(blob: Blob) -> Result<Opened> {
     let size = blob.size;
     let disk = Disk {
         blob,
@@ -170,26 +177,78 @@ pub fn from_zip(blob: Blob) -> Result<Brought> {
     let locator = ZipLocator::new();
     let archive = locator.locate_in_reader(disk, &mut buffer, size);
     let archive = archive.map_err(|_| broken())?;
-    let (found, mut left_out) = listed(&archive)?;
+    let (mut found, mut left_out) = listed(&archive)?;
     let all: Vec<&str> = found.iter().map(|one| one.path.as_str()).collect();
     let above = shared_folder(&all).unwrap_or_default();
+    let mut seen = BTreeSet::new();
+    let count = found.len();
+    found.retain_mut(|one| {
+        if let Some(inner) = one.path.strip_prefix(&above) {
+            one.path = inner.to_owned();
+        }
+        seen.insert(one.path.to_lowercase())
+    });
+    left_out += count - found.len();
+    Ok(Opened {
+        archive,
+        found,
+        left_out,
+    })
+}
+
+impl Opened {
+    pub fn paths(&self) -> impl Iterator<Item = (usize, &str)> {
+        let paths = self.found.iter().map(|one| one.path.as_str());
+        paths.enumerate()
+    }
+
+    pub fn holds(&self, at: usize, room: &mut i64) -> Result<Holds> {
+        let one = self.found.get(at).ok_or_else(Error::not_found)?;
+        opened(&self.archive, one, room)
+    }
+
+    pub fn may_be_text(&self, at: usize) -> bool {
+        self.found.get(at).is_some_and(|one| {
+            one.size <= MOST_TEXT as u64 && paths::may_be_text(paths::name(&one.path))
+        })
+    }
+
+    pub fn mark(&self, at: usize) -> Result<String> {
+        let one = self.found.get(at).ok_or_else(Error::not_found)?;
+        let mut hash = marks::begin(one.size);
+        let entry = self.archive.get_entry(one.way).map_err(|_| broken())?;
+        let mut whole: Box<dyn Read> = if one.is_deflated {
+            Box::new(entry.verifying_reader(DeflateDecoder::new(entry.reader())))
+        } else {
+            Box::new(entry.verifying_reader(entry.reader()))
+        };
+        let mut piece = vec![0; PIECE];
+        let mut left = one.size;
+        while left > 0 {
+            let length = whole.read(&mut piece).map_err(|_| broken())?;
+            if length == 0 {
+                break;
+            }
+            marks::more(&mut hash, &piece[..length]);
+            left = left.saturating_sub(length as u64);
+        }
+        Ok(marks::end(hash))
+    }
+}
+
+pub fn from_zip(blob: Blob) -> Result<Brought> {
+    let zip = open(blob)?;
     let mut room = MOST_TEXTS;
     let mut files = Vec::new();
-    let mut seen = BTreeSet::new();
-    for one in &found {
-        let path = one.path.strip_prefix(&above).unwrap_or(&one.path);
-        if seen.insert(path.to_lowercase()) {
-            files.push((path.to_owned(), opened(&archive, one, &mut room)?));
-        } else {
-            left_out += 1;
-        }
+    for (at, path) in zip.paths() {
+        files.push((path.to_owned(), zip.holds(at, &mut room)?));
     }
     let (main, program) = started(&files);
     Ok(Brought {
         files,
         main,
         program,
-        left_out,
+        left_out: zip.left_out,
     })
 }
 
@@ -198,7 +257,7 @@ fn says(text: &str, wanted: &str) -> bool {
     text.lines().any(plain)
 }
 
-fn started(files: &[(String, Holds)]) -> (String, String) {
+pub fn started(files: &[(String, Holds)]) -> (String, String) {
     let texts = files.iter().filter_map(|(path, holds)| match holds {
         Holds::Text(text) if paths::ending(path) == "tex" => Some((path, text)),
         _ => None,

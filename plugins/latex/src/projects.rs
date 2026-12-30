@@ -126,7 +126,7 @@ pub fn clean_title(title: &str) -> Result<String> {
     Ok(title)
 }
 
-fn make(title: &str, brought: Brought) -> Result<Project> {
+pub fn make(title: &str, brought: Brought) -> Result<Project> {
     let now = Timestamp::now();
     let me = me()?.id;
     let project = Project::insert(NewProject {
