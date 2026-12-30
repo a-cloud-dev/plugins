@@ -1,9 +1,11 @@
 import { ChangeSet } from '@codemirror/state'
+import type { EditorView } from '@codemirror/view'
 import { text } from '../core/fields.ts'
 import { mayWrite, type Entry } from '../core/given.ts'
 import { said } from '../core/words.ts'
-import { ownLine, pictureWords } from '../editor/inserting.ts'
+import { onOwnLine, ownLine, pictureWords } from '../editor/inserting.ts'
 import { hold, move, spots } from '../editor/spots.ts'
+import { isInTabular, isTextAt, rowsWords, tableIn, tabularWords } from '../editor/tabular.ts'
 import type { Around } from './around.ts'
 import { needs } from './needing.ts'
 import { folderOf, joinedPath } from './tree.ts'
@@ -18,6 +20,19 @@ export function pastedIn(data: DataTransfer | null, now: Date): File[] {
     const ending = ENDINGS[file.type]
     return ending ? [new File([file], `picture-${stamp}${at > 0 ? `-${at + 1}` : ''}.${ending}`, { type: file.type })] : []
   })
+}
+
+export function pasteTable(view: EditorView, path: string, html: string): boolean {
+  if (view.state.readOnly || !/\.(tex|ltx)$/i.test(path)) return false
+  const { from, to } = view.state.selection.main
+  const before = view.state.sliceDoc(0, from)
+  const rows = isTextAt(before) || isInTabular(before) ? tableIn(html) : null
+  if (!rows) return false
+  if (isInTabular(before)) {
+    const insert = rowsWords(rows)
+    view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, scrollIntoView: true, userEvent: 'input.paste' })
+  } else onOwnLine(view, `${tabularWords(rows)}\n`)
+  return true
 }
 
 export function droppedIn(data: DataTransfer | null): File[] {

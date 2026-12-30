@@ -4,7 +4,7 @@ import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { People } from '../ui/People.tsx'
 import { useAround } from '../ui/around.ts'
-import { droppedIn, pastedIn, type Pasting } from '../ui/pasting.ts'
+import { droppedIn, pastedIn, pasteTable, type Pasting } from '../ui/pasting.ts'
 
 export function Editor({ isHidden, pasting }: { isHidden: boolean; pasting: Pasting }) {
   const { work, runner } = useAround()
@@ -35,6 +35,15 @@ export function Editor({ isHidden, pasting }: { isHidden: boolean; pasting: Past
     event.preventDefault()
     event.stopPropagation()
   }
+  const paste = (event: ClipboardEvent) => {
+    const { target } = event
+    const isInField = target instanceof Element && target.closest('.rich-table') !== null
+    if (!isInField && work.editor && pasteTable(work.editor, path ?? '', event.clipboardData.getData('text/html'))) {
+      event.preventDefault()
+      return event.stopPropagation()
+    }
+    taken(event, pastedIn(event.clipboardData, new Date()))
+  }
   const drop = (event: DragEvent) => {
     const files = droppedIn(event.dataTransfer)
     const at = work.editor?.posAtCoords({ x: event.clientX, y: event.clientY }) ?? null
@@ -45,7 +54,7 @@ export function Editor({ isHidden, pasting }: { isHidden: boolean; pasting: Past
     <section className="editor" hidden={isHidden} aria-label={path ?? say(['Text', 'Text'])}>
       <People />
       {isSuggesting && active !== null ? <p className="suggesting">{say(['What you type is a suggestion.', 'Was du schreibst, ist ein Vorschlag.'])}</p> : null}
-      <div ref={place} className="code" hidden={!isReady || active === null} onPasteCapture={(event) => taken(event, pastedIn(event.clipboardData, new Date()))} onDropCapture={drop} />
+      <div ref={place} className="code" hidden={!isReady || active === null} onPasteCapture={paste} onDropCapture={drop} />
       {isReady && active === null ? <p className="quiet">{say(['Choose a file, or begin a new one.', 'Wähle eine Datei oder beginne eine neue.'])}</p> : null}
       {isReady ? null : <p className="quiet">{say(['Opening…', 'Wird geöffnet …'])}</p>}
     </section>
