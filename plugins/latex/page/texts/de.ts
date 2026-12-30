@@ -86,6 +86,8 @@ export const de: Record<keyof typeof en, string> = {
   'bar.write': 'Zurück zum Text',
   'bar.larger': 'Größere Buchstaben',
   'bar.smaller': 'Kleinere Buchstaben',
+  'apart.on': 'Verbunden',
+  'apart.off': 'Keine Verbindung',
   'bar.symbols': 'Symbole',
   'bar.find': 'In allen Dateien suchen',
   'bar.log': 'Rohes Protokoll',

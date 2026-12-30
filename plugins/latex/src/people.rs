@@ -194,5 +194,8 @@ pub fn give(held: &Held, id: &str) -> Result<()> {
     item.share(&Grantee::User(held.me.clone()), Role::Edit.actions())?;
     item.transfer(&to)?;
     belongs_to(project.id, &to)?;
-    notify::given(held, &to)
+    if let Err(why) = acloud::db::attempt(|| notify::given(held, &to)) {
+        acloud::log::warn!("the new owner was not told: {}", why.message());
+    }
+    Ok(())
 }

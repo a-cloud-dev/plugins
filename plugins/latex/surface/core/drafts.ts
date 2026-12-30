@@ -3,6 +3,7 @@ import { remarking } from '../editor/choosing.ts'
 import { marked } from '../editor/marked.ts'
 import { others, othersIn, setOthers } from '../editor/others.ts'
 import { facingAt, proposed, proposing } from '../editor/proposal.ts'
+import { spots } from '../editor/spots.ts'
 import { setup } from '../editor/setup.ts'
 import { macrosOf, type Macros } from '../rich/formulas.ts'
 import { Pictures } from '../rich/pictures.ts'
@@ -80,7 +81,7 @@ export class Drafts {
     const kin = this.kin(id)
     const state = EditorState.create({
       doc: held?.total.apply(held.base) ?? doc,
-      extensions: [EditorState.changeFilter.of((change) => !change.docChanged || change.annotation(theirs) === true || (mayType(work) && !work.room.leftOver.includes(id))), setup(project, locale, work.room.mayWrite || seen.isSuggesting, kin), proposing(held), others, marked(work.talk.choose), mayRemark(seen) ? remarking(locale, work.talk.begin) : []],
+      extensions: [EditorState.changeFilter.of((change) => !change.docChanged || change.annotation(theirs) === true || (mayType(work) && !work.room.leftOver.includes(id))), setup(project, locale, work.room.mayWrite || seen.isSuggesting, kin), proposing(held), spots, others, marked(work.talk.choose), mayRemark(seen) ? remarking(locale, work.talk.begin) : []],
     })
     return kin ? state.update(pastFront(state)).state : state
   }

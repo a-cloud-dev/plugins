@@ -20,7 +20,8 @@ export function Bar({ title, told, open, mayWrite, mayShare, onAction, onRename,
   const isNarrow = useNarrow()
   const settings = mayWrite ? [{ id: 'settings', label: t('settings'), icon: 'settings' as const, separator: true }] : []
   const run = { id: told.busy ? 'stop' : 'typeset', label: t(told.busy ? 'bar.stop' : 'bar.typeset'), icon: told.busy ? ('close' as const) : ('play' as const), main: true }
-  if (isPages) return <FileBar title={title} icon={{ asset: 'logo.svg' }} back={{ label: t('all') }} start={[{ id: 'write', label: t('bar.write'), icon: 'edit' }]} end={[run]} onAction={onAction} onBack={onBack} />
+  const link = told.state === 'offline' ? { text: t('apart.off'), icon: 'offline' as const, signal: 'red' as const } : { text: t('apart.on'), icon: 'accept' as const }
+  if (isPages) return <FileBar title={title} icon={{ asset: 'logo.svg' }} back={{ label: t('all') }} status={link} start={[{ id: 'write', label: t('bar.write'), icon: 'edit' }]} end={[run]} onAction={onAction} onBack={onBack} />
   return (
     <FileBar
       title={title}

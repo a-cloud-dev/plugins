@@ -84,6 +84,8 @@ export const en = {
   'bar.write': 'Back to the text',
   'bar.larger': 'Larger letters',
   'bar.smaller': 'Smaller letters',
+  'apart.on': 'Connected',
+  'apart.off': 'No connection',
   'bar.symbols': 'Symbols',
   'bar.find': 'Search in all files',
   'bar.log': 'Raw log',

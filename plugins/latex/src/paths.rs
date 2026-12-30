@@ -74,6 +74,17 @@ pub fn inside(folder: &str, name: &str) -> String {
     }
 }
 
+pub fn free(path: &str, is_taken: impl Fn(&str) -> bool) -> String {
+    let name = path.len() - name(path).len();
+    let dot = path[name..].rfind('.').map_or(path.len(), |at| name + at);
+    let (start, ending) = path.split_at(dot);
+    (2..)
+        .map(|number| format!("{start}-{number}{ending}"))
+        .find(|path| !is_taken(path))
+        .filter(|_| is_taken(path))
+        .unwrap_or_else(|| path.to_owned())
+}
+
 pub fn ending(path: &str) -> String {
     let name = name(path);
     let after = name.rsplit_once('.').map_or(name, |(_, ending)| ending);
@@ -123,6 +134,15 @@ pub fn clean(path: &str) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_taken_name_gets_the_next_number() {
+        let taken = ["a.b/quay.png", "a.b/quay-2.png", "a.b/quay"];
+        let free = |path| super::free(path, |path| taken.contains(&path));
+        assert_eq!(free("a.b/quay.png"), "a.b/quay-3.png");
+        assert_eq!(free("a.b/quay"), "a.b/quay-2");
+        assert_eq!(free("quay.png"), "quay.png");
+    }
 
     #[test]
     fn a_path_names_all_folders_above_it() {

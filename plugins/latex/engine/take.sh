@@ -26,7 +26,7 @@ fetch() {
   mkdir -p "$got"
   echo "$sum  $got/$name" | sha256sum --status -c - 2>/dev/null && return
   rm -f "$got/$name"
-  curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --max-filesize "$most" -o "$got/$name" "$from"
+  (ulimit -f "$((most / 1024))" && exec curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --max-filesize "$most" -o "$got/$name" "$from") || refuse "What lies at $from could not be fetched, or is larger than 50 MB."
   echo "$sum  $got/$name" | sha256sum --status -c - || refuse "What lies at $from is not the engine this app was tried with."
 }
 

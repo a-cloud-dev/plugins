@@ -1,4 +1,4 @@
-import { EditorSelection, type ChangeSpec, type EditorState } from '@codemirror/state'
+import { EditorSelection, type ChangeSpec, type EditorState, type Text } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { isFormula } from './checking.ts'
 import { read, type Part, type Style } from '../rich/reading.ts'
@@ -115,13 +115,18 @@ export function putSymbol(view: Editing, command: string): void {
   view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + cursor }, scrollIntoView: true, userEvent: 'input' })
 }
 
-export function onOwnLine(view: Editing, words: string, cursor = words.length): void {
-  const { state } = view
-  const line = state.doc.lineAt(state.selection.main.to)
+export function ownLine(doc: Text, at: number, words: string): { from: number; to: number; insert: string } {
+  const line = doc.lineAt(Math.min(at, doc.length))
   const isEmpty = line.text.trim() === ''
   const before = isEmpty ? '' : '\n'
-  const next = line.number < state.doc.lines ? '' : '\n'
-  view.dispatch({ changes: { from: isEmpty ? line.from : line.to, to: line.to, insert: `${before}${words}${next}` }, selection: { anchor: (isEmpty ? line.from : line.to) + before.length + cursor }, scrollIntoView: true, userEvent: 'input' })
+  const next = line.number < doc.lines ? '' : '\n'
+  return { from: isEmpty ? line.from : line.to, to: line.to, insert: `${before}${words}${next}` }
+}
+
+export function onOwnLine(view: Editing, words: string, cursor = words.length): void {
+  const { doc, selection } = view.state
+  const changes = ownLine(doc, selection.main.to, words)
+  view.dispatch({ changes, selection: { anchor: changes.from + changes.insert.indexOf(words) + cursor }, scrollIntoView: true, userEvent: 'input' })
 }
 
 export const pictureWords = (path: string, wide: string, caption: string): string =>

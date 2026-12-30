@@ -77,6 +77,7 @@ fn ways(entry: i64, spare: i64, linked: i64, version: &Value) -> Vec<Way> {
             EDIT,
         ),
         way(Method::Post, "/files", json!({}), EDIT),
+        way(Method::Post, "/pictures", json!({}), EDIT),
         way(Method::Post, &format!("{at}/bring"), json!({}), EDIT),
         way(
             Method::Post,
@@ -146,7 +147,11 @@ fn every_way_opens_for_whom_it_is_meant_and_for_nobody_else() {
             let answer = desk.app.visit(method, &format!("{path}{rest}"), &input);
             let is_open = matches!(
                 answer,
-                Answer::Page(_) | Answer::Redirect(_) | Answer::Data(_) | Answer::Done
+                Answer::Page(_)
+                    | Answer::Redirect(_)
+                    | Answer::Data(_)
+                    | Answer::Done
+                    | Answer::Invalid(_)
             );
             assert_eq!(is_open, role >= need, "{name} {rest}: {answer:?}");
             assert!(

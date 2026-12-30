@@ -217,7 +217,7 @@ export class Workspace {
     } else if (changes) this.put(file, state, { changes, annotations })
   }
 
-  private put(file: string, state: EditorState, spec: TransactionSpec): void {
+  put(file: string, state: EditorState, spec: TransactionSpec): void {
     if (this.shown === file) this.editor?.dispatch(spec)
     else this.states.set(file, state.update(spec).state)
   }

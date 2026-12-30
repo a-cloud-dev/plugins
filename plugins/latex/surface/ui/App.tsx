@@ -79,7 +79,7 @@ function Desk({ filing }: { filing: Filing }) {
   const around = useAround()
   const { work, runner, tell } = around
   const say = useWords()
-  const pasting = useMemo(() => new Pasting(around, filing), [around, filing])
+  const pasting = useMemo(() => new Pasting(around), [around])
   const tools = useMemo(() => new Tools(around), [around])
   const letters = useMemo(() => new Letters(work.surface, () => work.editor?.requestMeasure()), [work])
   const [side, setSide] = useState<Side>('files')

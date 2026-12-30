@@ -1,39 +1,46 @@
 import type { Json } from '@a-cloud/ui/protocol'
-import type { SurfaceArea } from '@a-cloud/ui/surface'
+import type { SurfaceArea, SurfaceMessage } from '@a-cloud/ui/surface'
 import { vi } from 'vitest'
+import { isRecord } from '../core/fields.ts'
+import type { Entry } from '../core/given.ts'
 import { Workspace } from '../core/workspace.ts'
 import { Cloud } from './cloud.ts'
 
-type Wanted = { role: string; files: Record<string, string> }
+type Wanted = { role: string; files: Record<string, string>; more?: Entry[]; blobs?: Record<string, string>; refuses?: string; answer?: (type: string, wish: Record<string, unknown>) => Json }
 
 const none = () => () => undefined
 const nothing = () => Promise.resolve(null)
 const refused = () => Promise.reject(new Error('not on this desk'))
 
-export async function deskOf({ role, files }: Wanted) {
+export async function deskOf({ role, files, more = [], blobs = {}, refuses = '', answer }: Wanted) {
   vi.stubGlobal('document', { addEventListener: () => undefined, hidden: false })
   vi.stubGlobal('window', globalThis)
   const sent: { type: string; data: Json }[] = []
   const paths = Object.keys(files)
   const cloud = new Cloud(JSON.stringify({ files: Object.fromEntries(paths.map((path, at) => [String(at + 1), files[path]])) }), undefined, role === 'edit')
+  const saved = new Map<string, Blob>()
+  let hear = (_: SurfaceMessage): void => undefined
   const surface: SurfaceArea = {
-    data: { id: '1', title: 'Quay', main: paths[0] ?? '', program: 'pdflatex', language: 'en', role, me: 'me', isRich: false, isPages: false, goal: '', remarks: [], entries: paths.map((path, at) => ({ id: String(at + 1), path, kind: 'text', size: 1, blob: null, linked: null })) },
+    data: { id: '1', title: 'Quay', main: paths[0] ?? '', program: 'pdflatex', language: 'en', role, me: 'me', isRich: false, isPages: false, goal: '', remarks: [], entries: [...paths.map((path, at) => ({ id: String(at + 1), path, kind: 'text', size: 1, blob: null, linked: null })), ...more] },
     theme: { dark: false, locale: 'en', tokens: {} },
     files: [],
     assets: '',
     onData: none,
     onTheme: none,
     onFiles: none,
-    onMessage: none,
+    onMessage: (listener) => ((hear = listener), () => undefined),
     onFocus: none,
     onStay: none,
     onHold: none,
-    send: (type, data = null) => void sent.push({ type, data }),
-    read: refused,
-    upload: refused,
+    send: (type, data = null) => {
+      sent.push({ type, data })
+      if (answer && isRecord(data) && typeof data.key === 'string') hear({ type: 'answer', data: { key: data.key, done: true, data: answer(type, data) } })
+    },
+    read: (name) => (blobs[name] === undefined ? refused() : new Blob([blobs[name]]).arrayBuffer()),
+    upload: (name) => (name === refuses ? refused() : Promise.resolve(`up-${name}`)),
     print: () => undefined,
     open: refused,
-    download: refused,
+    download: (name, blob) => Promise.resolve(void (blob && saved.set(name, blob))),
     menu: nothing,
     emoji: nothing,
     dialog: nothing,
@@ -44,5 +51,5 @@ export async function deskOf({ role, files }: Wanted) {
   await work.start()
   const told: string[] = []
   const around = { work, tell: (words: string) => void told.push(words) }
-  return { cloud, work, around, sent, told, words: (path: string) => String(work.text(work.at(path)?.id ?? '')) }
+  return { cloud, work, around, sent, told, saved, words: (path: string) => String(work.text(work.at(path)?.id ?? '')) }
 }

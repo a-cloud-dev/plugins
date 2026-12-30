@@ -43,6 +43,11 @@ export const peopleIn = (data: unknown): Person[] => (Array.isArray(data) ? data
 
 export type Note = { key: string; act: 'add' | 'change' | 'delete' | 'none'; remark: string; body: Record<string, string | number | string[]> }
 
+export function pictureIn(data: unknown): { key: string; folder: string; upload: string } {
+  const { key, folder, upload } = fields(data)
+  return { key: words(key), folder: words(folder), upload: words(upload) }
+}
+
 export function noteIn(data: unknown): Note {
   const { key, do: act, id, ...rest } = fields(data)
   const body: Note['body'] = {}

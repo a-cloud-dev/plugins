@@ -226,6 +226,16 @@ mod handlers {
         take(id, &input.folder, files())
     }
 
+    #[post("/projects/{id}/pictures")]
+    fn add_picture(id: Id, input: Json<FolderInput>) -> Result<Answer> {
+        let project = changing(id)?;
+        let blob = files().into_iter().next();
+        let blob = blob.ok_or_else(|| refuse("Choose a picture", "Wähle ein Bild"))?;
+        let path = taking::beside(&project, &input.folder, blob)?;
+        wrote(id)?;
+        data(&path)
+    }
+
     #[post("/projects/{id}/from-files")]
     fn take_file(id: Id, input: Json<FromFiles>) -> Result<Answer> {
         current(id, Role::Edit)?;

@@ -1,13 +1,14 @@
+import { ChangeSet } from '@codemirror/state'
+import { text } from '../core/fields.ts'
 import { mayWrite, type Entry } from '../core/given.ts'
 import { said } from '../core/words.ts'
-import { onOwnLine, pictureWords } from '../editor/inserting.ts'
+import { ownLine, pictureWords } from '../editor/inserting.ts'
+import { hold, move, spots } from '../editor/spots.ts'
 import type { Around } from './around.ts'
-import type { Filing } from './filing.ts'
 import { needs } from './needing.ts'
 import { folderOf, joinedPath } from './tree.ts'
 
 const PICTURE = /\.(png|jpe?g|pdf|eps)$/i
-const LONGEST_MS = 60_000
 const ENDINGS: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg' }
 
 export function pastedIn(data: DataTransfer | null, now: Date): File[] {
@@ -37,12 +38,10 @@ export function placeFor(name: string, entries: readonly Entry[]): string {
 }
 
 export class Pasting {
-  private readonly around: Around
-  private readonly filing: Filing
+  private readonly around: Pick<Around, 'work' | 'tell'>
 
-  constructor(around: Around, filing: Filing) {
+  constructor(around: Pick<Around, 'work' | 'tell'>) {
     this.around = around
-    this.filing = filing
   }
 
   take(files: readonly File[]): boolean {
@@ -56,33 +55,35 @@ export class Pasting {
     return true
   }
 
-  private async bring(files: readonly File[]): Promise<void> {
-    const { work } = this.around
+  async bring(files: readonly File[]): Promise<void> {
+    const { work, tell } = this.around
     const { active, entries } = work.seen.get()
-    const known = [...entries]
+    const spot = active === null ? null : hold(work, active)
     for (const file of files) {
-      const path = placeFor(file.name, known)
-      known.push({ id: '', path, kind: 'file', size: 0, blob: null, linked: null })
+      const path = placeFor(file.name, entries)
       const at = path.lastIndexOf('/')
-      const isThere = this.arrived(path)
-      await this.filing.bring([new File([file], path.slice(at + 1), { type: file.type })], path.slice(0, Math.max(0, at)))
-      if ((await isThere) && work.seen.get().active === active) this.insert(path)
+      const upload = await work.surface.upload(path.slice(at + 1), file).catch(() => null)
+      if (upload === null) tell(said([`${file.name} could not be sent. Try again.`, `${file.name} ließ sich nicht übertragen. Versuch es noch einmal.`], work.surface.theme.locale))
+      else {
+        const { done, data } = await work.asking.ask('picture', { folder: path.slice(0, Math.max(0, at)), upload })
+        if (done && active !== null) this.insert(active, text(data), spot)
+      }
     }
+    if (active !== null && spot) move(work, active, spot, null)
   }
 
-  private arrived(path: string): Promise<boolean> {
-    const { seen } = this.around.work
-    return new Promise((resolve) => {
-      const end = (isThere: boolean) => (leave(), clearTimeout(timer), resolve(isThere))
-      const leave = seen.subscribe(() => seen.get().entries.some((entry) => entry.path === path) && end(true))
-      const timer = setTimeout(() => end(false), LONGEST_MS)
-    })
-  }
-
-  private insert(path: string): void {
+  private insert(file: string, path: string, spot: string | null): void {
     const { work } = this.around
-    if (!work.editor || work.editor.state.readOnly) return
-    onOwnLine(work.editor, `${pictureWords(path, '0.7', '')}\n`)
+    const state = work.written(file)
+    if (!state || path === '') return
+    const { head } = state.selection.main
+    const at = spot === null ? head : (state.field(spots, false)?.get(spot) ?? head)
+    const change = ownLine(state.doc, at, `${pictureWords(path, '0.7', '')}\n`)
+    work.type(file, ChangeSet.of(change, state.doc.length))
+    const now = work.written(file)
+    const end = change.from + change.insert.length
+    if (now && head === at && now.selection.main.head === head) work.put(file, now, { selection: { anchor: end }, scrollIntoView: true })
+    if (spot !== null) move(work, file, spot, end)
     needs(this.around, 'graphicx')
   }
 }

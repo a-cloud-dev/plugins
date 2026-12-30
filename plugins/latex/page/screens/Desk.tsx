@@ -77,6 +77,7 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     if (type === 'save') void save(hasWritten(data))
     if (type === 'entry') void change(wishIn(data)).then((isDone) => surface.send('changed', isDone))
     if (type === 'remark') void talk.remark(data)
+    if (type === 'picture') void talk.picture(data)
     if (type === 'readers') void talk.readers(data)
     if (type === 'linked') {
       setLinked(typeof data === 'string' ? data : '')

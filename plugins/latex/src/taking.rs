@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 
@@ -37,6 +39,17 @@ pub fn take(project: &Project, folder: &str, blob: Blob) -> Result<Option<Fresh>
             instead(project, before, holds).map(|()| None)
         }
     }
+}
+
+pub fn beside(project: &Project, folder: &str, blob: Blob) -> Result<String> {
+    let name = blob.name.rsplit(['/', '\\']).next().unwrap_or_default();
+    let wanted = paths::clean(&paths::inside(folder, name))?;
+    history::hold(project.id)?;
+    let known = entries::of(project.id)?;
+    let known: BTreeSet<String> = known.iter().map(|one| one.path.to_lowercase()).collect();
+    let path = paths::free(&wanted, |path| known.contains(&path.to_lowercase()));
+    let holds = holding(&path, blob, &mut room_left(project.id)?)?;
+    add(project, &path, holds).map(|made| made.path)
 }
 
 pub fn instead(project: &Project, before: Item, holds: Holds) -> Result<()> {

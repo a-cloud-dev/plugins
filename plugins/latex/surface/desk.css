@@ -34,7 +34,9 @@ body { font-family: var(--font-sans); font-size: var(--text-sm); line-height: va
 .mark { display: flex; flex: none; margin-inline-start: auto; }
 .name svg { color: var(--muted-foreground); }
 
-.alone { display: grid; grid-template: 'view' minmax(0, 1fr) / minmax(0, 1fr); height: 100%; padding-bottom: var(--foot-room, 0px); }
+.alone { display: grid; grid-template: 'view' minmax(0, 1fr) 'wrong' auto / minmax(0, 1fr); height: 100%; padding-bottom: var(--foot-room, 0px); }
+.alone > .wrong { display: flex; grid-area: wrong; align-items: center; gap: calc(var(--spacing) * 2); min-height: 44px; padding-inline: calc(var(--spacing) * 4); color: var(--signal-red); text-align: start; border-top: 1px solid var(--border); }
+.alone > .wrong:hover { background: var(--accent); }
 .alone > .view { grid-area: view; visibility: visible; }
 
 .finder { display: flex; flex: 1; flex-direction: column; min-height: 0; }

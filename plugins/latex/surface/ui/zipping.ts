@@ -11,7 +11,7 @@ const TRIES = 8
 const PAUSE_MS = 400
 const encoder = new TextEncoder()
 
-type Packed = { files: Zippable; missing: string[] }
+type Packed = { files: Zippable; missing: string[]; hasLinked: boolean }
 
 async function read({ surface }: Workspace, blob: string): Promise<Uint8Array> {
   for (let turn = 1; ; turn += 1) {
@@ -27,38 +27,42 @@ async function read({ surface }: Workspace, blob: string): Promise<Uint8Array> {
 async function now(work: Workspace): Promise<Packed> {
   const files: Zippable = {}
   for (const source of work.sources()) files[source.path] = 'text' in source ? encoder.encode(source.text.toString()) : [await read(work, source.blob), { level: 0 }]
-  return { files, missing: work.seen.get().entries.filter(isHidden).map(({ path }) => path) }
+  return { files, missing: work.seen.get().entries.filter(isHidden).map(({ path }) => path), hasLinked: false }
 }
 
 async function then(work: Workspace, version: string): Promise<Packed> {
   const past = new Past(work.asking)
   const files: Zippable = {}
   const missing: string[] = []
+  let hasLinked = false
   const pack = async ({ path, kind, blob: kept }: Old): Promise<void> => {
     if (kind === 'text') return void (files[path] = encoder.encode(await past.text(version, path)))
-    const blob = kind === 'linked' ? work.at(path)?.blob : kept
-    if (blob) files[path] = [await read(work, blob), { level: 0 }]
-    else missing.push(path)
+    const today = kind === 'linked' ? work.at(path) : undefined
+    const blob = kind === 'linked' ? (today?.kind === 'linked' ? today.blob : null) : kept
+    if (!blob) return void missing.push(path)
+    files[path] = [await read(work, blob), { level: 0 }]
+    hasLinked ||= kind === 'linked'
   }
   const waiting = (await past.files(version)).filter(({ kind }) => kind !== 'folder')
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     for (let one = waiting.shift(); one; one = waiting.shift()) await pack(one)
   }))
-  return { files, missing: missing.toSorted() }
+  return { files, missing: missing.toSorted(), hasLinked }
 }
 
-export async function zip({ work, tell }: Around, moment: Moment | null = null): Promise<void> {
+export async function zip({ work, tell }: Pick<Around, 'work' | 'tell'>, moment: Moment | null = null): Promise<void> {
   const { theme } = work.surface
   const say = (words: Words) => tell(said(words, theme.locale))
   const { title } = work.seen.get()
   const name = moment ? `${title}, ${moment.label || new Date(moment.at).toLocaleString(theme.locale, { dateStyle: 'medium', timeStyle: 'short' })}` : title
   try {
     if (!moment && !(await whole(work))) return say(['A file is still arriving. Try again in a moment.', 'Eine Datei kommt noch an. Versuch es gleich noch einmal.'])
-    const { files, missing } = await (moment ? then(work, moment.id) : now(work))
+    const { files, missing, hasLinked } = await (moment ? then(work, moment.id) : now(work))
     await work.surface.download(`${name.replace(/[/\\:]/g, '-')}.zip`, new Blob([new Uint8Array(zipSync(files))], { type: 'application/zip' }))
-    if (missing.length === 0) return
+    const [en, de] = hasLinked ? ['The zip has the linked files as they are today. ', 'Die Zip-Datei hat die verknüpften Dateien, wie sie heute sind. '] : ['', '']
+    if (missing.length === 0) return hasLinked ? say([en, de]) : undefined
     const paths = missing.join(', ')
-    if (moment) say([`Not in the zip, as it lies in Files and is not here any more or not for you: ${paths}`, `Nicht in der Zip-Datei, weil es in Dateien liegt und hier nicht mehr oder nicht für dich da ist: ${paths}`])
+    if (moment) say([`${en}Not in the zip, as it lies in Files and is not here any more or not for you: ${paths}`, `${de}Nicht in der Zip-Datei, weil es in Dateien liegt und hier nicht mehr oder nicht für dich da ist: ${paths}`])
     else say([`Not in the zip, as you may not see it in Files: ${paths}`, `Nicht in der Zip-Datei, weil du es in Dateien nicht sehen darfst: ${paths}`])
   } catch {
     say(['The zip file could not be made. Try again.', 'Die Zip-Datei ließ sich nicht anlegen. Versuch es noch einmal.'])

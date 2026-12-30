@@ -220,3 +220,23 @@ fn a_text_that_is_not_all_there_yet_is_not_written_over_the_whole_one() {
     assert_eq!(answer, Answer::Done);
     assert_eq!(desk.state(project)["files"][entry.to_string()], whole);
 }
+
+#[test]
+fn two_pictures_of_the_same_name_both_stay() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let at = format!("/projects/{project}/pictures");
+    let mut paths = Vec::new();
+    for name in ["quay.png", "Quay.png", "quay.png"] {
+        let answer = desk.send(&at, json!({"folder": "figures"}), name, b"\x89PNG\0");
+        paths.push(Desk::answered(&answer));
+    }
+    assert_eq!(
+        json!(paths),
+        json!([
+            "figures/quay.png",
+            "figures/Quay-2.png",
+            "figures/quay-3.png"
+        ])
+    );
+}
