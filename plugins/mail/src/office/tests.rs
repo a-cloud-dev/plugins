@@ -53,7 +53,7 @@ fn mail(subject: &str) -> String {
 
 fn found(person: &str) -> Result<Vec<store::Found>> {
     let page = store::talks(person, &Wish::default(), None, 50)?;
-    store::rows(person, &page.talks, true)
+    store::rows(person, &store::of_talks(person, &page.talks)?)
 }
 
 #[test]

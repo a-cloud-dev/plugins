@@ -99,7 +99,7 @@ export function ComposeWindows() {
         <ComposeWindow key={item.id} item={item} teller={teller} windows={windows} />
       ))}
       {message === '' ? null : <Toast message={message} />}
-      {undo && message === '' ? <Toast key={undo.at} message={undo.words} action={t('undo')} onAction={() => void teller.takeBack(undo)} /> : null}
+      {undo && message === '' ? <Toast key={undo.at} message={undo.words} action={t('undo')} onAction={() => void teller.takeBack(undo)} second={undo.also?.words} onSecond={() => void undo.also?.run()} /> : null}
     </>
   )
 }

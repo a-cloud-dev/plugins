@@ -10,6 +10,7 @@ import type { Windows } from './windows.ts'
 
 const UNDO_SECONDS = 8
 
+type Done = { known?: string[] }
 type Deed = { act: Act; talks: string[]; value?: string; name?: string; messages?: string[] }
 
 export type Mailbox = {
@@ -108,17 +109,21 @@ export function useMailbox(view: Mail, teller: Teller, windows: Windows): Mailbo
     go(view.frame.prefs.after === 'next' ? (rows.slice(at + 1).find((row) => !talks.includes(row.id))?.id ?? '') : '')
     return true
   }
-  const offer = (deed: Deed, undo: Json) => {
+  const blocking = ({ known = [] }: Done) => {
+    const [address] = known
+    return address !== undefined && known.length === 1 ? { words: t('sender.stop'), run: () => teller.block(address, true) } : undefined
+  }
+  const offer = (deed: Deed, undo: Done) => {
     const { act, talks } = deed
     const back = async () => {
-      const done = await teller.ask('post', post('/undo'), undo as object)
+      const done = await teller.ask('post', post('/undo'), undo)
       drop(talks)
       await refresh()
       return done !== null
     }
     const words = didWords(t, deed, view.place, talks.length)
     if (act === 'delete' || act === 'unsnooze') teller.say(words)
-    else teller.offer({ words, run: back, seconds: UNDO_SECONDS, quiet: QUIET.includes(act) && talks.length === 1 })
+    else teller.offer({ words, run: back, seconds: UNDO_SECONDS, quiet: QUIET.includes(act) && talks.length === 1, also: blocking(undo) })
   }
   const act = async (deed: Deed) => {
     const { act: name, talks, value = '', messages = [] } = deed
@@ -129,7 +134,7 @@ export function useMailbox(view: Mail, teller: Teller, windows: Windows): Mailbo
     if (messages.length === 0) put(touched, change)
     if (goes) passOn(talks)
     pending.current += 1
-    const undo = await teller.ask<Json>('post', post('/do'), { act: name, talks, messages, value, place: view.place })
+    const undo = await teller.ask<Done>('post', post('/do'), { act: name, talks, messages, value, place: view.place })
     pending.current -= 1
     if (undo === null) return drop(talks)
     if (name === 'trash' && view.place === 'drafts') windows.forget(touched.map((row) => row.message))

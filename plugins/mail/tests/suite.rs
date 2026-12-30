@@ -18,6 +18,8 @@ mod copies;
 #[cfg(test)]
 mod copying;
 #[cfg(test)]
+mod crowded;
+#[cfg(test)]
 mod farewells;
 #[cfg(test)]
 mod filing;
@@ -92,6 +94,8 @@ mod spam;
 mod spam_effect;
 #[cfg(test)]
 mod spam_known;
+#[cfg(test)]
+mod spam_release;
 #[cfg(test)]
 mod taking_back;
 #[cfg(test)]

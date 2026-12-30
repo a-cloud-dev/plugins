@@ -2,13 +2,14 @@ use acloud::db::statement;
 use acloud::serde_json::json;
 use mail::connected;
 
+use super::crowded::grow;
 use super::kit::{Post, mailbox};
 use super::proving::{deliver, know};
 
-const LENA: &str = "lena@example.com";
+pub const LENA: &str = "lena@example.com";
 const CHEAP: &str = "Discount cheap watches";
 
-fn report(post: &mut Post, person: &str, address: &str) {
+pub fn report(post: &mut Post, person: &str, address: &str) {
     let text = "INSERT INTO lesson (person, message, address, words, spam) \
                 VALUES ($1, $1 || $2, $2, '', true)";
     let row = statement(text)
@@ -17,7 +18,7 @@ fn report(post: &mut Post, person: &str, address: &str) {
     post.app.run(|| row.execute()).expect("a lesson");
 }
 
-fn mark(post: &mut Post, senders: &[&str]) {
+pub fn mark(post: &mut Post, senders: &[&str]) {
     for sender in senders {
         let id = post.arrive(sender, CHEAP, "Buy");
         let talk = "SELECT talk FROM letter WHERE id = cast($1 AS bigint)";
@@ -28,7 +29,7 @@ fn mark(post: &mut Post, senders: &[&str]) {
     }
 }
 
-fn befriend(post: &mut Post) {
+pub fn befriend(post: &mut Post) {
     let known = |(all,): (Vec<String>,)| {
         let held = all.into_iter().filter(|one| one == LENA);
         Ok(held.collect::<Vec<_>>())
@@ -137,23 +138,7 @@ fn a_very_long_conversation_does_not_hide_what_was_read_lately() {
     let long = post.arrive("mia@example.com", "Harbour", "Hello");
     let good = post.arrive("tom@example.com", CHEAP, "For the museum");
     post.deed("read", &[&long, &good], "inbox", "");
-    let grow = || {
-        for _ in 0..10 {
-            let sql = "INSERT INTO letter (person, talk, blob, size, arrived_at, subject, topic, \
-                       sender, address, recipients, copies, files, preview, shape) \
-                       SELECT person, talk, blob, size, arrived_at - interval '1 day', subject, \
-                       topic, sender, address, recipients, copies, files, preview, shape \
-                       FROM letter WHERE subject = 'Harbour'";
-            statement(sql).execute()?;
-        }
-        let sql = "INSERT INTO slot (folder, uid, letter, seq, seen, answered, flagged, deleted, \
-                   draft, keywords, since) SELECT s.folder, 1000 + l.id, l.id, 1000 + l.id, true, \
-                   false, false, false, false, '[]'::jsonb, s.since FROM letter l \
-                   JOIN letter f ON f.talk = l.talk AND f.id < l.id JOIN slot s ON s.letter = f.id \
-                   WHERE l.subject = 'Harbour'";
-        statement(sql).execute()
-    };
-    assert!(post.app.run(grow).unwrap() > 1000);
+    grow(&mut post, "Harbour");
     mark(&mut post, &["a@example.net", "b@example.net"]);
     post.arrive("c@example.net", "Cheap discount watches", "Buy");
     let place = "SELECT f.kind FROM letter l JOIN slot s ON s.letter = l.id \

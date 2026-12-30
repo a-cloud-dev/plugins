@@ -99,27 +99,25 @@ pub fn teach(person: &str, address: &str, category: Option<&str>) -> Result<Taug
 
 pub struct Sorter<'a> {
     me: &'a Me,
-    folders: &'a Folders,
     is_waiting: bool,
     taught: HashMap<String, String>,
-    known: RefCell<HashMap<String, bool>>,
+    written: RefCell<HashMap<String, bool>>,
     books: RefCell<BTreeSet<String>>,
 }
 
 impl<'a> Sorter<'a> {
-    pub fn load(me: &'a Me, folders: &'a Folders) -> Result<Self> {
+    pub fn load(me: &'a Me) -> Result<Self> {
         let rows = Sender::query()
             .filter(Sender::PERSON.eq(me.id.clone()))
             .all()?;
         Ok(Self {
             me,
-            folders,
             is_waiting: connected::is_new_to(&me.id)?,
             taught: rows
                 .into_iter()
                 .map(|row| (row.address, row.category))
                 .collect(),
-            known: RefCell::default(),
+            written: RefCell::default(),
             books: RefCell::default(),
         })
     }
@@ -133,17 +131,16 @@ impl<'a> Sorter<'a> {
         let senders: Vec<String> = senders.into_iter().collect();
         self.books
             .borrow_mut()
-            .extend(addressees::in_books(&senders)?);
+            .extend(addressees::in_books(&senders)?.unwrap_or_default());
         Ok(())
     }
 
     pub fn spare_known(&self, heads: &[Head]) -> Result<bool> {
         let mut is_changed = false;
         for name in FOR_STRANGERS {
-            let books = self.books.borrow();
-            let known = heads.iter().filter(|head| {
-                of(head) == Some(name) && books.contains(&head.address.to_lowercase())
-            });
+            let known = heads
+                .iter()
+                .filter(|head| of(head) == Some(name) && self.is_spared(&head.address));
             let known: Vec<String> = known.map(|head| head.id.clone()).collect();
             let marks = Marks {
                 remove: vec![keyword(name)],
@@ -155,23 +152,32 @@ impl<'a> Sorter<'a> {
         Ok(is_changed)
     }
 
+    fn is_spared(&self, address: &str) -> bool {
+        self.is_in_books(address) && !self.taught.contains_key(&address.to_lowercase())
+    }
+
     pub fn is_in_books(&self, address: &str) -> bool {
         self.books.borrow().contains(&address.to_lowercase())
     }
 
     pub fn knows(&self, address: &str) -> Result<bool> {
-        if let Some(known) = self.known.borrow().get(address) {
-            return Ok(*known);
+        self.recall(&[address.to_owned()])?;
+        Ok(self.is_in_books(address) || self.written.borrow().get(address) == Some(&true))
+    }
+
+    pub fn recall(&self, addresses: &[String]) -> Result<()> {
+        let mut held = self.written.borrow_mut();
+        let new = addresses.iter().filter(|one| !held.contains_key(*one));
+        let new: Vec<String> = new.cloned().collect();
+        if new.is_empty() {
+            return Ok(());
         }
-        let narrow = Narrow {
-            folder: Some(self.folders.of(Kind::Sent)?.to_owned()),
-            text: address.to_owned(),
-            ..Narrow::default()
-        };
-        let written = !mailbox::talks(&narrow, None, 1)?.talks.is_empty();
-        let known = written || self.books.borrow().contains(address);
-        self.known.borrow_mut().insert(address.to_owned(), known);
-        Ok(known)
+        let written = mailbox::written_to(&new)?;
+        held.extend(new.into_iter().map(|one| {
+            let is_written = written.contains(&one);
+            (one, is_written)
+        }));
+        Ok(())
     }
 
     fn judge(&self, letter: &Letter) -> Result<Option<String>> {
@@ -206,6 +212,9 @@ impl<'a> Sorter<'a> {
             }
             let mut talk = heads.iter().filter(|one| one.talk == head.talk);
             let word = match talk.find_map(of) {
+                Some(name) if FOR_STRANGERS.contains(&name) && self.is_spared(&head.address) => {
+                    None
+                }
                 Some(name) => Some(keyword(name)),
                 None => self.judge(letter)?,
             };

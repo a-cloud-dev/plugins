@@ -73,12 +73,7 @@ function useActs({ open, box, teller, onFilter }: Pick<Props, 'open' | 'box' | '
     if (act === 'filter') return onFilter(address)
     if (act === 'search') return void visit('get', mailPath({ place: 'inbox', query: `from:${address}`, unread: false }))
     if (act === 'left') return void box.refresh()
-    const on = act === 'block'
-    void teller.ask('post', post('/block'), { address, on }).then((done) => {
-      if (done === null) return
-      teller.say(fill(t(on ? 'sender.blocked' : 'sender.unblocked'), { address: addressTitle(address) }))
-      void box.refresh()
-    })
+    void teller.block(address, act === 'block').then((done) => (done ? box.refresh() : undefined))
   }
 }
 

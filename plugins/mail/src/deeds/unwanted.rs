@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 use acloud::prelude::*;
 
@@ -9,10 +9,7 @@ use crate::spam;
 
 impl Doer<'_> {
     fn learn(&mut self, heads: &[&Head], spam: bool) -> Result<()> {
-        let learned = heads
-            .iter()
-            .map(|head| spam::learn(&self.me.id, head, spam));
-        self.undo.learned = learned.collect::<Result<_>>()?;
+        self.undo.learned = spam::learn(&self.me.id, heads, spam)?;
         Ok(())
     }
 
@@ -23,9 +20,14 @@ impl Doer<'_> {
         if !self.by_hand {
             return self.moving(&ids(&away), &spam);
         }
-        let failed = mailbox::failed(&ids(&away))?;
-        let sorter = Sorter::load(self.me, self.folders)?;
+        let failed: HashSet<String> = mailbox::failed(&ids(&away))?.into_iter().collect();
+        let sorter = Sorter::load(self.me)?;
         sorter.meet(&away)?;
+        let senders: BTreeSet<String> = away
+            .iter()
+            .map(|head| head.address.to_lowercase())
+            .collect();
+        sorter.recall(&senders.into_iter().collect::<Vec<_>>())?;
         let (mut friends, mut strangers) = (Vec::new(), Vec::new());
         for head in &away {
             if failed.contains(&head.id) {
@@ -37,16 +39,19 @@ impl Doer<'_> {
                 }
             }
         }
-        let talks = |some: &[&Head]| -> BTreeSet<String> {
+        let talks = |some: &[&Head]| -> HashSet<String> {
             some.iter().map(|head| head.talk.clone()).collect()
         };
         let (with_friends, with_strangers) = (talks(&friends), talks(&strangers));
-        let is_mixed = |talk: &str| with_friends.contains(talk) && with_strangers.contains(talk);
-        let is_strange = |head: &Head| strangers.iter().any(|one| one.id == head.id);
-        let chosen = away
-            .iter()
-            .filter(|head| !is_mixed(&head.talk) || is_strange(head));
-        let chosen = ids(chosen);
+        let strange: HashSet<&String> = strangers.iter().map(|head| &head.id).collect();
+        let is_meant = |head: &&Head| {
+            let is_mixed = with_friends.contains(&head.talk) && with_strangers.contains(&head.talk);
+            !is_mixed || strange.contains(&head.id)
+        };
+        let chosen = ids(away.iter().filter(is_meant));
+        let known = friends.iter().copied().filter(is_meant);
+        let known: BTreeSet<String> = known.map(|head| head.address.to_lowercase()).collect();
+        self.undo.known = known.into_iter().collect();
         strangers.retain(|head| !failed.contains(&head.id));
         self.learn(&strangers, true)?;
         self.moving(&chosen, &spam)

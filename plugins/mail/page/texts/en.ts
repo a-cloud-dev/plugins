@@ -206,6 +206,7 @@ export const en = {
   'sender.search': 'Find mail from this person',
   'sender.filter': 'Filter messages like this',
   'sender.block': 'Block this sender',
+  'sender.stop': 'Block',
   'sender.unblock': 'Unblock this sender',
   'sender.blocked': 'Mail from {address} goes to spam from now on.',
   'sender.unblocked': 'Mail from {address} arrives in the inbox again.',

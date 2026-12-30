@@ -86,7 +86,7 @@ fn a_file_is_chosen_whatever_the_number_of_people() {
 }
 
 #[test]
-fn many_people_of_the_same_name_do_not_hide_the_groups() {
+fn people_and_groups_of_the_same_name_do_not_hide_each_other() {
     let mut post = Post::start();
     let mut people = post.app.stand_ins();
     for id in 10..40 {
@@ -97,6 +97,7 @@ fn many_people_of_the_same_name_do_not_hide_the_groups() {
     }
     drop(people);
     let found = Post::told(post.get("/suggest?text=row"));
-    let groups = found.as_array().unwrap().iter();
-    assert_eq!(groups.filter(|one| one["group"].is_object()).count(), 8);
+    let found = found.as_array().unwrap();
+    let groups = found.iter().filter(|one| one["group"].is_object());
+    assert_eq!((groups.count(), found.len()), (3, 8));
 }

@@ -12,7 +12,7 @@ use crate::tables::Wish;
 const AT_ONCE: i64 = 200;
 
 pub(super) fn is_here(turn: &Turn, wish: &Wish) -> Result<bool> {
-    Ok(!store::rows(&turn.person, &[wish.letter], false)?.is_empty())
+    Ok(!store::rows(&turn.person, &[wish.letter])?.is_empty())
 }
 
 pub(super) fn give_way(turn: &Turn, wish: &Wish, shelf: i64) -> Result<()> {

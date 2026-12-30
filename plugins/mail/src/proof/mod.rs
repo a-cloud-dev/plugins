@@ -103,6 +103,21 @@ impl Proof {
         self.dmarc == Outcome::Fail || (self.spf == Outcome::Fail && self.dkim != Outcome::Pass)
     }
 
+    pub fn is_certain(&self) -> bool {
+        let is_its_own = |outcome: Outcome, domain: &str| {
+            outcome == Outcome::Pass
+                && domain.contains('.')
+                && (is_beneath(domain, &self.from) || is_beneath(&self.from, domain))
+        };
+        match self.dmarc {
+            Outcome::Pass => true,
+            Outcome::None => {
+                is_its_own(self.spf, &self.mailed) || is_its_own(self.dkim, &self.signed)
+            }
+            _ => false,
+        }
+    }
+
     pub fn is_open(&self) -> bool {
         let is_known = |one: Outcome| matches!(one, Outcome::Pass | Outcome::Later);
         !is_known(self.spf) && !is_known(self.dkim)

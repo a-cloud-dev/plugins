@@ -6,6 +6,7 @@ use super::types::{Head, Letter};
 use super::{LETTERS_AT_ONCE, TALKS_AT_ONCE, names, number, numbers, person};
 use crate::drawn;
 use crate::mime;
+use crate::proof::Proof;
 use crate::store::{self, Content};
 
 const LONGEST_TEXT: usize = 200 * 1024;
@@ -15,19 +16,41 @@ pub fn heads(talks: &[String]) -> Result<Vec<Head>> {
     let person = person()?;
     let mut found = Vec::new();
     for some in talks.chunks(TALKS_AT_ONCE) {
-        found.extend(store::rows(&person, &numbers(some), true)?);
+        found.extend(store::rows(
+            &person,
+            &store::of_talks(&person, &numbers(some))?,
+        )?);
     }
     Ok(found.into_iter().map(Head::from).collect())
 }
 
 pub fn lines(ids: &[String]) -> Result<Vec<Head>> {
-    let found = store::rows(&person()?, &numbers(ids), false)?;
+    let found = store::rows(&person()?, &numbers(ids))?;
     Ok(found.into_iter().map(Head::from).collect())
 }
 
 pub fn failed(ids: &[String]) -> Result<Vec<String>> {
-    let found = store::failed(&person()?, &numbers(ids))?;
+    judged(ids, Proof::has_failed)
+}
+
+pub fn unsure(ids: &[String]) -> Result<Vec<String>> {
+    judged(ids, |proof| !proof.is_certain())
+}
+
+fn judged(ids: &[String], is_one: fn(&Proof) -> bool) -> Result<Vec<String>> {
+    let found = store::judged(&person()?, &numbers(ids), is_one)?;
     Ok(names(&found))
+}
+
+pub fn marked(folder: &str, word: &str, limit: i64) -> Result<Vec<Head>> {
+    let person = person()?;
+    let ids = store::marked(&person, number(folder)?, word, limit)?;
+    let found = store::rows(&person, &ids)?;
+    Ok(found.into_iter().map(Head::from).collect())
+}
+
+pub fn written_to(addresses: &[String]) -> Result<Vec<String>> {
+    store::written_to(&person()?, addresses)
 }
 
 pub fn lately_read(folder: &str, limit: i64) -> Result<Vec<String>> {
@@ -37,7 +60,7 @@ pub fn lately_read(folder: &str, limit: i64) -> Result<Vec<String>> {
 pub fn unanswered(sent: &str, word: &str) -> Result<Vec<Head>> {
     let person = person()?;
     let ids = store::unanswered(&person, number(sent)?, word)?;
-    let mut found = store::rows(&person, &ids, false)?;
+    let mut found = store::rows(&person, &ids)?;
     found.reverse();
     Ok(found.into_iter().map(Head::from).collect())
 }
@@ -57,7 +80,7 @@ fn read(ids: &[String], room: usize) -> Result<Vec<Letter>> {
     for some in ids.chunks(LETTERS_AT_ONCE) {
         let some = numbers(some);
         let mut contents = store::contents(&person, &some)?;
-        for row in store::rows(&person, &some, false)? {
+        for row in store::rows(&person, &some)? {
             let place = contents.iter().position(|one| one.id == row.id);
             let content = contents.swap_remove(place.ok_or_else(Error::not_found)?);
             let text = match room {

@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use acloud::prelude::*;
 
@@ -10,13 +10,14 @@ use crate::outbox::Outbox;
 use crate::people::Me;
 use crate::places::Place;
 use crate::snooze;
+use crate::spam;
 use crate::tables::{Mute, NewMute};
 use crate::twins::twins;
 use crate::undo::{self, Marked, Moved, Undo};
 use crate::weight;
 use crate::wishes;
 
-mod spam;
+mod unwanted;
 
 const MOST: usize = 500;
 const A_STEP: u32 = 100;
@@ -102,7 +103,12 @@ impl<'a> Doer<'a> {
     }
 
     fn moving(&mut self, messages: &[String], to: &str) -> Result<()> {
-        for head in self.heads.iter().filter(|head| messages.contains(&head.id)) {
+        let chosen: HashSet<&String> = messages.iter().collect();
+        let is_chosen = |head: &&Head| chosen.contains(&head.id);
+        if self.by_hand {
+            spam::settle(self.heads.iter().filter(is_chosen))?;
+        }
+        for head in self.heads.iter().filter(is_chosen) {
             let Some(from) = head.folders.first() else {
                 continue;
             };

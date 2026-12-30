@@ -19,8 +19,8 @@ pub use delivery::{
     Absence, Act, Look, Rule, absence, rules, set_absence, set_rules, set_signature, signature,
 };
 pub use read::{
-    Drawn, drawn, failed, heads, lately_read, letter, letters, letters_without_text, lines, part,
-    source, still, unanswered,
+    Drawn, drawn, failed, heads, lately_read, letter, letters, letters_without_text, lines, marked,
+    part, source, still, unanswered, unsure, written_to,
 };
 pub use types::{
     Contact, Fate, Folder, Group, Handed, Head, Identity, Kind, Letter, Part, Suggested, Taken,
@@ -33,7 +33,7 @@ pub use write::{
 pub const TALKS_AT_ONCE: usize = 50;
 const MOST_IN_A_GROUP: u32 = 100;
 const FOUND_AT_ONCE: u32 = 50;
-const GROUPS_OFFERED: usize = 8;
+const GROUPS_OFFERED: usize = 3;
 pub const LETTERS_AT_ONCE: usize = 20;
 
 #[derive(Clone, Default)]

@@ -42,6 +42,8 @@ pub struct Undo {
     pub learned: Vec<Learned>,
     #[serde(default)]
     pub weighed: Vec<Weighed>,
+    #[serde(default)]
+    pub known: Vec<String>,
 }
 
 pub fn unmute(person: &str, talk: &str) -> Result<()> {

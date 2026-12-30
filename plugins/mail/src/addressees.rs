@@ -30,12 +30,15 @@ fn from_books(text: &str) -> Result<Vec<Contact>> {
     Ok(people.collect())
 }
 
-pub fn in_books(addresses: &[String]) -> Result<Vec<String>> {
+pub fn in_books(addresses: &[String]) -> Result<Option<Vec<String>>> {
     let mut found = Vec::new();
     for some in addresses.chunks(AT_ONCE) {
-        found.extend(unless_missing(contacts::known(some))?);
+        let Some(known) = unless_missing(contacts::known(some).map(Some))? else {
+            return Ok(None);
+        };
+        found.extend(known);
     }
-    Ok(found)
+    Ok(Some(found))
 }
 
 pub fn wrote(to: &[Contact]) -> Result<()> {

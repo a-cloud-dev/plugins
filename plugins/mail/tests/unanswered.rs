@@ -1,6 +1,7 @@
 use acloud::db::statement;
 use acloud::serde_json::{Value, json};
 
+use super::crowded::grow;
 use super::kit::{Post, letter};
 
 fn write(post: &mut Post, subject: &str, words: &str) {
@@ -85,23 +86,7 @@ fn a_very_long_conversation_hides_neither_the_question_nor_its_answer() {
     let mut post = Post::start();
     write(&mut post, "Boat", "Is nine fine?");
     days_pass(&mut post, 4);
-    let grow = || {
-        for _ in 0..10 {
-            let sql = "INSERT INTO letter (person, talk, blob, size, arrived_at, subject, topic, \
-                       sender, address, recipients, copies, files, preview, shape) \
-                       SELECT person, talk, blob, size, arrived_at - interval '1 day', subject, \
-                       topic, sender, address, recipients, copies, files, preview, shape \
-                       FROM letter WHERE subject = 'Boat'";
-            statement(sql).execute()?;
-        }
-        let sql = "INSERT INTO slot (folder, uid, letter, seq, seen, answered, flagged, deleted, \
-                   draft, keywords, since) SELECT s.folder, 1000 + l.id, l.id, 1000 + l.id, true, \
-                   false, false, false, false, '[]'::jsonb, s.since FROM letter l \
-                   JOIN letter f ON f.talk = l.talk AND f.id < l.id JOIN slot s ON s.letter = f.id \
-                   WHERE l.subject = 'Boat'";
-        statement(sql).execute()
-    };
-    assert!(post.app.run(grow).unwrap() > 1000);
+    grow(&mut post, "Boat");
     assert_eq!(open(&mut post), ["Boat"]);
     let message = post.page("/")["unanswered"][0]["message"].clone();
     post.arrive("lena@example.com", "Re: Boat", "Yes");

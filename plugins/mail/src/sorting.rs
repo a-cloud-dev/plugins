@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::slice;
 
 use acloud::db;
 use acloud::log;
@@ -14,7 +15,7 @@ use crate::notices;
 use crate::people::Me;
 use crate::places::Place;
 use crate::search::{self, Judge, parse};
-use crate::spam::Nose;
+use crate::spam::{self, Nose};
 use crate::store::Added;
 use crate::tables::{Filter, Mute};
 
@@ -31,14 +32,25 @@ fn place(added: &Added) -> Result<()> {
     let id = added.letter.to_string();
     let heads = mailbox::heads(&[added.talk.to_string()])?;
     let fresh: Vec<&Head> = heads.iter().filter(|head| head.id == id).collect();
+    let sorter = Sorter::load(&me)?;
+    let (bad, fresh) = sniff(&sorter, &folders, &Nose::load(&me.id)?, fresh)?;
+    act(&me, &folders, &bad, "spam", "")?;
+    treat(&me, &folders, &sorter, &heads, &fresh)?;
+    notices::send(&me, &folders, &id)
+}
+
+fn treat(
+    me: &Me,
+    folders: &Folders,
+    sorter: &Sorter<'_>,
+    heads: &[Head],
+    fresh: &[&Head],
+) -> Result<()> {
+    categorize(sorter, heads, fresh)?;
     let wanted: Vec<Filter> = filters::own(&me.id)?
         .into_iter()
         .filter(filters::needs_sorting)
         .collect();
-    let sorter = Sorter::load(&me, &folders)?;
-    let (bad, fresh) = sniff(&sorter, &folders, &Nose::load(&me.id)?, fresh)?;
-    act(&me, &folders, &bad, "spam", "")?;
-    categorize(&sorter, &heads, &fresh)?;
     let mut forwarder = Forwarder::load(&me.id)?;
     let spam = folders.of(Kind::Spam)?;
     let passable: Vec<&Head> = fresh
@@ -49,13 +61,37 @@ fn place(added: &Added) -> Result<()> {
     for head in &passable {
         forwarder.note_everything(&head.id);
     }
-    for (head, to) in sort(&me, &folders, &fresh, &wanted, &mutes(&me.id)?)? {
+    for (head, to) in sort(me, folders, fresh, &wanted, &mutes(&me.id)?)? {
         if passable.iter().any(|one| one.id == head) {
             forwarder.note(&head, &to);
         }
     }
-    forwarder.send()?;
-    notices::send(&me, &folders, &id)
+    forwarder.send()
+}
+
+fn bring_back(me: &Me, folders: &Folders, sorter: &Sorter<'_>, head: &Head) -> Result<()> {
+    spam::settle([head])?;
+    mailbox::move_to(slice::from_ref(&head.id), folders.of(Kind::Inbox)?)?;
+    let heads = mailbox::heads(slice::from_ref(&head.talk))?;
+    let fresh: Vec<&Head> = heads.iter().filter(|one| one.id == head.id).collect();
+    treat(me, folders, sorter, &heads, &fresh)?;
+    notices::send(me, folders, &head.id)
+}
+
+pub fn release(me: &Me, folders: &Folders) -> Result<()> {
+    let wrong = spam::wrongly_guessed(me, folders)?;
+    db::save()?;
+    if wrong.is_empty() {
+        return Ok(());
+    }
+    let sorter = Sorter::load(me)?;
+    sorter.meet(&wrong)?;
+    for head in &wrong {
+        if let Err(error) = db::attempt(|| bring_back(me, folders, &sorter, head)) {
+            log::error!("a mail of somebody known stays in spam: {error}");
+        }
+    }
+    db::save()
 }
 
 pub fn arrived(person: &str, added: &Added) -> Result<()> {
