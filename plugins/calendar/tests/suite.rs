@@ -25,6 +25,8 @@ mod drawn;
 #[cfg(test)]
 mod events;
 #[cfg(test)]
+mod farewells;
+#[cfg(test)]
 mod feeds;
 mod files;
 #[cfg(test)]

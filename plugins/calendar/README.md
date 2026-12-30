@@ -68,7 +68,7 @@ Guests are suggested from Contacts with `find` where that app is installed, and 
 
 ## When a person is gone
 
-The calendars of a person who is gone for good go to the person the administrator chose, under a name of their own where one is taken. With nobody chosen, a calendar that is shared stays with those who have it, and one that nobody else has is removed. Events keep the organizer they had: whoever takes a calendar over does not send its invitations in their own name.
+The calendars of a person who is gone for good go to the person the administrator chose, under a name of their own where one is taken, private events too, as with a mailbox; a notification says so. With nobody chosen, a calendar that is shared stays with those who have it, its private events stay hidden from them and out of the search, and it is removed with its last share; one that nobody else has is removed at once. The `orphan` table only remembers whom such a calendar was shared with, to know when that last share is gone; rights are never read from it. Events keep the organizer they had: whoever takes a calendar over does not send its invitations in their own name, and guests hear nothing of a change or a cancellation.
 
 ## Rights of guests
 

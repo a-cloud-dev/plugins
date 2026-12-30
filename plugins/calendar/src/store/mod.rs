@@ -10,6 +10,7 @@ mod found;
 mod letters;
 mod listed;
 mod many;
+mod orphans;
 mod mask;
 mod reach;
 mod ringing;
@@ -47,6 +48,7 @@ pub use found::{read_again, worded};
 pub use letters::{Received, drop_letter, leave_letter, letter, letter_text, letters};
 pub use listed::{list, offers};
 pub use many::take_in;
+pub use orphans::{gone_from_all, is_orphan, orphan};
 pub use reach::{Held, first, free_name, held, unused};
 pub use roles::{Role, Sight};
 pub use searching::{Page, Stored, cursor, keep_cursor, page, searched_after};
@@ -56,7 +58,9 @@ pub use tables::{Calendar, CalendarDetails, CalendarOwn};
 pub use tasks::{tasks, tasks_of};
 pub use transfer::{Transfer, transfer};
 pub use trash::{drop_old_trash, drop_thrown, one_thrown, thrown, thrown_of};
-pub use upkeep::{drop_calendar, due, forget_old_changes, forget_person, give_calendar};
+pub use upkeep::{
+    drop_calendar, due, forget_old_changes, forget_person, give_calendar, owned_by,
+};
 pub use watched::{News, Watched, watch, watched, watched_by, watchers};
 pub use who::{accounts, my_account};
 pub use write::{Condition, Kept, is_over, put, remove, uid_of, whole};

@@ -6,6 +6,7 @@ use acloud::sharing::{self, Grantee};
 use super::Access;
 use super::fault::{Fault, Outcome};
 use super::listed;
+use super::orphans;
 use super::roles::Role;
 use super::searching;
 
@@ -87,6 +88,7 @@ pub fn grant(access: &Access, grantee: &Grantee, role: Role) -> Outcome<()> {
     let resource = access.calendar.resource();
     resource.share(grantee, role.actions())?;
     searching::mirror(access.calendar.id, grantee, Some(role))?;
+    orphans::welcomed(access.calendar.id, grantee)?;
     Ok(())
 }
 
@@ -103,6 +105,7 @@ pub fn revoke(access: &Access, share: i64) -> Outcome<()> {
     if found.grantee == Grantee::Everyone {
         listed::close_to_all(&access.calendar)?;
     }
+    orphans::left(&access.calendar, &found.grantee)?;
     Ok(())
 }
 
@@ -119,11 +122,14 @@ pub fn leave(access: &Access) -> Outcome<()> {
         let held = shares(access)?;
         let own = held.iter().find(|share| share.grantee == myself);
         sharing::revoke(own.ok_or(through_others)?.id)?;
-        return Ok(());
+        return Ok(orphans::left(&access.calendar, &myself)?);
     }
     let resource = access.calendar.resource();
     match resource.share(&myself, Role::Busy.actions()) {
-        Ok(own) => Ok(sharing::revoke(own.id)?),
+        Ok(own) => {
+            sharing::revoke(own.id)?;
+            Ok(orphans::left(&access.calendar, &myself)?)
+        }
         Err(error) if error.kind() == ErrorKind::Denied => Err(through_others),
         Err(error) => Err(error.into()),
     }
