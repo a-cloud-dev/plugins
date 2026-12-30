@@ -38,7 +38,7 @@ fn a_folder_shows_only_what_lies_in_it() -> acloud::Result<()> {
     assert_eq!(chosen, Answer::Data(format!("[{beach}]")));
 
     app.sign_in("2", "Ben");
-    let foreign = app.visit(Method::Get, &format!("/folders/{trip}"), &json!({}));
+    let foreign = crate::kit::opened(&mut app, &format!("/folders/{trip}"));
     assert_eq!(foreign, Answer::NotFound);
     Ok(())
 }

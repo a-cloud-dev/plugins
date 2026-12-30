@@ -25,8 +25,15 @@ pub fn props(answer: Answer) -> Value {
     }
 }
 
+pub fn opened(app: &mut TestApp, address: &str) -> Answer {
+    match app.visit(Method::Get, address, &json!({})) {
+        Answer::Redirect(to) if to.contains("w=") => app.visit(Method::Get, &to, &json!({})),
+        answer => answer,
+    }
+}
+
 pub fn see(app: &mut TestApp, address: &str) -> Value {
-    let answer = app.visit(Method::Get, address, &json!({}));
+    let answer = opened(app, address);
     assert!(
         matches!(answer, Answer::Page(_) | Answer::Data(_)),
         "{address}: {answer:?} {:?}",

@@ -4,7 +4,7 @@ import { expect, test } from 'vitest'
 import './index.tsx'
 
 const cell = (id: number) => ({ id, file: `f${id}`, version: '1', name: `${id}.jpg`, media: 'image/jpeg', seconds: 0, taken: 0, favourite: false, glance: '' })
-const full = { lens: 'all', days: [20_000, 2], total: 2, start: 0, cells: [cell(1), cell(2)], whole: [], sources: [{ id: 7, name: 'Trip', walked: true, folder: '12', writable: true, recent: false }], work: { waiting: 0, odd: 0, looking: false } }
+const full = { view: 'a1', lens: 'all', days: [20_000, 2], total: 2, start: 0, cells: [cell(1), cell(2)], whole: [], sources: [{ id: 7, name: 'Trip', walked: true, folder: '12', writable: true, recent: false }], work: { waiting: 0, odd: 0, looking: false } }
 
 type Page = Awaited<ReturnType<typeof openPage>>
 const say = (page: Page, type: string, data: Json) => page.fire(page.find('Surface'), 'message', { type, data })
@@ -26,7 +26,7 @@ test('the timeline asks for the part in sight and hands over only what it was gi
   await say(page, 'sight', { start: 40, most: 360, lens: 'all', whole: [] })
 
   expect(Object.keys(page.find('Surface').props.files ?? {})).toEqual(['1', '2'])
-  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 40, most: 360, lens: 'all', album: null, someone: null, folder: null, query: '', whole: [] } }])
+  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 40, most: 360, lens: 'all', album: null, someone: null, folder: null, query: '', whole: [], w: 'a1' } }])
   page.close()
 })
 
@@ -106,7 +106,7 @@ test('the part in sight of an album is asked for with the album', async () => {
 
   await say(page, 'sight', { start: 0, most: 360, whole: [] })
 
-  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 0, most: 360, lens: 'album', album: 3, someone: null, folder: null, query: '', whole: [] } }])
+  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 0, most: 360, lens: 'album', album: 3, someone: null, folder: null, query: '', whole: [], w: 'a1' } }])
   page.close()
 })
 

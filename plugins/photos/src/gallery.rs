@@ -3,6 +3,8 @@ pub mod handlers {
     use acloud::pages::{Answer, done, redirect};
     use acloud::prelude::*;
 
+    use crate::sight::Seen;
+
     use crate::{FACES, consent, knowledge, parts, people, timeline};
 
     #[data]
@@ -43,8 +45,8 @@ pub mod handlers {
     }
 
     #[get("/people/{id}", read_only)]
-    fn person(id: i64) -> Result<Answer> {
-        timeline::person(id)
+    fn person(id: i64, seen: Query<Seen>) -> Result<Answer> {
+        seen.on(format!("/people/{id}"), |view| timeline::person(id, view))
     }
 
     #[post("/people/knowledge")]

@@ -198,13 +198,13 @@ a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the mid
 - **Saved as a new version** of the same file, so the old one stays in the versions in Files. "Undo" saves the old content again. If somebody changed the file meanwhile, nothing is overwritten.
 - **Turning a JPEG alone costs no quality:** only the turn noted in the file changes. Seen on the real server: every point of the picture is the same as before, and after "Undo" the file is the same byte by byte.
 - **Cropping writes the picture anew** (JPEG and WebP at quality 92, PNG without loss). Camera, date and place of a JPEG stay. The small picture inside the file and the notes of the camera maker are emptied, because they may still show what was cut off.
-- The browser does the work, the component has no writer of pictures. It is now 7.96 MB of 8.39 allowed.
+- The browser does the work, the component has no writer of pictures. It is now 7.98 MB of 8.39 allowed.
 - **Time** in Chromium on the test server: turning a picture of 2.8 megapixels was saved after 0.26 s, turning and cropping one of 12 megapixels after 0.42 s. Measured once each, server and browser on the same computer.
 - Tested: only pictures of the same kind are taken, broken ones are refused, who may only read cannot do it, the picture of somebody else and an unknown one get the same answer; favourites and dates stay.
 - **What a person should know:** what was cut off is still in the older version in Files.
 - Not possible: HEIC, videos, moving PNG and WebP. PNG and WebP lose what is noted inside them, such as the camera; Photos keeps the date.
 - Not checked: Safari and Firefox, real phones, pictures over 12 megapixels, pictures with wide colours (they may become a little paler). A browser that cannot hold the picture says so and saves nothing.
-- Seen while testing: two open windows of the same person share what is in sight, so the large picture in one can wait for the other. That was so before; to be repaired next.
+- **Repaired: two open windows of one person.** They shared what is in sight, so in one of them the large picture or the pencil could be missing: 6 of 12 times when two windows were turned at once. Each window now has a mark of its own in the address (`?w=`), given when the page opens, and the last 20 per person are kept. Afterwards 0 of 18 were missing, also with a third window that cropped at the same time. Back, forward and reload work as before. Opening a page costs one more short request, 7 ms on the test server. Left over: who duplicates a tab in the browser, or opens a copied address, shares the mark with the first window until the next page is opened. Other people see nothing by it, which is tested.
 
 ## Duplicates
 ![Duplicates](../../plugins/photos/assets/duplicates.webp)
@@ -297,4 +297,4 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - `build.sh` lists the apps by name (`apps=…`); `photos` has to be added by the lead.
 
 ## Next
-Two windows of one person at once; light and colour as a new version; the map without anything from outside. `files::still` as soon as it is there.
+Light and colour as a new version; the map without anything from outside. `files::still` as soon as it is there.

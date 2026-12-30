@@ -521,7 +521,23 @@
           "name": "person",
           "type": "text",
           "nullable": false,
-          "unique": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "view",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "touched",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
           "index": false,
           "references": null
         },
@@ -557,6 +573,12 @@
           "index": false,
           "references": null
         }
+      ],
+      "unique": [
+        [
+          "person",
+          "view"
+        ]
       ]
     },
     {

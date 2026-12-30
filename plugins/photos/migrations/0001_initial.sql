@@ -112,12 +112,14 @@ CREATE TABLE "sight" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
     "person" text NOT NULL,
+    "view" text NOT NULL,
+    "touched" timestamptz NOT NULL,
     "start" bigint NOT NULL,
     "most" bigint NOT NULL,
     "whole" jsonb NOT NULL,
     "album" bigint,
     PRIMARY KEY ("tenant", "id"),
-    CONSTRAINT "sight_person_key" UNIQUE ("tenant", "person")
+    CONSTRAINT "sight_person_view_key" UNIQUE ("tenant", "person", "view")
 );
 
 CREATE TABLE "someone" (

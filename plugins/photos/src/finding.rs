@@ -43,11 +43,11 @@ pub fn asked(words: &str, reach: &Reach) -> Result<Asked> {
     Ok(asked)
 }
 
-pub fn screen(words: &str) -> Result<Answer> {
+pub fn screen(words: &str, seen: &str) -> Result<Answer> {
     if tokens(words).is_empty() {
         return Ok(acloud::pages::redirect("/"));
     }
-    timeline::found(words)
+    timeline::found(words, seen)
 }
 
 pub fn address(words: &str) -> String {
@@ -146,9 +146,12 @@ pub mod handlers {
     use acloud::pages::{Answer, data};
     use acloud::prelude::*;
 
+    use crate::sight::Seen;
+
     #[data]
     struct Words {
         q: String,
+        w: Option<String>,
     }
 
     #[data]
@@ -159,7 +162,8 @@ pub mod handlers {
 
     #[get("/search", read_only)]
     fn search(words: Query<Words>) -> Result<Answer> {
-        super::screen(&words.q)
+        let Words { q, w } = words.0;
+        Seen { w }.on(super::address(&q), |view| super::screen(&q, view))
     }
 
     #[post("/hints", read_only)]

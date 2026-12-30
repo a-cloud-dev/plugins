@@ -19,13 +19,13 @@ type Sheet = Pick<Props, 'cells' | 'whole'>
 const filesOf = ({ cells, whole }: Sheet): Record<string, string> =>
   Object.fromEntries([...cells.map(({ id }) => String(id)), ...whole.map((id) => `whole.${id}`)].map((name) => [name, name]))
 
-export function Timeline({ lens = 'all', days = [], total = 0, more = false, start = 0, cells = [], whole = [], correctable = [], sources = [], work = NOTHING, albums = [], album = null, person = null, folder = null, query = '', others = [], faces = false }: Partial<Props>) {
+export function Timeline({ lens = 'all', days = [], total = 0, more = false, start = 0, cells = [], whole = [], correctable = [], sources = [], work = NOTHING, albums = [], album = null, person = null, folder = null, query = '', others = [], faces = false, view = '' }: Partial<Props>) {
   const t = useT()
   const canvas = useSurface()
   const searching = useSearching(query)
   const [picking, setPicking] = useState(false)
   const { told, tell } = useTold()
-  const { acts, picture, close, isOpened, gathered, gather } = useActs({ canvas, lens, album: album ? Number(album.id) : null, someone: person ? Number(person.id) : null, folder: folder ? Number(folder.id) : null, query, tell })
+  const { acts, picture, close, isOpened, gathered, gather } = useActs({ canvas, lens, album: album ? Number(album.id) : null, someone: person ? Number(person.id) : null, folder: folder ? Number(folder.id) : null, query, view, tell })
 
   const isEmpty = Number(total) === 0
   const isNew = sources.length === 0 && lens === 'all'

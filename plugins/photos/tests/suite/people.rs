@@ -154,7 +154,7 @@ fn faces_and_names_stay_with_the_person_who_gave_them() -> acloud::Result<()> {
     };
     assert_eq!(found, "[]");
     for (method, address, input) in [
-        (Method::Get, "/people/{id}", json!({})),
+        (Method::Get, "/people/{id}?w=a1", json!({})),
         (Method::Post, "/people/{id}/name", json!({ "name": "X" })),
         (Method::Post, "/people/{id}/hide", json!({ "on": true })),
         (Method::Post, "/people/{id}/join", json!({ "other": bea })),

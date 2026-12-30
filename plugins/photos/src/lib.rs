@@ -65,7 +65,7 @@ mod screens {
     use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
 
-    use crate::sight::{self, InSight};
+    use crate::sight::{self, InSight, Seen};
     use crate::timeline::{self, Lens};
     use crate::{WORK, finding, marks, narrowing, parts, previews, sources};
 
@@ -84,6 +84,7 @@ mod screens {
         folder: Option<i64>,
         query: Option<String>,
         whole: Vec<i64>,
+        w: Option<String>,
     }
 
     #[data]
@@ -109,23 +110,29 @@ mod screens {
     }
 
     #[get("/", read_only)]
-    fn all() -> Result<Answer> {
-        timeline::screen(Lens::All)
+    fn all(seen: Query<Seen>) -> Result<Answer> {
+        seen.on("/".to_owned(), |view| timeline::screen(Lens::All, view))
     }
 
     #[get("/favourites", read_only)]
-    fn favourites() -> Result<Answer> {
-        timeline::screen(Lens::Favourites)
+    fn favourites(seen: Query<Seen>) -> Result<Answer> {
+        seen.on("/favourites".to_owned(), |view| {
+            timeline::screen(Lens::Favourites, view)
+        })
     }
 
     #[get("/archive", read_only)]
-    fn archive() -> Result<Answer> {
-        timeline::screen(Lens::Archive)
+    fn archive(seen: Query<Seen>) -> Result<Answer> {
+        seen.on("/archive".to_owned(), |view| {
+            timeline::screen(Lens::Archive, view)
+        })
     }
 
     #[get("/memories", read_only)]
-    fn memories() -> Result<Answer> {
-        timeline::screen(Lens::Memories)
+    fn memories(seen: Query<Seen>) -> Result<Answer> {
+        seen.on("/memories".to_owned(), |view| {
+            timeline::screen(Lens::Memories, view)
+        })
     }
 
     #[get("/photos/{id}", read_only)]
@@ -152,25 +159,31 @@ mod screens {
             folder,
             query,
             whole,
+            w,
         } = sight.0;
+        let seen = Seen { w };
         sources::forget_lost()?;
         let album = album.filter(|_| lens == Lens::Album);
-        sight::look(&InSight {
-            start,
-            most,
-            whole,
-            album,
-        })?;
-        Ok(match (lens, album.or(someone).or(folder)) {
-            (Lens::Search, _) => redirect(finding::address(&query.unwrap_or_default())),
-            (Lens::Folder, Some(id)) => redirect(format!("/folders/{id}")),
-            (Lens::Person, Some(id)) => redirect(format!("/people/{id}")),
-            (Lens::Album, Some(id)) => redirect(format!("/albums/{id}")),
-            (Lens::Favourites, _) => redirect("/favourites"),
-            (Lens::Archive, _) => redirect("/archive"),
-            (Lens::Memories, _) => redirect("/memories"),
-            (Lens::All | Lens::Album | Lens::Person | Lens::Folder, _) => redirect("/"),
-        })
+        sight::look(
+            seen.view(),
+            &InSight {
+                start,
+                most,
+                whole,
+                album,
+            },
+        )?;
+        let address = match (lens, album.or(someone).or(folder)) {
+            (Lens::Search, _) => finding::address(&query.unwrap_or_default()),
+            (Lens::Folder, Some(id)) => format!("/folders/{id}"),
+            (Lens::Person, Some(id)) => format!("/people/{id}"),
+            (Lens::Album, Some(id)) => format!("/albums/{id}"),
+            (Lens::Favourites, _) => "/favourites".to_owned(),
+            (Lens::Archive, _) => "/archive".to_owned(),
+            (Lens::Memories, _) => "/memories".to_owned(),
+            (Lens::All | Lens::Album | Lens::Person | Lens::Folder, _) => "/".to_owned(),
+        };
+        Ok(redirect(seen.added_to(address)))
     }
 
     #[post("/range", read_only)]

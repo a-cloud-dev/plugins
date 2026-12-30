@@ -11,7 +11,7 @@ export function useTold(): { told: Told | null; tell: Tell } {
   return { told, tell }
 }
 
-type Place = { canvas: SurfaceHandle; lens: Lens; album: number | null; someone: number | null; folder: number | null; query: string; tell: Tell }
+type Place = { canvas: SurfaceHandle; lens: Lens; album: number | null; someone: number | null; folder: number | null; query: string; view: string; tell: Tell }
 
 function useMarks({ canvas, album, someone, tell }: Place) {
   const t = useT()
@@ -46,7 +46,7 @@ function useMarks({ canvas, album, someone, tell }: Place) {
 }
 
 export function useActs(place: Place) {
-  const { canvas, tell } = place
+  const { canvas, view, tell } = place
   const t = useT()
   const visit = useVisit()
   const call = useCall()
@@ -77,7 +77,7 @@ export function useActs(place: Place) {
     setPicture(pictureOf(data))
   }
   const acts: Readonly<Record<string, (data: Json) => void>> = {
-    sight: (data) => void visit('post', post('/sight'), sightOf(data, place), { background: true }),
+    sight: (data) => void visit('post', post('/sight'), sightOf(data, place, view), { background: true }),
     range: (data) => void answer('range', spanOf(data, place)),
     download: (data) => void answer('save', { ids: idsOf(data) }),
     favourite: (data) => void star(idsOf(data), true),

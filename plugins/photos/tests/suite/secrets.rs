@@ -108,13 +108,13 @@ fn asking_for_the_whole_picture_of_somebody_else_gives_nothing() -> acloud::Resu
     app.stand_ins().add_file(Some(&trip), "beach.jpg", BEACH);
     pick(&mut app, &trip)?;
     let beach = id_of(&see(&mut app, "/"), "beach.jpg");
-    let ask = json!({ "start": 0, "most": 50, "lens": "all", "whole": [beach, 999] });
+    let ask = json!({ "start": 0, "most": 50, "lens": "all", "whole": [beach, 999], "w": "a1" });
 
     act(&mut app, "/sight", &ask);
-    assert_eq!(see(&mut app, "/")["whole"], json!([beach]));
+    assert_eq!(see(&mut app, "/?w=a1")["whole"], json!([beach]));
 
     app.sign_in("2", "Bo");
     act(&mut app, "/sight", &ask);
-    assert_eq!(see(&mut app, "/")["whole"], json!([]));
+    assert_eq!(see(&mut app, "/?w=a1")["whole"], json!([]));
     Ok(())
 }

@@ -96,7 +96,7 @@ fn a_shared_album_says_nothing_of_files_its_reader_may_not_open() -> acloud::Res
     ] {
         assert_eq!(shown[field], nothing, "{field}");
     }
-    let photo = app.visit(Method::Get, &format!("/photos/{beach}"), &json!({}));
+    let photo = crate::kit::opened(&mut app, &format!("/photos/{beach}"));
     assert_eq!(photo, Answer::NotFound);
     let asked = json!({ "lens": "album", "album": album, "from": 0, "to": 9 });
     let Answer::Data(range) = app.visit(Method::Post, "/range", &asked) else {
@@ -148,7 +148,7 @@ fn a_stranger_cannot_tell_an_album_from_nothing() -> acloud::Result<()> {
     app.sign_in("2", "Ben");
     assert_eq!(see(&mut app, "/")["albums"], json!([]));
     for (method, address, input) in [
-        (Method::Get, "/albums/{id}", json!({})),
+        (Method::Get, "/albums/{id}?w=a1", json!({})),
         (Method::Put, "/albums/{id}", json!({ "name": "Mine" })),
         (Method::Delete, "/albums/{id}", json!({})),
         (Method::Get, "/albums/{id}/shares", json!({})),
@@ -223,7 +223,7 @@ fn who_leaves_an_album_or_is_taken_out_no_longer_sees_it() -> acloud::Result<()>
         &json!({}),
     );
     app.sign_in("2", "Ben");
-    let gone = app.visit(Method::Get, &format!("/albums/{album}"), &json!({}));
+    let gone = crate::kit::opened(&mut app, &format!("/albums/{album}"));
     assert_eq!(gone, Answer::NotFound);
     Ok(())
 }
@@ -271,7 +271,7 @@ fn a_file_closed_to_a_reader_stays_unknown_though_the_folder_is_shared() -> aclo
     assert_eq!(shown["total"], 1);
     assert_eq!(shown["more"], false);
     assert_eq!(shown["days"].as_array().map(Vec::len), Some(2));
-    let photo = app.visit(Method::Get, &format!("/photos/{surprise}"), &json!({}));
+    let photo = crate::kit::opened(&mut app, &format!("/photos/{surprise}"));
     assert_eq!(photo, Answer::NotFound);
     Ok(())
 }
@@ -289,7 +289,7 @@ fn who_shares_an_album_is_told_the_folders_of_its_pictures() -> acloud::Result<(
         json!([{ "id": folder, "name": "Trip" }])
     );
     app.sign_in("2", "Ben");
-    assert!(is_refused(&app.visit(Method::Get, &address, &json!({}))));
+    assert!(is_refused(&crate::kit::opened(&mut app, &address)));
     Ok(())
 }
 

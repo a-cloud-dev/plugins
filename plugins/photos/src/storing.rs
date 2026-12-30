@@ -121,6 +121,8 @@ pub mod handlers {
     use acloud::pages::{Answer, data, redirect};
     use acloud::prelude::*;
 
+    use crate::sight::Seen;
+
     use crate::timeline;
 
     #[data]
@@ -129,8 +131,8 @@ pub mod handlers {
     }
 
     #[get("/folders/{id}", read_only)]
-    fn folder(id: i64) -> Result<Answer> {
-        timeline::folder(id)
+    fn folder(id: i64, seen: Query<Seen>) -> Result<Answer> {
+        seen.on(format!("/folders/{id}"), |view| timeline::folder(id, view))
     }
 
     #[post("/pictures")]

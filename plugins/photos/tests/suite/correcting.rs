@@ -93,10 +93,10 @@ fn only_a_picture_of_the_same_kind_takes_the_place() -> acloud::Result<()> {
 fn who_may_only_read_is_not_offered_it_and_cannot_do_it() -> acloud::Result<()> {
     let mut shelf = shelf("a.jpg", BEACH, false)?;
     let version = version_of(&mut shelf.app);
-    let sight = json!({ "start": 0, "most": 60, "lens": "all", "whole": [shelf.id] });
+    let sight = json!({ "start": 0, "most": 60, "lens": "all", "whole": [shelf.id], "w": "a1" });
     act(&mut shelf.app, "/sight", &sight);
 
-    let timeline = see(&mut shelf.app, "/");
+    let timeline = see(&mut shelf.app, "/?w=a1");
     assert_eq!(timeline["whole"], json!([shelf.id]));
     assert_eq!(timeline["correctable"], json!([]));
     assert!(!is_done(&correct(&mut shelf, &version, "a.jpg", HILLS)));
@@ -112,9 +112,10 @@ fn it_is_offered_for_own_pictures_that_may_be_changed() -> acloud::Result<()> {
         ("a.mp4", crate::kit::CLIP, false),
     ] {
         let mut shelf = shelf(name, content, true)?;
-        let sight = json!({ "start": 0, "most": 60, "lens": "all", "whole": [shelf.id] });
+        let sight =
+            json!({ "start": 0, "most": 60, "lens": "all", "whole": [shelf.id], "w": "a1" });
         act(&mut shelf.app, "/sight", &sight);
-        let found = see(&mut shelf.app, "/")["correctable"].clone();
+        let found = see(&mut shelf.app, "/?w=a1")["correctable"].clone();
         assert_eq!(found == json!([shelf.id]), offered, "{name}");
     }
     Ok(())

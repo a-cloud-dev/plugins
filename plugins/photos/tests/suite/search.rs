@@ -14,7 +14,7 @@ fn found(app: &mut TestApp, words: &str) -> Vec<String> {
 
 fn searched(app: &mut TestApp, words: &str) -> Value {
     let words: String = words.bytes().map(|byte| format!("%{byte:02X}")).collect();
-    props(app.visit(Method::Get, &format!("/search?q={words}"), &json!({})))
+    props(crate::kit::opened(app, &format!("/search?q={words}")))
 }
 
 fn hints(app: &mut TestApp, words: &str) -> Vec<(String, String, i64)> {
@@ -89,11 +89,11 @@ fn a_search_shows_the_archive_too_and_keeps_its_words_while_scrolling() -> aclou
     let shown = searched(&mut app, "München");
     assert_eq!(names(&shown), ["beach.jpg"]);
     assert_eq!(shown["query"], "München");
-    let sight = json!({ "start": 0, "most": 60, "lens": "search", "query": "München & 100 %", "whole": [] });
+    let sight = json!({ "start": 0, "most": 60, "lens": "search", "query": "München & 100 %", "whole": [], "w": "a1" });
     let back = app.visit(Method::Post, "/sight", &sight);
     assert_eq!(
         back,
-        Answer::Redirect("/search?q=M%C3%BCnchen%20%26%20100%20%25".to_owned())
+        Answer::Redirect("/search?q=M%C3%BCnchen%20%26%20100%20%25&w=a1".to_owned())
     );
     let range = json!({ "lens": "search", "query": "München", "from": 0, "to": 9 });
     let chosen = app.visit(Method::Post, "/range", &range);

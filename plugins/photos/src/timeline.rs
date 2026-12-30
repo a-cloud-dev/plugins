@@ -81,6 +81,7 @@ pub struct Timeline {
     pub folder: Option<Place>,
     pub faces: bool,
     pub query: String,
+    pub view: String,
 }
 
 struct Part {
@@ -188,24 +189,24 @@ pub fn view(lens: Lens, one: Option<i64>, words: &str, reach: &Reach) -> Result<
     Ok(View { lens, one, asked })
 }
 
-pub fn screen(lens: Lens) -> Result<Answer> {
-    shown(lens, Only::Nothing)
+pub fn screen(lens: Lens, seen: &str) -> Result<Answer> {
+    shown(lens, Only::Nothing, seen)
 }
 
-pub fn album(id: i64) -> Result<Answer> {
-    shown(Lens::Album, Only::Album(id))
+pub fn album(id: i64, seen: &str) -> Result<Answer> {
+    shown(Lens::Album, Only::Album(id), seen)
 }
 
-pub fn person(id: i64) -> Result<Answer> {
-    shown(Lens::Person, Only::Person(people::one(id)?))
+pub fn person(id: i64, seen: &str) -> Result<Answer> {
+    shown(Lens::Person, Only::Person(people::one(id)?), seen)
 }
 
-pub fn folder(id: i64) -> Result<Answer> {
-    shown(Lens::Folder, Only::Folder(id))
+pub fn folder(id: i64, seen: &str) -> Result<Answer> {
+    shown(Lens::Folder, Only::Folder(id), seen)
 }
 
-pub fn found(words: &str) -> Result<Answer> {
-    shown(Lens::Search, Only::Words(words.to_owned()))
+pub fn found(words: &str, seen: &str) -> Result<Answer> {
+    shown(Lens::Search, Only::Words(words.to_owned()), seen)
 }
 
 enum Only {
@@ -232,7 +233,7 @@ impl Only {
     }
 }
 
-fn shown(lens: Lens, only: Only) -> Result<Answer> {
+fn shown(lens: Lens, only: Only, seen: &str) -> Result<Answer> {
     let reach = sources::reach()?;
     let query = match &only {
         Only::Words(words) => words.clone(),
@@ -243,7 +244,7 @@ fn shown(lens: Lens, only: Only) -> Result<Answer> {
         .as_ref()
         .map(|one| one.id)
         .or(folder.as_ref().map(|one| one.id));
-    let wanted = sight::kept(album)?;
+    let wanted = sight::kept(seen, album)?;
     let part = match album {
         Some(id) => album_part(id, &wanted)?,
         None => own_part(&view(lens, one, &query, &reach)?, &reach, &wanted)?,
@@ -277,6 +278,7 @@ fn shown(lens: Lens, only: Only) -> Result<Answer> {
         person,
         folder,
         query,
+        view: seen.to_owned(),
     })?;
     let answer = part
         .cells

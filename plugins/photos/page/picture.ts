@@ -31,9 +31,9 @@ export const idsOf = (data: unknown): number[] => (Array.isArray(data) ? data.ma
 
 type Where = { lens: Lens; album: number | null; someone: number | null; folder: number | null; query: string }
 
-export function sightOf(data: Json, { lens, album, someone, folder, query }: Where): Where & { start: number; most: number; whole: number[] } {
+export function sightOf(data: Json, { lens, album, someone, folder, query }: Where, w: string): Where & { start: number; most: number; whole: number[]; w: string } {
   const { start, most, whole } = fieldsOf(data)
-  return { start: Number(start), most: Number(most), lens, album, someone, folder, query, whole: idsOf(whole) }
+  return { start: Number(start), most: Number(most), lens, album, someone, folder, query, whole: idsOf(whole), w }
 }
 
 export function spanOf(data: Json, { lens, album, someone, folder, query }: Where): Where & { from: number; to: number } {

@@ -3,6 +3,8 @@ pub mod handlers {
     use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
 
+    use crate::sight::Seen;
+
     use crate::rights::{self, Role};
     use crate::{albums, timeline};
 
@@ -40,8 +42,8 @@ pub mod handlers {
     }
 
     #[get("/albums/{id}", read_only)]
-    fn album(id: i64) -> Result<Answer> {
-        timeline::album(id)
+    fn album(id: i64, seen: Query<Seen>) -> Result<Answer> {
+        seen.on(format!("/albums/{id}"), |view| timeline::album(id, view))
     }
 
     #[put("/albums/{id}")]

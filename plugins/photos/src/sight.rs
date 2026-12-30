@@ -1,5 +1,5 @@
 use acloud::db::statement;
-use acloud::pages::{Answer, Presentation};
+use acloud::pages::{Answer, Presentation, redirect};
 use acloud::prelude::*;
 
 use crate::{albums, marks};
@@ -7,6 +7,50 @@ use crate::{albums, marks};
 const FIRST: i64 = 60;
 const MOST_CELLS: i64 = 400;
 const MOST_WHOLE: usize = 100;
+const MOST_VIEWS: i64 = 20;
+const LONGEST_VIEW: usize = 32;
+const NEW_VIEW: usize = 12;
+
+#[data]
+pub struct Seen {
+    pub w: Option<String>,
+}
+
+impl Seen {
+    pub fn view(&self) -> &str {
+        let view = self.w.as_deref().unwrap_or_default();
+        let is_plain = view.bytes().all(|byte| byte.is_ascii_alphanumeric());
+        if is_plain && view.len() <= LONGEST_VIEW {
+            view
+        } else {
+            ""
+        }
+    }
+
+    pub fn on(
+        &self,
+        address: String,
+        screen: impl FnOnce(&str) -> Result<Answer>,
+    ) -> Result<Answer> {
+        match self.view() {
+            "" => {
+                let mut view = Uuid::random().to_string().replace('-', "");
+                view.truncate(NEW_VIEW);
+                let begun = Self { w: Some(view) };
+                Ok(redirect(begun.added_to(address)))
+            }
+            view => screen(view),
+        }
+    }
+
+    pub fn added_to(&self, address: String) -> String {
+        match (self.view(), address.contains('?')) {
+            ("", _) => address,
+            (view, true) => format!("{address}&w={view}"),
+            (view, false) => format!("{address}?w={view}"),
+        }
+    }
+}
 
 #[data]
 pub struct Named {
@@ -23,10 +67,11 @@ pub struct InSight {
 
 type Row = (i64, i64, Json<Vec<i64>>, Option<i64>);
 
-pub fn kept(album: Option<i64>) -> Result<InSight> {
+pub fn kept(view: &str, album: Option<i64>) -> Result<InSight> {
     let kept: Option<Row> =
-        statement(r#"SELECT "start", "most", "whole", "album" FROM "sight" WHERE "person" = $1"#)
+        statement(r#"SELECT "start", "most", "whole", "album" FROM "sight" WHERE "person" = $1 AND "view" = $2"#)
             .bind(me()?.id)
+            .bind(view.to_owned())
             .one()?;
     let (start, most, whole) = kept
         .filter(|kept| kept.3 == album)
@@ -41,21 +86,31 @@ pub fn kept(album: Option<i64>) -> Result<InSight> {
     })
 }
 
-pub fn look(sight: &InSight) -> Result<()> {
+pub fn look(view: &str, sight: &InSight) -> Result<()> {
     if sight.whole.len() > MOST_WHOLE {
         return Err(Error::invalid("choose 100 pictures at most"));
     }
     statement(
-        r#"INSERT INTO "sight" ("person", "start", "most", "whole", "album")
-           VALUES ($1, $2, $3, $4, $5)
-           ON CONFLICT ("person") DO UPDATE SET "start" = excluded."start",
-           "most" = excluded."most", "whole" = excluded."whole", "album" = excluded."album""#,
+        r#"INSERT INTO "sight" ("person", "start", "most", "whole", "album", "view", "touched")
+           VALUES ($1, $2, $3, $4, $5, $6, $7)
+           ON CONFLICT ("person", "view") DO UPDATE SET "start" = excluded."start",
+           "most" = excluded."most", "whole" = excluded."whole", "album" = excluded."album", "touched" = excluded."touched""#,
     )
     .bind(me()?.id)
     .bind(sight.start.max(0))
     .bind(sight.most.clamp(1, MOST_CELLS))
     .bind(Json(sight.whole.clone()))
     .bind(sight.album)
+    .bind(view.to_owned())
+    .bind(Timestamp::now())
+    .execute()?;
+    statement(
+        r#"DELETE FROM "sight" WHERE "person" = $1 AND "id" NOT IN (
+               SELECT "id" FROM "sight" WHERE "person" = $1
+               ORDER BY "touched" DESC, "id" DESC LIMIT $2)"#,
+    )
+    .bind(me()?.id)
+    .bind(MOST_VIEWS)
     .execute()?;
     Ok(())
 }

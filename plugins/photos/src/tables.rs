@@ -114,11 +114,13 @@ pub struct Kept {
 }
 
 #[derive(Table)]
+#[table(unique(person, view))]
 pub struct Sight {
     pub id: Id,
     #[person(goes)]
-    #[unique]
     pub person: String,
+    pub view: String,
+    pub touched: Timestamp,
     pub start: i64,
     pub most: i64,
     pub whole: Json<Vec<i64>>,

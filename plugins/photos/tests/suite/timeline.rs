@@ -17,7 +17,7 @@ fn a_picked_folder_becomes_a_timeline_by_the_day_a_picture_was_taken() -> acloud
         .add_file(Some(&trip), "notes.txt", b"no picture");
     pick(&mut app, &trip)?;
 
-    let Answer::Page(screen) = app.visit(Method::Get, "/", &json!({})) else {
+    let Answer::Page(screen) = crate::kit::opened(&mut app, "/") else {
         panic!("no page");
     };
     let shown = screen
@@ -136,9 +136,9 @@ fn only_the_part_in_sight_is_sent() -> acloud::Result<()> {
     act(
         &mut app,
         "/sight",
-        &json!({ "start": 200, "most": 50, "lens": "all", "whole": [] }),
+        &json!({ "start": 200, "most": 50, "lens": "all", "whole": [], "w": "a1" }),
     );
-    let timeline = see(&mut app, "/");
+    let timeline = see(&mut app, "/?w=a1");
 
     assert_eq!(timeline["total"], 230);
     assert_eq!(timeline["start"], 200);
@@ -214,5 +214,81 @@ fn today_is_the_day_where_the_person_lives() -> acloud::Result<()> {
     assert_eq!(names(&see(&mut app, "/memories")), ["beach.jpg"]);
     app.stand_ins().set_time_zone("1", "Etc/GMT+12");
     assert_eq!(see(&mut app, "/memories")["total"], 0);
+    Ok(())
+}
+
+fn in_window(window: &str, start: i64, whole: &[i64]) -> acloud::serde_json::Value {
+    json!({ "start": start, "most": 50, "lens": "all", "whole": whole, "w": window })
+}
+
+#[test]
+fn two_windows_of_one_person_do_not_disturb_each_other() -> acloud::Result<()> {
+    let mut app = started()?;
+    let trip = app.stand_ins().add_folder(None, "Trip");
+    app.stand_ins().add_file(Some(&trip), "beach.jpg", BEACH);
+    app.stand_ins().add_file(Some(&trip), "plain.png", PLAIN);
+    pick(&mut app, &trip)?;
+    let timeline = see(&mut app, "/");
+    let (beach, plain) = (id_of(&timeline, "beach.jpg"), id_of(&timeline, "plain.png"));
+
+    let first = app.visit(Method::Post, "/sight", &in_window("a1", 0, &[beach]));
+    let second = app.visit(Method::Post, "/sight", &in_window("b2", 0, &[plain]));
+
+    assert_eq!(first, Answer::Redirect("/?w=a1".to_owned()));
+    assert_eq!(second, Answer::Redirect("/?w=b2".to_owned()));
+    assert_eq!(see(&mut app, "/?w=a1")["whole"], json!([beach]));
+    assert_eq!(see(&mut app, "/?w=b2")["whole"], json!([plain]));
+    assert_eq!(see(&mut app, "/")["whole"], json!([]));
+
+    app.sign_in("2", "Ben");
+    assert_eq!(see(&mut app, "/?w=a1")["whole"], json!([]));
+    Ok(())
+}
+
+#[test]
+fn only_the_last_windows_are_remembered() -> acloud::Result<()> {
+    let mut app = started()?;
+    let trip = app.stand_ins().add_folder(None, "Trip");
+    app.stand_ins().add_file(Some(&trip), "beach.jpg", BEACH);
+    pick(&mut app, &trip)?;
+    let beach = id_of(&see(&mut app, "/"), "beach.jpg");
+
+    for number in 0..21 {
+        act(
+            &mut app,
+            "/sight",
+            &in_window(&format!("w{number}"), 0, &[beach]),
+        );
+    }
+
+    assert_eq!(see(&mut app, "/?w=w0")["whole"], json!([]));
+    assert_eq!(see(&mut app, "/?w=w1")["whole"], json!([beach]));
+    assert_eq!(see(&mut app, "/?w=w20")["whole"], json!([beach]));
+    let odd = app.visit(Method::Post, "/sight", &in_window("a&b=/../", 0, &[]));
+    assert_eq!(odd, Answer::Redirect("/".to_owned()));
+    Ok(())
+}
+
+#[test]
+fn a_window_gets_its_own_sight_once_and_keeps_its_address() -> acloud::Result<()> {
+    let mut app = started()?;
+
+    for address in ["/", "/favourites", "/search?q=sea"] {
+        let first = app.visit(Method::Get, address, &json!({}));
+        let second = app.visit(Method::Get, address, &json!({}));
+        assert_ne!(first, second, "{address}");
+        let Answer::Redirect(to) = first else {
+            panic!("no own address: {first:?}");
+        };
+        let timeline = see(&mut app, &to);
+        let view = timeline["view"].as_str().unwrap_or_default().to_owned();
+        assert!(to.starts_with(address) && to.ends_with(&format!("w={view}")));
+        let sight = json!({ "start": 0, "most": 50, "lens": timeline["lens"],
+            "query": timeline["query"], "whole": [], "w": view });
+        assert_eq!(
+            app.visit(Method::Post, "/sight", &sight),
+            Answer::Redirect(to)
+        );
+    }
     Ok(())
 }
