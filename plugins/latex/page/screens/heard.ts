@@ -9,10 +9,10 @@ const oneOf = <T extends string>(value: unknown, known: readonly T[], other: T):
 
 export function toldIn(data: unknown): Told {
   const given = fields(data)
-  const flag = (name: 'busy' | 'undo' | 'redo' | 'auto' | 'draft' | 'halt' | 'check' | 'spelling' | 'losing' | 'suggesting' | 'rich') => (typeof given[name] === 'boolean' ? given[name] : UNTOLD[name])
+  const flag = (name: 'busy' | 'undo' | 'redo' | 'auto' | 'draft' | 'halt' | 'check' | 'spelling' | 'vim' | 'losing' | 'suggesting' | 'rich') => (typeof given[name] === 'boolean' ? given[name] : UNTOLD[name])
   return {
     state: oneOf(given.state, ['saved', 'saving', 'offline', 'read', 'long', 'refused'], UNTOLD.state),
-    busy: flag('busy'), undo: flag('undo'), redo: flag('redo'), auto: flag('auto'), draft: flag('draft'), halt: flag('halt'), check: flag('check'), spelling: flag('spelling'), losing: flag('losing'), suggesting: flag('suggesting'), rich: flag('rich'), letters: typeof given.letters === 'number' ? given.letters : UNTOLD.letters,
+    busy: flag('busy'), undo: flag('undo'), redo: flag('redo'), auto: flag('auto'), draft: flag('draft'), halt: flag('halt'), check: flag('check'), spelling: flag('spelling'), vim: flag('vim'), losing: flag('losing'), suggesting: flag('suggesting'), rich: flag('rich'), letters: typeof given.letters === 'number' ? given.letters : UNTOLD.letters,
   }
 }
 

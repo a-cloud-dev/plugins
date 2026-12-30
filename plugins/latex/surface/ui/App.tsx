@@ -6,6 +6,7 @@ import { landed } from '../core/landing.ts'
 import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { Editor } from '../editor/Editor.tsx'
+import { isVim } from '../editor/vim.ts'
 import { isSpelling } from '../editor/spelling.ts'
 import { View } from '../pdf/View.tsx'
 import { useAround, type Pane, type Side } from './around.ts'
@@ -32,7 +33,8 @@ function useBar(letters: Letters): void {
   const { isBusy, isAuto, isDraft, isHalting, isChecking } = useStore(runner.state)
   const size = useStore(letters.at)
   const spells = useStore(isSpelling)
-  useEffect(() => work.surface.send('bar', { letters: size, spelling: spells, state: saving, losing: isLosing, undo: canUndo, redo: canRedo, busy: isBusy, auto: isAuto, draft: isDraft, halt: isHalting, check: isChecking, suggesting: isSuggesting, rich: isRich }), [work, isRich, isSuggesting, saving, isLosing, canUndo, canRedo, isBusy, isAuto, isDraft, isHalting, isChecking, size, spells])
+  const hasVim = useStore(isVim)
+  useEffect(() => work.surface.send('bar', { letters: size, spelling: spells, vim: hasVim, state: saving, losing: isLosing, undo: canUndo, redo: canRedo, busy: isBusy, auto: isAuto, draft: isDraft, halt: isHalting, check: isChecking, suggesting: isSuggesting, rich: isRich }), [work, isRich, isSuggesting, saving, isLosing, canUndo, canRedo, isBusy, isAuto, isDraft, isHalting, isChecking, size, spells, hasVim])
 }
 
 function useLanding(): void {
@@ -127,7 +129,8 @@ function Desk({ filing, letters }: { filing: Filing; letters: Letters }) {
       draft: () => runner.turn('isDraft'),
       halt: () => runner.turn('isHalting'),
       check: () => runner.turn('isChecking'),
-      spelling: () => letters.spell(),
+      spelling: letters.spell,
+      vim: letters.vim,
     }
     return work.surface.onMessage(({ type, data }) => {
       if (type === 'run') actions[String(data)]?.()

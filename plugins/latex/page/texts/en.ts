@@ -123,6 +123,7 @@ export const en = {
   'bar.halt': 'Stop at the first error',
   'bar.check': 'Check while typing',
   'bar.spelling': 'Check spelling',
+  'bar.vim': 'Vim keys',
   'bar.fresh': 'Typeset from scratch',
   'bar.more': 'More',
   'pane.files': 'Files',

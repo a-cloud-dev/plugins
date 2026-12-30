@@ -125,6 +125,7 @@ export const de: Record<keyof typeof en, string> = {
   'bar.halt': 'Beim ersten Fehler anhalten',
   'bar.check': 'Beim Schreiben prüfen',
   'bar.spelling': 'Rechtschreibung prüfen',
+  'bar.vim': 'Tasten von Vim',
   'bar.fresh': 'Ganz von vorn setzen',
   'bar.more': 'Mehr',
   'pane.files': 'Dateien',

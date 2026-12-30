@@ -11,6 +11,7 @@ import { completing, completingElsewhere, type Project } from './completing.ts'
 import { environments } from './pairs.ts'
 import { phrases } from './phrases.ts'
 import { spelling } from './spelling.ts'
+import { vimKeys } from './vim.ts'
 import type { Kin } from '../rich/around.ts'
 import { rich } from '../rich/rich.ts'
 
@@ -87,6 +88,7 @@ export const turned = (wanted: Look): StateEffect<unknown> => look.reconfigure(l
 
 export function setup(project: Project, locale: string, mayWrite: boolean, wanted: Look): Extension {
   return [
+    vimKeys,
     look.of(looks(wanted)),
     highlightSpecialChars(),
     history(),
