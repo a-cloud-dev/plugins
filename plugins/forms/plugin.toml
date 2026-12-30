@@ -1,0 +1,7 @@
+[notifications.answer]
+en = "New answer to {title}"
+de = "Neue Antwort auf {title}"
+
+[notifications.answers]
+en = "New answers to {title}: {count}"
+de = "Neue Antworten auf {title}: {count}"

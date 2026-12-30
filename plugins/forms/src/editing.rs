@@ -4,7 +4,7 @@ use acloud::prelude::*;
 
 use crate::change::{self, Change};
 use crate::language::refuse;
-use crate::paper::{Paper, Rules, check_head, check_items};
+use crate::paper::{Item, Kind, Paper, Rules, check_head, check_items};
 use crate::tables::Form;
 use crate::{pictures, rights, sending};
 
@@ -21,6 +21,37 @@ pub fn locked(id: Id) -> Result<Form> {
 #[data]
 pub struct Saved {
     pub rev: i64,
+}
+
+pub fn answers_changed(form: Id) -> Result<()> {
+    statement(r#"UPDATE "form" SET "news" = "news" + 1 WHERE "id" = $1"#)
+        .bind(form)
+        .execute()?;
+    acloud::live::changed(Subject::new("results", form))
+}
+
+fn is_same_sort(one: Kind, other: Kind) -> bool {
+    let sort = |kind| match kind {
+        Kind::One | Kind::Many | Kind::Drop => Kind::One,
+        Kind::Short | Kind::Long => Kind::Short,
+        Kind::Scale | Kind::Stars => Kind::Scale,
+        kind => kind,
+    };
+    sort(one) == sort(other)
+}
+
+fn check_kinds(form: Id, before: &[Item], after: &[Item]) -> Result<()> {
+    let is_turned = |old: &Item| {
+        let mut after = after.iter();
+        after.any(|new| new.id == old.id && !is_same_sort(old.kind, new.kind))
+    };
+    if !before.iter().any(is_turned) || sending::count(form)? == 0 {
+        return Ok(());
+    }
+    Err(refuse(
+        "This question has answers. Add a new question for another kind.",
+        "Zu dieser Frage gibt es Antworten. Füge für eine andere Art eine neue Frage hinzu.",
+    ))
 }
 
 pub fn save(form: Form) -> Result<Saved> {
@@ -47,6 +78,7 @@ pub fn write(id: Id, change: &Change) -> Result<Saved> {
     check_items(&after)?;
     pictures::check(id, &form.head, &after)?;
     if form.state != "draft" {
+        check_kinds(id, &before, &after)?;
         change::retire(&mut form.retired.0, &before, &after);
     }
     form.paper = Json(Paper { items: after });

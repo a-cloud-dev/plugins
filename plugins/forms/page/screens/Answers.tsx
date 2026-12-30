@@ -1,48 +1,27 @@
-import { Button, Chart, Dialog, Empty, FileLink, List, ListItem, Menu, Properties, Property, Row, Section, Select, Stack, Text, useAct, useFormat, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Dialog, Empty, FileLink, List, ListItem, Properties, Property, Row, Select, Stack, Text, useAct, useFormat, useState, useT, useVisit } from '@a-cloud/ui'
 import { get, remove } from '../generated.ts'
+import { KeptNote, LinkedTable, SaveMenu, Telling, useKeeping, type Linked } from '../results/Keeping.tsx'
+import { Summary, type Summed } from '../results/Summary.tsx'
+import { OTHER } from '../ask/value.ts'
 import { FormHeader } from '../shared/FormHeader.tsx'
 import { Frame } from '../shared/Frame.tsx'
-import type { FrameData, Kind } from '../shared/types.ts'
+import { hasOptions, type FrameData, type Item } from '../shared/types.ts'
 
-type Summed = { id: string; kind: Kind; title: string; answered: number; average: number | null; bars: { label: string; count: number }[]; lanes: { label: string; counts: number[] }[]; words: string[] }
 type Said = { item: string; title: string; words: string; files: [string, string][] }
 type AnswerRow = { code: string; name: string | null; sent_at: string | null; said: Said[] }
-export type AnswersData = { frame: FrameData; part: string; names: boolean; total: number; from: number; summary: Summed[]; rows: AnswerRow[] }
+export type AnswersData = { frame: FrameData; part: string; names: boolean; total: number; from: number; item: string; is: string; items: Item[]; linked: Linked | null; tell: string; summary: Summed[]; rows: AnswerRow[] }
 
 const AT_ONCE = 50
-const MOST_LANES = 8
-const RING = new Set<Kind>(['one', 'drop'])
 
-function Picture({ asked }: { asked: Summed }) {
-  const t = useT()
-  const { fill } = useFormat()
-  const { bars, lanes, kind, title, words, average } = asked
-  const labels = bars.map(({ label }) => label || t('ask.other'))
-  const series = lanes.length > 0 ? lanes.slice(0, MOST_LANES).map(({ label, counts }, at) => ({ id: String(at), label, values: counts })) : [{ id: 'count', label: t('tab.answers'), values: bars.map(({ count }) => count) }]
-  return (
-    <Stack gap={3}>
-      {average === null ? null : <Text>{fill('results.average', { n: Math.round(average * 100) / 100 })}</Text>}
-      {bars.length === 0 ? null : <Chart label={title || t('ask.untitled')} kind={RING.has(kind) && bars.length <= 6 ? 'ring' : 'bar'} x={{ kind: 'words', label: t('options'), values: labels }} series={series} />}
-      {words.length === 0 ? null : <List label={t('results.words')}>{words.map((text, at) => <ListItem key={at} title={text.slice(0, 500)} wrap />)}</List>}
-    </Stack>
-  )
+const picksOf = ({ kind, options, low, high, other }: Item, otherWords: string) => {
+  if (kind === 'scale' || kind === 'stars') {
+    const first = kind === 'stars' ? 1 : low
+    return Array.from({ length: high - first + 1 }, (_, at) => ({ value: String(first + at), label: String(first + at) }))
+  }
+  return [...options.map(({ id, text }) => ({ value: id, label: text })), ...(other ? [{ value: OTHER, label: otherWords }] : [])]
 }
 
-function Summary({ summary }: { summary: Summed[] }) {
-  const t = useT()
-  const { many } = useFormat()
-  return (
-    <>
-      {summary.map((asked) => (
-        <Section key={asked.id} title={asked.title || t('ask.untitled')} facts={[{ kind: 'text', text: many('results.count', asked.answered), tone: 'muted' }]}>
-          {asked.answered === 0 ? <Text tone="muted">{t('results.none')}</Text> : <Picture asked={asked} />}
-        </Section>
-      ))}
-    </>
-  )
-}
-
-export function Answers({ frame, part, names, total, from, summary, rows }: AnswersData) {
+export function Answers({ frame, part, names, total, from, item, is, items, linked, tell, summary, rows }: AnswersData) {
   const t = useT()
   const { many, when, fill } = useFormat()
   const act = useAct()
@@ -51,8 +30,12 @@ export function Answers({ frame, part, names, total, from, summary, rows }: Answ
   const [doomed, setDoomed] = useState<string | null>(null)
   const path = get(`/forms/${frame.id}/answers`)
   const isList = part === 'list'
-  const show = (next: string, start = 0) => void visit('get', path, { part: next, from: start })
-  const save = (kind: string) => void visit('get', get(`/forms/${frame.id}/export`), { kind }, { download: 'export' })
+  const show = (next: string, start = 0, filter = { item, is }) => void visit('get', path, { part: next, from: start, ...filter })
+  const keeping = useKeeping(frame.id, act, linked)
+  const sorts = items.filter(({ kind }) => hasOptions(kind) || kind === 'scale' || kind === 'stars')
+  const sorted = sorts.find(({ id }) => id === item)
+  const picks = sorted ? picksOf(sorted, t('ask.other')) : []
+  const isPicked = sorted !== undefined && is !== ''
   const titleOf = ({ name, code }: AnswerRow) => (names ? name || t('people.gone') : fill('results.nameless', { code: code.slice(0, 4) }))
   const take = async (code: string) => {
     setDoomed(null)
@@ -62,7 +45,7 @@ export function Answers({ frame, part, names, total, from, summary, rows }: Answ
   return (
     <Frame title={frame.title || t('form.untitled')} at="form" act={act}>
       <FormHeader frame={frame} tab="answers" />
-      {total === 0 ? (
+      {total === 0 && !isPicked ? (
         <Empty title={t('results.empty')} body={t(frame.state === 'open' ? 'results.empty.open' : 'results.empty.draft')}>
           {frame.edit ? <Button variant="outlined" to={`/forms/${frame.id}/settings`}>{t('tab.settings')}</Button> : null}
         </Empty>
@@ -71,8 +54,16 @@ export function Answers({ frame, part, names, total, from, summary, rows }: Answ
           <Row gap={3} wrap>
             <Text size="large">{many('results.count', total)}</Text>
             <Select label={t('tab.answers')} value={isList ? 'list' : ''} options={[{ value: '', label: t('results.summary') }, { value: 'list', label: t('results.list') }]} onChange={(next) => show(next)} />
-            <Menu label={t('results.save')} items={[{ id: 'xlsx', label: 'Excel' }, { id: 'csv', label: 'CSV' }]} onChoose={save} />
+            <SaveMenu form={frame.id} keeping={keeping} hasFiles={items.some(({ kind }) => kind === 'file')} isLinked={linked !== null} />
           </Row>
+          <KeptNote keeping={keeping} />
+          {linked === null ? null : <LinkedTable form={frame.id} linked={linked} act={act} />}
+          {sorts.length === 0 ? null : (
+            <Row gap={3} wrap>
+              <Select label={t('filter')} value={sorted?.id ?? ''} options={[{ value: '', label: t('filter.all') }, ...sorts.map(({ id, title }) => ({ value: id, label: title || t('ask.untitled') }))]} onChange={(next) => show(part, 0, { item: next, is: '' })} />
+              {sorted ? <Select label={t('filter.is')} value={is} options={[{ value: '', label: t('filter.any') }, ...picks]} onChange={(next) => show(part, 0, { item, is: next })} /> : null}
+            </Row>
+          )}
           {isList ? (
             <List label={t('tab.answers')}>
               {rows.map((row) => (
@@ -86,6 +77,7 @@ export function Answers({ frame, part, names, total, from, summary, rows }: Answ
               <Button variant="outlined" disabled={from + AT_ONCE >= total} onPress={() => show('list', from + AT_ONCE)}>{t('ask.next')}</Button>
             </Row>
           ) : null}
+          <Telling form={frame.id} names={names} tell={tell} act={act} />
         </Stack>
       )}
       {said ? (

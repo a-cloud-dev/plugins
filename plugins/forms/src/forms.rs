@@ -34,6 +34,7 @@ pub fn make(owner: &Speaker, head: Head, paper: Paper, rules: Rules) -> Result<F
         state: "draft".to_owned(),
         wide: false,
         rev: 1,
+        news: 0,
         created_at: now,
         edited_at: now,
         deleted_at: None,

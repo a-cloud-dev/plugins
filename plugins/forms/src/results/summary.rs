@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use super::{each, words_of};
 use crate::answer::Value;
 use crate::paper::{Item, Kind, OTHER};
-use crate::tables::Form;
+use crate::tables::{Answer, Form};
 
 const MOST_WORDS: usize = 20;
 const MOST_BARS: usize = 50;
@@ -139,9 +139,9 @@ impl Tally {
     }
 }
 
-pub fn of(form: &Form, items: &[Item]) -> Result<Vec<Summed>> {
+pub fn of(form: &Form, items: &[Item], fits: impl Fn(&Answer) -> bool) -> Result<Vec<Summed>> {
     let mut tallies: Vec<Tally> = items.iter().map(|_| Tally::default()).collect();
-    each(form, |answer| {
+    each(form, fits, |answer| {
         for (item, tally) in items.iter().zip(&mut tallies) {
             if let Some(value) = answer.given.get(&item.id) {
                 tally.take(item, value);

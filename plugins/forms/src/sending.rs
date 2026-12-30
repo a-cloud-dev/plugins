@@ -7,10 +7,11 @@ use acloud::pages;
 use acloud::prelude::*;
 
 use crate::answer::{Values, is_sound, walk, wrong_with};
-use crate::editing::locked;
+use crate::editing::{answers_changed, locked};
 use crate::language::refuse;
 use crate::paper::Item;
 use crate::tables::{Answer, AnswerFile, Crowd, Form, NewAnswer, NewAnswerFile, NewCrowd};
+use crate::telling;
 use crate::visitor::{Visitor, visitor};
 
 const MOST_BYTES: usize = 128 * 1024;
@@ -254,6 +255,7 @@ pub fn send(id: Id, sent: Filled, files: &[Blob]) -> Result<pages::Answer> {
     if !names && form.rules.once {
         join_crowd(id, &who)?;
     }
-    acloud::live::changed(Subject::new("results", id))?;
+    answers_changed(id)?;
+    telling::answered(&form, &who.person)?;
     pages::data(&form.rules.thanks)
 }

@@ -156,6 +156,29 @@
       ]
     },
     {
+      "name": "copied",
+      "columns": [
+        {
+          "name": "follower",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "follower",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "file",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "answer_file",
+          "on_delete": "cascade"
+        }
+      ]
+    },
+    {
       "name": "crowd",
       "columns": [
         {
@@ -170,6 +193,84 @@
         {
           "name": "people",
           "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "follower",
+      "columns": [
+        {
+          "name": "form",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "form",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "tell",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "told",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "folder",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "file",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "files",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "news",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "rev",
+          "type": "i64",
           "nullable": false,
           "unique": false,
           "index": false,
@@ -254,6 +355,14 @@
         },
         {
           "name": "rev",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "news",
           "type": "i64",
           "nullable": false,
           "unique": false,

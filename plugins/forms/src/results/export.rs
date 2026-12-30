@@ -9,6 +9,7 @@ use crate::tables::Form;
 use crate::work::jobs;
 
 const EXCEL: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const MINUTE: usize = 16;
 const MOST_NAME: usize = 80;
 const KEPT_SECONDS: i64 = 3600;
 
@@ -18,6 +19,11 @@ const KEPT_SECONDS: i64 = 3600;
 pub enum Kind {
     Xlsx,
     Csv,
+}
+
+fn minute(at: Timestamp) -> String {
+    let text = at.to_string().replace('T', " ");
+    text.chars().take(MINUTE).collect()
 }
 
 fn cell(item: &Item, words: String) -> Cell {
@@ -34,20 +40,24 @@ fn sheet(form: &Form, items: &[Item]) -> Result<Sheet> {
     let mut head = Vec::new();
     if names {
         head.push(pick(german, "Name", "Name").to_owned());
-        head.push(pick(german, "Gesendet", "Sent").to_owned());
+        head.push(pick(german, "Gesendet (UTC)", "Sent (UTC)").to_owned());
     }
     head.extend(items.iter().map(|item| item.title.clone()));
     let mut kept = Vec::new();
-    each(form, |answer| {
-        kept.push(answer.clone());
-        Ok(())
-    })?;
+    each(
+        form,
+        |_| true,
+        |answer| {
+            kept.push(answer.clone());
+            Ok(())
+        },
+    )?;
     let known = names_of(kept.iter())?;
     let row = |answer: &crate::tables::Answer| {
         let mut row = Vec::new();
         if names {
             row.push(Cell::Text(name_of(&known, answer).unwrap_or_default()));
-            let at = answer.sent_at.map(|at| at.to_string());
+            let at = answer.sent_at.map(minute);
             row.push(Cell::Text(at.unwrap_or_default()));
         }
         row.extend(items.iter().map(|item| {
@@ -106,7 +116,11 @@ pub fn made(form: &Form, items: &[Item], kind: Kind) -> Result<Blob> {
     for part in bytes.chunks(256 * 1024) {
         file.write(part)?;
     }
-    let made = file.finish()?;
+    file.finish()
+}
+
+pub fn for_download(form: &Form, items: &[Item], kind: Kind) -> Result<Blob> {
+    let made = made(form, items, kind)?;
     made.keep()?;
     let gone = Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() + KEPT_SECONDS);
     jobs::DROP_EXPORT.at(gone).enqueue(&made.id)?;

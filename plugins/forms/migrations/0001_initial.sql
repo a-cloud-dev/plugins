@@ -26,6 +26,7 @@ CREATE TABLE "form" (
     "state" text NOT NULL,
     "wide" boolean NOT NULL,
     "rev" bigint NOT NULL,
+    "news" bigint NOT NULL,
     "created_at" timestamptz NOT NULL,
     "edited_at" timestamptz NOT NULL,
     "deleted_at" timestamptz,
@@ -79,6 +80,40 @@ CREATE TABLE "crowd" (
 );
 
 CREATE INDEX "crowd_form_idx" ON "crowd" ("tenant", "form");
+
+CREATE TABLE "follower" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "form" bigint NOT NULL,
+    "person" text NOT NULL,
+    "tell" text NOT NULL,
+    "told" bigint NOT NULL,
+    "folder" text,
+    "file" text,
+    "files" boolean NOT NULL,
+    "news" bigint NOT NULL,
+    "rev" bigint NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "follower_form_fkey" FOREIGN KEY ("tenant", "form") REFERENCES "form" ("tenant", "id") ON DELETE CASCADE
+);
+
+CREATE INDEX "follower_form_idx" ON "follower" ("tenant", "form");
+
+CREATE INDEX "follower_person_idx" ON "follower" ("tenant", "person");
+
+CREATE TABLE "copied" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "follower" bigint NOT NULL,
+    "file" bigint NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "copied_follower_fkey" FOREIGN KEY ("tenant", "follower") REFERENCES "follower" ("tenant", "id") ON DELETE CASCADE,
+    CONSTRAINT "copied_file_fkey" FOREIGN KEY ("tenant", "file") REFERENCES "answer_file" ("tenant", "id") ON DELETE CASCADE
+);
+
+CREATE INDEX "copied_follower_idx" ON "copied" ("tenant", "follower");
+
+CREATE INDEX "copied_file_idx" ON "copied" ("tenant", "file");
 
 CREATE TABLE "picture" (
     "tenant" text NOT NULL,

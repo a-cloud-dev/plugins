@@ -36,6 +36,7 @@ pub struct Form {
     pub state: String,
     pub wide: bool,
     pub rev: i64,
+    pub news: i64,
     pub created_at: Timestamp,
     pub edited_at: Timestamp,
     pub deleted_at: Option<Timestamp>,
@@ -91,4 +92,33 @@ pub struct AnswerFile {
     pub item: String,
     pub name: String,
     pub blob: String,
+}
+
+#[derive(Table)]
+pub struct Follower {
+    pub id: Id,
+    #[references(Form, on_delete = cascade)]
+    #[index]
+    pub form: Id,
+    #[person(goes)]
+    #[index]
+    pub person: String,
+    pub tell: String,
+    pub told: i64,
+    pub folder: Option<String>,
+    pub file: Option<String>,
+    pub files: bool,
+    pub news: i64,
+    pub rev: i64,
+}
+
+#[derive(Table)]
+pub struct Copied {
+    pub id: Id,
+    #[references(Follower, on_delete = cascade)]
+    #[index]
+    pub follower: Id,
+    #[references(AnswerFile, on_delete = cascade)]
+    #[index]
+    pub file: Id,
 }

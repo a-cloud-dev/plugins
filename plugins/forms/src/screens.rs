@@ -6,11 +6,11 @@ mod handlers {
     use crate::brands::{BrandInput, Chosen, Part, Standard};
     use crate::change::Change;
     use crate::paper::Rules;
-    use crate::results::{ExportKind, ResultsInput};
+    use crate::results::{ExportKind, Place, ResultsInput, Wish};
     use crate::sending::Filled;
     use crate::sharing::Given;
     use crate::views::{self, HomeInput};
-    use crate::{brands, editing, forms, pictures, results, sending, sharing};
+    use crate::{brands, editing, forms, pictures, results, sending, sharing, telling};
 
     #[get("/", read_only)]
     fn home(input: Query<HomeInput>) -> Result<Answer> {
@@ -80,6 +80,38 @@ mod handlers {
     #[put("/forms/{id}/rules")]
     fn set_rules(id: Id, input: Json<Rules>) -> Result<Answer> {
         editing::set_rules(id, input.0)?;
+        Ok(done())
+    }
+
+    #[post("/forms/{id}/save")]
+    fn save(id: Id, input: Json<Place>) -> Result<Answer> {
+        data(&results::save(id, &input)?)
+    }
+
+    #[post("/forms/{id}/table")]
+    fn connect(id: Id, input: Json<Wish>) -> Result<Answer> {
+        data(&results::connect(id, input.0)?)
+    }
+
+    #[put("/forms/{id}/table")]
+    fn refresh(id: Id) -> Result<Answer> {
+        data(&results::refresh(id)?)
+    }
+
+    #[delete("/forms/{id}/table")]
+    fn leave(id: Id) -> Result<Answer> {
+        results::leave(id)?;
+        Ok(done())
+    }
+
+    #[data]
+    struct Tell {
+        tell: String,
+    }
+
+    #[put("/forms/{id}/tell")]
+    fn tell(id: Id, input: Json<Tell>) -> Result<Answer> {
+        telling::choose(id, &input.tell)?;
         Ok(done())
     }
 
