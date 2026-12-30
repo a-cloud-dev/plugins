@@ -3,9 +3,12 @@ import { BATCH, type Shared } from './roles.ts'
 
 type Note = { readonly text: string; readonly done: (sent: boolean) => void }
 
+const AT_ONCE_MS = 25
+
 export class Carrier {
   flying = ''
   private count = 0
+  private sentAt = 0
   private isSending = false
   private isHolding = false
   private notes: Note[] = []
@@ -21,11 +24,17 @@ export class Carrier {
     return !this.shared.board.hasWaiting && !this.isSending && this.notes.length === 0
   }
 
+  private get pause(): number {
+    const { members, times } = this.shared
+    const apart = members.apart(times.flush)
+    return Math.max(Math.min(AT_ONCE_MS, apart), this.sentAt + apart - Date.now())
+  }
+
   soon(): void {
     this.timer ??= setTimeout(() => {
       this.timer = null
       void this.pump()
-    }, this.shared.members.apart(this.shared.times.flush))
+    }, this.pause)
   }
 
   note(text: string): Promise<boolean> {
@@ -52,6 +61,7 @@ export class Carrier {
     const note = this.notes.shift()
     if (!note && (!board.hasWaiting || !members.writes)) return
     this.isSending = true
+    this.sentAt = Date.now()
     if (note) note.done((await sender.send(note.text, this.next())) === 'stored')
     else await this.carry(BATCH)
     this.isSending = false
