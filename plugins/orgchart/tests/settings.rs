@@ -29,7 +29,7 @@ fn a_guest_sees_a_chart_only_when_it_is_shared_with_them() {
     let mut kit = Kit::start();
     let seat = kit.person("Mara Lindqvist", "Director", None);
     let entry = format!("seat-{seat}");
-    let paths = ["", "/changes", "/export"].map(|path| kit.at(path));
+    let paths = ["", "/changes", "/export", "/columns?from=0"].map(|path| kit.at(path));
     for path in &paths {
         assert_eq!(kit.guest().get(path), Answer::NotFound, "{path}");
     }
@@ -91,4 +91,22 @@ fn several_charts_stand_side_by_side() {
     let charts = kit.props(&path)["frame"]["charts"].clone();
     assert_eq!(charts[0]["name"], "Alster branch");
     assert_eq!(charts[1]["name"], "Harbour works");
+}
+
+#[test]
+fn a_part_of_the_chart_hides_what_the_chart_hides() {
+    let mut kit = Kit::start();
+    let lead = kit.person("Mara Lindqvist", "Director", None);
+    let mut jonas = crate::kit::holder("Jonas Barkholt");
+    jonas["place"] = json!("Kiel");
+    kit.add(json!({"title": "Head", "lead": lead, "holders": [jonas]}));
+    kit.settle(false, true, &["place"]);
+    let path = kit.at("/columns?from=1");
+    let mine = crate::kit::value(kit.get(&path)).to_string();
+    let theirs = crate::kit::value(kit.ben().get(&path)).to_string();
+    assert!(mine.contains("Kiel") && !mine.contains("Mara"), "{mine}");
+    assert!(
+        theirs.contains("Jonas") && !theirs.contains("Kiel"),
+        "{theirs}"
+    );
 }

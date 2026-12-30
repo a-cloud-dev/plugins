@@ -20,7 +20,7 @@ Bring your people along from Excel or CSV. The app shows first what will change,
 de = """
 Sieh deine Firma auf einen Blick: wer wen leitet, wer in welcher Abteilung arbeitet und wen man anruft. Die Suche findet Namen, Titel und Abteilungen.
 
-Zieh eine Person zu einer anderen Leitung und nimm es mit einer Taste zurück. Eine Änderung kann auf ihren Tag warten. Offene Positionen bleiben im Organigramm, bis jemand sie besetzt.
+Zieh eine Person zu einer anderen Leitung und nimm es mit einer Taste zurück. Eine Änderung kann auf ihren Tag warten. Offene Stellen bleiben im Organigramm, bis jemand sie besetzt.
 
 Bring deine Leute aus Excel oder CSV mit. Die App zeigt vorher, was sich ändert, und dieselbe Datei lässt sich jederzeit noch einmal einlesen.
 """
