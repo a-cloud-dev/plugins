@@ -5,9 +5,9 @@ import type { Attached, Message } from '../shared/types.ts'
 import { keyed, numbered } from '../state/paper.ts'
 
 export type Printing = { paper: Paper; files: Attached[] }
-type Props = { body: NonNullable<Message['body']>; printing: Printing | null; marked: string[]; onKey: (key: string) => void; onWrite: (address: string) => void; onOriginal: () => void }
+type Props = { body: NonNullable<Message['body']>; printing: Printing | null; marked: string[]; onKey: (key: string) => void; onWrite: (address: string) => void; onOriginal: () => void; onPrinted: () => void }
 
-export function Content({ body, printing, marked, onKey, onWrite, onOriginal }: Props) {
+export function Content({ body, printing, marked, onKey, onWrite, onOriginal, onPrinted }: Props) {
   const t = useT()
   const inside = body.files.filter((file) => file.inside)
   const data: MailData = {
@@ -19,6 +19,7 @@ export function Content({ body, printing, marked, onKey, onWrite, onOriginal }: 
   }
   const heard = (type: string, sent: unknown) => {
     if (type === 'key') return onKey(String(sent))
+    if (type === 'printed') return onPrinted()
     if (type === 'write') onWrite(addressOf(String(sent)))
   }
   const files = keyed([...inside, ...(printing?.files ?? [])])

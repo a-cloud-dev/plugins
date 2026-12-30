@@ -23,11 +23,11 @@ function letterOf(t: Texts, message: Message): Letter {
       { label: t('date'), text: full(t, message.at) },
       ...(files.length === 0 ? [] : [{ label: t('attachments'), text: files.join(', ') }]),
     ],
-    blocks: message.body?.blocks ?? [],
+    blocks: message.body?.blocks ?? [{ kind: 'paragraph', spans: [{ text: t('print.unloaded') }] }],
     pictures: numbered(picturesOf(message)),
   }
 }
 
 export function paperOf(t: Texts, subject: string, messages: Message[]): Paper {
-  return { at: Date.now(), title: headline(subject) || t('subject.none'), letters: messages.map((message) => letterOf(t, message)) }
+  return { at: Date.now(), title: headline(subject) || t('subject.none'), missing: t('print.picture'), letters: messages.map((message) => letterOf(t, message)) }
 }

@@ -26,6 +26,7 @@ type Props = Omit<LettersEvents, 'on'> & {
   answering: boolean
   several: boolean
   printing: Printing | null
+  onPrinted: () => void
   marked: string[]
   wanted: string
   onFound: () => void
@@ -139,7 +140,7 @@ function Head({ several, message, own, last, ruled, allFirst, facts, onFacts, on
   )
 }
 
-function Opened({ printing, allFirst, message, body, last, answering, onNeed, marked, wanted, onFound, teller, onAnswer, onAct, onKey, onWrite }: Props & { body: Body }) {
+function Opened({ printing, onPrinted, allFirst, message, body, last, answering, onNeed, marked, wanted, onFound, teller, onAnswer, onAct, onKey, onWrite }: Props & { body: Body }) {
   const t = useT()
   const several = message.to.length + message.cc.length > 1
   const answers = several ? (allFirst ? (['all', 'reply'] as const) : (['reply', 'all'] as const)) : (['reply'] as const)
@@ -147,7 +148,7 @@ function Opened({ printing, allFirst, message, body, last, answering, onNeed, ma
     <>
       {body.origin?.forged ? <Forged origin={body.origin} /> : null}
       {body.invitation === null || body.origin?.forged || message.mine || message.kind === 'spam' ? null : <Invited message={message} index={body.invitation} teller={teller} />}
-      <Content body={body} printing={printing} marked={marked} onKey={onKey} onWrite={onWrite} onOriginal={() => onAct('original')} />
+      <Content body={body} printing={printing} marked={marked} onKey={onKey} onWrite={onWrite} onOriginal={() => onAct('original')} onPrinted={onPrinted} />
       <Attachments message={message.id} files={body.files.filter((file) => !file.inside)} onNeed={onNeed} wanted={wanted} onFound={onFound} teller={teller} />
       {last && !answering ? (
         <Row gap={2} wrap>

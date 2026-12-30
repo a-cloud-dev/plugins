@@ -29,3 +29,34 @@ test('a whole conversation is printed in its order', async () => {
   expect(paper(page)).toHaveLength(1)
   expect(paper(page)[0]?.letters.map((one) => JSON.stringify(one.blocks))).toEqual([expect.stringContaining('We leave at nine.'), expect.stringContaining('Fine with me.')])
 })
+
+const picture = { index: 0, name: 'Bay.png', media_type: 'image/png', size: 40, picture: true, inside: true, ready: false, readable: false, key: 'm5-0' }
+const drawn = (more: object) => ({ ...message, body: { ...body, files: [{ ...picture, ...more }] } })
+
+test('what was printed is not printed again when the mail is folded and opened', async () => {
+  const page = await mail({ open: { ...open, messages: [message] } })
+  const [only] = menu(page)
+  if (only) await page.fire(only, 'choose', 'print')
+  expect(paper(page)).toHaveLength(1)
+  const sheet = page.all('Surface').find((one) => (one.props.data as MailData).paper)
+  if (sheet) await page.fire(sheet, 'message', { type: 'printed', data: null })
+  expect(paper(page)).toEqual([])
+})
+
+test('printing waits for the pictures', async () => {
+  const waiting = await mail({ open: { ...open, with_files: false, messages: [drawn({})] } })
+  const [first] = menu(waiting)
+  if (first) await waiting.fire(first, 'choose', 'print')
+  expect(waiting.visits.map((visit) => visit.path).join()).toContain('files=1')
+  const page = await mail({ open: { ...open, with_files: true, messages: [drawn({ ready: true })] } })
+  const [only] = menu(page)
+  if (only) await page.fire(only, 'choose', 'print')
+  expect(paper(page)[0]?.missing).toBe('Picture missing')
+})
+
+test('a message that could not be loaded says so on paper', async () => {
+  const page = await mail({ open: { ...open, messages: [{ ...message, id: 'm4', body: null }, message] } })
+  const last = menu(page).at(-1)
+  if (last) await page.fire(last, 'choose', 'print_all')
+  expect(JSON.stringify(paper(page)[0]?.letters[0]?.blocks)).toContain('This message could not be loaded')
+})

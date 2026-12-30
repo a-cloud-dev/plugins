@@ -5,5 +5,5 @@ export type Grid = { rows: Cell[][]; layout?: boolean; border?: boolean; width?:
 export type Shown = { local?: number; alt?: string; width?: number; height?: number; link?: string }
 export type Block = { kind: string; level?: number; quote?: number; align?: 'center' | 'right'; rtl?: boolean; marker?: string; spans?: Span[]; image?: Shown; table?: Grid }
 export type Letter = { head: { label: string; text: string }[]; blocks: Block[]; pictures: Record<string, string> }
-export type Paper = { at: number; title: string; letters: Letter[] }
+export type Paper = { at: number; title: string; missing: string; letters: Letter[] }
 export type MailData = { paper?: Paper; blocks: Block[]; pictures: Record<string, string>; quoted: string; marked: string[] }
