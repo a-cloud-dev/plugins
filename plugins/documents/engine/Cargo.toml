@@ -5,6 +5,12 @@ edition = "2024"
 publish = false
 links = "reading"
 
+[dependencies]
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
+
+[build-dependencies]
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
+
 [lints.rust]
 unused_must_use = "deny"
 

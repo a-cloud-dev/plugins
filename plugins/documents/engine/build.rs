@@ -1,4 +1,12 @@
-use std::{env, path::Path};
+use std::{env, fs, path::Path};
+
+fn pack(built: &Path) -> std::io::Result<()> {
+    let model = built.join("deu.traineddata");
+    println!("cargo:rerun-if-changed={}", model.display());
+    let packed = miniz_oxide::deflate::compress_to_vec(&fs::read(model)?, 10);
+    let out = env::var("OUT_DIR").unwrap_or_default();
+    fs::write(Path::new(&out).join("model"), packed)
+}
 
 fn main() {
     let root = env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
@@ -15,6 +23,10 @@ fn main() {
         println!(
             "cargo:error=The reading engine is not built. Run plugins/documents/engine/engine.sh once."
         );
+        return;
+    }
+    if let Err(error) = pack(&built) {
+        println!("cargo:error=The model could not be packed: {error}");
         return;
     }
     println!("cargo:rustc-link-search=native={}", built.display());

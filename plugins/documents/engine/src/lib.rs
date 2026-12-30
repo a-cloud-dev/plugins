@@ -57,8 +57,9 @@ pub struct Reader {
     page: Option<(usize, usize)>,
 }
 
-fn model() -> &'static [u8] {
-    include_bytes!("../target/reading/deu.traineddata")
+fn model() -> Option<Vec<u8>> {
+    let packed = include_bytes!(concat!(env!("OUT_DIR"), "/model"));
+    miniz_oxide::inflate::decompress_to_vec(packed).ok()
 }
 
 fn whole(value: usize) -> Option<c_int> {
@@ -69,7 +70,7 @@ impl Reader {
     #[must_use]
     pub fn start() -> Option<Self> {
         prepare();
-        let model = model();
+        let model = model()?;
         let size = whole(model.len())?;
         let engine = unsafe { reading_start(model.as_ptr().cast(), size) };
         NonNull::new(engine).map(|engine| Self { engine, page: None })
