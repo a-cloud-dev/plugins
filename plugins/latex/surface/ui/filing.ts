@@ -1,14 +1,10 @@
 import { text as field } from '@a-cloud/ui/surface'
-import { zipSync, type Zippable } from 'fflate'
 import { said, type Words } from '../core/words.ts'
 import type { Entry } from '../core/given.ts'
-import { isHidden } from '../core/linked.ts'
-import { whole } from '../core/whole.ts'
 import type { Around } from './around.ts'
 import { folderOf, joinedPath, nameOf } from './tree.ts'
 
 const MOST_AT_ONCE = 20
-const encoder = new TextEncoder()
 
 export class Filing {
   private readonly around: Around
@@ -72,21 +68,6 @@ export class Filing {
       if (files.length > MOST_AT_ONCE) tell(this.say([`Only the first ${MOST_AT_ONCE} files were taken. Bring the others afterwards.`, `Nur die ersten ${MOST_AT_ONCE} Dateien wurden übernommen. Bring die anderen danach.`]))
     } catch {
       tell(this.say(['The files could not be sent. Try again.', 'Die Dateien ließen sich nicht übertragen. Versuch es noch einmal.']))
-    }
-  }
-
-  async zip(): Promise<void> {
-    const { work, tell } = this.around
-    const { title } = work.seen.get()
-    try {
-      if (!(await whole(work))) return tell(this.say(['A file is still arriving. Try again in a moment.', 'Eine Datei kommt noch an. Versuch es gleich noch einmal.']))
-      const files: Zippable = {}
-      for (const source of work.sources()) files[source.path] = 'text' in source ? encoder.encode(source.text.toString()) : [new Uint8Array(await work.surface.read(source.blob)), { level: 0 }]
-      await work.surface.download(`${title}.zip`, new Blob([new Uint8Array(zipSync(files))], { type: 'application/zip' }))
-      const hidden = work.seen.get().entries.filter(isHidden).map(({ path }) => path).join(', ')
-      if (hidden) tell(this.say([`Not in the zip, as you may not see it in Files: ${hidden}`, `Nicht in der Zip-Datei, weil du es in Dateien nicht sehen darfst: ${hidden}`]))
-    } catch {
-      tell(this.say(['The zip file could not be made. Try again.', 'Die Zip-Datei ließ sich nicht anlegen. Versuch es noch einmal.']))
     }
   }
 

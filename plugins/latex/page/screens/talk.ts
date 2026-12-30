@@ -34,6 +34,11 @@ export function useTalk(id: string, tell: (wrong: string) => void, surface: Surf
       answer(key, found.errors, found.data)
     }
     if (act === 'list') await read(at, before > 0 ? { before: String(before) } : {})
+    if (act === 'files') {
+      const wrong = await visit('get', get(`/projects/${id}`), { past: version }, { only: ['past'], background: true })
+      if (Object.keys(wrong).length > 0) answer(key, wrong)
+      else await read(`${at}/${version}`, {})
+    }
     if (act === 'changes') await read(`${at}/${version}/changes`, { own: String(own) })
     if (act === 'text') {
       const found = await whole(call, () => `${at}/${version}/text`, { path })

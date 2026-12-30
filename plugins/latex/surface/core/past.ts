@@ -5,6 +5,7 @@ import { partsOf } from './pieces.ts'
 
 export type Moment = { id: string; number: number; isLeft: boolean; label: string; people: string[]; at: string }
 export type Change = { path: string; kind: string; what: 'added' | 'changed' | 'removed' }
+export type Old = { path: string; kind: string; blob: string | null }
 export type Changes = { before: string | null; changes: Change[] }
 
 const PIECE = 40_000
@@ -55,6 +56,10 @@ export class Past {
 
   async changes(version: string, isOwn: boolean): Promise<Changes> {
     return changesIn(await this.get({ do: 'changes', version, own: isOwn }))
+  }
+
+  async files(version: string): Promise<Old[]> {
+    return listOf(await this.get({ do: 'files', version })).map(({ path, kind, blob }) => ({ path: text(path), kind: text(kind), blob: text(blob) || null }))
   }
 
   async text(version: string, path: string): Promise<string> {

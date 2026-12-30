@@ -90,3 +90,11 @@ pub fn of(project: Id, version: Id, is_own: bool) -> Result<Changes> {
         changes: between(&before, &then(project, version.kept.0)?),
     })
 }
+
+pub fn blobs_in(project: Id, version: Id) -> Result<Vec<String>> {
+    let kept = history::get(project, version)?.kept.0;
+    let mut blobs: Vec<String> = kept.into_iter().filter_map(|one| one.blob).collect();
+    blobs.sort();
+    blobs.dedup();
+    Ok(blobs)
+}

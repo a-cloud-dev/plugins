@@ -33,6 +33,7 @@ fn past_ways(version: &Value) -> Vec<Way> {
         way(Method::Get, "/versions", json!({}), VIEW),
         way(Method::Get, &at, json!({}), VIEW),
         way(Method::Get, &format!("{at}/changes"), json!({}), VIEW),
+        way(Method::Get, &format!("?past={version}"), json!({}), VIEW),
         way(
             Method::Get,
             &format!("{at}/text?path=main.tex"),

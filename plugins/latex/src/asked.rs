@@ -29,6 +29,8 @@ pub struct At {
     pub file: Option<Id>,
     #[serde(default)]
     pub remark: Option<Id>,
+    #[serde(default)]
+    pub past: Option<Id>,
 }
 
 #[data]

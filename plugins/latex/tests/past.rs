@@ -263,3 +263,26 @@ fn what_was_kept_before_a_deletion_stays_when_versions_get_fewer() {
     let at = format!("{path}/versions/{before}/text?path=sources.bib&part={{part}}");
     assert_eq!(desk.whole(&at), "Last words");
 }
+
+#[test]
+fn a_version_opens_its_pictures_also_after_they_are_deleted() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let path = format!("/projects/{project}");
+    desk.send(
+        &format!("{path}/files"),
+        json!({}),
+        "quay.png",
+        b"\x89PNG\0",
+    );
+    desk.post(&format!("{path}/versions"), json!({"label": "With it"}));
+    let version = desk.data(&format!("{path}/versions"))["versions"][0]["id"].clone();
+    let picture = desk.entry(project, "quay.png");
+    desk.delete(&format!("{path}/entries/{picture}"));
+    assert_eq!(desk.props(&path)["past"], json!([]));
+    let past = desk.props(&format!("{path}?past={version}"))["past"].clone();
+    assert_eq!(past.as_array().map(Vec::len), Some(1));
+    let other = desk.project("blank");
+    let strange = desk.get(&format!("/projects/{other}?past={version}"));
+    assert_eq!(strange, Answer::NotFound);
+}

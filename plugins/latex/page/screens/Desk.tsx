@@ -36,7 +36,7 @@ function useEntries(id: string, surface: ReturnType<typeof useSurface>, tell: (w
   }
 }
 
-export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex', language = '', role = 'view', me = '', entries = [], remarks = [], sharing, left_out: left = 0, is_rich: isRich = false, file, remark, kept_pdf: kept }: Partial<Props>) {
+export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex', language = '', role = 'view', me = '', entries = [], remarks = [], sharing, left_out: left = 0, is_rich: isRich = false, file, remark, kept_pdf: kept, past = [] }: Partial<Props>) {
   const id = String(given)
   const t = useT()
   const call = useCall()
@@ -100,7 +100,7 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     else surface.send('run', action)
   }
   const close = () => (setOpen(null), surface.focus())
-  const files = Object.fromEntries(entries.flatMap(({ blob }) => (blob ? [[blob, blob]] : [])))
+  const files = Object.fromEntries(entries.flatMap(({ blob }) => (blob ? [[blob, blob]] : [])).concat(past.map((blob) => [blob, blob])))
   return (
     <Page title={title} fill nav="none" unsaved={told.losing || (told.suggesting && told.state === 'saving')}>
       <Bar title={title} told={told} open={remarks.filter(({ parent, state }) => parent == null && state === 'open').length} mayWrite={mayWrite} mayShare={role === 'owner'} onAction={run} onRename={(next) => void set({ title: next })} onSearch={(words) => surface.send('find', words)} onBack={() => void visit('get', get('/'))} />

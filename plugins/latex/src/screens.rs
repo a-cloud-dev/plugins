@@ -91,6 +91,8 @@ mod handlers {
         let is_asked = held.role == Role::Owner && wants("sharing");
         let sharing = is_asked.then(|| people::sharing(&held)).transpose()?;
         let kept_pdf = drive::kept(&held)?;
+        let past = asked.past.map(|version| changes::blobs_in(id, version));
+        let past = past.transpose()?.unwrap_or_default();
         let mut answer = show(&Desk {
             id,
             sharing,
@@ -109,8 +111,10 @@ mod handlers {
             remark: asked.remark,
             kept_pdf,
             is_rich: shelf::is_rich()?,
+            past: past.clone(),
         })?;
-        for blob in blobs {
+        let old = past.into_iter().filter(|blob| !blobs.contains(blob));
+        for blob in old.chain(blobs.iter().cloned()) {
             answer = answer.kept_file(&blob, &blob, Presentation::Inline);
         }
         answer = links::with(answer, &linked);

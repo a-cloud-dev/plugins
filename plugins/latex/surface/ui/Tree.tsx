@@ -7,6 +7,7 @@ import { useWords, type Words } from '../core/words.ts'
 import { useAround } from './around.ts'
 import { hasFiles, type Filing } from './filing.ts'
 import { Key } from './Key.tsx'
+import { zip } from './zipping.ts'
 import { folderOf, joinedPath, nameOf, rowsOf, type Row } from './tree.ts'
 
 const LINKED: Words = ['Linked from Files', 'Verknüpft aus Dateien']
@@ -22,7 +23,8 @@ const iconOf = ({ kind, path }: Entry): IconName => {
 type Props = { filing: Filing; onOpen: () => void }
 
 export function Tree({ filing, onOpen }: Props) {
-  const { work } = useAround()
+  const around = useAround()
+  const { work } = around
   const say = useWords()
   const { entries, active, main, role } = useStore(work.seen)
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
@@ -88,7 +90,7 @@ export function Tree({ filing, onOpen }: Props) {
             <Key icon="open" words={['Take from Files', 'Aus Dateien nehmen']} onPress={() => work.surface.send('pick', folderOf(marked))} />
           </>
         ) : null}
-        <Key icon="download" words={['Download everything as zip', 'Alles als Zip herunterladen']} onPress={() => void filing.zip()} />
+        <Key icon="download" words={['Download everything as zip', 'Alles als Zip herunterladen']} onPress={() => void zip(around)} />
         <input ref={input} type="file" multiple hidden onChange={({ target }) => (void filing.bring([...(target.files ?? [])], folderOf(marked)), (target.value = ''))} />
       </header>
       <ul className="ac-scroll" onKeyDown={step}>

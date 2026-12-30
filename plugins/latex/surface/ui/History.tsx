@@ -5,6 +5,7 @@ import { useStore } from '../core/store.ts'
 import { useWords, type Words } from '../core/words.ts'
 import { useAround } from './around.ts'
 import { Key } from './Key.tsx'
+import { zip } from './zipping.ts'
 
 export type Looked = { path: string; title: string; before: string; after: string | null }
 type Props = { looked: Looked | null; onLook: (looked: Looked | null) => void; onOpen: () => void; onClose: () => void }
@@ -14,11 +15,13 @@ const STORED_MS = 3500
 const WHAT: Record<Change['what'], Words> = { added: ['new', 'neu'], changed: ['changed', 'geändert'], removed: ['deleted', 'gelöscht'] }
 
 function Changed({ moment, past, looked, onLook, onOpen, onBack }: { moment: Moment; past: Past; onBack: (path: string | null) => void } & Omit<Props, 'onClose'>) {
-  const { work } = useAround()
+  const around = useAround()
+  const { work } = around
   const say = useWords()
   const { role, turn, entries } = useStore(work.seen)
   const [isOwn, setOwn] = useState(false)
   const [found, setFound] = useState<Changes | null>(null)
+  const [isPacking, setPacking] = useState(false)
   const [stored, setStored] = useState(0)
   useEffect(() => {
     const waiting = setTimeout(() => setStored(turn), STORED_MS)
@@ -32,6 +35,11 @@ function Changed({ moment, past, looked, onLook, onOpen, onBack }: { moment: Mom
       isLatest = false
     }
   }, [past, moment.id, isOwn, stored])
+  const pack = async () => {
+    setPacking(true)
+    await zip(around, moment)
+    setPacking(false)
+  }
   const look = async ({ path, what }: Change) => {
     const from = isOwn ? found?.before : moment.id
     const before = what === 'added' || !from ? '' : await past.text(from, path)
@@ -60,6 +68,7 @@ function Changed({ moment, past, looked, onLook, onOpen, onBack }: { moment: Mom
           </li>
         ))}
       </ul>
+      <button type="button" className="ac-button" disabled={isPacking} onClick={() => void pack()}>{say(['Download as zip', 'Als Zip herunterladen'])}</button>
       {mayWrite({ role }) ? <button type="button" className="ac-button" disabled={isOwn} onClick={() => onBack(null)}>{say(['Bring back everything', 'Alles zurückholen'])}</button> : null}
     </div>
   )
