@@ -37,3 +37,23 @@ You work on ONE app of a.cloud: `plugins/<app>` in this repository. Four others 
 
 All apps of the suite are one family. The sign is drawn by the lead and lies in `agents/icons/<app>.svg` on `lead/briefs`: copy it to `assets/icon.svg` unchanged, also wherever the app shows its sign itself, and make the pictures of the catalog anew when they show it. Never draw one yourself; if one is missing, say so in the status file. The rule behind it: tile `x=2 y=2 60x60 rx=17` in `#E8F0FF`; one simple form in `#1855EE`, `#427BFA`, `#6999FF`, `#B5CDFF`, `#E8F0FF`; round ends; no letters, no gradient, no shadow. Another colour only where people know it as a kind of file (Office, PDF). Readable at 24 px.
 The accent of the pages is the one of the suite too: no colour of its own for buttons, tabs or the bar.
+
+## First release: it need not be complete (owner, 30 December)
+
+The owner wants first versions out early. Your app may be released as soon as you think it is useful and safe. It does not have to match its model product.
+
+**Must hold for a first version**
+- What it shows works. Unfinished parts are not visible, not "coming soon".
+- Nobody loses data, and later versions can migrate what this one stores.
+- Rights hold: whoever may not see a thing gets "not found". Every blocking point of a reading in your file in `agents/` is cured.
+- Both languages, phone and desktop, light and dark, keyboard. No console errors. Your checks are green.
+- `listing.toml` with an honest text, pictures from generated data and a changelog. Known limits are named in `docs/`.
+
+**May wait:** further functions, imports, comfort, rare formats, big sizes beyond the limit you state.
+
+**How**
+1. Cut the small useful version: branch `app/<id>-ready` from your branch, without what is half done, on the newest `main`.
+2. Write into `agents/status/<id>.md`: "Ready for a first release", the commit, what is in, what is not, which a.cloud version it needs, what you did not test.
+3. Go on with your work on your own branch meanwhile.
+
+The lead reads it, merges it, and starts the release. Publishing runs through the release in GitHub Actions and the owner's own signature for the store, so do not tag, publish, change workflows or push to `main` yourself.
