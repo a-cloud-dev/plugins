@@ -4,7 +4,7 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 202
 
 ## To decide by the lead
 
-1. **Size** is decided: 50 MB for the first release. The package has 49.8 MB (49,797,827 bytes). Chinese, LuaLaTeX and more font families come later as data beside the app.
+1. **Size** is decided: 50 MB for the first release. The package has 49.8 MB (49,843,576 bytes). Chinese, LuaLaTeX and more font families come later as data beside the app.
 2. **Name.** My proposal is the first.
    - **LaTeX**: says what it is, like "PDF" and "Wiki" in the suite.
    - **Typeset** / **Satz**
@@ -25,32 +25,34 @@ Command by command, against its public pages. Done since your nine cures, one co
 6. **A source by its DOI.** Type or paste a DOI into `\cite{…}` and choose it: the entry goes to the end of the first `.bib`, tidied, and its key into the text. A DOI that is there already is not fetched again; while suggesting, both are suggestions. **It is off until an administrator switches it on** ("Sources by DOI"); without that, the server asks nobody. Then only the DOI goes out, from the server and not from the browser, to `doi.org`, `api.crossref.org` or `data.crosscite.org`. The administrator also sees these three hosts among the permissions of the app.
 7. **Spelling in the source view** by the browser, only on the words of the text: no commands, names, formulas, code or comments. It is told the language of the document. A switch in Settings, kept on the device. No dictionary comes with the app, see below.
 8. **A table from a spreadsheet or a web page** is pasted as LaTeX, columns of numbers on the right; inside a table only the rows. Words together with a table stay plain words.
-9. **Presenting, and keys in the pages** (after the whole run below). One page at a time over the whole screen: arrows, space, Page Up and Down, Home, End or a click turn it, Escape ends it. Where a browser gives no full screen, it fills the app's own area. In the pages view the arrows left and right go page by page, `+`, `-` and `0` change the size. Cured on the way: the mark for the cursor's line covered a whole slide.
+9. **Presenting, and keys in the pages**. One page at a time over the whole screen: arrows, space, Page Up and Down, Home, End or a click turn it, Escape ends it. Where a browser gives no full screen, it fills the app's own area. In the pages view the arrows left and right go page by page, `+`, `-` and `0` change the size. Cured on the way: the mark for the cursor's line covered a whole slide.
+10. **Sources from one's other projects.** From the third letter in `\cite{…}`, words of author, title or key also find sources in the `.bib` files of every other project one may open, with the project's name beside them. Choosing one copies its entry into this project. Whoever may not open a project learns nothing of it, not even that it exists; what lies in the trash is not searched (`tests/sources.rs`). Linked `.bib` files are not searched.
+11. **The files of the last run**, one by one, beside "Raw log": `.aux`, `.bbl`, `.log` and so on, also after an error.
+12. **Accept or refuse only what is selected.** With text marked, the two keys above the suggestions count and take only those in it.
+13. **Vim keys**, a switch in Settings, kept on the device, not offered on the phone. The library is `@replit/codemirror-vim`, MIT.
 
 ![Suggestions all at once, and words for each section](latex/review.webp)
 ![A project as a template](latex/template.webp)
 ![The switch of the administrator, and a DOI in the text](latex/doi.webp)
 ![A pasted table](latex/table-pasted.webp)
 ![A presentation](latex/present.webp)
+![A source from another project, on the phone too, and the files of a run](latex/elsewhere.webp)
+![Only the suggestions in the selected text; the keys of Vim](latex/selected-vim.webp)
 ![Settings, a DOI and the words on the phone](latex/compared-phone.webp)
 
-**Checked:** `./build.sh test latex` on `main` (b866e1c2) with this branch up to the pasted table: exit 0, with 182 tests of the web part and 94 of the Rust part. In the running app at 1440 px: all eight, the DOI against the real `doi.org`; the journal zip has `main.bbl`, text, sources and picture in it. At 390 px: the words, the template, the DOI and the switch for spelling, but not accepting all, the named versions, the journal zip and the pasted table. Cured there: the entries of the completion list were too low for a finger, they have 44 px now.
+**Checked:** `./build.sh test latex` on `main` (b866e1c2) with all thirteen: exit 0, 185 tests of the web part and 95 of the Rust part. In the running app at 1440 px: all thirteen, the DOI against the real `doi.org`; the journal zip has `main.bbl`, text, sources and picture in it. At 390 px: the words, the template, the DOI and the switch for spelling, presenting, the sources of other projects and the files of a run, but not accepting all or a part, the named versions, the journal zip and the pasted table. Cured there: the entries of the completion list were too low for a finger, they have 44 px now.
 
 **Not checked:** which words a browser really marks as wrong; the browser here shows no marks to a script, I only saw that the right words are handed to it and the others not. Where it gets its dictionary, and whether a language is there, is up to the browser and the system: Chrome and Firefox may have to fetch one first, and Chrome has an "enhanced" check that sends words to Google if somebody turned it on. A real copy out of Excel, Google Sheets or LibreOffice; I pasted a table as such programs write it. The real upload page of a journal.
 
 ### What is still missing, in the order I build it
 
-1. Sources from one's other projects while typing `\cite`.
-2. The files a run has made, one by one (`.bbl`, `.log`, `.aux`).
-3. Accept or refuse only what is selected.
-4. Vim keys.
-5. Paste words from Word or a web page with their headings, lists and bold.
-6. A form for a source instead of the raw `.bib`.
-7. Import of Word and Markdown.
-8. A dictionary of our own for German and English, the same in every browser. **A question of size:** the package has about 0.2 MB left below 50 MB, and the usual German dictionaries need more. It would fit as data beside the app, like LuaLaTeX.
-9. Zotero. Needs an administrator's yes like the DOI.
-10. Ask for more rights.
-11. LuaLaTeX and Chinese as data beside the app; guests by link and Git need something from the platform.
+1. Paste words from Word or a web page with their headings, lists and bold.
+2. A form for a source instead of the raw `.bib`.
+3. Import of Word and Markdown.
+4. A dictionary of our own for German and English, the same in every browser. **A question of size:** the package has 0.15 MB left below 50 MB, and the usual German dictionaries need more. It would fit as data beside the app, like LuaLaTeX.
+5. Zotero. Needs an administrator's yes like the DOI.
+6. Ask for more rights.
+7. LuaLaTeX and Chinese as data beside the app; guests by link and Git need something from the platform.
 
 ## Your nine cures of 2026-12-30, morning
 
@@ -336,7 +338,7 @@ From its public documentation, read on 2026-12-29 (docs.overleaf.com: premium fe
 | Time for a run: 10 s free, 240 s paid | yes: 2 minutes by itself, 15 after a press | |
 | pdfLaTeX, XeLaTeX | yes | |
 | LuaLaTeX, LaTeX with DVI | no | later: LuaLaTeX as data beside the app. DVI: left out, hardly needed |
-| Errors at the line, raw log | yes, in plain words | |
+| Errors at the line, raw log, files of a run | yes, in plain words | |
 | Jump between text and page, both ways | yes | |
 | Completion of commands, `\cite`, `\ref`, files | yes; sources also by author, title and year (paid), and by DOI if the administrator allows it | |
 | Find and replace, over the whole project | yes | |
@@ -358,7 +360,7 @@ From its public documentation, read on 2026-12-29 (docs.overleaf.com: premium fe
 | Ask for more rights | no | later |
 | Comments, answers, resolve, open again, mention | yes | |
 | Choose what one is told of | through the platform | |
-| Suggest changes, accept, refuse, all at once (paid) | yes | only what is selected: next |
+| Suggest changes, accept, refuse, all at once or only in the selected text (paid) | yes | |
 | Chat in the project | no | later through the Chat app; comments do most of it |
 | History, compare, name, bring back one file or all (paid beyond 24 h) | yes | |
 | A version as zip | yes | |
@@ -367,7 +369,7 @@ From its public documentation, read on 2026-12-29 (docs.overleaf.com: premium fe
 | Symbols to choose from (paid) | yes | |
 | Word count, for each section too, outline | yes | |
 | Spell check | partly: that of the browser, in both views | later: a dictionary of our own, as data beside the app |
-| Vim and Emacs keys | no | later: Vim has a free library for this editor |
+| Vim and Emacs keys | Vim | Emacs: when somebody asks |
 | Themes and fonts of the editor | light and dark, seven sizes of the letters, kept on the device | many themes: left out |
 | Command list | the one of the platform | |
 | Zotero, Mendeley, ReadCube (paid) | no | later: Zotero has an open interface; the others left out until somebody asks |
@@ -774,6 +776,7 @@ Fonts and packages above a size are left out (the build writes the list, `packag
 
 ## Needs from the kit
 
+- **Menus of a surface on the phone.** The entries of `surface.menu` stand 32 px apart at 390 px, too close for a finger. Smallest form: 44 px in the narrow form, as in the menu of the bar. See `latex/elsewhere.webp`, right.
 - **A link in a menu, and a window of its own.** What: an entry of `Menu` and `FileBar` with `to`, and a way to say that it opens in a new window; or `surface.open` for a path of the plugin. Why: the pages alone are meant for a second screen, but only a link in a dialog can be opened there, with Ctrl held. Smallest form: `to` and `apart: true` on an entry.
 - **One tab alone.** The readable view has one group of tools, "Write", and the ribbon draws a row with one tab for it. Smallest form: no row of tabs when there is only one.
 - **Ribbon on the phone.** The names of the groups ("Insert", "Point to") stand directly under the names of the tools and read as one text. Smallest form: a little space between, or no group names in the narrow form. See `latex/rich-phone.webp`.
