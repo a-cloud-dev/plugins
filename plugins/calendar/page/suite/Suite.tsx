@@ -102,7 +102,7 @@ type SideProps = { held: Held; isNew: boolean; day: number; isTasks: boolean; on
 function Side({ held: { model, calendars, creating, windows, files, goto, loading, retry }, isNew, day, isTasks, onTasks, onBack }: SideProps) {
   const [isAdding, setAdding] = useState(false)
   const [isGreeted, setGreeted] = useState(false)
-  const isEmpty = isNew && !isGreeted && loading === 'ready' && model.meetings.length === 0
+  const isEmpty = isNew && !isGreeted && loading === 'ready' && model.meetings.length === 0 && model.calendars.every(({ isVisible }) => isVisible)
   return (
     <>
       <SideBar

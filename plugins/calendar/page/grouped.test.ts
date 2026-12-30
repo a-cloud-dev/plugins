@@ -141,3 +141,11 @@ test('a birthday without a way to its contact has nothing to offer', async () =>
   expect(page.all('Menu').filter(({ props }) => props.label === 'More')).toEqual([])
   expect(() => page.find('Button', 'Open contact')).toThrow()
 })
+
+test('a new calendar is called empty only while nothing is hidden', async () => {
+  const empty = await open(nothing, true, { isNew: true, events: [] })
+  const hidden = await open(nothing, true, { isNew: true, events: [], others: [{ ...home('travel', 'Travel'), isVisible: false }] })
+  const titles = (page: Page) => page.all('Callout').map(({ props }) => props.title)
+  expect(titles(empty)).toContain('Your calendar is still empty.')
+  expect(titles(hidden)).not.toContain('Your calendar is still empty.')
+})
