@@ -8,6 +8,13 @@ use super::zones::{self, SETTLED};
 use crate::store;
 
 #[data]
+#[derive(Default)]
+pub struct Alarm {
+    pub unsigned: Vec<String>,
+    pub silent: bool,
+}
+
+#[data]
 #[serde(rename_all = "snake_case")]
 pub enum Purpose {
     Key,
@@ -132,10 +139,19 @@ pub fn view(tab: &str) -> Result<Option<SigningView>> {
     }))
 }
 
-pub fn unsigned() -> Result<Vec<String>> {
-    let stopped = zones::stopped()?;
-    match stopped.is_empty() || !is_administrator().unwrap_or(false) {
-        true => Ok(Vec::new()),
-        false => Ok(stopped),
+pub fn alarm() -> Result<Alarm> {
+    let zones = zones::all()?;
+    if zones.len() < store::domains()?.len() {
+        zones::follow()?;
+    }
+    let stopped = zones.iter().filter(|zone| zone.stopped_at.is_some());
+    let alarm = Alarm {
+        unsigned: stopped.map(|zone| zone.domain.clone()).collect(),
+        silent: zones.iter().any(zones::is_forgotten),
+    };
+    let is_quiet = alarm.unsigned.is_empty() && !alarm.silent;
+    match is_quiet || is_administrator().unwrap_or(false) {
+        true => Ok(alarm),
+        false => Ok(Alarm::default()),
     }
 }

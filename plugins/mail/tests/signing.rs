@@ -195,14 +195,20 @@ fn an_entry_that_is_gone_or_wrong_ends_the_signing_and_silence_does_not() {
     assert_eq!(row(&mut post, 0)["state"], "other");
     check(&mut post);
     assert!(send(&mut post, &mut server, "Oars").contains("DKIM-Signature"));
-    assert_eq!(post.page("/")["frame"]["unsigned"], json!([]));
+    assert_eq!(post.page("/")["frame"]["alarm"]["unsigned"], json!([]));
 
     pass(&mut post, 61 * 60);
     check(&mut post);
     assert!(!send(&mut post, &mut server, "Rope").contains("DKIM-Signature"));
     assert_eq!(post.page(TAB)["signing"]["zones"][0]["stopped"], true);
-    assert_eq!(post.page("/")["frame"]["unsigned"], json!(["example.org"]));
-    assert_eq!(post.ben().page("/")["frame"]["unsigned"], json!([]));
+    assert_eq!(
+        post.page("/")["frame"]["alarm"]["unsigned"],
+        json!(["example.org"])
+    );
+    assert_eq!(
+        post.ben().page("/")["frame"]["alarm"]["unsigned"],
+        json!([])
+    );
 }
 
 #[test]
@@ -313,4 +319,15 @@ fn a_domain_that_was_taken_out_is_checked_anew() {
     domains(&mut post, "example.org");
     assert_eq!(post.page(TAB)["signing"]["zones"][0]["signed"], false);
     assert!(!send(&mut post, &mut server, "Boat").contains("DKIM-Signature"));
+}
+
+#[test]
+fn only_an_administrator_hears_that_the_mail_server_is_not_running() {
+    let (mut post, _server) = start();
+    assert_eq!(post.page("/")["frame"]["alarm"]["silent"], false);
+    let sql = "UPDATE zone SET due_at = now() - interval '31 minutes'";
+    let silent = move || statement(sql).execute();
+    post.app.run(silent).unwrap();
+    assert_eq!(post.page("/")["frame"]["alarm"]["silent"], true);
+    assert_eq!(post.ben().page("/")["frame"]["alarm"]["silent"], false);
 }

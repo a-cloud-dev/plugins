@@ -9,7 +9,7 @@ mod zones;
 pub use records::look;
 pub use seal::seal;
 pub use tables::Found;
-pub use view::{SigningView, unsigned, view};
+pub use view::{Alarm, SigningView, alarm, view};
 pub use zones::{Asked, next, settle, topic};
 
 use acloud::ErrorKind;

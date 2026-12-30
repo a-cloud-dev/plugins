@@ -36,6 +36,8 @@ export const domainsEn = {
   'domains.exposed': 'Key may be exposed: change now',
   'domains.exposed.ask': 'Change the key at once?',
   'domains.exposed.then': 'The old key ends immediately. Mail is not signed until the new entry has been found for an hour, and some servers may put it in spam. Delete the old entry at your provider, so that nobody can use it.',
+  silent: 'The mail server of this app is not running. Mail neither arrives nor leaves.',
+  'silent.why': 'Most often the server of your a.cloud has no certificate for apps: set PLUGIN_TLS_CERT and PLUGIN_TLS_KEY and start it again. Its log names the reason.',
   'unsigned': 'Mail from {domain} is no longer signed. Others may put it in spam.',
   'unsigned.show': 'Show the entry',
   'domains.key.now': 'The key is being changed. The old one goes by itself when the new one has been used for a week.',

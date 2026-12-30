@@ -97,7 +97,7 @@ pub fn load(
         on_the_way: wishes::on_the_way(&me.id)?,
         mailboxes: mailboxes()?,
         may_connect: connected::is_allowed()?,
-        unsigned: signing::unsigned()?,
+        alarm: signing::alarm()?,
     })
 }
 

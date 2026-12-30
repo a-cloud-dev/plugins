@@ -77,8 +77,15 @@ test('many changes on their way to the provider are told, a few are not', async 
 })
 
 test('an administrator hears that mail is no longer signed', async () => {
-  const page = await mail({ frame: { ...frame, unsigned: ['example.org'] } })
+  const page = await mail({ frame: { ...frame, alarm: { unsigned: ['example.org'], silent: false } } })
   expect(page.find('Callout').props.title).toContain('Mail from example.org is no longer signed')
   await page.press(page.find('Button', 'Show the entry'))
   expect(page.visits.at(-1)?.path).toBe('/settings?tab=domains')
+})
+
+test('an administrator hears that the mail server is not running, and what to look for', async () => {
+  const page = await mail({ frame: { ...frame, alarm: { unsigned: [], silent: true } } })
+  expect(page.find('Callout').props.title).toContain('mail server of this app is not running')
+  expect(words(page)).toContain('PLUGIN_TLS_CERT')
+  expect((await mail({})).all('Callout')).toHaveLength(0)
 })

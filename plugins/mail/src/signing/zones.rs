@@ -8,6 +8,7 @@ use crate::store;
 const LEASE: i64 = 600;
 const SOON: i64 = 900;
 const LATER: i64 = 6 * 3600;
+const SILENT: i64 = 1800;
 pub const SETTLED: i64 = 3600;
 
 #[data]
@@ -59,10 +60,8 @@ pub fn follow() -> Result<()> {
     Ok(())
 }
 
-pub fn stopped() -> Result<Vec<String>> {
-    let mut stopped = all()?;
-    stopped.retain(|zone| zone.stopped_at.is_some());
-    Ok(stopped.into_iter().map(|zone| zone.domain).collect())
+pub fn is_forgotten(zone: &Zone) -> bool {
+    Timestamp::now().unix_seconds() - zone.due_at.unix_seconds() > SILENT
 }
 
 pub fn ask_again() -> Result<()> {
