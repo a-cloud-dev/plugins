@@ -91,6 +91,7 @@ export class Talk {
   }
 
   async accept(remark: Remark): Promise<Decided> {
+    this.told.add(remark.id)
     const how = await this.decide(remark, true, () => {
       const doc = this.work.text(remark.entry)
       const place = this.current(remark)
@@ -98,8 +99,8 @@ export class Talk {
       this.taken.set(remark.id, { file: remark.entry, from: place.from })
       return ChangeSet.of({ from: place.from, to: place.to, insert: textOf(remark.put) }, doc.length)
     })
-    this.told.add(remark.id)
     if (how === 'done') await this.close(remark, 'accepted')
+    else this.told.delete(remark.id)
     return how
   }
 
@@ -115,6 +116,18 @@ export class Talk {
     this.told.delete(remark.id)
     await this.close(remark, 'open')
     return how
+  }
+
+  async all(remarks: readonly Remark[], how: 'accepted' | 'refused'): Promise<{ done: Remark[]; left: number }> {
+    const done: Remark[] = []
+    for (const remark of remarks) if (how === 'refused' ? await this.close(remark, how) : (await this.accept(remark)) === 'done') done.push(remark)
+    return { done, left: remarks.length - done.length }
+  }
+
+  async back(remarks: readonly Remark[]): Promise<number> {
+    let left = 0
+    for (const remark of remarks.toReversed()) if ((await this.undo(remark)) !== 'done') left += 1
+    return left
   }
 
   moved(file: string, changes: ChangeSet): void {

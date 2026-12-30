@@ -49,6 +49,31 @@ function Deciding({ remark }: { remark: Remark }) {
   )
 }
 
+function Together({ remarks }: { remarks: Remark[] }) {
+  const { work, tell } = useAround()
+  const say = useWords()
+  const [isBusy, setBusy] = useState(false)
+  const back = async (done: Remark[]) => {
+    const left = await work.talk.back(done)
+    if (left > 0) tell(say([`${left} could not be undone, their text has changed since.`, `${left} ließen sich nicht rückgängig machen, ihr Text hat sich seitdem geändert.`]))
+  }
+  const run = async (how: 'accepted' | 'refused') => {
+    setBusy(true)
+    const { done, left } = await work.talk.all(remarks, how)
+    setBusy(false)
+    const [en, de] = how === 'accepted' ? ['accepted', 'angenommen'] : ['refused', 'abgelehnt']
+    const rest = left > 0 ? say([`. ${left} stay, look at them one by one.`, `. ${left} bleiben, sieh sie einzeln an.`]) : ''
+    tell(`${say([`${done.length} ${en}`, `${done.length} ${de}`])}${rest}`, done.length > 0 ? () => void back(done) : undefined)
+  }
+  return (
+    <div className="deciding together">
+      <span>{say([`${remarks.length} suggestions`, `${remarks.length} Vorschläge`])}</span>
+      <button type="button" className="ac-button" disabled={isBusy} onClick={() => void run('accepted')}>{say(['Accept all', 'Alle annehmen'])}</button>
+      <button type="button" className="ac-button" disabled={isBusy} onClick={() => void run('refused')}>{say(['Refuse all', 'Alle ablehnen'])}</button>
+    </div>
+  )
+}
+
 function Card({ thread: { first, answers }, isChosen, onOpen }: CardProps) {
   const { work } = useAround()
   const say = useWords()
@@ -94,6 +119,7 @@ export function Remarks({ onClose, onOpen }: { onClose: () => void; onOpen: () =
   const threads = threadsOf(remarks)
     .filter(({ first }) => (isPast ? first.state === 'resolved' : work.talk.isOpen(first)))
     .toSorted(({ first: one }, { first: other }) => (order.get(one.entry) ?? 0) - (order.get(other.entry) ?? 0) || one.from - other.from)
+  const changes = threads.flatMap(({ first }) => (first.kind === 'change' ? [first] : []))
   const empty = isPast
     ? say(['Nothing is resolved yet.', 'Noch ist nichts erledigt.'])
     : mayRemark({ role })
@@ -107,6 +133,7 @@ export function Remarks({ onClose, onOpen }: { onClose: () => void; onOpen: () =
         <button type="button" className="ac-chip" aria-pressed={isPast} onClick={() => setPast(!isPast)}>{say(['Resolved', 'Erledigt'])}</button>
         <Key icon="close" words={['Close', 'Schließen']} onPress={onClose} />
       </header>
+      {!isPast && changes.length > 1 && mayWrite({ role }) ? <Together remarks={changes} /> : null}
       <ul className="ac-scroll">
         {draft ? <Draft key={`${draft.kind}${draft.from}`} draft={draft} /> : null}
         {threads.map((thread) => <Card key={thread.first.id} thread={thread} isChosen={chosen === thread.first.id && chosen !== DRAFT} onOpen={onOpen} />)}
