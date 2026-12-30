@@ -54,8 +54,8 @@ export function Answers({ frame, part, names, total, from, item, is, items, link
         </Empty>
       ) : (
         <Stack gap={6}>
+          <Text size="large">{many('results.count', total)}</Text>
           <Row gap={3} wrap>
-            <Text size="large">{many('results.count', total)}</Text>
             <Select label={t('tab.answers')} value={isList ? 'list' : ''} options={[{ value: '', label: t('results.summary') }, { value: 'list', label: t('results.list') }]} onChange={(next) => show(next)} />
             <SaveMenu form={frame.id} keeping={keeping} hasFiles={items.some(({ kind }) => kind === 'file')} isLinked={linked !== null} />
           </Row>
