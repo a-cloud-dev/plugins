@@ -7,8 +7,10 @@ import { colourOf } from '../shared/colours.ts'
 import { addressTitle, fill, headline, many, soon } from '../shared/format.ts'
 import type { Sought } from '../../surface/list/types.ts'
 import type { Act, Conversation, Frame, Message } from '../shared/types.ts'
+import { paperOf, picturesOf } from '../state/paper.ts'
 import { shownIds, type Mailbox } from '../state/useMailbox.ts'
 import { ClosedLetters } from './ClosedLetters.tsx'
+import type { Printing } from './Content.tsx'
 import { Keeping } from './Keeping.tsx'
 import type { LettersEvents } from './Letters.tsx'
 import { Inset, MessageCard, type Answer, type CardAct } from './MessageCard.tsx'
@@ -80,6 +82,24 @@ function useActs({ open, box, teller, onFilter }: Pick<Props, 'open' | 'box' | '
   }
 }
 
+function usePrinting({ open, box }: Pick<Props, 'open' | 'box'>) {
+  const t = useT()
+  const [asked, setAsked] = useState<{ message: string; isAll: boolean } | null>(null)
+  const [printing, setPrinting] = useState<(Printing & { message: string }) | null>(null)
+  const chosen = asked ? open.messages.filter((one) => !one.draft && (asked.isAll || one.id === asked.message)) : []
+  const isReady = asked !== null && chosen.every((one) => one.body !== null)
+  useEffect(() => {
+    if (!asked || !isReady) return
+    setPrinting({ message: asked.message, paper: paperOf(t, open.subject, chosen), files: chosen.flatMap(picturesOf) })
+    setAsked(null)
+  }, [asked, isReady])
+  const print = (message: string, isAll: boolean) => {
+    setAsked({ message, isAll })
+    if (isAll && open.messages.some((one) => !one.draft && one.body === null)) void box.show(open.messages.map((one) => one.id), '1')
+  }
+  return { printing, print }
+}
+
 function Notices({ open, box }: Pick<Props, 'open' | 'box'>) {
   const t = useT()
   const act = (name: Act) => () => void box.act({ act: name, talks: [open.id] })
@@ -128,6 +148,13 @@ export function ConversationView(props: Props) {
   const isOpen = (message: Message) => !message.draft && !shut.includes(message.id) && (message.body !== null || message.id === last)
   const runs = runsOf(messages, isOpen)
   const acted = useActs({ open, box, teller, onFilter })
+  const { printing, print } = usePrinting({ open, box })
+  const act = (message: string, chosen: CardAct): boolean => {
+    if (chosen === 'keep') setKeeping(message)
+    else if (chosen === 'print' || chosen === 'print_all') print(message, chosen === 'print_all')
+    else return false
+    return true
+  }
   const [keeping, setKeeping] = useState('')
   const own = frame.identities.map((one) => one.address.toLowerCase())
   const show = (id: string) => {
@@ -151,7 +178,7 @@ export function ConversationView(props: Props) {
         const answering = written !== null && after === first.id
         return (
           <Stack key={first.id} gap={4}>
-            <MessageCard allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} onNeed={(file) => void box.show(shownIds(open), file)} marked={marked.text} wanted={box.wanted} onFound={box.found} teller={teller} onKey={onKey} onWrite={onWrite} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => (act === 'keep' ? setKeeping(first.id) : acted(first, act))} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
+            <MessageCard several={messages.filter((message) => !message.draft).length > 1} printing={printing?.message === first.id ? printing : null} allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} onNeed={(file) => void box.show(shownIds(open), file)} marked={marked.text} wanted={box.wanted} onFound={box.found} teller={teller} onKey={onKey} onWrite={onWrite} onAnswer={(answer) => onAnswer(answer, first)} onAct={(chosen) => void (act(first.id, chosen) || acted(first, chosen))} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
             {answering ? <Inset narrow={narrow}>{written.node}</Inset> : null}
           </Stack>
         )

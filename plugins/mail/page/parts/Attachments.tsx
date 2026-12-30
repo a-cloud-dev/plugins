@@ -60,7 +60,7 @@ export function Attachments({ message, files, onNeed, wanted, onFound, teller }:
         <Files key={some[0]?.key ?? ''} label={t('attachments')} files={some.map(drawn)} menu={[{ id: 'keep', label: t('file.keep'), icon: 'folder' }]} onOpen={(id) => found(id, pressed)} onChoose={({ file: id }) => found(id, (file) => setKeeping([file]))} />
       ))}
       {left > 0 ? <Button variant="text" onPress={() => setGroups(groups + 1)}>{fill(t('files.further'), { count: left })}</Button> : null}
-      {whole.length > 1 ? <Row><Button variant="text" onPress={() => setKeeping(whole)}>{t('files.keep')}</Button></Row> : null}
+      {whole.length > 1 ? <Row><Button variant="outlined" onPress={() => setKeeping(whole)}>{t('files.keep')}</Button></Row> : null}
       {shown ? (
         <Dialog title={nameOf(shown)} description={size(t, shown.size)} open onClose={() => setShown(null)}>
           <Stack gap={3}>
