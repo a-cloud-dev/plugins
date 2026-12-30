@@ -1,6 +1,7 @@
 use acloud::db::statement;
 use acloud::host::SettingValue;
 use acloud::pages::Answer;
+use acloud::secrets;
 use acloud::serde_json::{Value, json};
 use acloud::testing::{Certificate, Server};
 
@@ -18,7 +19,7 @@ const ANSWERS: [&str; 5] = [
     "354 go\r\n",
 ];
 
-fn start() -> (Post, Server) {
+pub fn start() -> (Post, Server) {
     let mut post = Post::start();
     post.app.stand_ins().make_administrator("1");
     let mx = &[(10, "mx.example.com")];
@@ -27,7 +28,7 @@ fn start() -> (Post, Server) {
     (post, server)
 }
 
-fn delivered(post: &mut Post, server: &mut Server) -> String {
+pub fn delivered(post: &mut Post, server: &mut Server) -> String {
     post.app.run_workers().unwrap();
     let mut client = server.visitor().unwrap();
     let mut last = Vec::new();
@@ -42,25 +43,25 @@ fn delivered(post: &mut Post, server: &mut Server) -> String {
     mail.replace("\r\n..", "\r\n.")
 }
 
-fn send(post: &mut Post, server: &mut Server, subject: &str) -> String {
+pub fn send(post: &mut Post, server: &mut Server, subject: &str) -> String {
     let mail = letter(subject, "lena@example.com", subject, ".At noon");
     post.ask("/send", mail);
     post.deliver_all();
     delivered(post, server)
 }
 
-fn row(post: &mut Post, at: usize) -> Value {
+pub fn row(post: &mut Post, at: usize) -> Value {
     post.page(TAB)["signing"]["zones"][0]["records"][at].clone()
 }
 
-fn publish(post: &mut Post, at: usize) {
+pub fn publish(post: &mut Post, at: usize) {
     let row = row(post, at);
     let text = |name: &str| row[name].as_str().unwrap().to_owned();
     let (name, value) = (text("name"), text("value"));
     post.app.stand_ins().names.txt(&name, &[&value]);
 }
 
-fn check(post: &mut Post) {
+pub fn check(post: &mut Post) {
     assert!(matches!(
         post.post("/domains/check", json!({})),
         Answer::Done
@@ -68,10 +69,15 @@ fn check(post: &mut Post) {
     post.app.run_workers().unwrap();
 }
 
-fn pass(post: &mut Post, seconds: i64) {
+pub fn pass(post: &mut Post, seconds: i64) {
     let sql = "UPDATE zone SET seen_at = seen_at - $1 * interval '1 second',
-                 since = since - $1 * interval '1 second'";
-    let earlier = move || statement(sql).bind(seconds).execute();
+                 since = since - $1 * interval '1 second',
+                 gone_at = gone_at - $1 * interval '1 second'";
+    let made = "UPDATE signer SET made_at = made_at - $1 * interval '1 second'";
+    let earlier = move || {
+        statement(sql).bind(seconds).execute()?;
+        statement(made).bind(seconds).execute()
+    };
     post.app.run(earlier).unwrap();
 }
 
@@ -106,40 +112,11 @@ fn mail_is_signed_once_the_entry_has_been_seen_for_an_hour() {
     assert!(!judge.holds(&mail.replace("From: ", "From: x@example.net\r\nFrom: ")));
 }
 
-fn signing(post: &mut Post) {
+pub fn signing(post: &mut Post) {
     publish(post, 0);
     check(post);
     pass(post, 61 * 60);
     check(post);
-}
-
-fn talk(client: &mut acloud::testing::Client, line: &str) {
-    client.send(format!("{line}\r\n")).unwrap();
-    client.received().unwrap();
-}
-
-#[test]
-fn what_a_mail_program_hands_in_is_signed_as_it_leaves() {
-    let (mut post, mut server) = start();
-    signing(&mut post);
-    post.app.app_password("1", "ada", "word");
-    let mut client = post.app.connect(465).unwrap();
-    for line in [
-        "EHLO phone",
-        "AUTH PLAIN AGFkYQB3b3Jk",
-        "MAIL FROM:<1@example.org>",
-        "RCPT TO:<lena@example.com>",
-        "DATA",
-    ] {
-        talk(&mut client, line);
-    }
-    let body = "..dots\r\nline \t end  \r\n\r\n\r\n";
-    let head = "from:  Ada\r\n <1@example.org>\r\nTo: a@example.com,\r\n\tb@example.com\r\nSUBJECT:\r\n  Oars";
-    talk(&mut client, &format!("{head}\r\n\r\n{body}."));
-    let mail = delivered(&mut post, &mut server);
-    let judge = Judge::new("acloud-a");
-    let mail = judge.sealed(&mail);
-    assert!(judge.holds(&mail), "{mail:?}");
 }
 
 #[test]
@@ -216,7 +193,71 @@ fn an_entry_that_is_gone_or_wrong_ends_the_signing_and_silence_does_not() {
     post.app.stand_ins().names.txt(name, &["v=DKIM1; p=other"]);
     check(&mut post);
     assert_eq!(row(&mut post, 0)["state"], "other");
-    assert!(!send(&mut post, &mut server, "Oars").contains("DKIM-Signature"));
+    check(&mut post);
+    assert!(send(&mut post, &mut server, "Oars").contains("DKIM-Signature"));
+    assert_eq!(post.page("/")["frame"]["unsigned"], json!([]));
+
+    pass(&mut post, 61 * 60);
+    check(&mut post);
+    assert!(!send(&mut post, &mut server, "Rope").contains("DKIM-Signature"));
+    assert_eq!(post.page(TAB)["signing"]["zones"][0]["stopped"], true);
+    assert_eq!(post.page("/")["frame"]["unsigned"], json!(["example.org"]));
+    assert_eq!(post.ben().page("/")["frame"]["unsigned"], json!([]));
+}
+
+#[test]
+fn an_entry_that_is_back_at_the_next_look_changes_nothing() {
+    let (mut post, mut server) = start();
+    signing(&mut post);
+    let value = row(&mut post, 0)["value"].as_str().unwrap().to_owned();
+    let name = "acloud-a._domainkey.example.org";
+    post.app.stand_ins().names.txt(name, &["v=DKIM1; p=other"]);
+    check(&mut post);
+    pass(&mut post, 61 * 60);
+    post.app.stand_ins().names.txt(name, &[&value]);
+    check(&mut post);
+    post.app.stand_ins().names.txt(name, &["v=DKIM1; p=other"]);
+    check(&mut post);
+    assert!(send(&mut post, &mut server, "Boat").contains("DKIM-Signature"));
+}
+
+#[test]
+fn a_domain_without_an_entry_does_not_hold_up_the_change_of_the_key() {
+    let (mut post, _server) = start();
+    let both = SettingValue::Text("example.org, example.net".to_owned());
+    post.app.set_setting("domains", both);
+    signing(&mut post);
+    post.post("/domains/key", json!({}));
+    check(&mut post);
+    publish(&mut post, 0);
+    check(&mut post);
+    pass(&mut post, 61 * 60);
+    check(&mut post);
+    pass(&mut post, 7 * DAY);
+    check(&mut post);
+    assert_eq!(post.page(TAB)["signing"]["changing"], false);
+}
+
+#[test]
+fn an_exposed_key_ends_at_once_and_its_successor_waits_for_its_entry() {
+    let (mut post, mut server) = start();
+    signing(&mut post);
+    let old = row(&mut post, 0)["value"].clone();
+    post.post("/domains/key", json!({"exposed": true}));
+    assert!(!send(&mut post, &mut server, "Boat").contains("DKIM-Signature"));
+    let page = post.page(TAB);
+    assert_eq!(page["signing"]["changing"], false);
+    let new = row(&mut post, 0);
+    assert_eq!(new["name"], "acloud-b._domainkey.example.org");
+    assert_ne!(new["value"], old);
+    let gone = post.app.run(|| secrets::sign("acloud-a", b"a letter"));
+    assert!(gone.is_err());
+
+    publish(&mut post, 0);
+    check(&mut post);
+    pass(&mut post, 61 * 60);
+    check(&mut post);
+    assert!(send(&mut post, &mut server, "Oars").contains("s=acloud-b;"));
 }
 
 #[test]
@@ -256,39 +297,6 @@ fn only_an_administrator_sees_and_changes_the_entries() {
             !matches!(post.post(path, json!({})), Answer::Done),
             "{path}"
         );
-    }
-}
-
-#[test]
-fn a_from_line_that_can_be_read_in_two_ways_is_refused() {
-    let (mut post, _server) = start();
-    signing(&mut post);
-    post.app.app_password("1", "ada", "word");
-    let mut client = post.app.connect(465).unwrap();
-    talk(&mut client, "EHLO phone");
-    talk(&mut client, "AUTH PLAIN AGFkYQB3b3Jk");
-    for (from, code) in [
-        ("<2@example.org>:1@example.org", "553"),
-        ("<2@example.org\u{1}>, 1@example.org", "553"),
-        ("1@example.org, 2@example.org", "553"),
-        ("2@example.org <1@example.org>", "553"),
-        ("1@example.org (<2@example.org>)", "553"),
-        ("\"Berg, <x> \\\" Ada\"\r\n\t<1@example.org>", "250"),
-        ("=?utf-8?q?J=C3=B6rg?= <1@example.org>", "250"),
-        ("1@example.org", "250"),
-    ] {
-        for line in [
-            "MAIL FROM:<1@example.org>",
-            "RCPT TO:<2@example.org>",
-            "DATA",
-        ] {
-            talk(&mut client, line);
-        }
-        client
-            .send(format!("From: {from}\r\n\r\nHi\r\n.\r\n"))
-            .unwrap();
-        let said = String::from_utf8(client.received().unwrap()).unwrap();
-        assert!(said.starts_with(code), "{from:?}: {said}");
     }
 }
 

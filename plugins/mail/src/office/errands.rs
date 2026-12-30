@@ -18,6 +18,7 @@ const LIFETIME: i64 = 5 * 86_400;
 const MOST_A_DAY: i64 = 2000;
 const AT_ONCE: usize = 100;
 const TOLD_AT: i32 = 9;
+const UNSIGNED: &str = "The mail could not be signed yet";
 const PAUSES: [i64; 8] = [300, 900, 1800, 3600, 7200, 14_400, 28_800, 43_200];
 
 pub struct Outgoing<'a> {
@@ -48,6 +49,12 @@ pub fn may_post(person: &str, count: usize) -> Result<bool> {
     Ok(all <= MOST_A_DAY)
 }
 
+fn sealed(blob: &Blob) -> Option<String> {
+    let made = signing::seal(blob);
+    made.inspect_err(|error| acloud::log::warn!("a mail waits for its signature: {error}"))
+        .ok()
+}
+
 pub fn dispatch(outgoing: &Outgoing<'_>, addresses: &[String]) -> Result<()> {
     if connected::is_connected(outgoing.person) {
         return Err(Error::denied());
@@ -60,10 +67,11 @@ pub fn dispatch(outgoing: &Outgoing<'_>, addresses: &[String]) -> Result<()> {
         domains.entry(mark.domain).or_default().push(whole);
     }
     let seal = match outgoing.is_signed && !domains.is_empty() {
-        true => signing::seal(outgoing.blob)?,
-        false => String::new(),
+        true => sealed(outgoing.blob),
+        false => Some(String::new()),
     };
-    let size = i64::try_from(outgoing.blob.size)? + i64::try_from(seal.len())?;
+    let own = seal.as_ref().map_or(0, String::len) as u64;
+    let size = i64::try_from(outgoing.blob.size + own)?;
     for (domain, people) in domains {
         for some in people.chunks(AT_ONCE) {
             outgoing.blob.keep()?;
@@ -90,7 +98,7 @@ pub fn dispatch(outgoing: &Outgoing<'_>, addresses: &[String]) -> Result<()> {
     }
 }
 
-pub fn next() -> Result<Option<Load>> {
+fn claim() -> Result<Option<Errand>> {
     let claimed = statement(
         "UPDATE errand SET attempts = attempts + 1, next_at = $1 WHERE id =
            (SELECT id FROM errand WHERE next_at <= now() ORDER BY attempts > 0, next_at LIMIT 1
@@ -98,23 +106,52 @@ pub fn next() -> Result<Option<Load>> {
     )
     .bind(soon(LEASE))
     .one::<(i64,)>()?;
-    let Some((id,)) = claimed else {
-        return Ok(None);
-    };
-    let found = Errand::query().filter(Errand::ID.eq(id)).first()?;
-    Ok(found.map(|found| Load {
-        errand: id,
-        sender: found.sender,
-        domain: found.domain,
-        to: found.people.0,
-        size: u64::try_from(found.size).unwrap_or(0),
-    }))
+    match claimed {
+        Some((id,)) => Errand::query().filter(Errand::ID.eq(id)).first(),
+        None => Ok(None),
+    }
+}
+
+fn ready(errand: Errand) -> Result<Option<Errand>> {
+    if errand.seal.is_some() {
+        return Ok(Some(errand));
+    }
+    let blob = blobs::get(&errand.blob);
+    if let Some(seal) = blob.ok().as_ref().and_then(sealed) {
+        let size = errand.size + i64::try_from(seal.len())?;
+        let seal = Some(seal);
+        return Errand {
+            seal,
+            size,
+            ..errand
+        }
+        .update()
+        .map(Some);
+    }
+    let later = Fate::Later(UNSIGNED.to_owned());
+    settle(errand.id.into(), &vec![later; errand.people.0.len()])?;
+    Ok(None)
+}
+
+pub fn next() -> Result<Option<Load>> {
+    while let Some(errand) = claim()? {
+        if let Some(found) = ready(errand)? {
+            return Ok(Some(Load {
+                errand: i64::from(found.id),
+                sender: found.sender,
+                domain: found.domain,
+                to: found.people.0,
+                size: u64::try_from(found.size).unwrap_or(0),
+            }));
+        }
+    }
+    Ok(None)
 }
 
 pub fn piece(errand: i64, start: u64, size: u32) -> Result<Vec<u8>> {
     let found = Errand::query().filter(Errand::ID.eq(errand)).first()?;
     let found = found.ok_or_else(Error::not_found)?;
-    let seal = found.seal.into_bytes();
+    let seal = found.seal.unwrap_or_default().into_bytes();
     match seal.get(usize::try_from(start)?..) {
         Some(rest) if !rest.is_empty() => Ok(rest.to_vec()),
         _ => blobs::get(&found.blob)?.read(start - seal.len() as u64, size),

@@ -1,4 +1,3 @@
-use acloud::ErrorKind;
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 use acloud::secrets;
@@ -74,6 +73,7 @@ fn named(fields: &[&[u8]]) -> Vec<String> {
 pub fn seal(blob: &Blob) -> Result<String> {
     let start = blob.read(0, PIECE)?;
     let Ok(head) = head::read(&start) else {
+        acloud::log::warn!("a mail leaves unsigned, its head cannot be read");
         return Ok(String::new());
     };
     let whole = &start[..head.size];
@@ -92,18 +92,11 @@ pub fn seal(blob: &Blob) -> Result<String> {
     );
     let bytes = sealed(&fields, &named, own.as_bytes(), Form::Relaxed);
     if bytes.len() > MOST_AT_ONCE {
+        let size = bytes.len();
+        acloud::log::warn!("a mail of {domain} leaves unsigned, its head has {size} bytes");
         return Ok(String::new());
     }
-    match secrets::sign(&key, &bytes) {
-        Ok(signature) => {
-            own.push_str(&folded(&base64(&signature)));
-            own.push_str("\r\n");
-            Ok(own)
-        }
-        Err(error) if error.kind() == ErrorKind::Limit => Err(error),
-        Err(error) => {
-            acloud::log::error!("a mail leaves without a signature: {error}");
-            Ok(String::new())
-        }
-    }
+    own.push_str(&folded(&base64(&secrets::sign(&key, &bytes)?)));
+    own.push_str("\r\n");
+    Ok(own)
 }

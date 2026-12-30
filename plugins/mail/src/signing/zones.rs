@@ -36,8 +36,11 @@ pub fn all() -> Result<Vec<Zone>> {
 pub fn follow() -> Result<()> {
     let wanted = store::domains()?;
     for mut zone in Zone::query().all()? {
-        if !zone.key.is_empty() && !wanted.contains(&zone.domain) {
+        let is_idle = zone.key.is_empty() && zone.stopped_at.is_none();
+        if !is_idle && !wanted.contains(&zone.domain) {
             zone.key.clear();
+            zone.gone_at = None;
+            zone.stopped_at = None;
             zone.since = None;
             zone.seen_at = None;
             zone.due_at = Timestamp::now();
@@ -54,6 +57,12 @@ pub fn follow() -> Result<()> {
         .execute()?;
     }
     Ok(())
+}
+
+pub fn stopped() -> Result<Vec<String>> {
+    let mut stopped = all()?;
+    stopped.retain(|zone| zone.stopped_at.is_some());
+    Ok(stopped.into_iter().map(|zone| zone.domain).collect())
 }
 
 pub fn ask_again() -> Result<()> {
@@ -95,16 +104,26 @@ pub fn settle(domain: &str, found: Found) -> Result<()> {
         State::There => zone.seen_at.or(Some(now)),
         _ => None,
     };
-    let is_settled = zone
-        .seen_at
-        .is_some_and(|seen| now.unix_seconds() - seen.unix_seconds() >= SETTLED);
-    let is_gone = matches!(state_of(&found, &zone.key), State::Missing | State::Other);
-    if is_settled && zone.key != newest.name {
+    let is_long = |at: Option<Timestamp>| {
+        at.is_some_and(|at| now.unix_seconds() - at.unix_seconds() >= SETTLED)
+    };
+    let is_over = is_long(zone.gone_at);
+    zone.gone_at = match state_of(&found, &zone.key) {
+        State::Missing | State::Other => zone.gone_at.or(Some(now)),
+        State::There => None,
+        State::Unknown => zone.gone_at,
+    };
+    if is_long(zone.seen_at) && zone.key != newest.name {
         zone.key.clone_from(&newest.name);
         zone.since = Some(now);
-    } else if is_gone {
+        zone.gone_at = None;
+        zone.stopped_at = None;
+    } else if is_over && zone.gone_at.is_some() && !zone.key.is_empty() {
+        acloud::log::warn!("mail of {domain} is no longer signed, its entry is gone or wrong");
         zone.key.clear();
         zone.since = None;
+        zone.gone_at = None;
+        zone.stopped_at = Some(now);
     }
     let is_whole =
         zone.key == newest.name && [found.spf, found.dmarc, found.host] == [State::There; 3];

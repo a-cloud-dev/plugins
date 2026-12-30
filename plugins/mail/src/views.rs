@@ -32,6 +32,7 @@ pub struct Frame {
     pub on_the_way: i64,
     pub mailboxes: Vec<MailboxRow>,
     pub may_connect: bool,
+    pub unsigned: Vec<String>,
 }
 
 #[data]

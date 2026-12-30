@@ -64,32 +64,46 @@ pub fn change() -> Result<()> {
     super::zones::ask_again()
 }
 
+fn end(name: &str) -> Result<()> {
+    statement("DELETE FROM signer WHERE name = $1")
+        .bind(name.to_owned())
+        .execute()?;
+    statement("UPDATE zone SET key = '', since = NULL, gone_at = NULL WHERE key = $1")
+        .bind(name.to_owned())
+        .execute()?;
+    secrets::remove(name)
+}
+
+pub fn replace_at_once() -> Result<()> {
+    let mut known = Signer::query().all()?;
+    known.sort_by_key(|one| one.made_at);
+    for one in &known {
+        end(&one.name)?;
+    }
+    let last = known.last().map(|one| one.name.as_str());
+    let next = NAMES.into_iter().find(|name| Some(*name) != last);
+    make(next.unwrap_or(NAMES[0]))?;
+    statement("UPDATE zone SET seen_at = NULL, stopped_at = NULL").execute()?;
+    super::zones::ask_again()
+}
+
 pub fn retire() -> Result<()> {
-    let known = all()?;
+    let mut known = Signer::query().all()?;
+    known.sort_by_key(|one| std::cmp::Reverse(one.made_at));
     let [newest, old @ ..] = known.as_slice() else {
         return Ok(());
     };
-    let zones = super::zones::all()?;
     let long_ago = Timestamp::now().unix_seconds() - OVERLAP;
-    let is_over = |zone: &Zone| {
-        zone.key == newest.name
-            && zone
-                .since
-                .is_some_and(|since| since.unix_seconds() <= long_ago)
+    let is_new = |zone: &Zone| {
+        let since = zone.since.filter(|_| zone.key == newest.name);
+        since.is_some_and(|since| since.unix_seconds() <= long_ago)
     };
-    if zones.is_empty() || !zones.iter().all(is_over) {
+    let mut zones = super::zones::all()?;
+    zones.retain(|zone| !zone.key.is_empty());
+    if newest.made_at.unix_seconds() > long_ago || !zones.iter().all(is_new) {
         return Ok(());
     }
-    for key in old {
-        statement("DELETE FROM signer WHERE name = $1")
-            .bind(key.name.clone())
-            .execute()?;
-        statement("UPDATE zone SET key = '', since = NULL WHERE key = $1")
-            .bind(key.name.clone())
-            .execute()?;
-        secrets::remove(&key.name)?;
-    }
-    Ok(())
+    old.iter().try_for_each(|key| end(&key.name))
 }
 
 pub fn in_use(address: &str) -> Result<Option<(String, String)>> {

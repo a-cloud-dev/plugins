@@ -37,6 +37,8 @@ pub struct Zone {
     pub key: String,
     pub since: Option<Timestamp>,
     pub seen_at: Option<Timestamp>,
+    pub gone_at: Option<Timestamp>,
+    pub stopped_at: Option<Timestamp>,
     pub found: Json<Found>,
     pub checked_at: Option<Timestamp>,
     pub due_at: Timestamp,

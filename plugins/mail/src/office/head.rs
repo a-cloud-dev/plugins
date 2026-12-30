@@ -3,6 +3,7 @@ use crate::smtp::Reply;
 const LARGEST: usize = 250 * 1024;
 const MOST_FIELDS: usize = 1000;
 const MOST_STOPS: usize = 50;
+const LONGEST_NAME: usize = 200;
 
 pub struct Head<'a> {
     fields: Vec<&'a [u8]>,
@@ -60,22 +61,58 @@ pub fn read(raw: &[u8]) -> Result<Head<'_>, Reply> {
     })
 }
 
-fn plain_address(field: &[u8]) -> Option<String> {
+struct Writer {
+    address: String,
+    loose_name: Option<String>,
+}
+
+fn is_address(text: &str) -> bool {
+    let is_plain = !text.contains(|c: char| c.is_whitespace() || "<>()[]:;,\\\"".contains(c));
+    is_plain && crate::store::parse_address(text).is_some()
+}
+
+fn is_loose(words: &str, never: &str) -> bool {
+    let is_short = words.chars().count() <= LONGEST_NAME;
+    is_short && !words.contains("=?") && !words.contains(|c: char| never.contains(c))
+}
+
+fn writer(field: &[u8]) -> Option<Writer> {
     let (_, value) = std::str::from_utf8(field).ok()?.split_once(':')?;
     let value = value.trim().replace("\r\n", "").replace('\t', " ");
     if value.contains(char::is_control) {
         return None;
     }
-    let address = match value.strip_suffix('>') {
-        None => value.as_str(),
-        Some(open) => {
-            let (words, address) = open.rsplit_once('<')?;
-            is_phrase(words).then_some(address)?
-        }
+    let (address, words, never) = if let Some(open) = value.strip_suffix('>') {
+        let (words, address) = open.rsplit_once('<')?;
+        (address, words, "<>@\\\":;,")
+    } else if let Some(open) = value.strip_suffix(')') {
+        let (address, words) = open.split_once('(')?;
+        (address.trim_end(), words, "<>@\\\"()")
+    } else {
+        (value.as_str(), "", "")
     };
-    let is_plain = !address.contains(|c: char| c.is_whitespace() || "<>()[]:;,\\\"".contains(c));
-    let is_known = is_plain && crate::store::parse_address(address).is_some();
-    is_known.then(|| address.to_owned())
+    let is_strict = !value.ends_with(')') && is_phrase(words);
+    if !is_address(address) || !(is_strict || is_loose(words, never)) {
+        return None;
+    }
+    Some(Writer {
+        address: address.to_owned(),
+        loose_name: (!is_strict).then(|| words.trim().to_owned()),
+    })
+}
+
+fn tidied(field: &[u8]) -> Vec<u8> {
+    let found = matches!(name(field).as_str(), "from" | "sender").then(|| writer(field));
+    let Some(Writer {
+        address,
+        loose_name: Some(words),
+    }) = found.flatten()
+    else {
+        return field.to_vec();
+    };
+    let label = field.split(|byte| *byte == b':').next().unwrap_or(b"From");
+    let label = String::from_utf8_lossy(label);
+    format!("{label}: \"{words}\"\r\n <{address}>\r\n").into_bytes()
 }
 
 fn is_phrase(words: &str) -> bool {
@@ -124,7 +161,7 @@ impl Head<'_> {
     pub fn only_address(&self, wanted: &str) -> Option<String> {
         let mut same = self.fields.iter().filter(|field| name(field) == wanted);
         match (same.next(), same.next()) {
-            (Some(field), None) => plain_address(field),
+            (Some(field), None) => writer(field).map(|one| one.address),
             _ => None,
         }
     }
@@ -132,7 +169,7 @@ impl Head<'_> {
     pub fn sent(&self) -> Vec<u8> {
         let is_kept = |name: &str| !is_ours(name) && name != "received" && name != "bcc";
         let kept = self.fields.iter().filter(|field| is_kept(&name(field)));
-        kept.flat_map(|field| field.iter().copied()).collect()
+        kept.flat_map(|field| tidied(field)).collect()
     }
 
     pub fn cleaned(&self) -> Vec<u8> {

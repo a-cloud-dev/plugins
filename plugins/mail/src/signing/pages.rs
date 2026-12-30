@@ -21,10 +21,19 @@ pub mod handlers {
         Ok(done())
     }
 
+    #[data]
+    struct KeyInput {
+        #[serde(default)]
+        exposed: bool,
+    }
+
     #[post("/domains/key")]
-    fn change_key() -> Result<Answer> {
+    fn change_key(input: Json<KeyInput>) -> Result<Answer> {
         administrator()?;
-        keys::change()?;
+        match input.exposed {
+            true => keys::replace_at_once()?,
+            false => keys::change()?,
+        }
         gate::call(gate::RECORDS)?;
         Ok(done())
     }

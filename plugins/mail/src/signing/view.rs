@@ -28,6 +28,7 @@ pub struct RecordRow {
 pub struct ZoneRow {
     pub domain: String,
     pub signed: bool,
+    pub stopped: bool,
     pub signed_from: Option<Timestamp>,
     pub old_until: Option<Timestamp>,
     pub checked_at: Option<Timestamp>,
@@ -90,6 +91,7 @@ fn row(zone: &Zone, known: &[Key], host: &str) -> ZoneRow {
     ZoneRow {
         domain: zone.domain.clone(),
         signed: !zone.key.is_empty(),
+        stopped: zone.stopped_at.is_some(),
         signed_from: settled.map(|seen| after(seen, SETTLED)),
         old_until: zone
             .since
@@ -102,7 +104,11 @@ fn row(zone: &Zone, known: &[Key], host: &str) -> ZoneRow {
 }
 
 pub fn view(tab: &str) -> Result<Option<SigningView>> {
-    if !is_administrator()? {
+    let is_administrator = is_administrator().unwrap_or_else(|error| {
+        acloud::log::warn!("nobody could say who is an administrator: {error}");
+        false
+    });
+    if !is_administrator {
         return Ok(None);
     }
     let empty = SigningView {
@@ -124,4 +130,12 @@ pub fn view(tab: &str) -> Result<Option<SigningView>> {
         zones: all.iter().map(|zone| row(zone, &known, &host)).collect(),
         host,
     }))
+}
+
+pub fn unsigned() -> Result<Vec<String>> {
+    let stopped = zones::stopped()?;
+    match stopped.is_empty() || !is_administrator().unwrap_or(false) {
+        true => Ok(Vec::new()),
+        false => Ok(stopped),
+    }
 }

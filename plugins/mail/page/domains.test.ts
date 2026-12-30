@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { frame } from './testkit.ts'
 
 const record = (kind: string, state: string) => ({ kind, name: `${kind}.example.org`, value: `value of ${kind}`, state })
-const zone = { domain: 'example.org', signed: false, signed_from: null, old_until: null, checked_at: null, checking: false, records: [record('key', 'missing'), record('senders', 'other'), record('policy', 'there')] }
+const zone = { domain: 'example.org', signed: false, stopped: false, signed_from: null, old_until: null, checked_at: null, checking: false, records: [record('key', 'missing'), record('senders', 'other'), record('policy', 'there')] }
 const signing = { host: 'mail.example.org', host_missing: false, changing: false, zones: [zone] }
 const absence = { enabled: false, subject: '', text: '', start: null, end: null, known: false }
 
@@ -54,4 +54,17 @@ test('while the key changes the page says how long the old entry has to stay', a
 
 test('without a domain the page says where to enter one', async () => {
   expect(words(await open({ zones: [] }))).toContain('Enter your mail domain')
+})
+
+test('a key others may know ends at once, after a warning', async () => {
+  const page = await open({ changing: true })
+  await page.press(button(page, 'Key may be exposed: change now'))
+  expect(page.find('Dialog').props.description).toContain('Mail is not signed until the new entry has been found')
+  const yes = page.all('Button').find((one) => one.props.variant === 'danger')
+  if (yes) await page.press(yes)
+  expect(page.visits.map(({ path, data }) => [path, data])).toContainEqual(['/domains/key', { exposed: true }])
+})
+
+test('a domain whose signing ended says why', async () => {
+  expect(words(await open({ zones: [{ ...zone, stopped: true }] }))).toContain('no longer signed: the entry')
 })

@@ -14,6 +14,8 @@ CREATE TABLE "zone" (
     "key" text NOT NULL,
     "since" timestamptz,
     "seen_at" timestamptz,
+    "gone_at" timestamptz,
+    "stopped_at" timestamptz,
     "found" jsonb NOT NULL,
     "checked_at" timestamptz,
     "due_at" timestamptz NOT NULL,
@@ -21,5 +23,5 @@ CREATE TABLE "zone" (
     CONSTRAINT "zone_domain_key" UNIQUE ("tenant", "domain")
 );
 
-ALTER TABLE "errand" ADD COLUMN "seal" text NOT NULL DEFAULT '';
-ALTER TABLE "errand" ALTER COLUMN "seal" DROP DEFAULT;
+ALTER TABLE "errand" ADD COLUMN "seal" text;
+UPDATE "errand" SET "seal" = '';

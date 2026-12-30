@@ -35,6 +35,7 @@ function Entry({ row, host }: { row: RecordRow; host: string }) {
 function stateOf(t: Texts, zone: ZoneRow): string {
   if (zone.old_until) return fill(t('domains.old'), { when: soon(t, zone.old_until) })
   if (zone.signed_from) return fill(t(zone.signed ? 'domains.next' : 'domains.soon'), { when: soon(t, zone.signed_from) })
+  if (zone.stopped) return t('domains.stopped')
   return t(zone.signed ? 'domains.signed' : 'domains.unsigned')
 }
 
@@ -58,9 +59,10 @@ function Zone({ zone, host, onCheck, busy }: { zone: ZoneRow; host: string; onCh
 
 export function DomainsTab({ view: { signing }, teller, here }: TabProps) {
   const t = useT()
-  const [isAsked, setAsked] = useState(false)
+  const [asked, setAsked] = useState<'key' | 'exposed' | null>(null)
   if (!signing) return null
   if (signing.zones.length === 0) return <Section title={t('tabs.domains')}><Text>{t('domains.none')}</Text></Section>
+  const change = (exposed: boolean) => void teller.run('post', post('/domains/key'), { exposed }, here)
   const check = () => void teller.run('post', post('/domains/check'), {}, here)
   return (
     <>
@@ -68,9 +70,12 @@ export function DomainsTab({ view: { signing }, teller, here }: TabProps) {
       {signing.host_missing ? <Callout tone="danger"><Text>{fill(t('domains.host'), { host: signing.host })}</Text></Callout> : null}
       {signing.zones.map((zone) => <Zone key={zone.domain} zone={zone} host={signing.host} onCheck={check} busy={teller.busy} />)}
       <Section title={t('domains.key.title')} hint={t(signing.changing ? 'domains.key.now' : 'domains.key.hint')}>
-        <Row><Button variant="outlined" disabled={signing.changing || teller.busy} onPress={() => setAsked(true)}>{t('domains.key.change')}</Button></Row>
+        <Row gap={2} wrap>
+          <Button variant="outlined" disabled={signing.changing || teller.busy} onPress={() => setAsked('key')}>{t('domains.key.change')}</Button>
+          <Button variant="text" disabled={teller.busy} onPress={() => setAsked('exposed')}>{t('domains.exposed')}</Button>
+        </Row>
       </Section>
-      {isAsked ? <Confirm title={t('domains.key.ask')} why={t('domains.key.then')} yes={t('domains.key.change')} onClose={() => setAsked(false)} onYes={() => void teller.run('post', post('/domains/key'), {}, here)} /> : null}
+      {asked ? <Confirm title={t(`domains.${asked}.ask`)} why={t(`domains.${asked}.then`)} yes={t('domains.key.change')} onClose={() => setAsked(null)} onYes={() => change(asked === 'exposed')} /> : null}
     </>
   )
 }

@@ -29,16 +29,22 @@ pub fn reach(address: &str) -> Result<Reach> {
 }
 
 fn completed(person: &str, head: &Head<'_>) -> Result<Result<Vec<u8>, Reply>> {
-    let refused = || Reply::new(553, "5.7.1 From header not owned by the sender");
-    let Some(from) = head.only_address("from") else {
-        return Ok(Err(refused()));
-    };
+    let from = head.only_address("from");
     let sender = match head.count("sender") {
         0 => from.clone(),
-        _ => head.only_address("sender").unwrap_or_default(),
+        _ => head.only_address("sender"),
+    };
+    let (Some(from), Some(sender)) = (from, sender) else {
+        return Ok(Err(Reply::new(
+            553,
+            "5.6.0 The form of the From or Sender line is not clear, write it as \"Name\" <address>",
+        )));
     };
     if !may_send_as(person, &from)? || !may_send_as(person, &sender)? {
-        return Ok(Err(refused()));
+        return Ok(Err(Reply::new(
+            553,
+            "5.7.1 From header not owned by the sender",
+        )));
     }
     let cleaned = head.sent();
     let mut written = Vec::new();

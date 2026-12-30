@@ -218,7 +218,7 @@ pub struct Errand {
     pub until: Timestamp,
     pub said: String,
     pub german: bool,
-    pub seal: String,
+    pub seal: Option<String>,
 }
 
 #[derive(Table)]

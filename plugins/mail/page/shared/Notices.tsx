@@ -84,6 +84,9 @@ export function Notices({ frame, here, teller }: Shown & { frame: Frame }) {
     }
   }
   if (far && frame.stuck > 0) things.push({ key: 'stuck', tone: 'warning', title: fill(many(t, 'stuck', frame.stuck), { address }), body: <StuckBody here={here} teller={teller} /> })
+  if (!isFar(frame.person)) {
+    for (const domain of frame.unsigned) things.push({ key: `unsigned${domain}`, tone: 'warning', title: fill(t('unsigned'), { domain }), body: going('domains', t('unsigned.show')) })
+  }
   if (frame.away) things.push({ key: 'away', tone: 'info', title: t('away.on'), body: going('writing', t('away.change')) })
   const [only] = things
   return (

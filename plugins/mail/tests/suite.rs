@@ -73,6 +73,8 @@ mod reading;
 #[cfg(test)]
 mod rounds;
 #[cfg(test)]
+mod sealing;
+#[cfg(test)]
 mod search;
 #[cfg(test)]
 mod sent;
