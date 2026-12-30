@@ -1,9 +1,10 @@
-import { ChangeSet, type Text } from '@codemirror/state'
+import { ChangeSet } from '@codemirror/state'
 import type { Asked } from '../editor/choosing.ts'
-import { lookAt, markedAt, setRemarks } from '../editor/marked.ts'
+import { lookAt, setRemarks } from '../editor/marked.ts'
 import type { Decided } from './deciding.ts'
 import { mayWrite } from './given.ts'
-import { placeOf, quoteOf, type Remark, type Span } from './remarks.ts'
+import { Places } from './places.ts'
+import { quoteOf, type Remark, type Span } from './remarks.ts'
 import { textOf } from './shared.ts'
 import { Store } from './store.ts'
 import { mentionedIn } from './mentions.ts'
@@ -17,7 +18,8 @@ export class Talk {
   readonly span = new Store<Span | null>(null)
   readonly state = new Store<Talking>({ chosen: null, draft: null })
   private readonly work: Workspace
-  private readonly taken = new Map<string, { file: string; from: number }>()
+  private readonly places = new Places()
+  private readonly taken = new Map<string, { file: string; from: number; was: string }>()
   private readonly told = new Set<string>()
   private readonly wanting = new Set<() => void>()
 
@@ -47,6 +49,7 @@ export class Talk {
     if (from === to || !doc) return
     const quote = quoteOf(doc, from, to)
     const put = kind === 'change' ? doc.sliceString(from, to) : ''
+    this.places.forget(DRAFT)
     this.state.change({ chosen: DRAFT, draft: { id: DRAFT, entry: active, parent: null, kind, author: me, name: '', body: '', put, quote, from, to, state: 'open', at: '' } })
     this.mark()
     editor.dispatch({ selection: { anchor: editor.state.selection.main.to } })
@@ -63,7 +66,7 @@ export class Talk {
     const { draft } = this.state.get()
     const doc = draft && this.work.text(draft.entry)
     if (!draft || !doc) return false
-    const place = this.placeOf(draft, doc)
+    const place = this.places.of(draft, doc)
     if (!place) return false
     const made = { do: 'add', entry: draft.entry, body, people: this.named(body), from: place.from, to: place.to, quote: quoteOf(doc, place.from, place.to), put: draft.kind === 'change' ? put : null }
     const isDone = await this.ask(made)
@@ -97,7 +100,7 @@ export class Talk {
       const doc = this.work.text(remark.entry)
       const place = this.current(remark)
       if (!doc || !place) return null
-      this.taken.set(remark.id, { file: remark.entry, from: place.from })
+      this.taken.set(remark.id, { file: remark.entry, from: place.from, was: doc.sliceString(place.from, place.to) })
       return ChangeSet.of({ from: place.from, to: place.to, insert: textOf(remark.put) }, doc.length)
     })
     if (how === 'done') await this.close(remark, 'accepted')
@@ -109,11 +112,13 @@ export class Talk {
     if (!this.work.room.decided(remark.id)) return (await this.close(remark, 'open')) ? 'done' : 'gone'
     const how = await this.decide(remark, false, () => {
       const doc = this.work.text(remark.entry)
-      const from = this.taken.get(remark.id)?.from
-      if (!doc || from === undefined || doc.sliceString(from, from + remark.put.length) !== remark.put) return null
-      return ChangeSet.of({ from, to: from + remark.put.length, insert: textOf(remark.quote) }, doc.length)
+      const { from = -1, was = '' } = this.taken.get(remark.id) ?? {}
+      if (!doc || from < 0 || doc.sliceString(from, from + remark.put.length) !== remark.put) return null
+      return ChangeSet.of({ from, to: from + remark.put.length, insert: textOf(was) }, doc.length)
     })
     if (how !== 'done') return how
+    const { from = 0, was = '' } = this.taken.get(remark.id) ?? {}
+    this.places.put(remark, { from, to: from + was.length })
     this.told.delete(remark.id)
     await this.close(remark, 'open')
     return how
@@ -132,6 +137,7 @@ export class Talk {
   }
 
   moved(file: string, changes: ChangeSet): void {
+    this.places.moved(file, changes)
     for (const one of this.taken.values()) if (one.file === file && one.from <= changes.length) one.from = changes.mapPos(one.from, -1)
   }
 
@@ -147,25 +153,21 @@ export class Talk {
     }
   }
 
-  private placeOf(remark: Remark, doc: Text): { from: number; to: number } | null {
-    const { editor, seen } = this.work
-    if (editor && seen.get().active === remark.entry) {
-      const mark = markedAt(editor.state, remark.id)
-      if (mark) return { from: this.work.based(mark.from), to: this.work.based(mark.to) }
-    }
-    return placeOf(doc, remark)
+  private placed(remark: Remark): Remark {
+    const doc = this.work.text(remark.entry)
+    return { ...remark, ...(doc && this.places.of(remark, doc)) }
   }
 
   current(remark: Remark): { from: number; to: number } | null {
     const doc = this.work.text(remark.entry)
-    const place = doc && this.placeOf(remark, doc)
-    return doc && place && quoteOf(doc, place.from, place.to) === remark.quote ? place : null
+    const place = doc && this.places.sure(remark, doc)
+    return place ?? null
   }
 
   look(remark: Remark): void {
     this.state.change({ chosen: remark.id })
     const doc = this.work.text(remark.entry)
-    const place = doc && this.placeOf(remark, doc)
+    const place = doc && this.places.of(remark, doc)
     if (place) this.work.point(remark.entry, place.from)
     this.mark()
   }
@@ -187,9 +189,10 @@ export class Talk {
     const { editor, seen } = this.work
     const { active, remarks } = seen.get()
     const { draft, chosen } = this.state.get()
+    this.places.see(remarks, this.work.text)
     if (!editor || active === null) return
     const open = remarks.filter(({ entry, parent, state }) => entry === active && parent === null && state === 'open')
       .filter((one) => this.isOpen(one) && !this.work.proposing.has(one.id))
-    editor.dispatch({ effects: [setRemarks.of(draft?.entry === active ? [...open, draft] : open), lookAt.of(chosen)] })
+    editor.dispatch({ effects: [setRemarks.of((draft?.entry === active ? [...open, draft] : open).map((one) => this.placed(one))), lookAt.of(chosen)] })
   }
 }

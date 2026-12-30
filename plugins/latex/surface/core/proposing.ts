@@ -2,7 +2,7 @@ import type { ChangeSet, Text } from '@codemirror/state'
 import { narrowed, proposalOf, touches, wideHunks, type Hunk, type Proposal, type Wide } from './hunks.ts'
 import { mayWrite } from './given.ts'
 import { bytesOf } from './pieces.ts'
-import { quoteOf, placeOf, type Remark } from './remarks.ts'
+import type { Remark } from './remarks.ts'
 import type { Workspace } from './workspace.ts'
 
 type Known = { id: string | null; file: string; from: number; to: number; sent: Wide }
@@ -48,8 +48,8 @@ export class Proposing {
     this.known = this.known.filter((one) => one.file !== file)
     const taken: Hunk[] = []
     for (const remark of this.own(file)) {
-      const place = placeOf(base, remark)
-      const hunk = place && quoteOf(base, place.from, place.to) === remark.quote ? narrowed(base, { ...place, put: remark.put }) : null
+      const place = this.work.talk.current(remark)
+      const hunk = place ? narrowed(base, { ...place, put: remark.put }) : null
       if (!place || !hunk || taken.some((one) => touches(one, hunk))) continue
       taken.push(hunk)
       this.known.push({ id: remark.id, file, from: hunk.from, to: hunk.to, sent: { ...place, put: remark.put, quote: base.sliceString(place.from, place.to) } })

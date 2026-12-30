@@ -18,7 +18,7 @@ export type Remark = {
 }
 export type Thread = { first: Remark; answers: Remark[] }
 
-const MOST_QUOTE = 300
+export const MOST_QUOTE = 300
 
 const count = (value: unknown): number => (typeof value === 'number' ? value : 0)
 
