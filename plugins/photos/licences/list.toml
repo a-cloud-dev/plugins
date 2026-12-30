@@ -1,3 +1,69 @@
+[[package]]
+name = "rten"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-base"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-gemm"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-onnx"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-parallel"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-shape-inference"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-simd"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-tensor"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-vecmath"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "thumbhash"
+kind = "rust"
+texts = ["thumbhash.txt"]
+why = "The package carries none; from LICENSE.md of its repository, github.com/evanw/thumbhash"
+
+[[package]]
+name = "thumbhash"
+kind = "npm"
+texts = ["thumbhash.txt"]
+why = "The package carries none; from LICENSE.md of its repository, github.com/evanw/thumbhash"
+
 [[data]]
 name = "YuNet, finds faces, made ready for the app by plugins/photos/models/small.py"
 source = "https://huggingface.co/opencv/face_detection_yunet at 3cc26e7f1014a5ee5d74a42acee58bafc9d0a310"

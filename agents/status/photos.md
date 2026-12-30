@@ -228,7 +228,7 @@ The positions in this picture are made up.
 - **With 50,022 pictures** all over the world: 0.06 to 0.3 s for each answer of the server, up to 258 groups at once. The first pictures stand after about 1 to 1.4 s with 33 pictures. Loading the fine coast blocks the page once for up to 0.4 s. One run each, server and browser on the same computer.
 - **Found while measuring:** a.cloud ends a surface that sends too many messages at once; about 100 small pictures did it. They are asked for one after the other now, with a test. Lines across the whole map where Russia and Fiji cross the 180th degree: repaired, with a test.
 - **For you:** Natural Earth draws borders as they are controlled, not as every state sees them (Crimea, Western Sahara, Kashmir). Countries are named by the browser. If the owner wants no borders, it is one line.
-- **Size:** the part of the map in the page 0.95 MB, the fine coast 3.7 MB (1 MB compressed). It does not lie in git, `places/coast.sh` takes it from the pinned npm package and checks it; without it the map is only coarser. The component is now 8.11 of 8.39 MB: **the next larger function on the server needs room first**.
+- **Size:** the part of the map in the page 0.95 MB, the fine coast 3.7 MB (1 MB compressed). It does not lie in git, `places/coast.sh` takes it from the pinned npm package and checks it; without it the map is only coarser. The component is 8.13 MB as a test build and **6.63 MB as built for a package**, of 8.39 MB; an earlier version of this file named only the first number.
 - New packages: `leaflet` (BSD-2), `geojson-vt`, `topojson-client`, `world-atlas` (ISC).
 - Seen in Chromium with mouse, wheel and keyboard, 1440 px light in English and 390 px dark in German. The browser asked no other address than the own server.
 - Not checked: Safari, Firefox, real phones, pulling with two fingers, a screen reader. The names of towns can lie behind a picture.
@@ -347,9 +347,10 @@ Looked at with 384 NASA pictures, German, 390 px, dark, a finger as pointer:
 
 By test on a real PostgreSQL: a picture taken out and one like it that comes later both stay away from the person; a joined person gets later pictures of both; an account that is deleted leaves no row; names are not in the search of the cloud. The app offers no tools to assistants at all, so there is nothing they could ask.
 
+- **The package can be built:** `acloud-plugin package` gives 11.6 MB with weights and coasts. It stopped at first, because `rten` and `thumbhash` carry no licence text; the texts are in now, from PyPI and from the repository of the author.
 - **Mistake found:** after new pictures were read, nobody told the search for faces. On the server it slept until somebody opened the page (point 9 of the needs). Repaired; the test kit wakes by itself and cannot show it, the running server did.
 - **Limit:** if two groups are joined that look completely different, later pictures may start a group of their own again.
 - Not checked: that the pass really runs in a night on a real server (the hours are tested with the database only), a deleted account on a running server, Safari, Firefox, real phones, small children.
 
 ## Next
-With 0.8.4: `files::still`, `package_files`, then `app/photos-ready` with the README line and `release-please-config.json`. Until then: room in the component.
+With 0.8.4: `files::still`, `package_files`, then `app/photos-ready` with the README line and `release-please-config.json`.
