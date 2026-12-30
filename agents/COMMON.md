@@ -57,3 +57,13 @@ The owner wants first versions out early. Your app may be released as soon as yo
 3. Go on with your work on your own branch meanwhile.
 
 The lead reads it, merges it, and starts the release. Publishing runs through the release in GitHub Actions and the owner's own signature for the store, so do not tag, publish, change workflows or push to `main` yourself.
+
+## Fields of people come from the app that needs them (owner, 30 December)
+
+"A family does not need that." Job title, department, staff number, birthday and the like are not part of a.cloud. The app that needs such a field brings it.
+
+- After a.cloud 0.8.4 comes a general interface: an app declares fields, a.cloud attaches them to people and shows them (people, account, sharing) only while that app is installed. Other apps read them with a right of their own.
+- Until then: keep what your app needs about a person in your own tables, behind ONE part of the code, so that moving over is one change. **Do not use `directory.positions` or `profiles.set-position`;** they will be replaced.
+- An app must be complete without the fields of another app: no empty line, no hint, no error when they are missing.
+- Ask of everything you add: would a family see this for nothing? Then it is hidden until somebody switches it on.
+- If your app needs a field of people, write it into your status under "Fields of people": name, kind of value, who sees it, who changes it. The interface is drawn from these lists.

@@ -13,10 +13,16 @@ What it is for: everybody in a company sees who does what, in which department, 
 Keep in mind: a person whose account is gone leaves an open position; their team does not vanish. Several companies or trees in one cloud are possible.
 Step 1 and 2 are done when a company of 60 made-up people is imported, changed by dragging and found by title, on 1440 and 390 px, and 5,000 people stay quick (say how you measured).
 
-## Title and department belong to the profile (the owner's wish)
+## Title and department belong to this app (changed by the owner on 30 December)
 
-A title must stand in the profile of a person and be the same everywhere: account page, people picker, Contacts, Chat, org chart. So there is ONE place for it: **title and department of people with an account live in the profile, in the core**; this app shows them and, where an administrator has allowed it, changes them there. Lead, deputy, positions and the tree stay in this app.
-The core does not have this yet; the lead builds it (read with the names of people; write only for apps an administrator allowed; settable by administrators, by import and by single sign-on). Put reading and writing of both behind one part in the app and keep them in a table of your own until the core has it, with one step that moves them over. People without an account and open positions keep theirs in the app.
+This replaces the older text "belong to the profile". Fields of people come from the app that needs them; see "Fields of people" in `COMMON.md`. This app keeps title and department in its own table (`src/profile.rs`), behind one part, and does not use `profiles` or `directory.positions`. When a.cloud has the general interface, the app declares both as its fields, and a.cloud shows them everywhere while the app is installed.
+
+**Before the first release (reading of bbf28d9c):**
+1. `src/planned.rs:181-200`: a former editor sees current values in an old waiting change.
+2. `page/screens/Exchange.tsx:16`: do not offer .xls and .ods.
+3. `src/import/read.rs:19,172`: the app reads back its own list of 5,000 people, or says before that csv is needed.
+4. `src/import/known.rs:67,91`: an account added by hand is doubled by an import: say it in the preview, offer to join them.
+5. `src/profile.rs:60-84`: `move_over` has no caller and no test: remove it, correct the status.
 
 ## 2026-12-30, noon: the design is accepted (c841f70b)
 

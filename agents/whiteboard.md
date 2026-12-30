@@ -30,3 +30,12 @@ One batch of shared steps holds at most 64 KiB and one answer of the database 51
 - The search about a file is noted for the core.
 
 - **2026-12-30:** the sign of the app is drawn, `agents/icons/whiteboard.svg`, rule in `agents/COMMON.md`.
+
+## Reading of 733812d3 (30 December): four points before the first release
+
+1. `src/lib.rs:297-303`, `src/model.rs:109-115`: `FILE_REMOVED` also comes for the trash, for moving out of a given folder and when access lapses. Mark as gone, delete only after longer than the trash keeps files, undo the mark when the file is back.
+2. `surface/file/shelf.ts:36-37`, `surface/file/pictures.ts:102-104`, `src/model.rs:102-107`: never "saved" while a picture is missing; release a copy only once it is in the file.
+3. `surface/model/undo.ts:97-98`: undo of "added" keeps a thing somebody else changed since.
+4. `surface/live/room.ts:122-126`, `surface/tools/session.ts:137-151`, `page/screens/Editor.tsx:85-90`: read-only once the room is closed; unsent work is carried over or offered as a copy.
+
+The eleven smaller points were sent to the session; if they did not arrive, say so in the status.
