@@ -1,12 +1,13 @@
-use acloud::blobs;
+use std::time::Duration;
+
 use acloud::db::statement;
 use acloud::files::Entry;
 use acloud::prelude::*;
 
-pub use office_pdf_shared::{file_gone, forget, keep_place, person_gone, pin, place};
+pub use office_pdf_shared::{forget, keep_place, person_gone, pin, place};
 
 const MOST_PICTURES: i64 = 300;
-const DAYS_KEPT: i64 = 3;
+const KEPT: Duration = Duration::from_secs(3 * 24 * 60 * 60);
 
 #[derive(Table)]
 #[table(unique(person, file), index(person, pinned, seen))]
@@ -99,14 +100,22 @@ pub fn keep_picture(file: &str, key: &str, blob: &str) -> Result<bool> {
 }
 
 pub fn drop_old_pictures() -> Result<()> {
-    let old: Vec<(String,)> = statement(
-        r#"DELETE FROM "picture" WHERE "sent_at" < now() - make_interval(days => $1::int)
-           RETURNING "blob""#,
-    )
-    .bind(DAYS_KEPT)
-    .rows()?;
-    for (blob,) in old {
-        blobs::release(&blob)?;
-    }
-    Ok(())
+    let old = statement(r#"DELETE FROM "picture" WHERE "sent_at" < $1 RETURNING "blob""#)
+        .bind(Timestamp::now().minus(KEPT))
+        .rows()?;
+    release(old)
+}
+
+pub fn file_gone(file: &str) -> Result<()> {
+    office_pdf_shared::file_gone(file)?;
+    let gone = statement(r#"DELETE FROM "picture" WHERE "file" = $1 RETURNING "blob""#)
+        .bind(file.to_owned())
+        .rows()?;
+    release(gone)
+}
+
+fn release(blobs: Vec<(String,)>) -> Result<()> {
+    blobs
+        .iter()
+        .try_for_each(|(blob,)| acloud::blobs::release(blob))
 }
