@@ -5,9 +5,13 @@ use acloud::prelude::*;
 use acloud::serde_json::json;
 use acloud::sharing::accessible;
 
+use crate::long::{self, Place};
+
 const FEWEST: usize = 3;
 const MOST_WORDS: usize = 8;
 const MOST_FILES: i64 = 40;
+const MOST_READ: i64 = 6 * 1024 * 1024;
+const MOST_IN_VAIN: usize = 200_000;
 const MOST_ENTRY: usize = 20_000;
 const MOST: usize = 12;
 
@@ -30,12 +34,27 @@ fn whole(from: &str) -> Option<&str> {
     None
 }
 
-fn entries(body: &str) -> impl Iterator<Item = &str> {
-    let starts = body
-        .match_indices('@')
-        .map(|(at, _)| at)
-        .filter(|at| *at == 0 || body.as_bytes().get(at - 1) == Some(&b'\n'));
-    starts.filter_map(|at| whole(body.get(at..)?))
+fn entries(body: &str) -> Vec<&str> {
+    let mut found = Vec::new();
+    let mut in_vain = 0;
+    let mut next = 0;
+    for (at, _) in body.match_indices('@') {
+        let is_start = at == 0 || body.as_bytes().get(at - 1) == Some(&b'\n');
+        if !is_start || at < next {
+            continue;
+        }
+        let rest = body.get(at..).unwrap_or_default();
+        if let Some(entry) = whole(rest) {
+            next = at + entry.len();
+            found.push(entry);
+        } else {
+            in_vain += rest.len().min(MOST_ENTRY);
+        }
+        if in_vain > MOST_IN_VAIN {
+            break;
+        }
+    }
+    found
 }
 
 fn key(entry: &str) -> Option<String> {
@@ -57,8 +76,8 @@ pub fn elsewhere(here: Id, typed: &str) -> Result<Vec<Elsewhere>> {
     }
     let held = accessible("project", "view")?;
     let ids: Vec<i64> = held.iter().filter_map(|one| one.id.parse().ok()).collect();
-    let files: Vec<(String, String)> = statement(
-        "SELECT p.title, e.body FROM entry e JOIN project p ON p.id = e.project
+    let files: Vec<(String, Id, i64)> = statement(
+        "SELECT p.title, e.id, octet_length(e.body)::bigint FROM entry e JOIN project p ON p.id = e.project
          WHERE p.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
            AND p.id <> $2 AND p.trashed_at IS NULL
            AND e.kind = 'text' AND lower(e.path) LIKE '%.bib'
@@ -73,8 +92,14 @@ pub fn elsewhere(here: Id, typed: &str) -> Result<Vec<Elsewhere>> {
     .rows()?;
     let mut known = BTreeSet::new();
     let mut found = Vec::new();
-    for (project, body) in &files {
-        for entry in entries(body) {
+    let mut left = MOST_READ;
+    for (project, file, size) in files {
+        if size > left {
+            continue;
+        }
+        left -= size;
+        let body = long::read(Place::Entry, file)?;
+        for entry in entries(&body) {
             let lower = entry.to_lowercase();
             let is_wanted = words.iter().all(|word| lower.contains(word));
             if is_wanted && key(entry).is_some_and(|key| known.insert(key)) {

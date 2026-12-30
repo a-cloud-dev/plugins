@@ -49,3 +49,20 @@ fn sources_come_from_every_other_project_one_may_open_and_no_other() {
     desk.ben();
     assert_eq!(desk.data(&asked(bens)), json!([]));
 }
+
+#[test]
+fn long_lists_and_broken_ones_do_not_end_the_search() {
+    let mut desk = Desk::start();
+    let filler = "  note = {quiet water},\n".repeat(30_000);
+    let long = format!("% {filler}\n@book{{long2020, title={{Tides}}}}\n");
+    with_sources(&mut desk, &long);
+    let broken = format!(
+        "@book{{first, title={{Tides}}}}\n{}",
+        "@a{\n".repeat(20_000)
+    );
+    with_sources(&mut desk, &broken);
+    with_sources(&mut desk, "@book{last, title={Tides}}");
+    let here = desk.project("blank");
+    let found = keys(&desk.data(&format!("/projects/{here}/sources?q=tides")));
+    assert_eq!(found.len(), 3, "{found:?}");
+}

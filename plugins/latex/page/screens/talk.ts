@@ -77,7 +77,7 @@ export function useTalk(id: string, tell: (wrong: string) => void, surface: Surf
   const sources = async (data: unknown) => {
     const { key, typed } = sourceIn(data)
     const found = await call('get', get(`/projects/${id}/sources`), { q: typed })
-    answer(key, found.errors, found.data)
+    surface.send('answer', { key, done: Object.keys(found.errors).length === 0, data: found.data })
   }
   return { remark, past, readers, picture, source, sources }
 }
