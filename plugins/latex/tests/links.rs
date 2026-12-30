@@ -97,3 +97,19 @@ fn a_link_becomes_a_file_of_the_project_and_comes_back_from_a_version() {
     let copied = entry(&mut desk, copy, "figures/refs.bib");
     assert_eq!(copied["kind"], "linked");
 }
+
+#[test]
+fn a_link_is_as_small_as_a_copy_has_to_be() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let file = {
+        let mut held = desk.app.stand_ins();
+        let file = held.add_file(None, "poster.pdf", &vec![b' '; 64 * 1024 * 1024 + 1]);
+        held.give_file("1", &file, false);
+        file
+    };
+    let input = json!({"file": file, "folder": ""});
+    let taken = desk.post(&format!("/projects/{project}/from-files"), input);
+    assert!(matches!(taken, Answer::Invalid(_)), "{taken:?}");
+    assert!(!desk.paths(project).contains(&"poster.pdf".to_owned()));
+}
