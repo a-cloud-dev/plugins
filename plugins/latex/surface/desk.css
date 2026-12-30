@@ -82,6 +82,14 @@ mark { color: inherit; background: color-mix(in oklab, var(--signal-amber) 40%, 
 .paper canvas { display: block; }
 .spot { position: absolute; pointer-events: none; background: color-mix(in oklab, var(--signal-amber) 35%, transparent); border-radius: 2px; animation: fade 2.5s ease-in forwards; }
 @keyframes fade { 60% { opacity: 1; } to { opacity: 0; } }
+.shown { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: black; outline: none; cursor: default; }
+.slide { position: absolute; inset: 0; display: grid; place-items: center; }
+.slide[data-shown='false'] { visibility: hidden; }
+.slide .sheet { margin: 0; box-shadow: none; }
+.shown .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.leave { position: absolute; top: calc(var(--spacing) * 3); right: calc(var(--spacing) * 3); background: var(--card); border-radius: var(--radius-md); opacity: 0; }
+.shown:hover .leave:hover, .leave:focus-within { opacity: 1; }
+@media (hover: none) { .leave { opacity: 0.8; } }
 .link { position: absolute; z-index: 2; border-radius: 2px; cursor: pointer; }
 .link:hover { background: color-mix(in oklab, var(--signal-blue) 15%, transparent); }
 .textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; opacity: 1; forced-color-adjust: none; transform-origin: 0 0; }
