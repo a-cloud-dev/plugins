@@ -7,7 +7,7 @@ import { FormHeader } from '../shared/FormHeader.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import type { FrameData, Rules, State } from '../shared/types.ts'
 
-export type SettingsData = { frame: FrameData; rules: Rules; answered: boolean; approvers: Who[]; turnout: Turnout | null }
+export type SettingsData = { frame: FrameData; rules: Rules; answered: boolean; approvers: Who[]; undecided: boolean; turnout: Turnout | null }
 type Part = { rules: Rules; set: (part: Partial<Rules>) => Promise<void> }
 
 function Moment({ label, value, otherwise, onChange }: { label: string; value: string | null; otherwise: string; onChange: (value: string | null) => void }) {
@@ -83,7 +83,7 @@ function Window({ rules, set }: Part) {
   )
 }
 
-export function Settings({ frame, rules: kept, answered, approvers, turnout }: SettingsData) {
+export function Settings({ frame, rules: kept, answered, approvers, undecided, turnout }: SettingsData) {
   const t = useT()
   const act = useAct()
   const [rules, setRules] = useState(kept)
@@ -106,6 +106,7 @@ export function Settings({ frame, rules: kept, answered, approvers, turnout }: S
             <Row><Button variant={isOpen ? 'outlined' : 'filled'} onPress={() => setState(isOpen ? 'closed' : 'open')}>{t(isOpen ? 'state.close' : 'state.start')}</Button></Row>
           </Stack>
         </Callout>
+        {undecided ? <Callout tone="warning" title={t('approval.stuck')}>{t('approval.stuck.told')}</Callout> : null}
         {frame.share ? <People form={frame.id} /> : null}
         {turnout === null ? null : <Reminding frame={frame} names={rules.names} turnout={turnout} />}
         <Answering rules={rules} set={set} answered={answered} />

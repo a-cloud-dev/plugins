@@ -1,5 +1,4 @@
 use std::collections::BTreeMap;
-use std::io::BufRead;
 
 use acloud::blobs::{self, Blob};
 use acloud::db::statement;
@@ -7,11 +6,14 @@ use acloud::files;
 use acloud::pages::{Answer, Presentation};
 use acloud::prelude::*;
 
+use crate::attached::copied;
 use crate::language::refuse;
 use crate::paper::{Head, Item};
 use crate::tables::{NewPicture, Picture};
 
 const MOST_PICTURES: i64 = 400;
+const AT_ONCE: i64 = 500;
+const KEPT_IDLE: i64 = 20 * 3600;
 const MOST_BYTES: u64 = 10 * 1024 * 1024;
 const KINDS: [&str; 5] = [
     "image/png",
@@ -51,17 +53,7 @@ pub fn from_files(file: &str) -> Result<Blob> {
     let mut content = entry.open()?;
     content.media_type = media_of(&entry.name).to_owned();
     sound(std::slice::from_ref(&content))?;
-    let mut copy = blobs::create(&entry.name, &content.media_type)?;
-    let mut source = content.reader();
-    loop {
-        let part = source.fill_buf()?;
-        let length = part.len();
-        if length == 0 {
-            return copy.finish();
-        }
-        copy.write(part)?;
-        source.consume(length);
-    }
+    copied(&entry.name, &content)
 }
 
 pub fn take(form: Id, sent: &[Blob]) -> Result<Id> {
@@ -74,7 +66,12 @@ pub fn take(form: Id, sent: &[Blob]) -> Result<Id> {
     }
     file.keep()?;
     let blob = file.id.clone();
-    Ok(Picture::insert(NewPicture { form, blob })?.id)
+    let new = NewPicture {
+        form,
+        blob,
+        idle_since: None,
+    };
+    Ok(Picture::insert(new)?.id)
 }
 
 pub fn used(head: &Head, items: &[Item]) -> Vec<Id> {
@@ -119,6 +116,7 @@ pub fn copy(from: Id, to: Id, head: &mut Head, items: &mut [Item]) -> Result<()>
         let copy = NewPicture {
             form: to,
             blob: one.blob,
+            idle_since: None,
         };
         moved.insert(one.id.get(), Picture::insert(copy)?.id);
     }
@@ -141,6 +139,53 @@ pub fn drop_all(form: Id) -> Result<()> {
     .rows()?;
     for (blob,) in only_here {
         blobs::release(&blob)?;
+    }
+    Ok(())
+}
+
+macro_rules! using {
+    ($before:literal, $after:literal) => {
+        concat!(
+            $before,
+            r#" (SELECT 1 FROM "form" AS "f" WHERE "f"."id" = "picture"."form" AND (
+                "f"."head" ->> 'picture' = "picture"."id"::text
+                OR "f"."head" ->> 'logo' = "picture"."id"::text
+                OR EXISTS (SELECT 1 FROM jsonb_array_elements("f"."paper" -> 'items') AS "item"
+                           WHERE "item" ->> 'picture' = "picture"."id"::text)))"#,
+            $after
+        )
+    };
+}
+
+pub fn tidy() -> Result<()> {
+    let now = Timestamp::now();
+    statement(using!(
+        r#"UPDATE "picture" SET "idle_since" = NULL WHERE "idle_since" IS NOT NULL AND EXISTS"#,
+        ""
+    ))
+    .execute()?;
+    statement(using!(
+        r#"UPDATE "picture" SET "idle_since" = $1 WHERE "idle_since" IS NULL AND NOT EXISTS"#,
+        ""
+    ))
+    .bind(now)
+    .execute()?;
+    let long_ago = Timestamp::from_unix_seconds(now.unix_seconds() - KEPT_IDLE);
+    let idle: Vec<(Id, String)> = statement(
+        r#"SELECT "id", "blob" FROM "picture" WHERE "idle_since" <= $1 ORDER BY "id" LIMIT $2"#,
+    )
+    .bind(long_ago)
+    .bind(AT_ONCE)
+    .rows()?;
+    for (id, blob) in idle {
+        Picture::delete(id)?;
+        if Picture::query()
+            .filter(Picture::BLOB.eq(blob.clone()))
+            .count()?
+            == 0
+        {
+            blobs::release(&blob)?;
+        }
     }
     Ok(())
 }

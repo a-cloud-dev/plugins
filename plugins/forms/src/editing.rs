@@ -69,10 +69,11 @@ pub fn save(form: Form) -> Result<Saved> {
 pub fn write(id: Id, change: &Change) -> Result<Saved> {
     rights::to_edit(id)?;
     let mut form = locked(id)?;
-    if let Some(head) = &change.head {
-        check_head(head)?;
-        form.head = Json(head.clone());
-        form.title = head.title.trim().to_owned();
+    if let Some(part) = &change.head {
+        let head = change::merged(&form.head, part)?;
+        check_head(&head)?;
+        head.title.trim().clone_into(&mut form.title);
+        form.head = Json(head);
     }
     let before = form.paper.0.items.clone();
     let after = change::apply(before.clone(), change);

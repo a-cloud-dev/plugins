@@ -1,17 +1,24 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use acloud::prelude::*;
+use acloud::serde_json::{Map, Value, from_value, to_value};
 
-use crate::paper::{Head, Item, Retired};
+use crate::paper::{Head, Item, Line, Retired};
 
 #[data]
 #[derive(Clone, Debug, Default)]
 #[serde(default)]
 pub struct Change {
-    pub head: Option<Head>,
+    pub head: Option<BTreeMap<String, Value>>,
     pub put: Vec<Item>,
     pub gone: Vec<String>,
     pub order: Option<Vec<String>>,
+}
+
+pub fn merged(head: &Head, part: &BTreeMap<String, Value>) -> Result<Head> {
+    let mut whole: Map<String, Value> = from_value(to_value(head)?)?;
+    whole.extend(part.clone());
+    from_value(Value::Object(whole)).map_err(|why| Error::invalid(why.to_string()))
 }
 
 fn placed(mut order: Vec<String>, before: &[String]) -> Vec<String> {
@@ -73,6 +80,11 @@ pub fn retire(retired: &mut Retired, before: &[Item], after: &[Item]) {
         for option in lost {
             let key = format!("{}.{}", old.id, option.id);
             retired.options.insert(key, option.text.clone());
+        }
+        let is_lost = |row: &&Line| new.rows.iter().all(|one| one.id != row.id);
+        for row in old.rows.iter().filter(is_lost) {
+            let key = format!("{}.{}", old.id, row.id);
+            retired.rows.insert(key, row.text.clone());
         }
     }
     retired

@@ -63,7 +63,7 @@ fn to_fill(me: &str) -> Result<Vec<ToFill>> {
         .all()?;
     let mut rows = Vec::new();
     for form in forms {
-        if !took_part(form.id) && sending::door(&form)? == Door::Open {
+        if !took_part(form.id) && sending::door_for(&form, me)? == Door::Open {
             rows.push(ToFill {
                 id: form.id,
                 title: form.title,

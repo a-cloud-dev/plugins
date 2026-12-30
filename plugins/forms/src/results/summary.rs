@@ -121,7 +121,8 @@ impl Tally {
                     .options
                     .iter()
                     .map(|one| bar(one.text.clone(), &one.id));
-                let other = item.other.then(|| bar(String::new(), OTHER));
+                let is_told = item.other || self.count(OTHER) > 0;
+                let other = is_told.then(|| bar(String::new(), OTHER));
                 options.chain(other).collect()
             }
             Kind::Scale | Kind::Stars => {
@@ -130,7 +131,10 @@ impl Tally {
                 } else {
                     item.low
                 };
-                (low..=item.high)
+                let given = || self.counts.keys().filter_map(|key| key.parse().ok());
+                let low = given().min().map_or(low, |least: u32| least.min(low));
+                let high = given().max().map_or(item.high, |most| most.max(item.high));
+                (low..=high)
                     .map(|step| bar(step.to_string(), &step.to_string()))
                     .collect()
             }
@@ -153,6 +157,35 @@ impl Tally {
             Vec::new()
         }
     }
+}
+
+fn told(form: &Form, item: &Item, tally: &Tally) -> Item {
+    let now = form.paper.find(&item.id);
+    let key = |id: &str| format!("{}.{id}", item.id);
+    let is_grid = item.kind == Kind::Grid;
+    let is_said = |id: &str| tally.count(id) > 0;
+    let is_row_said = |row: &str| {
+        item.options
+            .iter()
+            .any(|one| is_said(&format!("{row}.{}", one.id)))
+    };
+    let is_column_said = |id: &str| {
+        item.rows
+            .iter()
+            .any(|row| is_said(&format!("{}.{id}", row.id)))
+    };
+    let mut whole = item.clone();
+    whole.options.retain(|one| {
+        let is_there = now.is_some_and(|now| now.option_text(&one.id).is_some());
+        let is_gone = !is_there && form.retired.options.contains_key(&key(&one.id));
+        !is_gone || is_said(&one.id) || (is_grid && is_column_said(&one.id))
+    });
+    whole.rows.retain(|row| {
+        let is_there = now.is_some_and(|now| now.rows.iter().any(|one| one.id == row.id));
+        let is_gone = !is_there && form.retired.rows.contains_key(&key(&row.id));
+        !is_gone || is_row_said(&row.id)
+    });
+    whole
 }
 
 fn ids_of(items: &[Item], is_wanted: impl Fn(Kind) -> bool) -> Json<Vec<String>> {
@@ -233,6 +266,7 @@ pub fn of(form: &Form, items: &[Item], only: &Only) -> Result<Vec<Summed>> {
     let mut tallies = tallied(form, items, only)?;
     let summed = |item: &Item| {
         let tally = tallies.remove(&item.id).unwrap_or_default();
+        let item = &told(form, item, &tally);
         let is_measured = matches!(item.kind, Kind::Scale | Kind::Stars | Kind::Number);
         let is_told = is_measured && tally.answered > 0;
         let lanes = tally.lanes(item);

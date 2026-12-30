@@ -147,7 +147,7 @@ fn a_request_goes_on_when_somebody_who_decides_leaves() {
     let code = waiting["decide"][0]["code"]
         .as_str()
         .expect("the maker decides");
-    finished(&forms.post(&format!("/a/{code}/say"), json!({"word": "yes"})));
+    finished(&forms.post(&format!("/a/{code}/say"), json!({"word": "yes", "rev": 1})));
 }
 
 #[test]
@@ -164,7 +164,7 @@ fn who_left_is_no_longer_in_the_list_of_a_form_without_names() {
         .expect("a crowd");
     assert_eq!(found.map(|row| row.0), Some("[]".to_owned()));
     forms.ada();
-    assert_eq!(forms.props(&format!("/forms/{form}/answers"))["total"], 1);
+    assert_eq!(forms.props(&format!("/forms/{form}/answers"))["hidden"], 1);
 }
 
 fn left(forms: &mut Forms) -> Vec<(String, String)> {
@@ -221,4 +221,27 @@ fn what_should_go_to_a_folder_waits_and_can_be_deleted() {
         gone.expect("deleted");
     }
     assert_eq!(rows(&mut forms), 0);
+}
+
+#[test]
+fn a_maker_hears_when_nobody_can_decide_any_more() {
+    let mut forms = Forms::start();
+    let form = open(&mut forms, json!({"approval": true}));
+    let choose = format!("/forms/{form}/approvers");
+    finished(&forms.put(&choose, json!({"id": "person-3", "on": true})));
+    answer(&mut forms, form, true);
+    leave(&mut forms, "3", GivenTo::Nobody);
+    let told: Vec<(Vec<String>, String)> = {
+        let held = forms.app.stand_ins();
+        let sent = held.notifications.iter();
+        sent.map(|(to, one)| (to.clone(), one.kind.clone()))
+            .collect()
+    };
+    let expected = [("3", "request"), ("1", "undecided")];
+    let expected = expected.map(|(to, kind)| (vec![to.to_owned()], kind.to_owned()));
+    assert_eq!(told, expected, "the own request is not handed to the owner");
+    forms.ada();
+    assert_eq!(forms.props("/for-me")["decide"], json!([]));
+    let settings = forms.props(&format!("/forms/{form}/settings"));
+    assert_eq!(settings["undecided"], true);
 }

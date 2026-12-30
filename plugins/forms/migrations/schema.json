@@ -69,6 +69,22 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "rev",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "shown",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ]
     },
@@ -83,6 +99,14 @@
           "index": true,
           "references": "answer",
           "on_delete": "cascade"
+        },
+        {
+          "name": "code",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
         },
         {
           "name": "item",
@@ -213,6 +237,14 @@
           "index": true,
           "references": "answer_file",
           "on_delete": "cascade"
+        },
+        {
+          "name": "failed",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ]
     },
@@ -489,6 +521,14 @@
           "nullable": false,
           "unique": false,
           "index": true,
+          "references": null
+        },
+        {
+          "name": "idle_since",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
           "references": null
         }
       ]

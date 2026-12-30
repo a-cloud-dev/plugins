@@ -26,6 +26,10 @@ de = "Dein Antrag wurde abgelehnt: {title}"
 en = "There is a question about your request: {title}"
 de = "Es gibt eine Rückfrage zu deinem Antrag: {title}"
 
+[notifications.undecided]
+en = "Nobody can decide on requests any more: {title}"
+de = "Über Anträge kann niemand mehr entscheiden: {title}"
+
 [notifications.reminder]
 en = "Your answer is still missing: {title}"
 de = "Deine Antwort fehlt noch: {title}"

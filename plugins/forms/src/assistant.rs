@@ -5,7 +5,7 @@ use acloud::tools::Outcome;
 use crate::results::summary::{self, Summed};
 use crate::results::{self, Only, asked};
 use crate::tables::{Form, Results};
-use crate::{for_me, rights, sending, views};
+use crate::{for_me, hiding, rights, sending, views};
 
 const MOST_FORMS: i64 = 50;
 const MOST_TEXT: usize = 30_000;
@@ -83,8 +83,8 @@ fn list(word: Option<String>) -> Result<Outcome> {
 
 fn read(id: Id) -> Result<Outcome> {
     let form = rights::held(id)?.form;
-    let questions: Vec<String> = asked(&form)
-        .iter()
+    let asked = form.paper.items.iter().filter(|item| item.kind.is_asked());
+    let questions: Vec<String> = asked
         .map(|item| {
             let options: Vec<&str> = item.options.iter().map(|one| one.text.as_str()).collect();
             let options = if options.is_empty() {
@@ -133,6 +133,12 @@ fn summary_of(id: Id) -> Result<Outcome> {
     let questions = summary::of(&form, &asked(&form), &Only::default())?;
     let form = known(&form)?;
     let mut lines = vec![line(&form)];
+    let hidden = hiding::hidden(form.id)?;
+    if hidden > 0 {
+        lines.push(format!(
+            "{hidden} answers are not counted here yet: without names they come in groups of five."
+        ));
+    }
     lines.extend(questions.iter().map(summed));
     let text = cut(&lines.join("\n"), MOST_TEXT);
     Outcome::new(text).data(&Told { form, questions })

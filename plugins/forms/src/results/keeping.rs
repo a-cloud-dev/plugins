@@ -1,3 +1,5 @@
+use std::fmt::Display;
+
 use acloud::ErrorKind;
 use acloud::blobs::{self, Blob};
 use acloud::db::statement;
@@ -10,7 +12,8 @@ use crate::language::refuse;
 use crate::tables::{Copied, Follower, Form, NewCopied, NewFollower};
 
 const NAMES_TRIED: u32 = 50;
-const FILES_AT_ONCE: i64 = 10;
+const SHORT: usize = 8;
+const FILES_AT_ONCE: usize = 10;
 
 #[data]
 pub struct Place {
@@ -38,6 +41,7 @@ pub struct Linked {
     pub node: String,
     pub name: String,
     pub stale: bool,
+    pub missing: i64,
 }
 
 pub fn follower(form: Id) -> Result<Follower> {
@@ -79,7 +83,7 @@ fn no_folder(error: Error) -> Error {
     }
 }
 
-fn numbered(name: &str, number: u32) -> String {
+fn numbered(name: &str, number: impl Display) -> String {
     match name.rsplit_once('.') {
         Some((stem, end)) if !stem.is_empty() => format!("{stem} ({number}).{end}"),
         _ => format!("{name} ({number})"),
@@ -120,6 +124,7 @@ pub fn linked(form: &Form) -> Result<Option<Linked>> {
     };
     match files::get(&node) {
         Ok(entry) => Ok(Some(Linked {
+            missing: missing(held.id)?,
             stale: held.news != form.news || held.rev != form.rev,
             name: entry.name,
             node,
@@ -129,29 +134,78 @@ pub fn linked(form: &Form) -> Result<Option<Linked>> {
     }
 }
 
-type Waiting = Vec<(Id, String, String)>;
+type Waiting = (Id, String, String, String);
 
-fn waiting(form: Id, follower: Id) -> Result<Waiting> {
+fn missing(follower: Id) -> Result<i64> {
+    Copied::query()
+        .filter(Copied::FOLLOWER.eq(follower))
+        .filter(Copied::FAILED.eq(true))
+        .count()
+}
+
+fn waiting(form: Id, follower: Id, again: bool) -> Result<Vec<Waiting>> {
     statement(
-        r#"SELECT "f"."id", "f"."name", "f"."blob" FROM "answer_file" AS "f"
+        r#"SELECT "f"."id", "f"."code", "f"."name", "f"."blob" FROM "answer_file" AS "f"
            JOIN "answer" AS "a" ON "a"."id" = "f"."answer"
-           WHERE "a"."form" = $1 AND NOT EXISTS (
-             SELECT 1 FROM "copied" AS "c" WHERE "c"."file" = "f"."id" AND "c"."follower" = $2)
-           ORDER BY "a"."code", "f"."name" LIMIT $3"#,
+           LEFT JOIN "copied" AS "c" ON "c"."file" = "f"."id" AND "c"."follower" = $2
+           WHERE "a"."form" = $1 AND "a"."shown"
+             AND CASE WHEN $3 THEN "c"."failed" ELSE "c"."id" IS NULL END
+           ORDER BY "a"."code", "f"."code" LIMIT $4"#,
     )
     .bind(form)
     .bind(follower)
-    .bind(FILES_AT_ONCE + 1)
+    .bind(again)
+    .bind(FILES_AT_ONCE as i64 + 1)
     .rows()
 }
 
-fn copy_files(folder: &str, waiting: &Waiting) -> Result<Vec<Id>> {
-    let mut copied = Vec::new();
-    for (id, name, blob) in waiting.iter().take(FILES_AT_ONCE as usize) {
-        put(folder, name, &blobs::get(blob)?)?;
-        copied.push(*id);
+fn copy(folder: &str, (_, code, name, blob): &Waiting) -> Result<()> {
+    let content = blobs::get(blob)?;
+    let short: String = code.chars().take(SHORT).collect();
+    match files::create(folder, &numbered(name, short), &content) {
+        Err(error) if error.kind() != ErrorKind::Conflict => Err(error),
+        _ => Ok(()),
     }
-    Ok(copied)
+}
+
+struct Copies {
+    done: Vec<(Id, bool)>,
+    more: bool,
+}
+
+fn copy_files(form: Id, before: Option<&Follower>, folder: &str) -> Result<Copies> {
+    let follower = before.map_or(Id::from(0), |held| held.id);
+    let mut found = waiting(form, follower, false)?;
+    let more = found.len() > FILES_AT_ONCE;
+    if found.is_empty() {
+        found = waiting(form, follower, true)?;
+    }
+    let copied = |file: &Waiting| {
+        let done = copy(folder, file);
+        if let Err(why) = &done {
+            acloud::log::warn!("a file of an answer is not copied: {:?}", why.kind());
+        }
+        (file.0, done.is_ok())
+    };
+    Ok(Copies {
+        done: found.iter().take(FILES_AT_ONCE).map(copied).collect(),
+        more,
+    })
+}
+
+fn remember(follower: Id, copies: &Copies) -> Result<()> {
+    for (file, is_done) in &copies.done {
+        statement(r#"DELETE FROM "copied" WHERE "follower" = $1 AND "file" = $2"#)
+            .bind(follower)
+            .bind(*file)
+            .execute()?;
+        Copied::insert(NewCopied {
+            follower,
+            file: *file,
+            failed: !is_done,
+        })?;
+    }
+    Ok(())
 }
 
 fn write(form: &Form, before: Option<&Follower>, wanted: Wish) -> Result<Kept> {
@@ -160,15 +214,21 @@ fn write(form: &Form, before: Option<&Follower>, wanted: Wish) -> Result<Kept> {
         Some(node) => files::get(node)?.replace(&made)?,
         None => put(&wanted.folder, &made.name, &made)?,
     };
-    let none = Id::from(0);
-    let waiting = if wanted.files {
-        waiting(form.id, before.map_or(none, |held| held.id))?
+    let copies = if wanted.files {
+        copy_files(form.id, before, &wanted.folder)?
     } else {
-        Vec::new()
+        Copies {
+            done: Vec::new(),
+            more: false,
+        }
     };
-    let copied = copy_files(&wanted.folder, &waiting)?;
     let kept = follower(form.id)?;
-    let follower = kept.id;
+    if before.is_none() {
+        statement(r#"DELETE FROM "copied" WHERE "follower" = $1"#)
+            .bind(kept.id)
+            .execute()?;
+    }
+    remember(kept.id, &copies)?;
     Follower {
         folder: Some(wanted.folder),
         file: Some(entry.id.clone()),
@@ -178,20 +238,13 @@ fn write(form: &Form, before: Option<&Follower>, wanted: Wish) -> Result<Kept> {
         ..kept
     }
     .update()?;
-    for file in &copied {
-        Copied::insert(NewCopied {
-            follower,
-            file: *file,
-        })?;
-    }
     acloud::live::changed(Subject::new("results", form.id))?;
-    Ok(told(entry, waiting.len() > copied.len()))
+    Ok(told(entry, copies.more))
 }
 
 pub fn connect(id: Id, wanted: Wish) -> Result<Kept> {
     let form = held(id)?.form;
-    let before = known(id)?.map(|held| Follower { file: None, ..held });
-    write(&form, before.as_ref(), wanted)
+    write(&form, None, wanted)
 }
 
 pub fn refresh(id: Id) -> Result<Option<Kept>> {

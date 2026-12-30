@@ -151,7 +151,7 @@ pub struct Look {
     pub brand: Option<Dress>,
     pub items: Vec<Item>,
     pub rules: Rules,
-    pub left: BTreeMap<String, i64>,
+    pub full: Vec<String>,
 }
 
 pub fn look(id: Id) -> Result<Look> {
@@ -159,7 +159,11 @@ pub fn look(id: Id) -> Result<Look> {
     Ok(Look {
         frame: frame(&held)?,
         brand: brands::dress(held.form.brand)?,
-        left: sending::left(&held.form, None)?,
+        full: if held.mine.answers {
+            sending::full(&held.form, None)?
+        } else {
+            Vec::new()
+        },
         head: held.form.head.0,
         items: held.form.paper.0.items,
         rules: held.form.rules.0,
@@ -172,7 +176,7 @@ pub struct Fill {
     pub head: Head,
     pub brand: Option<Dress>,
     pub items: Vec<Item>,
-    pub left: BTreeMap<String, i64>,
+    pub full: Vec<String>,
     pub door: Door,
     pub from: Option<Timestamp>,
     pub closed: String,
@@ -206,7 +210,7 @@ const MOST_LETTERS: usize = 2000;
 
 pub fn fill(id: Id, mut given: BTreeMap<String, String>) -> Result<Fill> {
     let (who, form) = visitor(id)?;
-    let door = sending::door(&form)?;
+    let door = sending::door_for(&form, &who.person)?;
     let answered = form.rules.once && sending::has_answered(&form, &who)?;
     let code = given.remove("change");
     given.retain(|key, text| form.paper.find(key).is_some() && text.len() <= MOST_LETTERS);
@@ -222,10 +226,10 @@ pub fn fill(id: Id, mut given: BTreeMap<String, String>) -> Result<Fill> {
         None => None,
     };
     let is_shown = code.is_some() || (door == Door::Open && !answered);
-    let left = if is_shown {
-        sending::left(&form, code.as_deref())?
+    let full = if is_shown {
+        sending::full(&form, code.as_deref())?
     } else {
-        BTreeMap::new()
+        Vec::new()
     };
     let items = if is_shown {
         form.paper.0.items
@@ -238,7 +242,7 @@ pub fn fill(id: Id, mut given: BTreeMap<String, String>) -> Result<Fill> {
         brand: brands::dress(form.brand)?,
         head: form.head.0,
         items: items.into_iter().map(without_solutions).collect(),
-        left,
+        full,
         door,
         from: rules.from,
         closed: rules.closed,
@@ -259,6 +263,7 @@ pub struct Settings {
     pub rules: Rules,
     pub answered: bool,
     pub approvers: Vec<Who>,
+    pub undecided: bool,
     pub turnout: Option<Turnout>,
 }
 
@@ -269,9 +274,11 @@ pub fn settings(id: Id) -> Result<Settings> {
     } else {
         None
     };
+    let approvers = approval::list(id)?;
     Ok(Settings {
         frame: frame(&held)?,
-        approvers: approval::list(id)?,
+        undecided: held.form.rules.approval && approvers.is_empty(),
+        approvers,
         turnout,
         rules: held.form.rules.0,
         answered: sending::count(id)? > 0,

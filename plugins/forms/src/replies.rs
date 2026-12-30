@@ -2,7 +2,7 @@ use acloud::db::statement;
 use acloud::pages::{self, Presentation};
 use acloud::prelude::*;
 
-use crate::answer::Values;
+use crate::answer::{Values, offered};
 use crate::approval::{self, Spoken, StepRow};
 use crate::editing::{answers_changed, locked};
 use crate::language::refuse;
@@ -24,6 +24,7 @@ pub struct Reply {
     pub said: Vec<Said>,
     pub marks: Option<Marks>,
     pub state: String,
+    pub rev: i64,
     pub steps: Vec<StepRow>,
     pub maker: bool,
     pub decides: bool,
@@ -50,14 +51,15 @@ fn seen(code: &str) -> Result<Seen> {
     };
     let form = Form::get(answer.form)?;
     let me = me()?.id;
-    let maker = Results::item(form.id).can("view")?;
+    let maker = answer.shown && Results::item(form.id).can("view")?;
     let own = answer.person.as_ref() == Some(&me);
     let mine = approval::decider(answer.id, &me)?;
     if form.deleted_at.is_some() || !(maker || own || mine.is_some()) {
         return Err(Error::not_found());
     }
     Ok(Seen {
-        decides: mine.is_some_and(|mine| !mine.agreed)
+        decides: !own
+            && mine.is_some_and(|mine| !mine.agreed)
             && matches!(answer.state.as_str(), "waiting" | "asked"),
         maker,
         own,
@@ -69,16 +71,16 @@ fn seen(code: &str) -> Result<Seen> {
 fn beside(form: &Form, answer: &Answer, later: bool) -> Result<Option<String>> {
     let sql = match (form.rules.names, later) {
         (true, true) => {
-            r#"SELECT "code" FROM "answer" WHERE "form" = $1 AND "id" > $2 AND $3 <> '' ORDER BY "id" LIMIT 1"#
+            r#"SELECT "code" FROM "answer" WHERE "form" = $1 AND "shown" AND "id" > $2 AND $3 <> '' ORDER BY "id" LIMIT 1"#
         }
         (true, false) => {
-            r#"SELECT "code" FROM "answer" WHERE "form" = $1 AND "id" < $2 AND $3 <> '' ORDER BY "id" DESC LIMIT 1"#
+            r#"SELECT "code" FROM "answer" WHERE "form" = $1 AND "shown" AND "id" < $2 AND $3 <> '' ORDER BY "id" DESC LIMIT 1"#
         }
         (false, true) => {
-            r#"SELECT "code" FROM "answer" WHERE "form" = $1 AND $2 > 0 AND "code" > $3 ORDER BY "code" LIMIT 1"#
+            r#"SELECT "code" FROM "answer" WHERE "form" = $1 AND "shown" AND $2 > 0 AND "code" > $3 ORDER BY "code" LIMIT 1"#
         }
         (false, false) => {
-            r#"SELECT "code" FROM "answer" WHERE "form" = $1 AND $2 > 0 AND "code" < $3 ORDER BY "code" DESC LIMIT 1"#
+            r#"SELECT "code" FROM "answer" WHERE "form" = $1 AND "shown" AND $2 > 0 AND "code" < $3 ORDER BY "code" DESC LIMIT 1"#
         }
     };
     let found: Option<(String,)> = statement(sql)
@@ -132,19 +134,21 @@ pub fn show(code: &str) -> Result<pages::Answer> {
             None
         },
         state: answer.state,
+        rev: answer.rev,
         code: answer.code,
         maker,
         decides,
         own,
     })?;
     Ok(files.iter().fold(page, |page, file| {
-        let key = format!("file-{}", file.id);
+        let key = format!("file-{}", file.code);
         page.kept_file(&key, &file.blob, Presentation::Download)
     }))
 }
 
 pub fn say(code: &str, spoken: &Spoken) -> Result<()> {
-    approval::say(&seen(code)?.answer, spoken)
+    let form = locked(seen(code)?.form.id)?;
+    approval::say(&form, &seen(code)?.answer, spoken)
 }
 
 #[data]
@@ -179,7 +183,7 @@ pub fn mark(code: &str, given: &Points) -> Result<()> {
 pub fn own_values(form: &Form, person: &str, code: &str) -> Result<Values> {
     let answer = own(form, person, code)?;
     if can_change(form, &answer)? {
-        Ok(answer.given.0)
+        Ok(offered(&form.paper, &answer.given))
     } else {
         Err(Error::not_found())
     }

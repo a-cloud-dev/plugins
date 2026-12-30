@@ -204,8 +204,8 @@ fn many_more(forms: &mut Forms, count: u32) {
     let numbers = acloud::prelude::Json((0..count).collect::<Vec<u32>>());
     let copy = || {
         acloud::db::statement(
-            r#"INSERT INTO "answer" ("form", "code", "given", "by_hand", "state")
-               SELECT "form", "code" || '-' || "n", "given", "by_hand", "state"
+            r#"INSERT INTO "answer" ("form", "code", "given", "by_hand", "state", "rev", "shown")
+               SELECT "form", "code" || '-' || "n", "given", "by_hand", "state", "rev", "shown"
                FROM "answer", jsonb_array_elements_text($1::jsonb) AS "n""#,
         )
         .bind(numbers.clone())

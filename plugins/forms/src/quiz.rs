@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use acloud::prelude::*;
 
 use crate::answer::{Value, Values, spoken, walk};
-use crate::paper::{Item, Kind, OTHER};
+use crate::paper::{Item, Kind, OTHER, Retired};
 use crate::tables::Form;
 
 #[data]
@@ -64,7 +64,7 @@ fn rights_of(item: &Item) -> Vec<String> {
     item.right.iter().map(words).collect()
 }
 
-fn mark(item: &Item, value: &Value, by_hand: &ByHand) -> Mark {
+fn mark(item: &Item, retired: &Retired, value: &Value, by_hand: &ByHand) -> Mark {
     let given = by_hand.get(&item.id).copied();
     let is_right = is_right(item, value);
     let found = if is_right { item.points } else { 0 };
@@ -77,7 +77,7 @@ fn mark(item: &Item, value: &Value, by_hand: &ByHand) -> Mark {
     Mark {
         item: item.id.clone(),
         title: item.title.clone(),
-        said: spoken(item, value),
+        said: spoken(&retired.whole(item), value),
         points,
         of: item.points,
         rights: if is_right || is_by_hand(item) {
@@ -98,7 +98,7 @@ pub fn marks(form: &Form, values: &Values, by_hand: &ByHand) -> Option<Marks> {
     let marks: Vec<Mark> = counted
         .map(|item| {
             let value = values.get(&item.id).cloned().unwrap_or_default();
-            mark(item, &value, by_hand)
+            mark(item, &form.retired, &value, by_hand)
         })
         .collect();
     Some(Marks {

@@ -50,6 +50,8 @@ CREATE TABLE "answer" (
     "given" jsonb NOT NULL,
     "by_hand" jsonb NOT NULL,
     "state" text NOT NULL,
+    "rev" bigint NOT NULL,
+    "shown" boolean NOT NULL,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "answer_form_fkey" FOREIGN KEY ("tenant", "form") REFERENCES "form" ("tenant", "id") ON DELETE CASCADE
 );
@@ -64,6 +66,7 @@ CREATE TABLE "answer_file" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
     "answer" bigint NOT NULL,
+    "code" text NOT NULL,
     "item" text NOT NULL,
     "name" text NOT NULL,
     "blob" text NOT NULL,
@@ -136,6 +139,7 @@ CREATE TABLE "copied" (
     "id" bigint GENERATED ALWAYS AS IDENTITY,
     "follower" bigint NOT NULL,
     "file" bigint NOT NULL,
+    "failed" boolean NOT NULL,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "copied_follower_fkey" FOREIGN KEY ("tenant", "follower") REFERENCES "follower" ("tenant", "id") ON DELETE CASCADE,
     CONSTRAINT "copied_file_fkey" FOREIGN KEY ("tenant", "file") REFERENCES "answer_file" ("tenant", "id") ON DELETE CASCADE
@@ -150,6 +154,7 @@ CREATE TABLE "picture" (
     "id" bigint GENERATED ALWAYS AS IDENTITY,
     "form" bigint NOT NULL,
     "blob" text NOT NULL,
+    "idle_since" timestamptz,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "picture_form_fkey" FOREIGN KEY ("tenant", "form") REFERENCES "form" ("tenant", "id") ON DELETE CASCADE
 );

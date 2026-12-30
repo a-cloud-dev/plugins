@@ -40,4 +40,10 @@ export const results = {
   'results.times.one': 'Einmal',
   'results.more': 'Mehr zeigen',
   'filter.told': 'Beim Herunterladen und Speichern sind nur diese Antworten dabei.',
+  'results.hidden.first': 'Ohne Namen werden Antworten ab fünf gezeigt, damit niemand zu erkennen ist.',
+  'results.hidden': '{n} weitere folgen, sobald fünf zusammen sind.',
+  'results.hidden.one': 'Eine weitere folgt, sobald fünf zusammen sind.',
+  'keep.missing': '{n} Dateien konnten nicht kopiert werden. Die Tabelle ist vollständig.',
+  'keep.missing.one': 'Eine Datei konnte nicht kopiert werden. Die Tabelle ist vollständig.',
+  'keep.again': 'Noch einmal versuchen',
 }

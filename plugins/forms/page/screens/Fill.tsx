@@ -1,9 +1,9 @@
-import { AppHeader, Button, Callout, Page, Row, Stack, Text, TitleField, useCall, useFormat, useRemember, useState, useT } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, Page, reasonOf, Row, Stack, Text, TitleField, useCall, useFormat, useLocale, useRemember, useState, useT, useVisit } from '@a-cloud/ui'
 import { Closing, Cover, Filling, Logo } from '../ask/Filling.tsx'
 import type { Values } from '../ask/value.ts'
 import { MarksList, type Marks } from '../ask/MarksList.tsx'
 import { prefilled } from '../ask/prefill.ts'
-import { post } from '../generated.ts'
+import { get, post } from '../generated.ts'
 import type { Dress, Head, Item } from '../shared/types.ts'
 
 export type FillData = {
@@ -11,8 +11,8 @@ export type FillData = {
   head: Head
   brand: Dress | null
   items: Item[]
-  left: Record<string, number>
-  door: 'open' | 'early' | 'closed' | 'full'
+  full: string[]
+  door: 'open' | 'early' | 'closed' | 'full' | 'nobody'
   from: string | null
   closed: string
   names: boolean
@@ -53,6 +53,20 @@ function Note({ head, brand, title, words, again, code = null, marks = null }: {
   )
 }
 
+function Told({ names, once, hasFiles }: { names: boolean; once: boolean; hasFiles: boolean }) {
+  const t = useT()
+  if (names) return <Callout>{t('fill.names')}</Callout>
+  return (
+    <Callout title={t('fill.nameless')}>
+      <Stack gap={2}>
+        {once ? <Text>{t('fill.nameless.once')}</Text> : null}
+        <Text>{t('fill.nameless.told')}</Text>
+        {hasFiles ? <Text>{t('fill.nameless.files')}</Text> : null}
+      </Stack>
+    </Callout>
+  )
+}
+
 const filesOf = (values: Values): string[] => Object.values(values).flatMap(({ files = [] }) => files.map(({ id }) => id))
 
 function useDoor({ door, from, closed, answered, head }: FillData): { title: string; words: string } | null {
@@ -62,15 +76,19 @@ function useDoor({ door, from, closed, answered, head }: FillData): { title: str
   if (answered) return { title: name, words: t('fill.answered') }
   if (door === 'open') return null
   if (door === 'early') return { title: name, words: from === null ? t('fill.closed') : fill('fill.early', { when: when(from, 'datetime') }) }
+  if (door === 'nobody') return { title: name, words: t('fill.nobody') }
   return { title: name, words: closed || t(door === 'full' ? 'fill.full' : 'fill.closed') }
 }
 
 export function Fill(data: FillData) {
   const t = useT()
   const call = useCall()
-  const { id, head, brand, items, left, names, once, progress, code, own, start, given } = data
+  const visit = useVisit()
+  const locale = useLocale()
+  const { id, head, brand, items, full, names, once, progress, code, own, start, given } = data
   const [draft, setDraft] = useRemember<Draft>(code === null ? NOTHING : { values: start, at: 0 }, code === null ? `fill-${id}` : `change-${code}`)
   const [wrong, setWrong] = useState<Record<string, string>>({})
+  const [returned, setReturned] = useState(0)
   const [isBusy, setBusy] = useState(false)
   const [arrived, setArrived] = useState<Arrived | null>(null)
   const values = code === null ? { ...prefilled(items, given), ...draft.values } : draft.values
@@ -80,20 +98,29 @@ export function Fill(data: FillData) {
   const send = async (all: Values) => {
     setBusy(true)
     const { data: said, errors } = await call('post', post(`/f/${id}`), { values: all, names, code }, { files: filesOf(all).filter((file) => !kept.has(file)) })
-    setBusy(false)
     setWrong(errors)
-    if (!isArrived(said)) return
+    if (!isArrived(said)) {
+      if (!('call' in errors)) await visit('get', get(`/f/${id}`), code === null ? given : { ...given, change: code })
+      setReturned((count) => count + 1)
+      return setBusy(false)
+    }
+    setBusy(false)
     setArrived(said)
     setDraft(NOTHING)
   }
-  const told = <Callout>{t(names ? 'fill.names' : once ? 'fill.nameless.once' : 'fill.nameless')}</Callout>
-  const general = wrong[''] ?? ''
+  const change = (next: Values) => {
+    setWrong((held) => Object.fromEntries(Object.entries(held).filter(([item]) => next[item] === values[item])))
+    setDraft({ ...draft, values: next })
+  }
+  const told = <Told names={names} once={once} hasFiles={items.some(({ kind }) => kind === 'file')} />
+  const isSaid = items.some((item) => wrong[item.id] !== undefined)
+  const general = Object.keys(wrong).length === 0 || isSaid ? '' : reasonOf(wrong, locale, t) || t('fill.changed')
   const body = () => {
     if (arrived !== null) return <Note head={head} brand={brand} title={t('fill.thanks')} words={arrived.thanks || t('fill.sent')} code={arrived.code} marks={arrived.marks} again={once || code !== null ? undefined : () => setArrived(null)} />
     if (door !== null) return <Note head={head} brand={brand} {...door} code={own?.code} />
     return (
       <Stack gap={4}>
-        <Filling head={head} brand={brand} items={items} values={values} at={draft.at} mixing={id} left={left} wrong={wrong} progress={progress} busy={isBusy} sendWords={t(code === null ? 'fill.send' : 'fill.save')} told={told} onValues={(next) => setDraft({ ...draft, values: next })} onAt={(at) => setDraft({ ...draft, at })} onSend={(all) => void send(all)} />
+        <Filling head={head} brand={brand} items={items} values={values} at={draft.at} mixing={id} full={full} wrong={wrong} returned={returned} progress={progress} busy={isBusy} sendWords={t(code === null ? 'fill.send' : 'fill.save')} told={told} onValues={change} onAt={(at) => setDraft({ ...draft, at })} onSend={(all) => void send(all)} />
         {general === '' ? null : <Callout tone="danger" title={t('fill.not.sent')}>{general}</Callout>}
       </Stack>
     )

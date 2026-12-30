@@ -1,25 +1,15 @@
-import { List, ListItem, Row, Select, Stack, Text, TextField, ToggleChip, useFormat, useT } from '@a-cloud/ui'
+import { List, ListItem, Row, Select, Stack, Text, TextField, ToggleChip, useT } from '@a-cloud/ui'
 import type { Choice, Item } from '../shared/types.ts'
 import { optionsOf } from './mix.ts'
 import { OTHER, type Value } from './value.ts'
 
-export type AskProps = { item: Item; label: string; value: Value; mixing: number; left: Record<string, number>; onChange: (value: Value) => void }
+export type AskProps = { item: Item; label: string; value: Value; mixing: number; full: string[]; onChange: (value: Value) => void }
 
-const useLeft = ({ item, left }: Pick<AskProps, 'item' | 'left'>) => {
-  const { many } = useFormat()
-  const t = useT()
-  const placesOf = ({ id }: Choice): number | undefined => left[`${item.id}.${id}`]
-  const wordsOf = (option: Choice): string | undefined => {
-    const places = placesOf(option)
-    if (places === undefined) return undefined
-    return places <= 0 ? t('ask.full') : many('ask.left', places)
-  }
-  return { isFull: (option: Choice) => (placesOf(option) ?? 1) <= 0, wordsOf }
-}
+const isFullIn = ({ item, full }: Pick<AskProps, 'item' | 'full'>) => ({ id }: Choice): boolean => full.includes(`${item.id}.${id}`)
 
-export function ChoiceList({ item, label, value, mixing, left, onChange }: AskProps) {
+export function ChoiceList({ item, label, value, mixing, full, onChange }: AskProps) {
   const t = useT()
-  const { isFull, wordsOf } = useLeft({ item, left })
+  const isFull = isFullIn({ item, full })
   const picks = value.picks ?? []
   const isSeveral = item.kind === 'many'
   const isOther = typeof value.other === 'string'
@@ -32,8 +22,8 @@ export function ChoiceList({ item, label, value, mixing, left, onChange }: AskPr
     <List label={label}>
       {optionsOf(item, mixing).map((option) => {
         const isOn = picks.includes(option.id)
-        if (isFull(option) && !isOn) return <ListItem key={option.id} title={option.text || t('ask.unnamed')} description={wordsOf(option)} struck wrap />
-        return <ListItem key={option.id} title={option.text || t('ask.unnamed')} description={wordsOf(option)} wrap checked={isOn} onCheck={(next) => pick(option.id, next)} onPress={() => pick(option.id, !isOn)} />
+        if (isFull(option) && !isOn) return <ListItem key={option.id} title={option.text || t('ask.unnamed')} description={t('ask.full')} struck wrap />
+        return <ListItem key={option.id} title={option.text || t('ask.unnamed')} wrap checked={isOn} onCheck={(next) => pick(option.id, next)} onPress={() => pick(option.id, !isOn)} />
       })}
       {item.other ? (
         <ListItem
@@ -49,15 +39,15 @@ export function ChoiceList({ item, label, value, mixing, left, onChange }: AskPr
   )
 }
 
-export function DropDown({ item, label, value, mixing, left, onChange }: AskProps) {
+export function DropDown({ item, label, value, mixing, full, onChange }: AskProps) {
   const t = useT()
-  const { isFull, wordsOf } = useLeft({ item, left })
+  const isFull = isFullIn({ item, full })
   const isOther = typeof value.other === 'string'
   const chosen = isOther ? OTHER : (value.picks?.[0] ?? '')
   const offered = optionsOf(item, mixing).filter((option) => !isFull(option) || option.id === chosen)
   const options = [
     { value: '', label: t('ask.choose') },
-    ...offered.map((option) => ({ value: option.id, label: [option.text || t('ask.unnamed'), wordsOf(option)].filter(Boolean).join(' · ') })),
+    ...offered.map((option) => ({ value: option.id, label: option.text || t('ask.unnamed') })),
     ...(item.other ? [{ value: OTHER, label: t('ask.other') }] : []),
   ]
   const choose = (id: string) => onChange(id === '' ? {} : id === OTHER ? { other: '' } : { picks: [id] })

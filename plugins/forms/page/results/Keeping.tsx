@@ -1,7 +1,7 @@
 import { Button, Callout, FileLink, FilePicker, Menu, Row, Select, Stack, Switch, Text, useEffect, useFormat, useRemember, useState, useT, useVisit, type Act } from '@a-cloud/ui'
 import { get, post, put, remove } from '../generated.ts'
 
-export type Linked = { node: string; name: string; stale: boolean }
+export type Linked = { node: string; name: string; stale: boolean; missing: number }
 export type Only = { item: string; is: string }
 type Kept = { node: string; name: string; more: boolean }
 type Wanted = 'xlsx' | 'csv' | 'table' | 'files'
@@ -34,7 +34,7 @@ export function useKeeping(form: number, act: Act, linked: Linked | null, only: 
     if (kept) setWanted(kept.what)
     setKept(null)
   }
-  return { kept, wanted, start, setWanted, save, elsewhere, close: () => setKept(null) }
+  return { kept, wanted, refresh, start, setWanted, save, elsewhere, close: () => setKept(null) }
 }
 
 type Keeping = ReturnType<typeof useKeeping>
@@ -83,8 +83,9 @@ export function KeptNote({ keeping }: { keeping: Keeping }) {
   )
 }
 
-export function LinkedTable({ form, linked, act }: { form: number; linked: Linked; act: Act }) {
+export function LinkedTable({ form, linked, keeping, act }: { form: number; linked: Linked; keeping: Keeping; act: Act }) {
   const t = useT()
+  const { many } = useFormat()
   return (
     <Stack gap={2}>
       <Row gap={2} wrap>
@@ -92,6 +93,14 @@ export function LinkedTable({ form, linked, act }: { form: number; linked: Linke
         <Button variant="text" onPress={() => void act.run('delete', remove(`/forms/${form}/table`))}>{t('keep.leave')}</Button>
       </Row>
       <Text tone="muted" size="small">{t('keep.table.told')}</Text>
+      {linked.missing === 0 ? null : (
+        <Callout tone="warning">
+          <Stack gap={2}>
+            <Text>{many('keep.missing', linked.missing)}</Text>
+            <Row><Button variant="outlined" disabled={act.busy} onPress={() => void keeping.refresh()}>{t('keep.again')}</Button></Row>
+          </Stack>
+        </Callout>
+      )}
     </Stack>
   )
 }

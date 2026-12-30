@@ -2,7 +2,6 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use super::{Only, ResultsInput};
-use crate::sending;
 use crate::tables::{Answer, Form};
 
 const AT_ONCE: i64 = 50;
@@ -12,7 +11,7 @@ macro_rules! fitting {
     ($before:literal, $after:literal) => {
         concat!(
             $before,
-            r#" FROM "answer" WHERE "form" = $1 AND ($2 = '' OR $3 = ''
+            r#" FROM "answer" WHERE "form" = $1 AND "shown" AND ($2 = '' OR $3 = ''
                 OR "given" -> $2 -> 'picks' ? $3
                 OR "given" -> $2 ->> 'number' = $3
                 OR ($3 = 'other' AND "given" -> $2 -> 'other' IS NOT NULL)) "#,
@@ -29,9 +28,6 @@ pub struct Picked {
 }
 
 pub fn count(form: Id, only: &Only) -> Result<i64> {
-    if only.item.is_empty() || only.is.is_empty() {
-        return sending::count(form);
-    }
     let found = statement(fitting!("SELECT count(*)", ""))
         .bind(form)
         .bind(only.item.clone())

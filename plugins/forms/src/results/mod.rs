@@ -15,7 +15,7 @@ use crate::paper::{Item, Kind};
 use crate::rights::{self, Held};
 use crate::tables::{Answer, AnswerFile, Form};
 use crate::views::{Frame, frame};
-use crate::{editing, quiz, telling};
+use crate::{editing, hiding, quiz, telling};
 
 pub use export::Kind as ExportKind;
 use picking::Picked;
@@ -34,7 +34,10 @@ pub fn held(id: Id) -> Result<Held> {
 pub fn asked(form: &Form) -> Vec<Item> {
     let retired = form.retired.items.iter();
     let items = form.paper.items.iter().chain(retired);
-    items.filter(|item| item.kind.is_asked()).cloned().collect()
+    let asked = items.filter(|item| item.kind.is_asked());
+    asked
+        .map(|item| form.retired.whole(item).into_owned())
+        .collect()
 }
 
 fn names_of<'a>(answers: impl Iterator<Item = &'a Answer>) -> Result<Vec<(String, String)>> {
@@ -97,6 +100,7 @@ pub struct Answers {
     pub part: String,
     pub names: bool,
     pub total: i64,
+    pub hidden: i64,
     pub from: u32,
     pub item: String,
     pub is: String,
@@ -117,7 +121,7 @@ pub fn said(items: &[Item], answer: &Answer, files: &[AnswerFile]) -> Vec<Said> 
             kind: item.kind,
             title: item.title.clone(),
             files: here
-                .map(|one| (format!("file-{}", one.id), one.name.clone()))
+                .map(|one| (format!("file-{}", one.code), one.name.clone()))
                 .collect(),
             words: words_of(item, &value),
         }
@@ -181,6 +185,7 @@ pub fn answers(id: Id, input: ResultsInput) -> Result<pages::Answer> {
         frame: frame(&held)?,
         names: form.rules.names,
         total,
+        hidden: hiding::hidden(id)?,
         linked: keeping::linked(form)?,
         tell: telling::mine(id)?,
         from: input.from,
@@ -193,11 +198,11 @@ pub fn answers(id: Id, input: ResultsInput) -> Result<pages::Answer> {
     })?;
     let shown = shown.watch(
         Subject::new("results", id),
-        &["summary", "rows", "total", "linked"],
+        &["summary", "rows", "total", "hidden", "linked"],
     );
     Ok(files.iter().fold(shown, |shown, file| {
         shown.kept_file(
-            &format!("file-{}", file.id),
+            &format!("file-{}", file.code),
             &file.blob,
             Presentation::Download,
         )
@@ -210,6 +215,7 @@ pub fn remove(id: Id, code: &str) -> Result<()> {
     editing::locked(id)?;
     let found = Answer::query()
         .filter(Answer::FORM.eq(id))
+        .filter(Answer::SHOWN.eq(true))
         .filter(Answer::CODE.eq(code.to_owned()))
         .first()?;
     let Some(answer) = found else {

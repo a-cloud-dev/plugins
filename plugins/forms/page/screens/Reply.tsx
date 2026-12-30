@@ -1,6 +1,6 @@
-import { AppHeader, Begin, Button, Callout, FileLink, List, ListItem, Row, Section, Select, Stack, Text, TextField, useAct, useFormat, useState, useT, type Act } from '@a-cloud/ui'
+import { AppHeader, Begin, Button, Callout, FileLink, List, ListItem, Row, Section, Select, Stack, Text, TextField, useAct, useFormat, useState, useT, useVisit, type Act } from '@a-cloud/ui'
 import { MarksList, type Mark, type Marks } from '../ask/MarksList.tsx'
-import { post, put } from '../generated.ts'
+import { get, post, put } from '../generated.ts'
 import { SIGNALS_OF, type Decision } from '../shared/decisions.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { useWords, type Said } from '../shared/said.ts'
@@ -17,6 +17,7 @@ export type ReplyData = {
   said: Said[]
   marks: Marks | null
   state: Decision
+  rev: number
   steps: Step[]
   maker: boolean
   decides: boolean
@@ -44,9 +45,11 @@ function Deciding({ data, act }: { data: ReplyData; act: Act }) {
   const t = useT()
   const { when, fill } = useFormat()
   const [words, setWords] = useState('')
+  const visit = useVisit()
   const { state, steps, decides, own } = data
   const say = async (word: string) => {
-    if (await act.run('post', post(`/a/${data.code}/say`), { word, words })) setWords('')
+    if (await act.run('post', post(`/a/${data.code}/say`), { word, words, rev: data.rev })) return setWords('')
+    await visit('get', get(`/a/${data.code}`))
   }
   const answers = own && state === 'asked'
   return (

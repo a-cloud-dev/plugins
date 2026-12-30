@@ -40,4 +40,10 @@ export const results = {
   'results.times.one': 'Once',
   'results.more': 'Show more',
   'filter.told': 'Downloads and files you save hold only these answers.',
+  'results.hidden.first': 'Without names, answers are shown from five on, so that nobody is recognised.',
+  'results.hidden': '{n} more follow as soon as five are together.',
+  'results.hidden.one': 'One more follows as soon as five are together.',
+  'keep.missing': '{n} files could not be copied. The table is complete.',
+  'keep.missing.one': 'One file could not be copied. The table is complete.',
+  'keep.again': 'Try again',
 }

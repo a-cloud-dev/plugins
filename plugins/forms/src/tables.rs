@@ -62,6 +62,7 @@ pub struct Picture {
     pub form: Id,
     #[index]
     pub blob: String,
+    pub idle_since: Option<Timestamp>,
 }
 
 #[derive(Clone, Table)]
@@ -80,6 +81,8 @@ pub struct Answer {
     pub given: Json<Values>,
     pub by_hand: Json<BTreeMap<String, u32>>,
     pub state: String,
+    pub rev: i64,
+    pub shown: bool,
 }
 
 #[derive(Table)]
@@ -97,6 +100,7 @@ pub struct AnswerFile {
     #[references(Answer, on_delete = cascade)]
     #[index]
     pub answer: Id,
+    pub code: String,
     pub item: String,
     pub name: String,
     pub blob: String,
@@ -129,6 +133,7 @@ pub struct Copied {
     #[references(AnswerFile, on_delete = cascade)]
     #[index]
     pub file: Id,
+    pub failed: bool,
 }
 
 #[derive(Table)]

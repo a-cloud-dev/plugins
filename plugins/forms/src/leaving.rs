@@ -3,9 +3,10 @@ use std::collections::BTreeMap;
 use acloud::ErrorKind;
 use acloud::db::statement;
 use acloud::farewell::{Decided, Farewell, GivenTo, Thing};
+use acloud::notifications::Notification;
 use acloud::prelude::*;
 
-use crate::tables::{Brand, Crowd, Decider, Form, NewDecider};
+use crate::tables::{Approver, Brand, Crowd, Form};
 use crate::{approval, brands, finding, forms};
 
 const MOST_NAME: usize = 80;
@@ -144,32 +145,25 @@ fn deleted(thing: &Decided) -> Result<()> {
     }
 }
 
-fn leave_requests(person: &str) -> Result<()> {
-    let waiting = Decider::query()
-        .filter(Decider::PERSON.eq(person.to_owned()))
-        .all()?;
-    for held in waiting {
-        Decider::delete(held.id)?;
-        let others = Decider::query().filter(Decider::ANSWER.eq(held.answer));
-        if others.count()? == 0 {
-            let owner: Option<(String,)> = statement(
-                r#"SELECT "f"."owner" FROM "form" AS "f" JOIN "answer" AS "a" ON "a"."form" = "f"."id"
-                   WHERE "a"."id" = $1 AND "a"."state" IN ('waiting', 'asked')"#,
-            )
-            .bind(held.answer)
-            .one()?;
-            if let Some((owner,)) = owner.filter(|row| row.0 != person) {
-                Decider::insert(NewDecider {
-                    answer: held.answer,
-                    person: owner,
-                    agreed: false,
-                })?;
-            }
-        } else {
-            approval::close(held.answer)?;
+fn tell_makers(person: &str, forms: Vec<Form>) -> Result<()> {
+    for form in forms {
+        let is_alone = form.rules.approval && approval::approvers(form.id)?.is_empty();
+        if is_alone && form.owner != person && form.deleted_at.is_none() {
+            let path = format!("/forms/{}/settings", form.id);
+            Notification::new("undecided", &form, path)
+                .argument("title", form.title.clone())
+                .send(std::slice::from_ref(&form.owner))?;
         }
     }
     Ok(())
+}
+
+fn decided_by(person: &str) -> Result<Vec<Form>> {
+    let held = Approver::query()
+        .filter(Approver::PERSON.eq(person.to_owned()))
+        .all()?;
+    let ids: Vec<Id> = held.into_iter().map(|one| one.form).collect();
+    Form::query().filter(Form::ID.is_in(ids)).all()
 }
 
 fn leave_crowds(person: &str) -> Result<()> {
@@ -194,10 +188,12 @@ fn settle(gone: &Farewell) -> Result<()> {
         GivenTo::TeamFolder(_) => let_go(gone, &things, true)?,
         _ => let_go(gone, &things, false)?,
     }
+    let decided = decided_by(gone.person())?;
     for sql in OWN {
         statement(sql).bind(gone.person().to_owned()).execute()?;
     }
-    leave_requests(gone.person())?;
+    approval::step_down(gone.person(), None)?;
+    tell_makers(gone.person(), decided)?;
     leave_crowds(gone.person())?;
     let ids = things.iter().filter(|thing| thing.kind == "form");
     for thing in ids {

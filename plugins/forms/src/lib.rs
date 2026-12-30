@@ -1,6 +1,7 @@
 pub mod answer;
 mod approval;
 mod assistant;
+mod attached;
 mod brands;
 mod change;
 mod designs;
@@ -8,6 +9,7 @@ mod editing;
 mod finding;
 mod for_me;
 mod forms;
+mod hiding;
 mod language;
 mod leaving;
 pub mod paper;

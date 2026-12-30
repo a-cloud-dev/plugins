@@ -9,7 +9,7 @@ const items = [
   { ...BLANK, id: 'count', kind: 'number', title: 'How many?' },
 ]
 const head = { title: 'Harbour festival', intro: '', colour: '', picture: null, position: 50, logo: null }
-const data = { id: 7, head, brand: null, items, left: {}, door: 'open', from: null, closed: '', names: true, once: false, progress: true, answered: false, own: null, start: {}, given: {}, code: null }
+const data = { id: 7, head, brand: null, items, full: [], door: 'open', from: null, closed: '', names: true, once: false, progress: true, answered: false, own: null, start: {}, given: {}, code: null }
 const open = (part: object = {}, visit = (_: Visit): Reply => ({ value: { thanks: '', code: null, marks: null } }), remembered = {}) => openPage({ view: 'Fill', data: { ...data, ...part }, visit, locale: 'de', remembered })
 const wordsOf = (shown: Awaited<ReturnType<typeof open>>) => shown.all('Text').map(({ children }) => children.join(''))
 
@@ -30,7 +30,7 @@ test('nobody goes on past a missing answer, and the answer is sent in the way th
 test('whether names are kept stands at the top', async () => {
   for (const [part, words] of [[{}, 'Dein Name wird'], [{ names: false }, 'Niemand kann sehen'], [{ names: false, once: true }, 'dass du teilgenommen hast']] as const) {
     const shown = await open(part)
-    expect(shown.all('Callout').map(({ children }) => children.join('')).join(' ')).toContain(words)
+    expect([...shown.all('Callout').map(({ props, children }) => `${props.title ?? ''} ${children.join('')}`), ...wordsOf(shown)].join(' ')).toContain(words)
     shown.close()
   }
 })

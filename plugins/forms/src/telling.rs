@@ -2,16 +2,16 @@ use acloud::db::statement;
 use acloud::notifications::Notification;
 use acloud::prelude::*;
 
+use crate::hiding::FIVE;
 use crate::language::refuse;
 use crate::results::{follower, held};
 use crate::tables::{Follower, Form, Results};
 
 const AT_ONCE: i64 = 500;
-const HIDING: i64 = 5;
 
 fn last_answer(form: Id) -> Result<i64> {
     let last: Option<(Option<i64>,)> =
-        statement(r#"SELECT max("id") FROM "answer" WHERE "form" = $1"#)
+        statement(r#"SELECT max("id") FROM "answer" WHERE "form" = $1 AND "shown""#)
             .bind(form)
             .one()?;
     Ok(last.and_then(|last| last.0).unwrap_or_default())
@@ -75,14 +75,14 @@ pub fn daily() -> Result<()> {
         r#"SELECT "w"."id", "w"."person", "f"."id", "f"."title", "f"."rules" -> 'names' = 'true'::jsonb, count("a"."id"), max("a"."id")
            FROM "follower" AS "w"
            JOIN "form" AS "f" ON "f"."id" = "w"."form"
-           JOIN "answer" AS "a" ON "a"."form" = "f"."id" AND "a"."id" > "w"."told"
+           JOIN "answer" AS "a" ON "a"."form" = "f"."id" AND "a"."shown" AND "a"."id" > "w"."told"
            WHERE "w"."tell" = 'daily' AND "f"."deleted_at" IS NULL
            GROUP BY "w"."id", "w"."person", "f"."id", "f"."title", "f"."rules" ORDER BY "w"."id" LIMIT $1"#,
     )
     .bind(AT_ONCE)
     .rows()?;
     for (held, person, form, title, names, count, last) in fresh {
-        if !names && count < HIDING {
+        if !names && count < FIVE {
             continue;
         }
         Notification::new("answers", &Results::item(form), path(form))

@@ -1,4 +1,4 @@
-import { Banner, Button, Callout, Image, ProgressBar, Row, Stack, Text, TitleField, useFormat, useLocale, useState, useT } from '@a-cloud/ui'
+import { Banner, Button, Callout, Image, ProgressBar, Row, Stack, Text, TitleField, useEffect, useFormat, useLocale, useState, useT } from '@a-cloud/ui'
 import type { Shown } from '../shared/node.ts'
 import type { Dress, Head, Item } from '../shared/types.ts'
 import { useWords } from '../shared/said.ts'
@@ -14,8 +14,9 @@ type Props = {
   values: Values
   at: number
   mixing: number
-  left: Record<string, number>
+  full: string[]
   wrong: Record<string, string>
+  returned: number
   progress: boolean
   busy: boolean
   sendWords: string
@@ -54,7 +55,7 @@ function Opening({ head, brand, told, needs }: { head: Head; brand: Dress | null
   )
 }
 
-export function Filling({ head, brand, items, values, at, mixing, left, wrong, progress, busy, sendWords, told, onValues, onAt, onSend }: Props) {
+export function Filling({ head, brand, items, values, at, mixing, full, wrong, returned, progress, busy, sendWords, told, onValues, onAt, onSend }: Props) {
   const t = useT()
   const { fill } = useFormat()
   const locale = useLocale()
@@ -70,6 +71,10 @@ export function Filling({ head, brand, items, values, at, mixing, left, wrong, p
   const say = (text: string) => filledIn(text, items, spoken, wordsOf)
   const shown = { ...wrong, ...found }
   const isWrong = part.items.some(({ id }) => shown[id] !== undefined)
+  useEffect(() => {
+    const first = walked.findIndex((one) => one.items.some(({ id }) => wrong[id] !== undefined))
+    if (returned > 0 && first >= 0) onAt(first)
+  }, [returned])
   const change = (id: string, value: Values[string]) => {
     setFound(({ [id]: _, ...rest }) => rest)
     onValues({ ...values, [id]: value })
@@ -93,7 +98,7 @@ export function Filling({ head, brand, items, values, at, mixing, left, wrong, p
         </Stack>
       )}
       {part.items.map((item) => (
-        <Question key={item.id} item={item} value={values[item.id]} wrong={shown[item.id]} mixing={mixing} left={left} say={say} onChange={(value) => change(item.id, value)} />
+        <Question key={item.id} item={item} value={values[item.id]} wrong={shown[item.id]} mixing={mixing} full={full} say={say} onChange={(value) => change(item.id, value)} />
       ))}
       {isWrong ? <Callout tone="danger">{t('ask.look')}</Callout> : null}
       <Row gap={2}>

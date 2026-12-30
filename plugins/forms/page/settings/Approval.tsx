@@ -1,9 +1,9 @@
-import { Access, Button, Properties, Property, Row, Section, Stack, Switch, Text, useAct, useFormat, useFound, useState, useT, type Act } from '@a-cloud/ui'
+import { Access, Button, Callout, Properties, Property, Row, Section, Stack, Switch, Text, useAct, useFormat, useFound, useState, useT, type Act } from '@a-cloud/ui'
 import { get, post, put } from '../generated.ts'
 import type { FrameData, Rules } from '../shared/types.ts'
 
 export type Who = { id: string; name: string; group: boolean }
-export type Turnout = { answered: number; asked: number }
+export type Turnout = { answered: number | null; asked: number | null; unread: string[] }
 type Set = (part: Partial<Rules>) => Promise<void>
 
 export function Approval({ form, rules, set, approvers, canShare, act }: { form: number; rules: Rules; set: Set; approvers: Who[]; canShare: boolean; act: Act }) {
@@ -29,17 +29,20 @@ export function Reminding({ frame, names, turnout }: { frame: FrameData; names: 
   const t = useT()
   const { fill, many } = useFormat()
   const { ask, message, busy } = useAct()
-  const [told, setTold] = useState<number | null>(null)
+  const [told, setTold] = useState<{ told: number; unread: string[] } | null>(null)
   const remind = async () => {
-    const count = await ask<number>('post', post(`/forms/${frame.id}/remind`))
-    if (count !== undefined) setTold(count)
+    const done = await ask<{ told: number; unread: string[] }>('post', post(`/forms/${frame.id}/remind`))
+    if (done !== undefined) setTold(done)
   }
+  const { answered, asked, unread } = turnout
+  const isCounted = answered !== null && asked !== null
   return (
     <Section title={t('turnout')}>
       <Stack gap={3}>
-        <Properties><Property label={t('tab.answers')}>{fill('turnout.of', { answered: turnout.answered, asked: turnout.asked })}</Property></Properties>
-        {names && frame.state === 'open' && turnout.answered < turnout.asked ? <Row><Button variant="outlined" disabled={busy || told !== null} onPress={() => void remind()}>{t('remind')}</Button></Row> : null}
-        {told === null ? null : <Text tone="muted">{told === 0 ? t('remind.nobody') : many('remind.done', told)}</Text>}
+        {isCounted ? <Properties><Property label={t('tab.answers')}>{fill('turnout.of', { answered, asked })}</Property></Properties> : null}
+        {unread.length === 0 ? null : <Callout tone="warning">{fill('turnout.unread', { groups: unread.join(', ') })}</Callout>}
+        {names && frame.state === 'open' && (!isCounted || answered < asked) ? <Row><Button variant="outlined" disabled={busy || told !== null} onPress={() => void remind()}>{t('remind')}</Button></Row> : null}
+        {told === null ? null : <Text tone="muted">{told.told === 0 ? t('remind.nobody') : many('remind.done', told.told)}</Text>}
         {message === '' ? null : <Text tone="danger">{message}</Text>}
       </Stack>
     </Section>

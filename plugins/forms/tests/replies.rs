@@ -46,7 +46,11 @@ fn ones_own_answer_can_be_changed_and_keeps_its_place() {
     let change = format!("{path}?change={}", code.as_str().expect("a code"));
     let shown = forms.props(&change);
     assert_eq!(shown["start"]["d"]["picks"], json!(["x"]));
-    assert_eq!(shown["left"]["d.x"], 1, "the own place is free for oneself");
+    assert_eq!(
+        shown["full"],
+        json!([]),
+        "the own place is free for oneself"
+    );
     said(&forms.post(&path, sent("x", Some(&code))));
     said(&forms.post(&path, sent("y", Some(&code))));
     forms.cleo();
@@ -135,14 +139,17 @@ fn a_request_needs_the_yes_of_everyone_named() {
         is_refused(&forms.post(&say, json!({"word": "ask"}))),
         "a question has words"
     );
-    finished(&forms.post(&say, json!({"word": "ask", "words": "For how long?"})));
+    finished(&forms.post(
+        &say,
+        json!({"word": "ask", "words": "For how long?", "rev": 1}),
+    ));
     forms.ben();
     finished(&forms.post(&say, json!({"word": "reply", "words": "Two days"})));
     forms.cleo();
-    finished(&forms.post(&say, json!({"word": "yes"})));
+    finished(&forms.post(&say, json!({"word": "yes", "rev": 2})));
     assert_eq!(forms.props(&path)["state"], "waiting");
     forms.ada();
-    finished(&forms.post(&say, json!({"word": "yes"})));
+    finished(&forms.post(&say, json!({"word": "yes", "rev": 2})));
     assert!(is_refused(&forms.post(&say, json!({"word": "no"}))));
     forms.ben();
     let shown = forms.props(&path);
@@ -207,8 +214,8 @@ fn a_reminder_goes_to_those_who_have_not_answered() {
     assert_eq!(forms.post(&path, json!({})), Answer::NotFound);
     forms.ada();
     let turnout = &forms.props(&format!("/forms/{form}/settings"))["turnout"];
-    assert_eq!(turnout, &json!({"answered": 1, "asked": 2}));
-    assert_eq!(said(&forms.post(&path, json!({}))), 1);
+    assert_eq!(turnout, &json!({"answered": 1, "asked": 2, "unread": []}));
+    assert_eq!(said(&forms.post(&path, json!({})))["told"], 1);
     assert_eq!(heard(&mut forms, "3"), ["reminder"]);
     assert!(heard(&mut forms, "2").is_empty());
     assert!(is_refused(&forms.post(&path, json!({}))), "once a day");
@@ -245,7 +252,7 @@ fn nobody_decides_on_the_own_request_while_others_can() {
     let path = format!("/a/{}", code.as_str().expect("a code"));
     assert_eq!(forms.props(&path)["decides"], false);
     forms.cleo();
-    finished(&forms.post(&format!("{path}/say"), json!({"word": "yes"})));
+    finished(&forms.post(&format!("{path}/say"), json!({"word": "yes", "rev": 1})));
     assert_eq!(forms.props(&path)["state"], "yes");
 }
 

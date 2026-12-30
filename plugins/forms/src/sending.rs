@@ -1,19 +1,19 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use acloud::Uuid;
-use acloud::blobs::{self, Blob};
+use acloud::blobs::Blob;
 use acloud::db::statement;
 use acloud::pages;
 use acloud::prelude::*;
 
-use crate::answer::{Values, is_sound, walk, wrong_with};
+use crate::answer::{Values, is_sound, walk, with_gone, wrong_with};
 use crate::editing::{answers_changed, locked};
 use crate::language::refuse;
 use crate::paper::Item;
 use crate::quiz::{self, Marks};
-use crate::tables::{Answer, AnswerFile, Crowd, Form, NewAnswer, NewAnswerFile, NewCrowd};
+use crate::tables::{Answer, AnswerFile, Crowd, Form, NewAnswer, NewCrowd};
 use crate::visitor::{Visitor, visitor};
-use crate::{approval, replies, telling};
+use crate::{approval, attached, hiding, replies, telling};
 
 const MOST_BYTES: usize = 128 * 1024;
 
@@ -40,6 +40,7 @@ pub enum Door {
     Early,
     Closed,
     Full,
+    Nobody,
 }
 
 pub fn count(form: Id) -> Result<i64> {
@@ -60,6 +61,14 @@ pub fn door(form: &Form) -> Result<Door> {
         None => false,
     };
     Ok(if is_full { Door::Full } else { Door::Open })
+}
+
+pub fn door_for(form: &Form, person: &str) -> Result<Door> {
+    let door = door(form)?;
+    if door == Door::Open && approval::is_stuck(form, person)? {
+        return Ok(Door::Nobody);
+    }
+    Ok(door)
 }
 
 pub fn own(form: &Form, who: &Visitor) -> Result<Option<Answer>> {
@@ -94,29 +103,33 @@ fn join_crowd(form: Id, who: &Visitor) -> Result<()> {
     Ok(())
 }
 
-pub fn left(form: &Form, except: Option<&str>) -> Result<BTreeMap<String, i64>> {
-    let mut left = BTreeMap::new();
-    for item in &form.paper.items {
-        for option in &item.options {
-            let Some(places) = option.places else {
-                continue;
-            };
-            let taken: (i64,) = statement(
-                r#"SELECT count(*) FROM "answer" WHERE "form" = $1 AND "code" <> $4 AND EXISTS (
-                     SELECT 1 FROM jsonb_array_elements_text("given" -> $2 -> 'picks') AS "one"
-                     WHERE "one" = $3)"#,
-            )
-            .bind(form.id)
-            .bind(item.id.clone())
-            .bind(option.id.clone())
-            .bind(except.unwrap_or_default().to_owned())
-            .one()?
-            .unwrap_or_default();
-            let key = format!("{}.{}", item.id, option.id);
-            left.insert(key, (i64::from(places) - taken.0).max(0));
-        }
+pub fn full(form: &Form, except: Option<&str>) -> Result<Vec<String>> {
+    let options = |item: &Item| {
+        let id = item.id.clone();
+        let limited = item.options.clone().into_iter();
+        limited.filter_map(move |one| Some((id.clone(), one.id, one.places?)))
+    };
+    let limited: Vec<_> = form.paper.items.iter().flat_map(options).collect();
+    if limited.is_empty() {
+        return Ok(Vec::new());
     }
-    Ok(left)
+    let asked: BTreeSet<String> = limited.iter().map(|one| one.0.clone()).collect();
+    let taken: Vec<(String, String, i64)> = statement(
+        r#"SELECT "key", "pick", count(*) FROM "answer",
+             jsonb_array_elements_text($2::jsonb) AS "key",
+             jsonb_array_elements_text("given" -> "key" -> 'picks') AS "pick"
+           WHERE "form" = $1 AND "code" <> $3 AND "state" <> 'no' GROUP BY "key", "pick""#,
+    )
+    .bind(form.id)
+    .bind(Json(asked))
+    .bind(except.unwrap_or_default().to_owned())
+    .rows()?;
+    let is_full = |(item, option, places): &(String, String, u32)| {
+        let found = taken.iter().find(|one| one.0 == *item && one.1 == *option);
+        found.map_or(0, |one| one.2) >= i64::from(*places)
+    };
+    let full = limited.iter().filter(|one| is_full(one));
+    Ok(full.map(|one| format!("{}.{}", one.0, one.1)).collect())
 }
 
 type Faults = Vec<(String, String)>;
@@ -126,7 +139,7 @@ fn title_of(item: &Item) -> String {
 }
 
 fn faults(form: &Form, shown: &[&Item], sent: &Filled) -> Result<Faults> {
-    let left = left(form, sent.code.as_deref())?;
+    let full = full(form, sent.code.as_deref())?;
     let mut faults = Vec::new();
     for item in shown {
         let value = sent.values.get(&item.id).cloned().unwrap_or_default();
@@ -138,7 +151,7 @@ fn faults(form: &Form, shown: &[&Item], sent: &Filled) -> Result<Faults> {
             );
             faults.push((item.id.clone(), words.message().to_owned()));
         }
-        let is_taken = |pick: &String| left.get(&format!("{}.{pick}", item.id)) == Some(&0);
+        let is_taken = |pick: &String| full.contains(&format!("{}.{pick}", item.id));
         if value.picks.iter().any(is_taken) {
             let words = refuse(
                 &format!("A choice in “{title}” is full by now. Take another one."),
@@ -165,10 +178,16 @@ fn check_door(form: &Form, who: &Visitor, sent: &Filled, before: Option<&Answer>
     if !is_open {
         return Err(closed());
     }
+    if approval::is_stuck(form, &who.person)? {
+        return Err(refuse(
+            "Nobody can decide about your request yet. Tell the person who made this form.",
+            "Über deinen Antrag kann noch niemand entscheiden. Sag der Person Bescheid, von der das Formular ist.",
+        ));
+    }
     if form.rules.names != sent.names {
         return Err(refuse(
-            "It changed whether names are kept. Load the page again before you send.",
-            "Es hat sich geändert, ob Namen gespeichert werden. Lade die Seite neu, bevor du sendest.",
+            "It has changed whether names are kept. Read what stands at the top, then send again.",
+            "Es hat sich geändert, ob Namen gespeichert werden. Lies, was oben steht, und sende dann noch einmal.",
         ));
     }
     if before.is_none() && form.rules.once && has_answered(form, who)? {
@@ -180,77 +199,7 @@ fn check_door(form: &Form, who: &Visitor, sent: &Filled, before: Option<&Answer>
     Ok(())
 }
 
-fn let_go(kept: Vec<AnswerFile>, values: &Values) -> Result<Vec<AnswerFile>> {
-    let is_named = |file: &AnswerFile| {
-        let value = values.get(&file.item);
-        value.is_some_and(|value| value.files.iter().any(|sent| sent.id == file.blob))
-    };
-    let (kept, gone): (Vec<_>, Vec<_>) = kept.into_iter().partition(is_named);
-    for file in gone {
-        blobs::release(&file.blob)?;
-        AnswerFile::delete(file.id)?;
-    }
-    Ok(kept)
-}
-
-fn keep_files(
-    answer: Id,
-    names: bool,
-    values: &Values,
-    files: &[Blob],
-    kept: &[AnswerFile],
-) -> Result<()> {
-    let mut number = 0;
-    for (item, value) in values {
-        for sent in &value.files {
-            if kept
-                .iter()
-                .any(|file| file.blob == sent.id && file.item == *item)
-            {
-                continue;
-            }
-            let Some(file) = files.iter().find(|file| file.id == sent.id) else {
-                return Err(refuse(
-                    "A file did not arrive. Choose it again.",
-                    "Eine Datei ist nicht angekommen. Wähle sie noch einmal.",
-                ));
-            };
-            number += 1;
-            file.keep()?;
-            AnswerFile::insert(NewAnswerFile {
-                answer,
-                item: item.clone(),
-                name: if names {
-                    file.name.clone()
-                } else {
-                    plain_name(number, &file.name)
-                },
-                blob: file.id.clone(),
-            })?;
-        }
-    }
-    Ok(())
-}
-
-fn plain_name(number: u32, name: &str) -> String {
-    let ending = name.rsplit_once('.').map(|(_, ending)| ending);
-    let is_plain =
-        |ending: &&str| ending.len() <= 5 && ending.bytes().all(|b| b.is_ascii_alphanumeric());
-    ending
-        .filter(is_plain)
-        .map_or_else(|| number.to_string(), |ending| format!("{number}.{ending}"))
-}
-
-fn without_names(mut values: Values) -> Values {
-    let mut number = 0;
-    for file in values.values_mut().flat_map(|value| &mut value.files) {
-        number += 1;
-        file.name = plain_name(number, &file.name);
-    }
-    values
-}
-
-fn asked_only(form: &Form, values: &Values) -> Result<Values> {
+fn asked_only(form: &Form, values: &Values, before: Option<&Answer>) -> Result<Values> {
     let shown = walk(&form.paper.items, values).into_iter().flatten();
     let asked: Vec<&str> = shown
         .filter(|item| item.kind.is_asked())
@@ -264,15 +213,18 @@ fn asked_only(form: &Form, values: &Values) -> Result<Values> {
             "Deine Antworten sind zu lang. Kürze sie.",
         ));
     }
-    Ok(kept)
+    Ok(match before {
+        Some(before) => with_gone(&form.paper, &before.given, kept, &asked),
+        None => kept,
+    })
 }
 
-fn add(form: &Form, who: &Visitor, values: &Values, files: &[Blob]) -> Result<Answer> {
+fn add(form: &Form, who: &Visitor, values: Values, files: &[Blob]) -> Result<Answer> {
     let names = form.rules.names;
-    let given = if names {
-        values.clone()
+    let (given, files) = if names {
+        (values, files.to_vec())
     } else {
-        without_names(values.clone())
+        attached::without_names(values, files)?
     };
     let answer = Answer::insert(NewAnswer {
         form: form.id,
@@ -283,8 +235,11 @@ fn add(form: &Form, who: &Visitor, values: &Values, files: &[Blob]) -> Result<An
         given: Json(given),
         by_hand: Json(BTreeMap::new()),
         state: String::new(),
+        rev: 1,
+        shown: names,
     })?;
-    keep_files(answer.id, names, values, files, &[])?;
+    attached::keep(answer.id, &answer.given, &files, &[])?;
+    hiding::show_fives(form)?;
     if !names && form.rules.once {
         join_crowd(form.id, who)?;
     }
@@ -292,16 +247,17 @@ fn add(form: &Form, who: &Visitor, values: &Values, files: &[Blob]) -> Result<An
     Ok(answer)
 }
 
-fn change(before: Answer, values: &Values, files: &[Blob]) -> Result<Answer> {
+fn change(before: Answer, values: Values, files: &[Blob]) -> Result<Answer> {
     let held = AnswerFile::query()
         .filter(AnswerFile::ANSWER.eq(before.id))
         .all()?;
-    let kept = let_go(held, values)?;
-    keep_files(before.id, true, values, files, &kept)?;
+    let kept = attached::let_go(held, &values)?;
+    attached::keep(before.id, &values, files, &kept)?;
     Answer {
-        given: Json(values.clone()),
+        given: Json(values),
         by_hand: Json(BTreeMap::new()),
         changed_at: Some(Timestamp::now()),
+        rev: before.rev + 1,
         ..before
     }
     .update()
@@ -321,10 +277,10 @@ pub fn send(id: Id, sent: &Filled, files: &[Blob]) -> Result<pages::Answer> {
     if !found.is_empty() {
         return Ok(pages::Answer::Invalid(found));
     }
-    let values = asked_only(&form, &sent.values)?;
+    let values = asked_only(&form, &sent.values, before.as_ref())?;
     let answer = match before {
-        Some(before) => change(before, &values, files)?,
-        None => add(&form, &who, &values, files)?,
+        Some(before) => change(before, values, files)?,
+        None => add(&form, &who, values, files)?,
     };
     approval::ask(&form, &answer)?;
     answers_changed(id)?;

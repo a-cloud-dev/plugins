@@ -188,7 +188,7 @@ fn the_last_place_goes_to_one_of_those_who_press_at_once() {
     let answer = json!({"values": {"a": {"picks": ["x"]}}, "names": true});
     let taken = at_once(&forms, place, &answer);
     assert_eq!(taken.iter().filter(|one| **one).count(), 1);
-    assert_eq!(forms.props(&format!("/f/{place}"))["left"]["a.x"], json!(0));
+    assert_eq!(forms.props(&format!("/f/{place}"))["full"], json!(["a.x"]));
 
     let most = open_form(&mut forms, name(), &json!({"most": 1}));
     let taken = at_once(&forms, most, &sent("Ada", true));

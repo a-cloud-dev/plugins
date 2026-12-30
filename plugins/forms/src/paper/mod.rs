@@ -1,5 +1,6 @@
 mod limits;
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use acloud::prelude::*;
@@ -130,6 +131,7 @@ pub struct Head {
 pub struct Retired {
     pub items: Vec<Item>,
     pub options: BTreeMap<String, String>,
+    pub rows: BTreeMap<String, String>,
 }
 
 #[data]
@@ -172,6 +174,38 @@ impl Default for Rules {
 impl Paper {
     pub fn find(&self, id: &str) -> Option<&Item> {
         self.items.iter().find(|item| item.id == id)
+    }
+}
+
+fn gone<'a>(held: &'a BTreeMap<String, String>, item: &str) -> Vec<(&'a str, &'a str)> {
+    let part = |(key, text): (&'a String, &'a String)| {
+        let id = key.strip_prefix(item)?.strip_prefix('.')?;
+        Some((id, text.as_str()))
+    };
+    held.iter().filter_map(part).collect()
+}
+
+impl Retired {
+    pub fn whole<'a>(&self, item: &'a Item) -> Cow<'a, Item> {
+        let mut options = gone(&self.options, &item.id);
+        options.retain(|(id, _)| item.option_text(id).is_none());
+        let mut rows = gone(&self.rows, &item.id);
+        rows.retain(|(id, _)| item.rows.iter().all(|row| row.id != *id));
+        if options.is_empty() && rows.is_empty() {
+            return Cow::Borrowed(item);
+        }
+        let mut item = item.clone();
+        item.options
+            .extend(options.into_iter().map(|(id, text)| Choice {
+                id: id.to_owned(),
+                text: text.to_owned(),
+                ..Choice::default()
+            }));
+        item.rows.extend(rows.into_iter().map(|(id, text)| Line {
+            id: id.to_owned(),
+            text: text.to_owned(),
+        }));
+        Cow::Owned(item)
     }
 }
 
