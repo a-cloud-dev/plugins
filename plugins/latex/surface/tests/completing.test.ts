@@ -6,7 +6,7 @@ import { factsOf } from '../editor/scan.ts'
 
 const bib = Text.of(['@book{knuth1984,', '  title = {The TeXbook},', '}'])
 const tex = Text.of(['\\label{sec:one}', '\\newcommand{\\ship}[1]{#1}'])
-const entry = (path: string, kind = 'text') => ({ id: path, path, kind, size: 1, blob: null })
+const entry = (path: string, kind = 'text') => ({ id: path, path, kind, size: 1, blob: null, linked: null })
 const source = completing({ facts: () => [factsOf('a.tex', tex), factsOf('b.bib', bib)], entries: () => [entry('a.tex'), entry('b.bib'), entry('figures', 'folder'), entry('figures/quay.png', 'file')] })
 
 async function offered(typed: string): Promise<string[]> {

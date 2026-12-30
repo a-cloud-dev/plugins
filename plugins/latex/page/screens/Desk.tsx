@@ -3,6 +3,7 @@ import { get, post, put, remove, type Desk as Props } from '../generated.ts'
 import { Bar, UNTOLD, type Told } from './Bar.tsx'
 import { useDrive } from './Drive.tsx'
 import { useBring } from './bring.ts'
+import { Linked } from './Linked.tsx'
 import { whole } from './whole.ts'
 import { hasWritten, hereIn, isTooLong, newsIn, NOWHERE, toldIn, wishIn, type Wish } from './heard.ts'
 import { Settings } from './Settings.tsx'
@@ -44,6 +45,7 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
   const [told, setTold] = useState<Told>(UNTOLD)
   const [open, setOpen] = useState<'share' | 'settings' | null>(null)
   const [turn, setTurn] = useState(0)
+  const [linked, setLinked] = useState('')
   const [here, setHere] = useState(NOWHERE)
   const [news, setNews] = useState<News | null>(left > 0 ? { words: t(left === 1 ? 'left.one' : 'left.many').replace('{count}', String(left)), undo: false } : null)
   const say = (words: string) => setNews({ words, undo: false })
@@ -73,6 +75,7 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     if (type === 'entry') void change(wishIn(data)).then((isDone) => surface.send('changed', isDone))
     if (type === 'remark') void talk.remark(data)
     if (type === 'readers') void talk.readers(data)
+    if (type === 'linked') setLinked(String(data))
     if (type === 'pick') drive.pick(String(data))
     if (type === 'pdf') void drive.store(String(data))
     if (type === 'past') void talk.past(data)
@@ -101,6 +104,7 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
       {isNarrow ? <Tabs label={title} active={pane} items={PANES.map((name) => ({ id: name, label: t(`pane.${name}`) }))} onChange={(name) => surface.send('pane', name)} /> : null}
       <Surface key={`${id}.${turn}`} name="desk" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ id, goal, isRich, title, main, program, language, role, me, entries: entries.map((entry) => ({ ...entry, id: String(entry.id) })), remarks: remarks.map((one) => ({ ...one, id: String(one.id), entry: String(one.entry), parent: one.parent == null ? null : String(one.parent) })) }} files={files} onMessage={hear} />
       {drive.view}
+      <Linked project={id} entry={entries.find((entry) => String(entry.id) === linked)} mayWrite={mayWrite} onClose={() => (setLinked(''), surface.focus())} tell={say} />
       <Sharing project={id} sharing={sharing} isOpen={open === 'share'} onClose={close} />
       {open === 'settings' ? <Settings main={main} program={program} texts={entries.flatMap(({ kind, path }) => (kind === 'text' ? [path] : []))} onClose={close} onSave={(wanted) => (close(), void set(wanted))} /> : null}
       {news ? <Toast key={news.words} message={news.words} {...(news.undo ? { action: t('undo'), onAction: () => (surface.send('undo'), setNews(null)) } : {})} /> : null}

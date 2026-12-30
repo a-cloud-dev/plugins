@@ -17,6 +17,7 @@ import { Readers } from './mentions.ts'
 import { factsIn, sourcesIn } from './sources.ts'
 import { savingOf, type Saving } from './saving.ts'
 import { handOver, keepLast } from './late.ts'
+import { LinkedTexts } from './linked.ts'
 import { Rescue } from './renewing.ts'
 import { Room } from './room.ts'
 import { Proposing } from './proposing.ts'
@@ -93,11 +94,11 @@ export class Workspace {
   readonly text = (id: string): Text | undefined => this.room.text(id)
 
   facts(): Facts[] {
-    return factsIn(this.seen.get().entries, (id) => this.text(id))
+    return factsIn(this.seen.get().entries, (entry) => this.text(entry.id) ?? this.linked.get(entry))
   }
 
   sources(): Source[] {
-    return sourcesIn(this.seen.get().entries, (id) => this.text(id))
+    return sourcesIn(this.seen.get().entries, ({ id }) => this.text(id))
   }
 
   private told(now: Given): void {
@@ -123,6 +124,7 @@ export class Workspace {
   }
 
   private readonly rescue = new Rescue(this)
+  private readonly linked = new LinkedTexts((blob) => this.surface.read(blob), () => this.changed())
 
   readonly bring = (id: string, words: string): void => void (this.entry(id) && this.room.begin(id, words))
 

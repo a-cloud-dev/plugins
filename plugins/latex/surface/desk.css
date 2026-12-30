@@ -31,6 +31,7 @@ body { font-family: var(--font-sans); font-size: var(--text-sm); line-height: va
 .side li:is(:hover, :focus-within, [aria-current='true']) .ac-icon-button { opacity: 1; }
 .name { display: flex; flex: 1; align-items: center; gap: calc(var(--spacing) * 2); min-width: 0; min-height: calc(var(--spacing) * 8); padding-inline: calc(var(--spacing) * 2); text-align: start; border-radius: var(--radius-md); }
 .name > span:not(.ac-chip) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mark { display: flex; flex: none; margin-inline-start: auto; }
 .name svg { color: var(--muted-foreground); }
 
 .finder { display: flex; flex: 1; flex-direction: column; min-height: 0; }

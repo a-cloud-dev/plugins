@@ -1,4 +1,5 @@
 import { Icon } from '@a-cloud/ui/surface-react'
+import { hiddenIn } from '../core/linked.ts'
 import { useStore } from '../core/store.ts'
 import { useWords, type Words } from '../core/words.ts'
 import type { Trouble } from '../tex/log.ts'
@@ -40,7 +41,9 @@ function summary({ isBusy, step, load, fault, troubles, pdf, took }: Running, lo
 
 function Problem({ trouble, onPress }: { trouble: Trouble; onPress: () => void }) {
   const say = useWords()
-  const words = plainly(trouble)
+  const { work } = useAround()
+  const hidden = hiddenIn(trouble.message, work.seen.get().entries)
+  const words: Words | null = hidden ? [`“${hidden.path}” lies in Files, and you may not see it there, or it is gone. Ask who put it here to share it.`, `„${hidden.path}“ liegt in Dateien, und du darfst sie dort nicht sehen, oder es gibt sie nicht mehr. Bitte darum, dass sie dir freigegeben wird.`] : plainly(trouble)
   const { level, path, line, message } = trouble
   return (
     <li>
