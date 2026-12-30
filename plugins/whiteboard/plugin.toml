@@ -1,11 +1,3 @@
-[notifications.mention]
-en = "{person} mentioned you on {board}"
-de = "{person} hat dich auf „{board}“ erwähnt"
-
-[notifications.answer]
-en = "{person} answered on {board}"
-de = "{person} hat auf „{board}“ geantwortet"
-
 [[opens]]
 extensions = ["excalidraw"]
 types = ["application/vnd.excalidraw+json"]

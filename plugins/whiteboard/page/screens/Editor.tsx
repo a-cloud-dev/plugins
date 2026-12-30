@@ -1,0 +1,73 @@
+import { Page, Surface, useCall, useEffect, useState, useSurface, useT, useVisit, type Json } from '@a-cloud/ui'
+import { get, post, type Editor as Props } from '../generated.ts'
+import { Bar, type Told } from './Bar.tsx'
+
+type Asked = { [key: string]: Json }
+
+const askedOf = (data: Json): Asked => (typeof data === 'object' && data !== null && !Array.isArray(data) ? data : {})
+const textsOf = (data: Json | undefined): string[] => (Array.isArray(data) ? data.filter((one) => typeof one === 'string') : [])
+
+const toldOf = ({ undo, redo, writes, state, saved, losing }: Asked): Told => ({ undo: undo === true, redo: redo === true, writes: writes === true, state: String(state), saved: String(saved), losing: losing === true })
+
+function useAnswers({ file, version, surface }: { file: string; version: string; surface: ReturnType<typeof useSurface> }) {
+  const call = useCall()
+  const visit = useVisit()
+  const [fresh, setFresh] = useState<string[]>([])
+  const [turn, setTurn] = useState(0)
+  const answer = (id: string, given: Asked | null) => surface.send('answer', { id, answer: given })
+  useEffect(() => {
+    if (fresh.length === 0) return
+    fresh.forEach((id) => answer(id, { version }))
+    setFresh([])
+  }, [turn])
+  const save = async (id: string, asked: Asked) => {
+    const kept = typeof asked.kept === 'number' ? asked.kept : null
+    const { data, errors } = await call('post', post(`/edit/${file}/save`), { version: String(asked.version), kept }, { files: textsOf(asked.uploads) })
+    answer(id, Object.keys(errors).length > 0 ? null : askedOf(data ?? null))
+  }
+  const keep = async (id: string, asked: Asked) => {
+    const { errors } = await call('post', post(`/edit/${file}/pictures`), { key: String(asked.key) }, { files: textsOf(asked.uploads) })
+    answer(id, Object.keys(errors).length > 0 ? null : { kept: true })
+  }
+  const renew = async (id: string) => {
+    const errors = await visit('get', get(`/edit/${file}`))
+    if (Object.keys(errors).length > 0) return answer(id, null)
+    setFresh((held) => [...held, id])
+    setTurn((held) => held + 1)
+  }
+  return (type: string, asked: Asked) => {
+    const id = String(asked.id)
+    if (type === 'save') void save(id, asked)
+    if (type === 'picture') void keep(id, asked)
+    if (type === 'fresh') void renew(id)
+  }
+}
+
+export function Editor({ file = '', name = '', version = '', writable = false, person = '', me = '', pictures = [] }: Partial<Props>) {
+  const t = useT()
+  const call = useCall()
+  const visit = useVisit()
+  const surface = useSurface()
+  const [told, setTold] = useState<Told | null>(null)
+  const [turn, setTurn] = useState(0)
+  const answers = useAnswers({ file, version, surface })
+  useEffect(() => void call('post', post(`/edit/${file}/seen`)), [file])
+  const reopen = async () => {
+    const errors = await visit('get', get(`/edit/${file}`))
+    if (Object.keys(errors).length > 0) return
+    setTold(null)
+    setTurn((held) => held + 1)
+  }
+  const hear = ({ type, data }: { type: string; data: Json }) => {
+    if (type === 'state') return setTold(toldOf(askedOf(data)))
+    if (type === 'again') return void reopen()
+    answers(type, askedOf(data))
+  }
+  const files = Object.fromEntries(['content', ...pictures.map((key) => `picture ${key}`)].map((key) => [key, key]))
+  return (
+    <Page title={name} fill nav="none" unsaved={told?.losing ?? false}>
+      <Bar file={file} name={name} told={told} surface={surface} onBack={() => void visit('get', get('/'))} />
+      <Surface key={`${file}.${turn}`} name="whiteboard" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, version, writable, person, me, pictures }} files={files} onMessage={hear} />
+    </Page>
+  )
+}

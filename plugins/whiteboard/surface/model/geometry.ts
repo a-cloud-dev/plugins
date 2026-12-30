@@ -136,7 +136,7 @@ export function path(line: Thing, find: Find): readonly Point[] {
 
 export function bounds(thing: Thing, find: Find): Rect {
   if (thing.kind === 'line') return grown(around(path(thing, find)), thing.width / 2)
-  if (thing.kind === 'pen') return grown(thing, thing.width / 2)
+  if (thing.kind === 'pen') return grown(around(pairs(thing.points, thing.x, thing.y)), thing.width / 2)
   if (thing.angle === 0) return thing
   const middle = centre(thing)
   return around(corners(thing).map((point) => turned(point, middle, thing.angle)))

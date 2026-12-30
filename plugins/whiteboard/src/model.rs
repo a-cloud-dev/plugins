@@ -1,8 +1,12 @@
+use acloud::blobs;
 use acloud::db::statement;
 use acloud::files::Entry;
 use acloud::prelude::*;
 
-pub use office_pdf_shared::{forget, keep_place, pin, place};
+pub use office_pdf_shared::{file_gone, forget, keep_place, person_gone, pin, place};
+
+const MOST_PICTURES: i64 = 300;
+const DAYS_KEPT: i64 = 3;
 
 #[derive(Table)]
 #[table(unique(person, file), index(person, pinned, seen))]
@@ -68,5 +72,41 @@ pub fn remember(entry: &Entry) -> Result<()> {
     .bind(entry.name.clone())
     .bind(Timestamp::now())
     .execute()?;
+    Ok(())
+}
+
+pub fn pictures(file: &str) -> Result<Vec<Picture>> {
+    statement(
+        r#"SELECT "id", "file", "key", "blob", "sent_at" FROM "picture"
+           WHERE "file" = $1 ORDER BY "sent_at" DESC, "id" DESC LIMIT $2"#,
+    )
+    .bind(file.to_owned())
+    .bind(MOST_PICTURES)
+    .rows()
+}
+
+pub fn keep_picture(file: &str, key: &str, blob: &str) -> Result<bool> {
+    let count = statement(
+        r#"INSERT INTO "picture" ("file", "key", "blob", "sent_at") VALUES ($1, $2, $3, $4)
+           ON CONFLICT ("file", "key") DO NOTHING"#,
+    )
+    .bind(file.to_owned())
+    .bind(key.to_owned())
+    .bind(blob.to_owned())
+    .bind(Timestamp::now())
+    .execute()?;
+    Ok(count > 0)
+}
+
+pub fn drop_old_pictures() -> Result<()> {
+    let old: Vec<(String,)> = statement(
+        r#"DELETE FROM "picture" WHERE "sent_at" < now() - make_interval(days => $1::int)
+           RETURNING "blob""#,
+    )
+    .bind(DAYS_KEPT)
+    .rows()?;
+    for (blob,) in old {
+        blobs::release(&blob)?;
+    }
     Ok(())
 }

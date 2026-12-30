@@ -1,0 +1,134 @@
+import { measurer } from '../draw/measure.ts'
+import { Stage } from '../draw/stage.ts'
+import { Page, type Area } from '../file/desk.ts'
+import { Pictures } from '../file/pictures.ts'
+import { FileShelf } from '../file/shelf.ts'
+import { Room } from '../live/room.ts'
+import { Store } from '../core/store.ts'
+import { Board } from '../model/board.ts'
+import type { Thing } from '../model/thing.ts'
+import { Clip } from './clip.ts'
+import { noMarks, type Desk } from './desk.ts'
+import { Editor } from './editor.ts'
+import { overlay } from './over.ts'
+import { Peers } from './peers.ts'
+import { Pointer } from './pointer.ts'
+
+export type Notice = 'kind' | 'size' | 'full' | 'sent' | 'much' | 'taken' | 'part'
+export type Asked = { readonly at: { readonly x: number; readonly y: number } }
+export type Extra = { readonly notice: { readonly what: Notice; readonly nth: number; readonly name: string } | null; readonly following: string | null; readonly comment: Asked | null }
+
+export type Session = {
+  readonly area: Area
+  readonly page: Page
+  readonly board: Board
+  readonly stage: Stage
+  readonly editor: Editor
+  readonly room: Room
+  readonly peers: Peers
+  readonly pointer: Pointer
+  readonly clip: Clip
+  readonly pictures: Pictures
+  readonly extra: Store<Extra>
+  readonly tell: (what: Notice, name?: string) => void
+  readonly follow: (key: string | null) => void
+  readonly menu: { open: (event: MouseEvent) => void }
+}
+
+const token = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+
+function colours(): { of: (signal: string) => string; clear: () => void } {
+  const known = new Map<string, string>()
+  const probe = document.createElement('i')
+  const of = (signal: string): string => {
+    const found = known.get(signal)
+    if (found) return found
+    probe.style.color = `var(--signal-${signal})`
+    document.body.append(probe)
+    const colour = getComputedStyle(probe).color
+    probe.remove()
+    known.set(signal, colour)
+    return colour
+  }
+  return { of, clear: () => known.clear() }
+}
+
+export async function begin(area: Area, host: HTMLElement, label: (thing: Thing) => string): Promise<Session> {
+  const page = new Page(area)
+  const measure = measurer()
+  const board = new Board()
+  const extra = new Store<Extra>({ notice: null, following: null, comment: null })
+  const tell = (what: Notice, name = ''): void => extra.set({ notice: { what, name, nth: (extra.get().notice?.nth ?? 0) + 1 } })
+  const parts: { room: Room | null; peers: Peers | null } = { room: null, peers: null }
+  const pictures = new Pictures(page, () => stage.again(), async () => void (await shelf.load().catch(() => undefined)))
+  const shelf = new FileShelf(page, pictures, measure)
+  const stage = new Stage({ host, board, measure, picture: pictures.get, label })
+  const content = await shelf.first()
+  const editor = new Editor({ board, stage, measure, me: area.data.person, onChange: () => parts.room?.soon() })
+  const room = new Room({ join: (handlers) => area.live.join('file', area.data.file, handlers), shelf, board, onSignal: (from, data) => parts.peers?.hear(from, data) }, content)
+  const signals = colours()
+  const peers = new Peers(room, stage, board, signals.of)
+  Object.assign(parts, { room, peers })
+  const desk: Desk = { editor, marks: noMarks(), preview: (things) => peers.lift(things), settle: () => peers.lift([]) }
+  const clip = new Clip(editor, pictures, measure, { refused: tell, board: (text) => void clip.board(text) })
+  const follow = (key: string | null): void => {
+    if (key === peers.following) return
+    peers.followed(key)
+    extra.set({ following: key })
+  }
+  peers.onFollowed = () => extra.set({ following: null })
+  const menu = { open: (_event: MouseEvent): void => undefined }
+  const pointer = new Pointer(host, desk, {
+    onPoint: (at) => {
+      peers.point(at)
+      clip.point(at)
+    },
+    onComment: (at) => extra.set({ comment: { at } }),
+    onMenu: (event) => menu.open(event),
+    onPanned: () => follow(null),
+  })
+  const tint = (): { tint: string; paper: string } => ({ tint: token('--ring') || '#5e6ad2', paper: token('--background') || '#ffffff' })
+  let tints = tint()
+  stage.over = overlay(desk, peers, () => pointer.isTouch, () => tints)
+  const look = (view: typeof stage.view): void => {
+    editor.store.set({ view })
+    peers.look()
+  }
+  stage.onView = look
+  stage.dark = area.theme.dark
+  area.onTheme(({ dark }) => {
+    stage.dark = dark
+    signals.clear()
+    tints = tint()
+    stage.again()
+  })
+  watching({ editor, room, tell, peers })
+  editor.store.set({ writes: area.data.writable })
+  return { area, page, board, stage, editor, room, peers, pointer, clip, pictures, extra, tell, follow, menu }
+}
+
+function watching({ editor, room, tell, peers }: Pick<Session, 'editor' | 'room' | 'tell' | 'peers'>): void {
+  let refused = 0
+  let editing: string | null = null
+  room.store.subscribe(() => {
+    const { writes, refused: now, state } = room.store.get()
+    if (now > refused) tell('part')
+    refused = now
+    if (state !== 'opening' && writes !== editor.state.writes) {
+      editor.store.set({ writes })
+      if (!writes) {
+        editor.edit(null)
+        editor.use('select')
+      }
+    }
+  })
+  editor.takenBy = (id) => room.members.others.find(({ about }) => about.edit === id)?.name ?? null
+  editor.onTaken = (name) => tell('taken', name)
+  editor.store.subscribe(() => {
+    if (editor.state.editing === editing) return
+    editing = editor.state.editing
+    room.members.say({ edit: editing })
+  })
+  peers.look()
+}
+

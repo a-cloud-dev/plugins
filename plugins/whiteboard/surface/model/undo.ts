@@ -25,6 +25,10 @@ export class Undo {
     return this.undone.length > 0
   }
 
+  touches(id: string): boolean {
+    return this.done.at(-1)?.back.get(id)?.kind === 'del'
+  }
+
   run(changes: Changes): void {
     if (changes.size === 0) return
     const turn = this.turn(changes)

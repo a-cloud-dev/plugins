@@ -1,0 +1,138 @@
+import { text } from '@a-cloud/ui/surface'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { choose } from '../core/menu.ts'
+import { useStore } from '../core/store.ts'
+import { useWords } from '../core/words.ts'
+import { measurer } from '../draw/measure.ts'
+import { linkOf } from '../model/check.ts'
+import { listen } from '../tools/keys.ts'
+import { more } from '../tools/menus.ts'
+import type { Session } from '../tools/session.ts'
+import { Chosen } from './Chosen.tsx'
+import { Notices } from './Notices.tsx'
+import { Outline } from './Outline.tsx'
+import { People } from './People.tsx'
+import { Tools } from './Tools.tsx'
+import { Writing } from './Writing.tsx'
+import { Zoom } from './Zoom.tsx'
+
+const PICTURES = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif,.excalidraw'
+
+function useBar(session: Session): void {
+  const { editor, room, area } = session
+  useEffect(() => {
+    let last = ''
+    const tell = (): void => {
+      const { canUndo, canRedo, writes } = editor.state
+      const { state, saved } = room.store.get()
+      const isUnsent = !room.isQuiet
+      const now = { undo: canUndo, redo: canRedo, writes, state, saved: isUnsent && saved === 'saved' ? 'waiting' : saved, losing: isUnsent || (saved !== 'saved' && room.members.leads) }
+      const written = JSON.stringify(now)
+      if (written === last) return
+      last = written
+      area.send('state', now)
+    }
+    const stops = [editor.store.subscribe(tell), room.store.subscribe(tell)]
+    const timer = setInterval(tell, 500)
+    tell()
+    return () => {
+      stops.forEach((stop) => stop())
+      clearInterval(timer)
+    }
+  }, [session])
+}
+
+function useLinking(session: Session): () => void {
+  const say = useWords()
+  return async () => {
+    const { editor, area } = session
+    const [thing] = editor.chosen
+    if (!thing) return
+    const ask = async (value: string, wrong?: string): Promise<void> => {
+      const answer = await area.dialog({ title: say(['Link', 'Link']), confirm: say(['Apply', 'Übernehmen']), fields: { address: text(say(['Address', 'Adresse']), { value, example: 'https://', maxLength: 2000 }) }, ...(wrong ? { errors: { address: wrong } } : {}) })
+      if (!answer) return
+      const wanted = answer.values.address.trim()
+      const link = linkOf(/^[\w-]+(\.[\w-]+)+/.test(wanted) ? `https://${wanted}` : wanted)
+      if (wanted !== '' && !link) return ask(wanted, say(['Only web and mail addresses are possible', 'Möglich sind nur Web- und Mailadressen']))
+      editor.patch([[thing.id, { link }]])
+    }
+    await ask(thing.link ?? '')
+  }
+}
+
+export function Board({ session }: { session: Session }) {
+  const say = useWords()
+  const { editor, area, clip, pointer } = session
+  const picker = useRef<HTMLInputElement>(null)
+  const writes = useStore(editor.store, (state) => state.writes)
+  const isEmpty = useStore(editor.store, () => session.board.size === 0)
+  const [isOver, setOver] = useState(false)
+  const measure = useMemo(measurer, [])
+  const link = useLinking(session)
+  const doing = { comment: null, link: () => void link() }
+  useBar(session)
+  useEffect(() => {
+    session.menu.open = (event) => {
+      if (editor.state.chosen.size > 0 && editor.state.writes) void choose({ menu: area.menu, say, at: event, words: ['More', 'Mehr'] }, more(editor, doing))
+    }
+  })
+  useEffect(() => {
+    const stop = listen(editor, pointer, {})
+    const isWriting = (event: Event): boolean => event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement
+    const copy = (event: ClipboardEvent): void => void (!isWriting(event) && clip.copy(event, false))
+    const cut = (event: ClipboardEvent): void => void (!isWriting(event) && clip.copy(event, true))
+    const paste = (event: ClipboardEvent): void => void (!isWriting(event) && clip.paste(event))
+    addEventListener('copy', copy)
+    addEventListener('cut', cut)
+    addEventListener('paste', paste)
+    const run = area.onMessage(({ type, data }) => {
+      if (type !== 'run') return
+      if (data === 'undo') editor.undo()
+      if (data === 'redo') editor.redo()
+    })
+    return () => {
+      stop()
+      run()
+      removeEventListener('copy', copy)
+      removeEventListener('cut', cut)
+      removeEventListener('paste', paste)
+    }
+  }, [session])
+  useEffect(() => {
+    const over = (event: DragEvent): void => {
+      event.preventDefault()
+      setOver(event.type === 'dragover' && editor.state.writes)
+      if (event.type !== 'drop' || !event.dataTransfer || !editor.state.writes) return
+      const { x, y, zoom } = session.stage.view
+      void clip.files([...event.dataTransfer.files], { x: event.clientX / zoom + x, y: event.clientY / zoom + y })
+    }
+    const names = ['dragover', 'dragleave', 'drop'] as const
+    names.forEach((name) => addEventListener(name, over))
+    return () => names.forEach((name) => removeEventListener(name, over))
+  }, [session])
+  return (
+    <>
+      <Writing session={session} measure={measure} />
+      {writes ? <Tools session={session} onPicture={() => picker.current?.click()} /> : <p className="tray only">{say(['Only looking', 'Nur ansehen'])}</p>}
+      <Chosen session={session} doing={doing} />
+      <People session={session} />
+      <Zoom session={session} />
+      <Notices session={session} />
+      {isEmpty && writes ? <p className="hint">{say(['This board is empty. Take a tool, or press twice to write.', 'Dieses Board ist leer. Nimm ein Werkzeug oder drücke zweimal, um zu schreiben.'])}</p> : null}
+      {isOver ? <div className="landing" aria-hidden /> : null}
+      <Outline session={session} />
+      <input
+        ref={picker}
+        type="file"
+        accept={PICTURES}
+        multiple
+        hidden
+        onChange={(event) => {
+          const files = [...(event.target.files ?? [])]
+          event.target.value = ''
+          void clip.files(files, editor.middle())
+        }}
+      />
+    </>
+  )
+}

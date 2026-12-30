@@ -105,7 +105,7 @@ export function freshId(length = 14): string {
   return [...crypto.getRandomValues(new Uint8Array(length))].map((byte) => LETTERS[byte % LETTERS.length]).join('')
 }
 
-export const round = (value: number): number => Math.round(value * 100) / 100
+export const round = (value: number): number => Math.round(value * 100) / 100 + 0
 
 export const isBoxed = ({ kind }: Thing): boolean => kind !== 'line' && kind !== 'pen'
 

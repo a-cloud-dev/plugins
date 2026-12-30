@@ -1,0 +1,34 @@
+category = "office"
+icon = "assets/icon.svg"
+
+[names]
+en = "Whiteboard"
+de = "Whiteboard"
+
+[summaries]
+en = "Think together on one large board: notes, shapes, arrows and pictures."
+de = "Gemeinsam auf einem großen Board denken: Notizzettel, Formen, Pfeile und Bilder."
+
+[descriptions]
+en = """
+A board without edges for notes, text, shapes, arrows, drawings and pictures. Arrows stay attached when you move what they point to. Group, align and tidy up what you have chosen, and keep areas together in frames.
+
+Several people work on a board at the same time and see each other's pointers. If the connection breaks, go on working: your changes follow as soon as it is back.
+
+A board is an ordinary file in Files. You share, copy, move and restore it there, and everybody has the rights they have on the file. The format is open, so other programs can read it too.
+"""
+de = """
+Ein Board ohne Rand für Notizzettel, Text, Formen, Pfeile, Zeichnungen und Bilder. Pfeile bleiben verbunden, wenn du verschiebst, worauf sie zeigen. Gruppiere, richte aus und räume auf, was du ausgewählt hast, und halte Bereiche in Rahmen zusammen.
+
+Mehrere Personen arbeiten gleichzeitig an einem Board und sehen gegenseitig ihre Zeiger. Reißt die Verbindung ab, arbeite einfach weiter: Deine Änderungen folgen, sobald sie wieder da ist.
+
+Ein Board ist eine gewöhnliche Datei in Dateien. Dort teilst, kopierst, verschiebst und stellst du es wieder her, und alle haben die Rechte, die sie an der Datei haben. Das Format ist offen, deshalb können es auch andere Programme lesen.
+"""
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-30"
+
+[changelog.entries]
+en = ["The first version."]
+de = ["Die erste Version."]
