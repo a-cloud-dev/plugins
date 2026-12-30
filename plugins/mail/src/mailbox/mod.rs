@@ -19,8 +19,8 @@ pub use delivery::{
     Absence, Act, Look, Rule, absence, rules, set_absence, set_rules, set_signature, signature,
 };
 pub use read::{
-    Drawn, drawn, heads, letter, letters, letters_without_text, lines, part, source, still,
-    unanswered,
+    Drawn, drawn, failed, heads, lately_read, letter, letters, letters_without_text, lines, part,
+    source, still, unanswered,
 };
 pub use types::{
     Contact, Fate, Folder, Group, Handed, Head, Identity, Kind, Letter, Part, Suggested, Taken,
@@ -32,7 +32,8 @@ pub use write::{
 
 pub const TALKS_AT_ONCE: usize = 50;
 const MOST_IN_A_GROUP: u32 = 100;
-const GROUPS_LOOKED_AT: u32 = 8;
+const FOUND_AT_ONCE: u32 = 50;
+const GROUPS_OFFERED: usize = 8;
 pub const LETTERS_AT_ONCE: usize = 20;
 
 #[derive(Clone, Default)]
@@ -188,7 +189,7 @@ pub fn groups(text: &str) -> Result<Vec<Suggested>> {
     if store::domains()?.is_empty() {
         return Ok(Vec::new());
     }
-    let mut found = directory::find(text, GROUPS_LOOKED_AT)?;
+    let mut found = directory::find(text, FOUND_AT_ONCE)?;
     found.retain(|one| one.kind == PartyKind::Group);
     let mut offered = Vec::new();
     for one in found {
@@ -202,6 +203,9 @@ pub fn groups(text: &str) -> Result<Vec<Suggested>> {
                 address: String::new(),
                 group: Some(Group { id: one.id, count }),
             });
+        }
+        if offered.len() == GROUPS_OFFERED {
+            break;
         }
     }
     Ok(offered)

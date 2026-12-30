@@ -10,12 +10,13 @@ use crate::outbox::Outbox;
 use crate::people::Me;
 use crate::places::Place;
 use crate::snooze;
-use crate::spam;
 use crate::tables::{Mute, NewMute};
 use crate::twins::twins;
 use crate::undo::{self, Marked, Moved, Undo};
 use crate::weight;
 use crate::wishes;
+
+mod spam;
 
 const MOST: usize = 500;
 const A_STEP: u32 = 100;
@@ -80,20 +81,6 @@ impl<'a> Doer<'a> {
             by_hand: true,
             ..self
         }
-    }
-
-    fn learn(&mut self, spam: bool) -> Result<()> {
-        if !self.by_hand {
-            return Ok(());
-        }
-        let heads = match spam {
-            true => self.outside(&[Kind::Spam, Kind::Sent, Kind::Drafts])?,
-            false => self.within(Kind::Spam)?,
-        };
-        let heads = heads.into_iter().filter(|head| !self.me.is(&head.address));
-        let learned = heads.map(|head| spam::learn(&self.me.id, head, spam));
-        self.undo.learned = learned.collect::<Result<_>>()?;
-        Ok(())
     }
 
     fn within(&self, kind: Kind) -> Result<Vec<&Head>> {
@@ -331,16 +318,8 @@ impl<'a> Doer<'a> {
                 self.moving(&chosen, &trash)?;
             }
             "delete" => self.delete()?,
-            "spam" => {
-                self.learn(true)?;
-                let chosen = ids(self.outside(&[Kind::Spam, Kind::Sent, Kind::Drafts])?);
-                let spam = self.folders.of(Kind::Spam)?.to_owned();
-                self.moving(&chosen, &spam)?;
-            }
-            "inbox" => {
-                self.learn(false)?;
-                self.move_to_inbox()?;
-            }
+            "spam" => self.condemn()?,
+            "inbox" => self.acquit()?,
             "read" => {
                 let chosen = ids(self.heads.iter().filter(|head| !head.read));
                 self.marking(chosen, read(true))?;

@@ -11,6 +11,7 @@ use crate::mailbox::{self, Folders, Letter, Narrow, Part};
 use crate::peek;
 use crate::people::Me;
 use crate::prefs;
+use crate::spam;
 use crate::subscriptions;
 
 const SIFTED_AT_ONCE: usize = 100;
@@ -179,13 +180,14 @@ fn entry(page: &str, about: &Subject, letter: &Letter, is_deep: bool) -> Entry {
 fn put(
     me: &Me,
     about: &Subject,
-    sorter: &Sorter<'_>,
+    (sorter, folders): (&Sorter<'_>, &Folders),
     talks: &[String],
     mut fresh: Option<&mut Fresh<'_>>,
 ) -> Result<()> {
     let mut heads = mailbox::heads(talks)?;
     sorter.meet(&heads)?;
-    if sorter.spare_known(&heads)? {
+    let is_released = spam::release_known(&heads, sorter, folders)?;
+    if sorter.spare_known(&heads)? || is_released {
         heads = mailbox::heads(talks)?;
     }
     let page = connected::page(&me.id, "all")?;
@@ -230,7 +232,13 @@ pub fn step() -> Result<Progress> {
     let news = mailbox::news(&row.index_token, NEWS_A_STEP)?;
     if !row.index_token.is_empty() {
         let mut fresh = Fresh::since(row.told, newest, &me, &folders)?;
-        put(&me, &about, &sorter, &news.talks, Some(&mut fresh))?;
+        put(
+            &me,
+            &about,
+            (&sorter, &folders),
+            &news.talks,
+            Some(&mut fresh),
+        )?;
     }
     if !news.more && newest != row.told {
         prefs::keep_told(row.id, newest)?;
@@ -242,7 +250,7 @@ pub fn step() -> Result<Progress> {
         let after = (!place.is_empty()).then_some(place.as_str());
         let page = mailbox::talks(&Narrow::default(), after, TALKS_A_STEP)?;
         let talks = page.talks;
-        put(&me, &about, &sorter, &talks, None)?;
+        put(&me, &about, (&sorter, &folders), &talks, None)?;
         complete = page.next.is_none();
         place = page.next.unwrap_or_default();
     }

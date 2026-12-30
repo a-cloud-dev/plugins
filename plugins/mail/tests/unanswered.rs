@@ -125,3 +125,34 @@ fn a_question_to_hidden_receivers_only_is_not_reminded_of() {
     days_pass(&mut post, 4);
     assert_eq!(open(&mut post), ["Oars"]);
 }
+
+#[test]
+fn own_copies_automatic_replies_and_spam_are_no_answer() {
+    let mut post = Post::start();
+    write(&mut post, "Boat", "Is nine fine?");
+    days_pass(&mut post, 4);
+    post.arrive("1@example.org", "Re: Boat", "Is nine fine?");
+    assert_eq!(open(&mut post), ["Boat"], "the own copy");
+    let away = "Re: Boat\r\nAuto-Submitted: auto-replied";
+    post.arrive("lena@example.com", away, "I am away");
+    assert_eq!(open(&mut post), ["Boat"], "an automatic reply");
+    post.arrive("prize@example.net", "Re: Boat", "Buy");
+    let talk = post.row("/", "Boat")["id"].clone();
+    assert_eq!(open(&mut post), Vec::<String>::new());
+    post.deed("spam", &[talk.as_str().unwrap()], "inbox", "");
+    assert_eq!(open(&mut post), ["Boat"], "a mail in Spam");
+
+    let listed =
+        "Re: Boat\r\nList-Id: <crew.example.com>\r\nList-Unsubscribe: <https://example.com/x>";
+    post.arrive("lena@example.com", listed, "Yes");
+    assert_eq!(open(&mut post), Vec::<String>::new(), "through a list");
+}
+
+#[test]
+fn a_later_mail_of_ones_own_ends_the_reminder() {
+    let mut post = Post::start();
+    write(&mut post, "Boat", "Is nine fine?");
+    days_pass(&mut post, 4);
+    write(&mut post, "Re: Boat", "Found it.");
+    assert_eq!(open(&mut post), Vec::<String>::new());
+}

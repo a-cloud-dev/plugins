@@ -29,7 +29,7 @@ pub use queue::{FIRST_LOOK, Outcome, Task, claim, hold, hurry, look_soon, settle
 pub use rest::sweep;
 pub use visits::{goes_on, release};
 
-const MARK: &str = "mailbox:";
+pub const MARK: &str = "mailbox:";
 const ON: &str = "on";
 const OWN: &str = "own";
 

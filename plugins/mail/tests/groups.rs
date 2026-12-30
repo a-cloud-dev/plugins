@@ -84,3 +84,19 @@ fn a_file_is_chosen_whatever_the_number_of_people() {
         assert_eq!(post.ask("/files/chosen", input)["outside"], outside);
     }
 }
+
+#[test]
+fn many_people_of_the_same_name_do_not_hide_the_groups() {
+    let mut post = Post::start();
+    let mut people = post.app.stand_ins();
+    for id in 10..40 {
+        people.add_person(&id.to_string(), &format!("Rowan {id}"));
+    }
+    for id in 50..60 {
+        people.add_group(&id.to_string(), &format!("Rowing {id}"), &["1", "2"]);
+    }
+    drop(people);
+    let found = Post::told(post.get("/suggest?text=row"));
+    let groups = found.as_array().unwrap().iter();
+    assert_eq!(groups.filter(|one| one["group"].is_object()).count(), 8);
+}

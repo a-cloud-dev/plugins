@@ -25,7 +25,7 @@ const ACTS_BY_ITSELF: [&str; 14] = [
     "DELETE FROM lesson WHERE person = $1",
     "DELETE FROM weight WHERE person = $1",
     "UPDATE preference SET index_token = '', index_place = '', indexed_all = false,
-     notices = 'main' WHERE person = $1",
+     notices = 'main', reminders = false WHERE person = $1",
 ];
 
 pub fn all(person: &str) -> Result<Vec<Inherited>> {

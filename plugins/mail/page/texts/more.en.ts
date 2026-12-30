@@ -215,6 +215,8 @@ export const settingsEn = {
   'unanswered.hide': 'Do not remind me',
   'group.one': 'Group, {n} person',
   'group.more': 'Group, {n} people',
+  'group.adding': 'Its people are being added',
+  'recipient.adding': 'The people of “{address}” are still being added. Send again in a moment.',
   'pref.notices': 'Tell me about new mail',
   'pref.notices.main': 'Only in the tab Primary',
   'pref.notices.all': 'All in the inbox',

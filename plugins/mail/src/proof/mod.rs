@@ -99,6 +99,10 @@ impl Proof {
         self.dmarc == Outcome::Fail && self.wish != Wish::Nothing
     }
 
+    pub fn has_failed(&self) -> bool {
+        self.dmarc == Outcome::Fail || (self.spf == Outcome::Fail && self.dkim != Outcome::Pass)
+    }
+
     pub fn is_open(&self) -> bool {
         let is_known = |one: Outcome| matches!(one, Outcome::Pass | Outcome::Later);
         !is_known(self.spf) && !is_known(self.dkim)

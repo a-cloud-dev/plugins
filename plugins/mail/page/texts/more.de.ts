@@ -215,6 +215,8 @@ export const settingsDe = {
   'unanswered.hide': 'Nicht erinnern',
   'group.one': 'Gruppe, {n} Person',
   'group.more': 'Gruppe, {n} Personen',
+  'group.adding': 'Die Personen werden eingefügt',
+  'recipient.adding': 'Die Personen von „{address}“ werden noch eingefügt. Sende gleich noch einmal.',
   'pref.notices': 'Über neue E-Mails benachrichtigen',
   'pref.notices.main': 'Nur im Tab Allgemein',
   'pref.notices.all': 'Alle im Posteingang',

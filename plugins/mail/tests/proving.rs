@@ -4,7 +4,7 @@ use super::kit::Post;
 
 const RULE: &str = "v=DMARC1; p=reject";
 
-fn deliver(post: &mut Post, sender: &str, from: &str, subject: &str) {
+pub fn deliver(post: &mut Post, sender: &str, from: &str, subject: &str) {
     let mail = format!(
         "EHLO mx.example.net\r\nMAIL FROM:<{sender}>\r\nRCPT TO:<1@example.org>\r\nDATA\r\n\
          From: Lena <{from}>\r\nSubject: {subject}\r\n\
@@ -18,7 +18,7 @@ fn deliver(post: &mut Post, sender: &str, from: &str, subject: &str) {
     assert!(said.contains("250 2.0.0 Message accepted"), "{said}");
 }
 
-fn know(post: &mut Post, name: &str, text: &str) {
+pub fn know(post: &mut Post, name: &str, text: &str) {
     post.app.stand_ins().names.txt(name, &[text]);
 }
 

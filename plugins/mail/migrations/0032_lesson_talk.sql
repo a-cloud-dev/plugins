@@ -1,0 +1,1 @@
+ALTER TABLE "lesson" ADD COLUMN "talk" text NOT NULL DEFAULT '';

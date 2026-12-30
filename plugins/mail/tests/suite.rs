@@ -91,6 +91,8 @@ mod spam;
 #[cfg(test)]
 mod spam_effect;
 #[cfg(test)]
+mod spam_known;
+#[cfg(test)]
 mod taking_back;
 #[cfg(test)]
 mod tidying;

@@ -96,3 +96,16 @@ pub fn newest() -> Result<i64> {
     let found = statement("SELECT id FROM letter ORDER BY id DESC LIMIT 1").one::<(i64,)>()?;
     Ok(found.map_or(0, |(id,)| id))
 }
+
+pub fn lately_read(person: &str, folder: i64, limit: i64) -> Result<Vec<String>> {
+    let found = statement(
+        "SELECT l.subject FROM letter l WHERE l.person = $1 AND EXISTS
+           (SELECT 1 FROM slot s WHERE s.letter = l.id AND s.folder = $2 AND s.seen)
+         ORDER BY l.arrived_at DESC LIMIT $3",
+    )
+    .bind(person.to_owned())
+    .bind(folder)
+    .bind(limit)
+    .rows::<(String,)>()?;
+    Ok(found.into_iter().map(|(subject,)| subject).collect())
+}

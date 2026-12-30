@@ -1,5 +1,5 @@
 {
-  "migration": 31,
+  "migration": 32,
   "floor": 15,
   "tables": [
     {
@@ -1103,6 +1103,14 @@
         },
         {
           "name": "message",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "talk",
           "type": "text",
           "nullable": false,
           "unique": false,

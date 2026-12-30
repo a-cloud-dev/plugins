@@ -196,6 +196,7 @@ pub struct Lesson {
     #[person(goes)]
     pub person: String,
     pub message: String,
+    pub talk: String,
     pub address: String,
     pub words: String,
     pub spam: bool,

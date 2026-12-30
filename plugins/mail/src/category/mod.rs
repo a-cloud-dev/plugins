@@ -129,7 +129,6 @@ impl<'a> Sorter<'a> {
             .into_iter()
             .filter(|head| !head.draft && !self.me.is(&head.address))
             .map(|head| head.address.to_lowercase())
-            .filter(|address| !self.taught.contains_key(address))
             .collect();
         let senders: Vec<String> = senders.into_iter().collect();
         self.books

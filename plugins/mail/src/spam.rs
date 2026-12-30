@@ -1,9 +1,11 @@
 use std::collections::{BTreeSet, HashMap};
+use std::slice;
 
 use acloud::prelude::*;
 
 use crate::category::Sorter;
-use crate::mailbox::{self, Folders, Head, Kind, Narrow};
+use crate::connected;
+use crate::mailbox::{self, Folders, Head, Kind, Marks};
 use crate::store;
 use crate::tables::{Lesson, NewLesson};
 
@@ -13,9 +15,10 @@ const LONGEST: usize = 40;
 const MOST_WORDS: usize = 20;
 const OFTEN: usize = 2;
 const CLEARLY: usize = 3;
-const LOOKED_BACK: u32 = 100;
+const LOOKED_BACK: i64 = 300;
 const ENOUGH: usize = 3;
 const REPORTERS: i64 = 2;
+const GUESSED: &str = "$guessed";
 
 #[data]
 pub struct Learned {
@@ -48,6 +51,7 @@ pub fn learn(person: &str, head: &Head, spam: bool) -> Result<Learned> {
     Lesson::insert(NewLesson {
         person: person.to_owned(),
         message: head.id.clone(),
+        talk: head.talk.clone(),
         address: head.address.to_lowercase(),
         words: words.join(" "),
         spam,
@@ -77,10 +81,13 @@ pub fn unlearn(person: &str, learned: &Learned) -> Result<()> {
 
 fn is_reported(address: &str) -> Result<bool> {
     let counted = acloud::db::statement(
-        "SELECT count(DISTINCT person) FILTER (WHERE spam), count(*) FILTER (WHERE NOT spam) \
-         FROM lesson WHERE address = $1",
+        "SELECT count(DISTINCT coalesce(c.person, i.person, l.person)) FILTER (WHERE l.spam), \
+           count(*) FILTER (WHERE NOT l.spam) \
+         FROM lesson l LEFT JOIN connected c ON l.person = $2 || c.id \
+         LEFT JOIN inherited i ON i.owner = l.person WHERE l.address = $1",
     )
     .bind(address.to_owned())
+    .bind(connected::MARK.to_owned())
     .one::<(i64, i64)>()?;
     let (reporters, doubts) = counted.unwrap_or_default();
     if reporters < REPORTERS || doubts > 0 {
@@ -97,21 +104,45 @@ pub struct Nose {
 }
 
 fn everyday(folders: &Folders) -> Result<HashMap<String, usize>> {
-    let folder = folders.of(Kind::Inbox)?;
-    let inbox = Narrow {
-        folder: Some(folder.to_owned()),
-        ..Narrow::default()
-    };
-    let talks = mailbox::talks(&inbox, None, LOOKED_BACK)?.talks;
     let mut found = HashMap::new();
-    let mut heads = mailbox::heads(&talks)?;
-    heads.retain(|head| head.read && head.is_in(folder));
-    for head in &heads {
-        for word in words(&head.subject) {
+    for subject in mailbox::lately_read(folders.of(Kind::Inbox)?, LOOKED_BACK)? {
+        for word in words(&subject) {
             *found.entry(word).or_default() += 1;
         }
     }
     Ok(found)
+}
+
+fn guessed(messages: &[String], is_guessed: bool) -> Result<()> {
+    let (add, remove) = match is_guessed {
+        true => (vec![GUESSED.to_owned()], Vec::new()),
+        false => (Vec::new(), vec![GUESSED.to_owned()]),
+    };
+    let marks = Marks {
+        add,
+        remove,
+        ..Marks::default()
+    };
+    mailbox::mark(messages, &marks)
+}
+
+pub fn release_known(heads: &[Head], sorter: &Sorter<'_>, folders: &Folders) -> Result<bool> {
+    let marked = heads
+        .iter()
+        .filter(|head| head.labels.iter().any(|label| label == GUESSED));
+    let marked: Vec<&Head> = marked.collect();
+    if marked.is_empty() {
+        return Ok(false);
+    }
+    let all: Vec<String> = marked.iter().map(|head| head.id.clone()).collect();
+    guessed(&all, false)?;
+    let (spam, failed) = (folders.of(Kind::Spam)?, mailbox::failed(&all)?);
+    let known = marked.into_iter().filter(|head| {
+        head.is_in(spam) && sorter.is_in_books(&head.address) && !failed.contains(&head.id)
+    });
+    let known: Vec<String> = known.map(|head| head.id.clone()).collect();
+    mailbox::move_to(&known, folders.of(Kind::Inbox)?)?;
+    Ok(true)
 }
 
 impl Nose {
@@ -130,7 +161,12 @@ impl Nose {
             for word in row.words.split_whitespace().map(str::to_owned) {
                 if !row.spam {
                     nose.good.insert(word);
-                } else if heard.insert((row.address.clone(), word.clone())) {
+                    continue;
+                }
+                let is_new_sender = heard.insert((row.address.clone(), word.clone()));
+                let is_new_talk =
+                    row.talk.is_empty() || heard.insert((row.talk.clone(), word.clone()));
+                if is_new_sender && is_new_talk {
                     *nose.spam.entry(word).or_default() += 1;
                 }
             }
@@ -159,6 +195,10 @@ impl Nose {
         if !is_suspect || sorter.knows(&address)? {
             return Ok(false);
         }
-        Ok(is_reported || self.smells(&head.subject, &everyday(folders)?))
+        let is_bad = is_reported || self.smells(&head.subject, &everyday(folders)?);
+        if is_bad {
+            guessed(slice::from_ref(&head.id), true)?;
+        }
+        Ok(is_bad)
     }
 }

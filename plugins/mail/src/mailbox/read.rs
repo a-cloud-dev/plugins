@@ -3,7 +3,7 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use super::types::{Head, Letter};
-use super::{LETTERS_AT_ONCE, TALKS_AT_ONCE, number, numbers, person};
+use super::{LETTERS_AT_ONCE, TALKS_AT_ONCE, names, number, numbers, person};
 use crate::drawn;
 use crate::mime;
 use crate::store::{self, Content};
@@ -23,6 +23,15 @@ pub fn heads(talks: &[String]) -> Result<Vec<Head>> {
 pub fn lines(ids: &[String]) -> Result<Vec<Head>> {
     let found = store::rows(&person()?, &numbers(ids), false)?;
     Ok(found.into_iter().map(Head::from).collect())
+}
+
+pub fn failed(ids: &[String]) -> Result<Vec<String>> {
+    let found = store::failed(&person()?, &numbers(ids))?;
+    Ok(names(&found))
+}
+
+pub fn lately_read(folder: &str, limit: i64) -> Result<Vec<String>> {
+    store::lately_read(&person()?, number(folder)?, limit)
 }
 
 pub fn unanswered(sent: &str, word: &str) -> Result<Vec<Head>> {

@@ -125,6 +125,7 @@ fn nothing_the_person_had_set_up_acts_any_longer() {
         "SELECT count(*) FROM snooze",
         "SELECT count(*) FROM outgoing",
         "SELECT count(*) FROM parcel WHERE state = 'waiting'",
+        "SELECT count(*) FROM preference WHERE person = '1' AND reminders",
     ] {
         assert_eq!(count(&mut post, table), 0, "{table}");
     }

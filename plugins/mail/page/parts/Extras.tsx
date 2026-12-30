@@ -1,6 +1,7 @@
 import { Dialog, List, ListItem, Menu, useState, useT } from '@a-cloud/ui'
 import { get, post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
+import { isAddress } from '../shared/people.ts'
 import type { Texts } from '../shared/format.ts'
 import type { Frame, TemplateRow } from '../shared/types.ts'
 import type { Compose } from '../state/useCompose.ts'
@@ -59,7 +60,7 @@ export function Extras({ frame, compose, teller, writing }: Props) {
       {saving ? <TemplateDialog start={{ name: writing.subject, subject: writing.subject, body: signed(writing.body, signature, undefined) }} teller={teller} onClose={() => setSaving(false)} onSave={(input) => teller.ask('post', post('/templates'), input)} /> : null}
       <FromFiles
         open={picking}
-        people={[...writing.to, ...writing.cc, ...writing.bcc].map((one) => one.address)}
+        people={[...writing.to, ...writing.cc, ...writing.bcc].map((one) => one.address).filter(isAddress)}
         teller={teller}
         onCopy={compose.attachDrive}
         onLink={(file) => {
