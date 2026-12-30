@@ -12,6 +12,10 @@ path = "/.well-known/carddav"
 name = { en = "Finding the contacts by the address of the server", de = "Finden der Kontakte über die Adresse des Servers" }
 redirect = "/remote.php/dav/"
 
+[notifications.received]
+en = "Address books of a removed person are yours now, also their private contacts."
+de = "Die Adressbücher einer entfernten Person gehören jetzt dir, auch private Kontakte."
+
 [dav]
 compliance = ["addressbook", "extended-mkcol"]
 

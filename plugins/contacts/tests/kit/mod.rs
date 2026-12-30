@@ -238,11 +238,14 @@ impl Kit {
     }
 
     pub fn share_with_group(&mut self, book: &str, group: &str, right: Right) {
+        self.share_with(book, &Party::Group(group.to_owned()), right);
+    }
+
+    pub fn share_with(&mut self, book: &str, party: &Party, right: Right) {
         let shelves = self.shelves();
         let shelf = shelves.iter().find(|shelf| shelf.id == book);
         let shelf = shelf.expect("the address book");
-        let party = Party::Group(group.to_owned());
-        let given = self.app.run(|| shelf::grant(shelf, &party, right));
+        let given = self.app.run(|| shelf::grant(shelf, party, right));
         given.expect("shared");
     }
 }

@@ -78,10 +78,16 @@ test('the directory lists people of the cloud and searches among them', async ()
   expect(page.visits.at(-1)).toMatchObject({ method: 'get', path: '/directory?q=ber' })
 })
 
-test('the card of a colleague shows what the directory knows and leads to the saved contact', async () => {
-  const card = { colleague: anna, time_zone: 'Asia/Tokyo', saved: [{ id: 4, name: 'Anna Berg' }] }
-  const page = await openPage({ view: 'DirectoryCard', data: JSON.parse(JSON.stringify({ frame, card })) })
-  expect(page.find('Property', 'User name').props.copy).toBe('anna')
-  expect(page.find('Property', 'Local time')).toBeTruthy()
-  expect(page.find('ListItem', 'Anna Berg').props.to).toBe('/c/4')
+const cardOf = (changes: object) => openPage({ view: 'DirectoryCard', data: JSON.parse(JSON.stringify({ frame, card: { colleague: anna, time_zone: 'Asia/Tokyo', saved: [], books: [], is_me: false, ...changes } })) })
+
+test('the card of a colleague offers the contact, or to make one with the name', async () => {
+  const fresh = await cardOf({ books: [{ id: 'b9', name: 'Crew', is_theirs: true }] })
+  expect(fresh.find('Property', 'User name').props.copy).toBe('anna')
+  expect(fresh.find('Property', 'Local time')).toBeTruthy()
+  expect(fresh.find('Button', 'Add to contacts').props.to).toBe('/new?name=Anna%20Berg')
+  expect(fresh.find('ListItem', 'Crew').props).toMatchObject({ description: 'Anna Berg shares it with you', to: '/?book=b9' })
+  const saved = await cardOf({ saved: [{ id: 4, name: 'Anna Berg' }] })
+  expect(saved.find('Button', 'Open contact').props.to).toBe('/c/4')
+  const mine = await cardOf({ is_me: true })
+  expect(() => mine.find('Button', 'Add to contacts')).toThrow()
 })

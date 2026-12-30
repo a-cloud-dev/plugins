@@ -3,6 +3,7 @@ use acloud::db::statement;
 use acloud::events::platform::PERSON_REMOVED;
 use acloud::farewell::GivenTo;
 use acloud::serde_json::{Value, from_str, json};
+use contacts::shelf::Party;
 
 use crate::kit::{Kit, Right, card};
 
@@ -84,13 +85,13 @@ fn bens(kit: &mut Kit) -> String {
 }
 
 #[test]
-fn a_book_goes_to_who_was_chosen_without_what_was_private() {
+fn a_book_goes_to_who_was_chosen_with_what_was_private() {
     let mut kit = Kit::start();
     bens(&mut kit);
     leave(&mut kit, GivenTo::Person("1".to_owned()));
     assert_eq!(left_of(&mut kit, "2"), [""; 0]);
     kit.ada();
-    assert_eq!(kit.names("/"), ["Ida Lund"]);
+    assert_eq!(kit.names("/"), ["Ida Lund", "Tom Hush"]);
     let books = kit.props("/books")["frame"]["books"].clone();
     let roles: Vec<&str> = books
         .as_array()
@@ -109,7 +110,7 @@ fn a_book_goes_to_who_was_chosen_without_what_was_private() {
 }
 
 #[test]
-fn a_shared_book_stays_with_the_others_and_whoever_may_share_it_owns_it() {
+fn a_shared_book_stays_with_the_others_and_shows_nobody_what_was_private() {
     let mut kit = Kit::start();
     let book = bens(&mut kit);
     kit.ben().share(&book, "1", Right::Manage);
@@ -118,7 +119,8 @@ fn a_shared_book_stays_with_the_others_and_whoever_may_share_it_owns_it() {
     kit.app.sign_in("3", "Cleo Diaz");
     assert_eq!(kit.names("/"), ["Ida Lund"]);
     assert_eq!(kit.ada().names("/"), ["Ida Lund"]);
-    assert_eq!(role_of(&mut kit, &book), "owner");
+    assert_eq!(role_of(&mut kit, &book), "manage");
+    assert_eq!(kept(&mut kit), 2, "what is private waits with the book");
 }
 
 fn role_of(kit: &mut Kit, book: &str) -> String {
@@ -164,4 +166,31 @@ fn a_book_nobody_else_has_goes_when_nobody_was_chosen() {
         .app
         .run(|| statement("SELECT count(*) FROM card").one::<(i64,)>());
     assert_eq!(left.unwrap(), Some((0,)));
+}
+
+fn kept(kit: &mut Kit) -> i64 {
+    let count = || statement("SELECT count(*) FROM card").one::<(i64,)>();
+    kit.app.run(count).unwrap().unwrap().0
+}
+
+#[test]
+fn whom_an_administrator_gives_a_waiting_book_later_sees_all_of_it() {
+    let mut kit = Kit::start();
+    kit.create(json!({"name": "Ida Lund"}));
+    kit.phone_adds("secret", &card("secret", "Tom Hush", "CLASS:PRIVATE"));
+    let book = kit.book();
+    let wait = || statement("UPDATE address_book SET owner = ''").execute();
+    kit.app.run(wait).unwrap();
+    assert_eq!(role_of(&mut kit, &book), "owner");
+    assert_eq!(kit.names("/"), ["Ida Lund", "Tom Hush"]);
+}
+
+#[test]
+fn a_waiting_book_shared_with_everyone_belongs_to_no_visitor() {
+    let mut kit = Kit::start();
+    let book = bens(&mut kit);
+    kit.ben().share_with(&book, &Party::Everyone, Right::Manage);
+    leave(&mut kit, GivenTo::Nobody);
+    assert_eq!(kit.ada().names("/"), ["Ida Lund"]);
+    assert_eq!(role_of(&mut kit, &book), "manage");
 }

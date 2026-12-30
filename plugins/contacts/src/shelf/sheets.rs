@@ -121,6 +121,19 @@ impl Incoming {
     }
 }
 
+fn carried(mut sent: Incoming, old: Option<&Head>) -> Outcome<Incoming> {
+    let Some(old) = old.filter(|old| old.uid == sent.uid) else {
+        return Ok(sent);
+    };
+    let held = super::held(&[old.card])?;
+    let before = held.first().and_then(|held| held.node().ok());
+    if before.is_some_and(|before| vcard::carry(&mut sent.node, &before)) {
+        sent.data = sent.node.render();
+        sent.is_as_sent = false;
+    }
+    Ok(sent)
+}
+
 fn writable(shelf: &Shelf) -> Outcome<()> {
     if shelf.right >= Right::Edit {
         return Ok(());
@@ -190,6 +203,7 @@ pub fn put(shelf: &Shelf, uri: &str, data: String, condition: &Condition) -> Out
         let mut work = Work::open(vec![shelf.key])?;
         let old = at(shelf, uri)?;
         guard(shelf, old.as_ref(), condition)?;
+        let card = carried(card, old.as_ref())?;
         let kept = store(&mut work, shelf, uri, old.as_ref(), card)?;
         work.settle(&Step::elsewhere()?)?;
         Ok(kept)

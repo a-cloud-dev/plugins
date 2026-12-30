@@ -4,7 +4,7 @@ import { Frame } from '../shared/Frame.tsx'
 import { useAct } from '../shared/act.ts'
 import { timeIn } from '../shared/clock.ts'
 import { short } from '../shared/format.ts'
-import { withQuery } from '../shared/paths.ts'
+import { listPath, withQuery } from '../shared/paths.ts'
 import type { Colleague, ColleagueCard, FrameData } from '../shared/types.ts'
 
 type DirectoryData = { frame: FrameData; q: string; people: Colleague[] }
@@ -31,9 +31,23 @@ export function Directory({ frame, q, people }: DirectoryData) {
   )
 }
 
+function Actions({ card }: { card: ColleagueCard }) {
+  const t = useT()
+  const [first] = card.saved
+  if (card.is_me) return null
+  return (
+    <Row gap={2} wrap>
+      <Button variant="filled" to={first ? `/c/${first.id}` : withQuery('/new', { name: card.colleague.name.slice(0, 200) })}>
+        {t(first ? 'directory.open' : 'directory.add')}
+      </Button>
+    </Row>
+  )
+}
+
 function Found({ card }: { card: ColleagueCard }) {
   const t = useT()
-  const { colleague, saved, time_zone } = card
+  const { fill } = useFormat()
+  const { colleague, saved, books, time_zone } = card
   const time = timeIn(time_zone, t('locale'))
   return (
     <>
@@ -41,6 +55,7 @@ function Found({ card }: { card: ColleagueCard }) {
         <Avatar name={short(colleague.name, 100)} size="large" />
         <Text tone="muted">{t('directory.colleague')}</Text>
       </Row>
+      <Actions card={card} />
       <Section title={t('section.more')}>
         <Properties>
           {colleague.account === '' ? null : (
@@ -51,7 +66,16 @@ function Found({ card }: { card: ColleagueCard }) {
           {time === '' ? null : <Property label={t('directory.time')}>{`${time} · ${time_zone.replaceAll('_', ' ')}`}</Property>}
         </Properties>
       </Section>
-      {saved.length === 0 ? null : (
+      {books.length === 0 ? null : (
+        <Section title={t('directory.books')}>
+          <List label={t('directory.books')}>
+            {books.map(({ id, name, is_theirs }) => (
+              <ListItem key={id} title={short(name, 200)} description={fill(is_theirs ? 'directory.theirs' : 'directory.yours', { name: short(colleague.name, 100) })} to={listPath({ book: id })} />
+            ))}
+          </List>
+        </Section>
+      )}
+      {saved.length < 2 ? null : (
         <Section title={t('directory.saved')}>
           <List label={t('directory.saved')}>
             {saved.map(({ id, name }) => (

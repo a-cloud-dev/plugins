@@ -1,6 +1,6 @@
 use acloud::serde_json::json;
 
-use crate::kit::Kit;
+use crate::kit::{Kit, Right};
 
 fn known() -> Kit {
     let mut kit = Kit::start();
@@ -57,4 +57,26 @@ fn a_search_finds_colleagues_beside_contacts_and_copies_nobody() {
 fn a_person_who_is_gone_has_no_card() {
     let mut kit = known();
     assert!(kit.props("/directory/99")["card"].is_null());
+}
+
+#[test]
+fn a_card_names_the_books_shared_in_both_directions() {
+    let mut kit = known();
+    let mine = kit.book();
+    kit.share(&mine, "2", Right::View);
+    let theirs = kit.ben().book();
+    kit.share(&theirs, "1", Right::Edit);
+    let card = kit.ada().props("/directory/2")["card"].clone();
+    let books = card["books"].as_array().unwrap().iter();
+    let books: Vec<_> = books
+        .map(|one| {
+            (
+                one["id"].as_str().unwrap(),
+                one["is_theirs"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(books, [(mine.as_str(), false), (theirs.as_str(), true)]);
+    assert_eq!(kit.props("/directory/3")["card"]["books"], json!([]));
+    assert_eq!(kit.props("/directory/1")["card"]["is_me"], true);
 }

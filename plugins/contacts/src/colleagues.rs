@@ -5,6 +5,7 @@ use acloud::prelude::*;
 use crate::books::Books;
 use crate::details::Suits;
 use crate::list::ListQuery;
+use crate::shelf::{self, Right};
 use crate::text::{fold, id_list};
 
 const MOST_LISTED: u32 = 50;
@@ -24,6 +25,15 @@ pub struct Card {
     pub colleague: Colleague,
     pub time_zone: String,
     pub saved: Vec<Suits>,
+    pub books: Vec<Together>,
+    pub is_me: bool,
+}
+
+#[data]
+pub struct Together {
+    pub id: String,
+    pub name: String,
+    pub is_theirs: bool,
 }
 
 fn with_accounts(people: Vec<Party>) -> Result<Vec<Colleague>> {
@@ -75,7 +85,7 @@ fn saved(books: &Books, colleague: &Colleague) -> Result<Vec<Suits>> {
     let rows: Vec<(Id, String, String)> = statement(
         "SELECT id, name, email FROM card
          WHERE scope = ANY(cast(cast($1 AS text) AS bigint[]))
-           AND email <> '' AND strpos(haystack, $2) > 0
+           AND strpos(haystack, $2) > 0
          ORDER BY id LIMIT 20",
     )
     .bind(id_list(&books.scopes()))
@@ -87,10 +97,33 @@ fn saved(books: &Books, colleague: &Colleague) -> Result<Vec<Suits>> {
     let addresses: Vec<&str> = rows.iter().map(|row| row.2.as_str()).collect();
     let owners = directory::by_address(&addresses)?;
     let theirs = rows.into_iter().zip(owners).filter_map(|(row, owner)| {
-        let (id, name, _) = row;
-        (owner?.id == colleague.id).then_some(Suits { id, name })
+        let (id, name, email) = row;
+        let is_named = email.is_empty() && fold(&name) == fold(&colleague.name);
+        let is_theirs = owner.is_some_and(|owner| owner.id == colleague.id);
+        (is_named || is_theirs).then_some(Suits { id, name })
     });
     Ok(theirs.collect())
+}
+
+fn together(books: &Books, id: &str) -> Result<Vec<Together>> {
+    let mut found = Vec::new();
+    for book in &books.all {
+        let shelf = &book.held;
+        let is_theirs = shelf.owner == id;
+        let is_shared = is_theirs
+            || shelf.right >= Right::Manage
+                && shelf::shares(shelf)?
+                    .iter()
+                    .any(|share| matches!(&share.party, shelf::Party::User(with) if with == id));
+        if is_shared {
+            found.push(Together {
+                id: shelf.id.clone(),
+                name: shelf.name.clone(),
+                is_theirs,
+            });
+        }
+    }
+    Ok(found)
 }
 
 pub fn card(books: &Books, id: &str) -> Result<Option<Card>> {
@@ -102,6 +135,8 @@ pub fn card(books: &Books, id: &str) -> Result<Option<Card>> {
     Ok(Some(Card {
         time_zone: zones.into_iter().flatten().next().unwrap_or_default(),
         saved: saved(books, &colleague)?,
+        books: together(books, id)?,
+        is_me: me()?.id == id,
         colleague,
     }))
 }

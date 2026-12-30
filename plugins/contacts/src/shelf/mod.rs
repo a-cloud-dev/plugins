@@ -17,7 +17,7 @@ mod turns;
 mod work;
 mod write;
 
-pub use heirs::{adopt, orphan};
+pub use heirs::{give, orphan, owned_by};
 pub use rights::{Party, Right, grant, leave, revoke, shares};
 pub use round::{Head, Round, changes, holding, named};
 pub use sheets::{Condition, Fault, Kept, LARGEST_CARD, Outcome, Transfer, put, remove, transfer};
@@ -55,7 +55,7 @@ type Row = (Id, String, String, String, String, String, bool, i64, bool);
 fn found(person: &str) -> Result<Vec<Shelf>> {
     let held = rights::held()?;
     let ids: Vec<Id> = held.keys().copied().collect();
-    let rows: Vec<Row> = statement(
+    let mut rows: Vec<Row> = statement(
         "SELECT id, owner, uri, name, description, colour, usual, turn,
            EXISTS (SELECT 1 FROM private_side p WHERE p.book = address_book.id AND p.ready)
          FROM address_book WHERE owner = $1 OR id = ANY(cast(cast($2 AS text) AS bigint[]))
@@ -64,6 +64,13 @@ fn found(person: &str) -> Result<Vec<Shelf>> {
     .bind(person.to_owned())
     .bind(crate::text::id_list(&ids))
     .rows()?;
+    for row in &mut rows {
+        let is_left = row.1.is_empty() && held.get(&row.0) == Some(&Right::Manage);
+        if is_left && heirs::is_assigned(row.0, person)? {
+            give(row.0, person)?;
+            person.clone_into(&mut row.1);
+        }
+    }
     let own = rows
         .iter()
         .filter(|row| row.1 == person)
@@ -71,10 +78,6 @@ fn found(person: &str) -> Result<Vec<Shelf>> {
     tie::mend(own, &held)?;
     let owners: Vec<String> = rows.iter().map(|row| row.1.clone()).collect();
     let names = names(owners)?;
-    let left = |row: &&Row| row.1.is_empty() && held.get(&row.0) == Some(&Right::Manage);
-    for row in rows.iter().filter(left) {
-        adopt(row.0, person)?;
-    }
     let shelves = rows.into_iter().map(|row| {
         let (key, owner, uri, name, description, colour, usual, turn, _) = row;
         let given = held.get(&key).copied().unwrap_or(Right::Unknown);
@@ -84,11 +87,7 @@ fn found(person: &str) -> Result<Vec<Shelf>> {
             name,
             description,
             colour,
-            right: match given {
-                Right::Manage if owner.is_empty() => Right::Owner,
-                _ if owner == person => Right::Owner,
-                _ => given,
-            },
+            right: if owner == person { Right::Owner } else { given },
             owner_name: names.get(&owner).cloned().unwrap_or_default(),
             owner,
             is_default: usual,

@@ -241,4 +241,9 @@ export const people: Record<string, string> = {
   'directory.saved': 'In your contacts',
   'directory.gone': 'Person not found',
   'directory.gone.body': 'This person is no longer here, or you may not see them.',
+  'directory.add': 'Add to contacts',
+  'directory.open': 'Open contact',
+  'directory.books': 'Shared address books',
+  'directory.theirs': '{name} shares it with you',
+  'directory.yours': 'You share it with {name}',
 }

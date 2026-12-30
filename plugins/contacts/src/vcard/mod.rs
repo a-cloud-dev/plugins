@@ -1,4 +1,5 @@
 mod adopt;
+mod carry;
 mod fields;
 mod names;
 mod photo;
@@ -9,6 +10,7 @@ mod write;
 
 pub use acloud_dav::lines::{Node, Prop, escape, unescape};
 pub use adopt::adopt;
+pub use carry::carry;
 pub use fields::{Address, Fields, Labeled, Patch, check_label, is_label};
 pub use names::{composed, shown_name, split};
 pub use photo::{Picture, picture_place, set_picture, take_picture};
