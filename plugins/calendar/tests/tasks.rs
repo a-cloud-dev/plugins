@@ -27,6 +27,12 @@ impl World {
     }
 }
 
+fn bare(task: &Value) -> Value {
+    let mut task = task.clone();
+    task.as_object_mut().unwrap().remove("etag");
+    task
+}
+
 #[test]
 fn a_task_is_made_done_opened_changed_and_deleted() {
     let mut w = World::new();
@@ -37,7 +43,7 @@ fn a_task_is_made_done_opened_changed_and_deleted() {
         (&made["due"], &made["doneAt"]),
         (&Value::Null, &Value::Null)
     );
-    assert_eq!(w.tasks(), vec![made.clone()]);
+    assert_eq!(w.tasks(), vec![bare(&made)]);
     assert!(w.events(1_803_859_200, 1_806_537_600).is_empty());
     let done = w.wanting(&made, json!({"isDone": true}));
     assert!(done["doneAt"].is_i64());
@@ -73,7 +79,7 @@ fn a_deleted_task_comes_back_out_of_the_trash() {
     assert_eq!(thrown["task"]["title"], "Water the plants");
     let back = format!("/trash/{}/restore", thrown["id"]);
     w.call(Method::Post, &back, &json!({}));
-    assert_eq!(w.tasks(), vec![made]);
+    assert_eq!(w.tasks(), vec![bare(&made)]);
     assert!(w.read("/trash")["thrown"].as_array().unwrap().is_empty());
 }
 
@@ -479,4 +485,24 @@ fn a_task_goes_to_a_list_somebody_shared_with_me_and_back() {
     let back = w.place(&there, json!({"moveTo": own}));
     assert!(matches!(back, Answer::Data(_)), "{back:?}");
     assert_eq!(w.in_order(&own, &Value::Null), ["Milk"]);
+}
+
+#[test]
+fn an_undo_with_an_old_etag_stops_when_somebody_changed_the_task() {
+    let mut w = World::new();
+    let list = w.list_of("Home");
+    let made = w.named(&list, 1, "Milk");
+    let done = w.wanting(&made, json!({"isDone": true}));
+    w.wanting(&done, json!({"title": "Oat milk"}));
+
+    let undo = json!({"calendarId": list, "uid": made["uid"], "wish": {"isDone": false}, "etag": done["etag"]});
+    assert!(w.refused(Method::Put, "/tasks", &undo));
+    let back = json!({"calendarId": list, "uid": made["uid"], "moveTo": list, "parent": null, "before": null, "etag": done["etag"]});
+    assert!(w.refused(Method::Put, "/tasks/place", &back));
+    assert!(w.tasks()[0]["doneAt"].is_i64());
+
+    let now = w.wanting(&done, json!({"title": "Milk"}));
+    let undo = json!({"calendarId": list, "uid": made["uid"], "wish": {"isDone": false}, "etag": now["etag"]});
+    w.call(Method::Put, "/tasks", &undo);
+    assert_eq!(w.tasks()[0]["doneAt"], Value::Null);
 }

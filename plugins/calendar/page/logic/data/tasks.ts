@@ -6,8 +6,8 @@ import type { Cleared, TaskPort } from '../state/taskStore'
 export const taskPort: TaskPort = {
   list: () => call('get', '/tasks', listOf(having<Task>('calendarId', 'uid'))),
   add: ({ calendarId, uid, parent }, wish) => call('post', '/tasks', having<Task>('calendarId', 'uid'), { calendarId, uid, parent, wish }),
-  place: ({ calendarId, uid }, { list, parent, before }) => call('put', '/tasks/place', having<Task>('calendarId', 'uid'), { calendarId, uid, moveTo: list, parent, before }),
-  change: ({ calendarId, uid }, wish, moveTo) => call('put', '/tasks', having<Task>('calendarId', 'uid'), { calendarId, uid, wish, moveTo }),
+  place: ({ calendarId, uid }, { list, parent, before }, etag) => call('put', '/tasks/place', having<Task>('calendarId', 'uid'), { calendarId, uid, moveTo: list, parent, before, etag }),
+  change: ({ calendarId, uid }, wish, moveTo, etag) => call('put', '/tasks', having<Task>('calendarId', 'uid'), { calendarId, uid, wish, moveTo, etag }),
   remove: ({ calendarId, uid }) => call('post', '/tasks/delete', anything, { calendarId, uid }),
   clear: (calendarId) => call('post', '/tasks/clear', having<Cleared>('gone', 'freed', 'more'), { calendarId }),
   unclear: (calendarId, { gone, freed }) => call('post', '/tasks/unclear', anything, { calendarId, gone, freed }),

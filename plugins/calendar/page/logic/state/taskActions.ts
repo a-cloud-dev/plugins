@@ -1,5 +1,6 @@
 import type { Task, TaskSpot, TaskWish } from '@/host/api'
 import type { ScheduleChange, ScheduleSpan } from '@/schedule/types'
+import { Refusal } from '@/host/link'
 import { notify, notifyError } from '@/host/notices'
 import { trashApi } from '../data/trash'
 import { canEdit } from '../engine/model'
@@ -9,9 +10,12 @@ import { spotOfNow, subtasksOf } from './taskTree'
 import { dueAt, keyOf } from './taskTimes'
 import { uuid } from './uuid'
 
+const CHANGED = 'somebody changed the task'
+
 export function createTaskActions(env: CalendarEnv) {
   const { t, tasks, store, displayZone } = env
   const failed = () => notifyError(t('cal.toast.failed'))
+  const undone = (error: unknown) => notifyError(t(error instanceof Refusal && error.reason === CHANGED ? 'cal.tasks.stale' : 'cal.toast.failed'))
   const failedOnce = (again: () => void) => () => notify(t('cal.toast.failed'), { tone: 'error', action: { label: t('cal.load.retry'), run: again } })
   const mayEdit = (task: Task): boolean => [...store.getState().calendars, ...tasks.getState().lists].some((calendar) => calendar.id === task.calendarId && canEdit(calendar))
 
@@ -27,12 +31,14 @@ export function createTaskActions(env: CalendarEnv) {
     notify(wish.due ? t('cal.announce.created', { title: task.title, when: dueWords(wish.due, env) }) : t('cal.tasks.added', { title: task.title }))
   }
 
-  const reopen = (task: Task) => change(task, task.rules.length > 0 ? { isDone: false, due: task.due, rules: task.rules } : { isDone: false })
+  const reopening = (task: Task): TaskWish => (task.rules.length > 0 ? { isDone: false, due: task.due, rules: task.rules } : { isDone: false })
+  const reopen = (task: Task) => change(task, reopening(task))
 
   const finish = (task: Task) => {
     const below = subtasksOf(tasks.getState().tasks, task).filter((one) => one.doneAt === null)
-    const undo = { label: t('cal.undo'), run: () => [task, ...below].forEach(reopen) }
     tasks.change(task, { isDone: true }).then((after) => {
+      const run = () => void tasks.change(task, reopening(task), null, after.etag).then(() => below.forEach(reopen), undone)
+      const undo = { label: t('cal.undo'), run }
       notify(after.doneAt === null && after.due ? t('cal.tasks.next', { when: dueWords(after.due, env) }) : t('cal.tasks.finished'), { action: undo })
     }, failed)
   }
@@ -63,7 +69,8 @@ export function createTaskActions(env: CalendarEnv) {
   const place = (task: Task, spot: TaskSpot, listName: string | null = null): void => {
     const back = spotOfNow(tasks.getState().tasks, task)
     tasks.place(task, spot).then((after) => {
-      if (listName !== null) notify(t('cal.tasks.moved', { list: listName }), { action: { label: t('cal.undo'), run: () => place(after, back) } })
+      const run = () => void tasks.place(after, back, after.etag).catch(undone)
+      if (listName !== null) notify(t('cal.tasks.moved', { list: listName }), { action: { label: t('cal.undo'), run } })
     }, failed)
   }
 
@@ -80,8 +87,10 @@ export function createTaskActions(env: CalendarEnv) {
     const due = span.allDay ? { at: span.start, timeZone: null } : dueAt(Date.parse(span.start), displayZone)
     if (copy) add(task.calendarId, { title: task.title, text: task.text, due, rules: task.rules })
     else {
-      change(task, { due })
-      notify(t('cal.announce.moved', { title: task.title || t('cal.noTitle'), when: dueWords(due, env) }), { action: { label: t('cal.undo'), run: () => change(task, { due: task.due }) } })
+      tasks.change(task, { due }).then((after) => {
+        const run = () => void tasks.change(after, { due: task.due }, null, after.etag).catch(undone)
+        notify(t('cal.announce.moved', { title: task.title || t('cal.noTitle'), when: dueWords(due, env) }), { action: { label: t('cal.undo'), run } })
+      }, failed)
     }
   }
 

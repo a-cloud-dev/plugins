@@ -10,8 +10,8 @@ export type Cleared = { gone: string[]; freed: { uid: string; parent: string }[]
 export type TaskPort = {
   list: () => Promise<Task[]>
   add: (task: Task, wish: TaskWish) => Promise<Task>
-  change: (task: Task, wish: TaskWish, moveTo: string | null) => Promise<Task>
-  place: (task: Task, spot: TaskSpot) => Promise<Task>
+  change: (task: Task, wish: TaskWish, moveTo: string | null, etag?: string) => Promise<Task>
+  place: (task: Task, spot: TaskSpot, etag?: string) => Promise<Task>
   remove: (task: Task) => Promise<unknown>
   clear: (calendarId: string) => Promise<Cleared>
   unclear: (calendarId: string, taken: Cleared) => Promise<unknown>
@@ -100,7 +100,7 @@ export class TaskStore {
     return this.send(() => this.port.add(task, wish), (answer) => this.answers.set(keyOf(answer), answer), () => this.put(keyOf(task), null))
   }
 
-  change(task: Task, wish: TaskWish, moveTo: string | null = null): Promise<Task> {
+  change(task: Task, wish: TaskWish, moveTo: string | null = null, etag?: string): Promise<Task> {
     const next = { ...wished(task, wish, Date.now()), calendarId: moveTo ?? task.calendarId }
     if (keyOf(next) !== keyOf(task)) this.put(keyOf(task), null)
     this.put(keyOf(next), next)
@@ -108,13 +108,13 @@ export class TaskStore {
       this.put(keyOf(next), null)
       this.put(keyOf(task), task)
     }
-    return this.send(() => this.port.change(task, wish, moveTo), (answer) => this.answers.set(keyOf(answer), answer), takeBack)
+    return this.send(() => this.port.change(task, wish, moveTo, etag), (answer) => this.answers.set(keyOf(answer), answer), takeBack)
   }
 
-  place(task: Task, spot: TaskSpot): Promise<Task> {
+  place(task: Task, spot: TaskSpot, etag?: string): Promise<Task> {
     const before = this.state.tasks
     this.set({ tasks: placed(before, task, spot) })
-    return this.send(() => this.port.place(task, spot), (answer) => this.answers.set(keyOf(answer), answer), () => this.set({ tasks: before }))
+    return this.send(() => this.port.place(task, spot, etag), (answer) => this.answers.set(keyOf(answer), answer), () => this.set({ tasks: before }))
   }
 
   async clear(calendarId: string): Promise<Cleared[]> {

@@ -58,6 +58,7 @@ export const deTasks = {
   'cal.tasks.options': 'Optionen für {list}',
   'cal.tasks.clearDone': 'Erledigte löschen',
   'cal.tasks.cleared': 'Erledigte gelöscht',
+  'cal.tasks.stale': 'Jemand hat diese Aufgabe inzwischen geändert. Nichts wurde rückgängig gemacht.',
   'cal.tasks.day': 'Tag',
   'cal.tasks.time': 'Tag und Uhrzeit',
   'cal.tasks.nextWeek': 'Nächste Woche',

@@ -156,3 +156,18 @@ test('an opened task closes with Escape and is deleted from its row, and overdue
   await page.fire(row(page, 'Late'), 'action', 'delete')
   expect(sent(page, 'post', '/tasks/delete')).toMatchObject([{ uid: 'l' }])
 })
+
+test('the undo of a finished task sends the version it wrote and says when somebody was faster', async () => {
+  const mine = task('y', 'Post', 2, { due: { at: today(), timeZone: null } })
+  let puts = 0
+  const answer = answered([mine])
+  const page = await open((visit) => {
+    if (visit.method !== 'put' || visit.path !== '/tasks') return answer(visit)
+    puts += 1
+    return puts === 1 ? { value: { ...mine, doneAt: 5, etag: '7-1' } } : { errors: { '': 'somebody changed the task' } }
+  }, true, { events: [], tasks: [mine], asked: { view: 'calendar' } })
+  await page.fire(page.find('Calendar'), 'check', page.find('Calendar').props.entries[0]?.id ?? '')
+  await page.fire(page.find('Toast'), 'action', null)
+  expect(sent(page, 'put', '/tasks').at(-1)).toMatchObject({ etag: '7-1', wish: { isDone: false } })
+  expect(page.all('Toast').at(-1)?.props.message).toBe('Somebody changed this task meanwhile. Nothing was undone.')
+})

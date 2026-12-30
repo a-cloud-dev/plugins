@@ -18,11 +18,14 @@ pub struct Shown {
     pub uid: String,
     #[serde(flatten)]
     pub task: Task,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub etag: Option<String>,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Asked {
+    pub etag: Option<String>,
     pub calendar_id: String,
     pub uid: String,
     pub move_to: Option<String>,
@@ -34,6 +37,7 @@ pub struct Asked {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Spot {
+    pub etag: Option<String>,
     pub calendar_id: String,
     pub uid: String,
     pub move_to: Option<String>,
@@ -48,6 +52,7 @@ impl Shown {
             calendar_id,
             uid,
             task,
+            etag: None,
         })
     }
 }
@@ -170,7 +175,7 @@ fn relocate(calendar: &str, home: &str, uids: &[&str]) -> Result<()> {
 
 pub fn place(asked: &Spot) -> Result<Shown> {
     let (calendar, uid) = (&asked.calendar_id, &asked.uid);
-    one(calendar, uid)?;
+    unchanged(&one(calendar, uid)?, asked.etag.as_deref())?;
     let home = asked.move_to.as_ref().unwrap_or(calendar);
     let source = held(calendar)?;
     let below = subtasks(&source, uid);
@@ -231,7 +236,11 @@ pub fn create(asked: &Asked) -> Result<Shown> {
 fn shown(calendar: &str, uid: &str) -> Result<Shown> {
     let found = one(calendar, uid)?;
     let key = found.key;
-    Shown::of(key.calendar, key.uid, &found.data).ok_or_else(Error::not_found)
+    let shown = Shown::of(key.calendar, key.uid, &found.data).ok_or_else(Error::not_found)?;
+    Ok(Shown {
+        etag: Some(found.etag),
+        ..shown
+    })
 }
 
 fn follow(calendar: &str, parent: &str, has_gone_on: bool) -> Result<()> {
@@ -257,9 +266,17 @@ pub(crate) fn rewrite(calendar: &str, changed: &[(String, Wish)]) -> Result<()> 
     })
 }
 
+fn unchanged(found: &Stored, known: Option<&str>) -> Result<()> {
+    match known.is_some_and(|etag| etag != found.etag) {
+        true => Err(Error::conflict("somebody changed the task")),
+        false => Ok(()),
+    }
+}
+
 pub fn change(asked: &Asked) -> Result<Shown> {
     let (calendar, uid) = (&asked.calendar_id, &asked.uid);
     let found = one(calendar, uid)?;
+    unchanged(&found, asked.etag.as_deref())?;
     let data = ical::changed_task(&found.data, &asked.wish, now())?;
     let is_open = ical::task(&data).is_some_and(|task| task.done_at.is_none());
     Batch::new().replace(&found, data).apply()?;
@@ -269,6 +286,7 @@ pub fn change(asked: &Asked) -> Result<Shown> {
     let home = asked.move_to.as_ref().unwrap_or(calendar);
     if home != calendar {
         place(&Spot {
+            etag: None,
             calendar_id: calendar.clone(),
             uid: uid.clone(),
             move_to: Some(home.clone()),
