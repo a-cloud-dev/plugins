@@ -1,0 +1,165 @@
+use acloud::pages::Answer;
+use acloud::serde_json::json;
+
+use crate::kit::{COMPANY, Kit, WORKBOOK, reason};
+
+#[test]
+fn a_company_of_sixty_is_shown_first_and_then_taken() {
+    let mut kit = Kit::start();
+    let path = kit.bring("company.csv", COMPANY);
+    let preview = kit.preview(&path);
+    assert_eq!(
+        (&preview["rows"], &preview["added_count"]),
+        (&json!(60), &json!(60))
+    );
+    assert_eq!(preview["problems"], json!([]));
+    assert_eq!(kit.places().len(), 0);
+    assert!(matches!(kit.post(&path, json!({})), Answer::Data(_)));
+    let all = kit.places();
+    assert_eq!(all.len(), 60);
+    assert_eq!(
+        (all[0].name.as_str(), all[6].name.as_str()),
+        ("Mara Lindqvist", "Hanna Petersen")
+    );
+    assert_eq!(all.iter().filter(|one| one.lead.is_none()).count(), 1);
+    assert_eq!(all.iter().filter(|one| one.name.is_empty()).count(), 2);
+    assert_eq!(
+        kit.lead_of("Omar Haddad").as_deref(),
+        Some("Jonas Barkholt")
+    );
+    assert_eq!(kit.get(&path), Answer::NotFound);
+}
+
+#[test]
+fn the_same_file_again_changes_nothing() {
+    let mut kit = Kit::start();
+    kit.import("company.csv", COMPANY);
+    let before = kit.places();
+    let path = kit.bring("company.csv", COMPANY);
+    let preview = kit.preview(&path);
+    assert_eq!(preview["same_count"], 60);
+    assert_eq!(
+        (&preview["added_count"], &preview["changed_count"]),
+        (&json!(0), &json!(0))
+    );
+    kit.post(&path, json!({}));
+    assert_eq!(kit.places(), before);
+}
+
+#[test]
+fn a_german_workbook_says_the_same_as_the_english_list() {
+    let mut kit = Kit::start();
+    kit.import("company.csv", COMPANY);
+    let path = kit.bring("firma.xlsx", WORKBOOK);
+    let preview = kit.preview(&path);
+    assert_eq!(preview["changed"], json!([]));
+    assert_eq!(preview["same_count"], 60);
+}
+
+#[test]
+fn an_import_says_what_changes_and_is_taken_back_whole() {
+    let mut kit = Kit::start();
+    kit.import("company.csv", COMPANY);
+    let before = kit.places();
+    let list = "E-Mail;Name;Position;Vorgesetzter\r\nomar.haddad@example.org;Omar Haddad;Schichtleiter;Elif Yildirim\r\nneu@example.org;Neu Person;Fahrer;Omar Haddad\r\n";
+    let path = kit.bring("neu.csv", list.as_bytes());
+    let preview = kit.preview(&path);
+    assert_eq!(preview["added"][0]["label"], "Neu Person");
+    assert_eq!(
+        preview["changed"][0]["differences"],
+        json!([
+            {"field": "title", "before": "Lead Early Shift", "after": "Schichtleiter"},
+            {"field": "lead", "before": "Jonas Barkholt", "after": "Elif Yildirim"}
+        ])
+    );
+    let step = kit.import("neu.csv", list.as_bytes());
+    assert_eq!(kit.named("Omar Haddad").department, "Production");
+    assert_eq!(kit.places().len(), 61);
+    assert_eq!(kit.undo(&step), Answer::Done);
+    assert_eq!(kit.places(), before);
+}
+
+#[test]
+fn problems_are_named_with_their_row_and_the_rest_is_taken() {
+    let mut kit = Kit::start();
+    let list = "Name,Email,Reports to,Start date\nA One,a@example.org,b@example.org,2020-13-01\nB Two,b@example.org,a@example.org,\nC Three,c@example.org,nobody@example.org,\nD Four,d@example.org,D Four,\nA Again,a@example.org,,\nSam,s1@example.org,,\nSam,s2@example.org,,\nE Five,e@example.org,Sam,\n";
+    let path = kit.bring("a.csv", list.as_bytes());
+    let preview = kit.preview(&path);
+    let problems = preview["problems"].as_array().cloned().unwrap_or_default();
+    let kinds: Vec<(i64, &str)> = problems
+        .iter()
+        .map(|one| {
+            (
+                one["line"].as_i64().unwrap_or(0),
+                one["kind"].as_str().unwrap_or(""),
+            )
+        })
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            (2, "day"),
+            (2, "circle"),
+            (3, "circle"),
+            (4, "unknown"),
+            (5, "self"),
+            (6, "twice"),
+            (9, "several")
+        ]
+    );
+    assert!(matches!(kit.post(&path, json!({})), Answer::Data(_)));
+    assert_eq!(kit.places().len(), 7);
+}
+
+#[test]
+fn an_address_of_an_account_brings_the_account() {
+    let mut kit = Kit::start();
+    let list = "Vorname,Nachname,E-Mail,Rolle\nBenjamin,Cole,BEN.COLE@example.org,Mechaniker\n";
+    kit.import("a.csv", list.as_bytes());
+    let seat = kit.named("Ben Cole").id;
+    assert_eq!(kit.card(seat)["holders"][0]["person"], "2");
+    assert_eq!(kit.card(seat)["title"], "Mechaniker");
+    let path = kit.bring("a.csv", list.as_bytes());
+    assert_eq!(kit.preview(&path)["same_count"], 1);
+}
+
+#[test]
+fn old_encodings_and_numbers_as_leads_are_read() {
+    let mut kit = Kit::start();
+    let list = b"Personalnummer;Name;Vorgesetzten-ID;Ort;Eintritt\n7;J\xfcrgen K\xe4fer;;K\xf6ln;01.02.2020\n8;Ida Thorsen;7;;\n";
+    kit.import("alt.csv", list);
+    assert_eq!(kit.lead_of("Ida Thorsen").as_deref(), Some("Jürgen Käfer"));
+    let top = kit.named("Jürgen Käfer");
+    assert_eq!(top.place, "Köln");
+    assert_eq!(kit.card(top.id)["holders"][0]["since"], "2020-02-01");
+}
+
+#[test]
+fn what_is_no_list_is_refused_in_words() {
+    let mut kit = Kit::start();
+    let path = kit.at("/import");
+    let mut why = |name: &str, content: &[u8]| {
+        kit.app.stand_ins().attach(name, "text/csv", content);
+        reason(kit.post(&path, json!({})))
+    };
+    assert!(why("a.csv", b"red,green\n1,2\n").contains("has to be the name"));
+    assert!(why("a.xlsx", b"PK\x03\x04 broken").contains("neither a CSV nor an Excel"));
+    assert!(why("empty.csv", b"").contains("has to be the name"));
+    let long = format!("name\n{}", "a\n".repeat(10_001));
+    assert!(why("long.csv", long.as_bytes()).contains("10,000 rows"));
+}
+
+#[test]
+fn a_file_left_lying_is_let_go_after_a_day() {
+    let mut kit = Kit::start();
+    let path = kit.bring("company.csv", COMPANY);
+    kit.app.run_job("tidy", "").expect("the job runs");
+    assert_eq!(kit.ada().preview(&path)["rows"], 60);
+    let aged = kit.app.run(|| {
+        acloud::db::statement(r#"UPDATE "import" SET "made_at" = now() - interval '2 days'"#)
+            .execute()
+    });
+    aged.expect("aged");
+    kit.app.run_job("tidy", "").expect("the job runs");
+    assert_eq!(kit.ada().get(&path), Answer::NotFound);
+}
