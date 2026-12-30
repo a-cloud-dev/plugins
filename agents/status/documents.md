@@ -51,9 +51,30 @@ Files has no preview for Office files, so each such row asks for one, gets a 404
 
 `agents/icons/documents.svg` is in, unchanged, and the three pictures of the catalog are made anew.
 
-## A first release
+## Ready for a first release
 
-I read "First release: it need not be complete". The brief of the owner lets me push only to `app/documents`, so I have not made `app/documents-ready`; I ask the owner.
+Branch `app/documents-ready`, commit `30188583`, with `main` at `de431b35` merged in. Needs a.cloud 0.8.3. Made after "First release: it need not be complete"; the owner agreed to the extra branch. Not tagged, not published.
+
+**In:** choosing folders, reading PDFs, scans, pictures and Office files, search with the passage, filters, tags, views, rules, proposals that learn from corrections, the inbox with "To check", upload, the camera, the inbox folder in Files.
+
+**Not in, and not visible:**
+- Filing: it moves nothing before need 7, so the entry "Filing in Files" is gone. Code and tables stay.
+- Programs made for paperless-ngx: none is known to work, so `plugin.toml` with its path is gone and the code is behind the feature `programs`. `/documents/api/...` answers 404.
+- Tools for assistants: off as before.
+
+The migrations are the same as here, so later versions carry on from its tables. Known limits: `plugins/documents/docs/limits.md`. The changelog in `listing.toml` is written.
+
+**Checked on the merged state:** `./build.sh test documents` (37 page tests, 49 and 50 of the server part, clippy, `check`), and the suite with both features on (61). Real a.cloud 0.8.3 with 504 documents: list, search and "To check" at 1440, list and "To check" at 390, light and dark, a look at the English page. Files without a picture are no longer asked for one, which wrote a 404 into the console; one message stays, about `webrtc`, and comes from the core.
+
+**Not tested:** Firefox and Safari, a real phone, two people in the real cloud (the tests cover it), an update from an installed older version, a server under load by many people.
+
+**For you when merging:**
+- `.github/release.py` does not know `documents` in `APPS`, so one test of `.github/test_release.py` fails (`test_every_app_is_released_with_the_version_of_its_crate`). I may not change it.
+- The manifest says `0.1.0`, which is also the version of the crate. Please look whether release-please then makes the first release `0.1.0` or a higher one; the changelog in `listing.toml` is written for `0.1.0`.
+- The name "Documents"/"Dokumente" is still the working name; the owner decides before the release.
+- I found no open blocking point of a reading in `agents/documents.md`.
+
+On this branch filing and the path for programs stay as they were. When `main` comes back here after your merge, I put them back on purpose.
 
 ## Programs made for paperless-ngx (14): the first part
 
