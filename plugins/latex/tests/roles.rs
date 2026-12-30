@@ -1,5 +1,6 @@
 use acloud::http::Method;
 use acloud::pages::Answer;
+use acloud::prelude::Grantee;
 use acloud::serde_json::{Value, json};
 
 use crate::kit::Desk;
@@ -55,7 +56,7 @@ fn past_ways(version: &Value) -> Vec<Way> {
     ]
 }
 
-fn ways(entry: i64, spare: i64, version: &Value) -> Vec<Way> {
+fn ways(entry: i64, spare: i64, linked: i64, version: &Value) -> Vec<Way> {
     let at = format!("/entries/{entry}");
     let share = json!({"id": "user:3", "role": "view"});
     let mut ways = vec![
@@ -74,6 +75,12 @@ fn ways(entry: i64, spare: i64, version: &Value) -> Vec<Way> {
         ),
         way(Method::Post, "/files", json!({}), EDIT),
         way(Method::Post, &format!("{at}/bring"), json!({}), EDIT),
+        way(
+            Method::Post,
+            &format!("/entries/{linked}/own"),
+            json!({}),
+            EDIT,
+        ),
         way(Method::Put, &at, json!({"path": "main.tex"}), EDIT),
         way(
             Method::Delete,
@@ -96,6 +103,19 @@ fn is_refused(answer: &Answer, role: usize) -> bool {
     }
 }
 
+fn linked(desk: &mut Desk, project: i64) -> i64 {
+    let file = {
+        let mut held = desk.app.stand_ins();
+        let file = held.add_file(None, "quay.png", b"picture");
+        held.give_file("1", &file, false);
+        held.share_file(&file, Grantee::User("2".to_owned()), false);
+        file
+    };
+    let input = json!({"file": file, "folder": ""});
+    desk.post(&format!("/projects/{project}/from-files"), input);
+    desk.entry(project, "quay.png")
+}
+
 #[test]
 fn every_way_opens_for_whom_it_is_meant_and_for_nobody_else() {
     let mut desk = Desk::start();
@@ -108,6 +128,7 @@ fn every_way_opens_for_whom_it_is_meant_and_for_nobody_else() {
         let entry = desk.entry(project, "main.tex");
         let spare = desk.entry(project, "sources.bib");
         let path = format!("/projects/{project}");
+        let linked = linked(&mut desk, project);
         let past = desk.data(&format!("{path}/versions"));
         let version = past["versions"][0]["id"].clone();
         desk.ben();
@@ -116,7 +137,7 @@ fn every_way_opens_for_whom_it_is_meant_and_for_nobody_else() {
             path: rest,
             input,
             need,
-        } in ways(entry, spare, &version)
+        } in ways(entry, spare, linked, &version)
         {
             let answer = desk.app.visit(method, &format!("{path}{rest}"), &input);
             let is_open = matches!(
@@ -146,7 +167,7 @@ fn a_file_or_a_version_of_another_project_is_not_reached_through_ones_own() {
         path: rest,
         input,
         ..
-    } in ways(entry, entry, &version)
+    } in ways(entry, entry, entry, &version)
     {
         let is_foreign = rest.contains("/entries/")
             || rest.starts_with("/versions/")
