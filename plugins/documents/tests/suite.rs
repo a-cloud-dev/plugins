@@ -8,6 +8,7 @@ mod suite {
     mod privacy;
     mod programs;
     mod queue;
+    mod rules;
     mod shelf;
     mod sources;
     mod world;

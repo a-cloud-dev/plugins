@@ -2,6 +2,8 @@ use acloud::prelude::*;
 use acloud::serde_json::{Map, Value, from_slice};
 use acloud::serve::Served;
 
+use crate::address::encoded;
+
 pub struct Asked {
     pairs: Vec<(String, String)>,
 }
@@ -57,17 +59,6 @@ impl Asked {
         query.push_str(&format!("{name}={value}"));
         query
     }
-}
-
-pub fn encoded(text: &str) -> String {
-    let one = |byte: u8| {
-        if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) {
-            char::from(byte).to_string()
-        } else {
-            format!("%{byte:02X}")
-        }
-    };
-    text.bytes().map(one).collect()
 }
 
 pub fn is_on(value: &str) -> Option<bool> {

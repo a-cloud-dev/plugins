@@ -1,3 +1,35 @@
 [[serves]]
 path = "/documents"
 name = { en = "Documents in programs made for paperless-ngx", de = "Dokumente in Programmen, die für paperless-ngx gemacht sind" }
+
+[notifications.fits]
+en = "{title} fits one of your rules"
+de = "{title} passt zu einer deiner Regeln"
+
+[notifications.fits_note]
+en = "{note}: {title}"
+de = "{note}: {title}"
+
+[notifications.fits_many]
+en = "{count} documents fit one of your rules"
+de = "{count} Dokumente passen zu einer deiner Regeln"
+
+[notifications.fits_many_note]
+en = "{note}: {count} documents"
+de = "{note}: {count} Dokumente"
+
+[notifications.told]
+en = "{person} points you to {title}"
+de = "{person} weist dich auf {title} hin"
+
+[notifications.told_note]
+en = "{person} points you to {title}: {note}"
+de = "{person} weist dich auf {title} hin: {note}"
+
+[notifications.told_many]
+en = "{person} points you to {count} documents"
+de = "{person} weist dich auf {count} Dokumente hin"
+
+[notifications.told_many_note]
+en = "{person} points you to {count} documents: {note}"
+de = "{person} weist dich auf {count} Dokumente hin: {note}"

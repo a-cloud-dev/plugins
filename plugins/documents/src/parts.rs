@@ -16,6 +16,7 @@ mod service {
     use crate::queue::{self, Drawn, Sure, Task, Work};
     use crate::reading::{self, Picture, Sheet};
     use crate::recital::Recital;
+    use crate::rules;
     use crate::source;
 
     const LONGEST: Duration = Duration::from_secs(60);
@@ -118,7 +119,17 @@ mod service {
 
     #[step]
     fn has_lessons() -> Result<bool> {
-        order::is_waiting()
+        Ok(order::is_waiting()? || rules::is_waiting()?)
+    }
+
+    #[step]
+    fn wake_rules() -> Result<bool> {
+        rules::wake()
+    }
+
+    #[step]
+    fn tell_some() -> Result<bool> {
+        rules::tell_some()
     }
 
     #[step]
@@ -218,7 +229,10 @@ mod service {
                 acloud::log::warn!("a paper is looked at again: {:?}", error.kind());
             }
         }
-        Ok(spread_lessons().await? | guess_some().await?)
+        Ok(spread_lessons().await?
+            | wake_rules().await?
+            | guess_some().await?
+            | tell_some().await?)
     }
 
     async fn work_on(task: Task, reader: &mut Option<Reader>) -> Result<()> {

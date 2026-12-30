@@ -163,7 +163,8 @@ pub fn drop_label(id: i64) -> Result<()> {
     .bind(person.clone())
     .execute()?;
     statement(
-        r#"DELETE FROM "rule" WHERE "person" = $2 AND ("sender" = $1 OR "kind" = $1 OR "tag" = $1)"#,
+        r#"DELETE FROM "rule" WHERE "person" = $2 AND $1 IN ("sender", "kind", "tag", "is_kind",
+               "has_tag", "names", "takes")"#,
     )
     .bind(id)
     .bind(person.clone())

@@ -114,10 +114,10 @@ test('a rule is made from a document', async () => {
   await page.fire(page.find('ListItem'), 'press', null)
   await page.fire(page.find('Button', 'Make a rule of it'), 'press', null)
   expect(page.find('Dialog', 'Add a rule').props.confirm).toMatchObject({ disabled: true })
-  await page.fire(page.find('MultiSelectField', 'this tag'), 'change', ['4'])
+  await page.fire(page.find('MultiSelectField', 'Give a tag'), 'change', ['4'])
   await page.fire(page.find('Dialog', 'Add a rule'), 'confirm', null)
 
-  expect(page.visits.findLast(({ method }) => method === 'post')).toMatchObject({ path: '/rules', data: { sender: 'Hafenwerk', words: '', kind: '', tag: 'Tax' } })
+  expect(page.visits.findLast(({ method }) => method === 'post')).toMatchObject({ path: '/rules', data: { moment: 'fits', sender: 'Hafenwerk', words: '', kind: '', tag: 'Tax', people: [], days: 0 } })
   page.close()
 })
 

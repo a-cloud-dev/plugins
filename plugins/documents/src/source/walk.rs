@@ -235,6 +235,7 @@ pub fn keep_all(entries: &[Entry], person: &str, (place, run): (i64, i64)) -> Re
             r#"INSERT INTO "document" ("person", "paper", "place", "run", "added", "is_stale")
                VALUES ($1, $2, $3, $4, $5, true)
                ON CONFLICT ("person", "paper") DO UPDATE SET "place" = excluded."place",
+                   "is_stale" = "document"."is_stale" OR "document"."place" <> excluded."place",
                    "run" = excluded."run", "lost" = NULL
                RETURNING "id", "added" = $5"#,
         )
@@ -274,10 +275,13 @@ fn finish(source: i64, person: &str, run: i64) -> Result<()> {
         .bind(person.to_owned())
         .bind(Timestamp::now().minus(DAY))
         .execute()?;
-    statement(r#"UPDATE "source" SET "is_open" = false, "walked" = $2 WHERE "id" = $1"#)
-        .bind(source)
-        .bind(Timestamp::now())
-        .execute()?;
+    statement(
+        r#"UPDATE "source" SET "is_open" = false, "walked" = $2,
+               "since" = coalesce("since", $2) WHERE "id" = $1"#,
+    )
+    .bind(source)
+    .bind(Timestamp::now())
+    .execute()?;
     super::drop_unheld()?;
     parts::tell(FOLDERS, "")
 }

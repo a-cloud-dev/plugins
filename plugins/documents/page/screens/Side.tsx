@@ -2,15 +2,14 @@ import { Dialog, NavAction, NavItem, NavSection, Text, useFormat, useState, useT
 import { remove, type Shelf } from '../generated.ts'
 import { Desk, useOthers } from './Desk.tsx'
 import { FilingSetup } from './Filing.tsx'
-import { BLANK, Rule } from './Rule.tsx'
-import { nameOf } from './said.ts'
+import { Rules } from './Rules.tsx'
 import type { Browsing } from './useShelf.ts'
 import { FILES, type Uploads } from './useUploads.ts'
 import { addressOf, isSame, NOTHING } from './wanted.ts'
 
-type Asking = { path: `/folders/${string}` | `/views/${string}` | `/rules/${string}`; title: string; text: string; label: string }
+export type Asking = { path: `/folders/${string}` | `/views/${string}` | `/rules/${string}`; title: string; text: string; label: string }
 
-type Entry = (next: Shelf['wanted']) => { to: string; active: boolean; onPress: () => void }
+export type Entry = (next: Shelf['wanted']) => { to: string; active: boolean; onPress: () => void }
 
 function Adding({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsing: Browsing; uploads: Uploads; onAdd: () => void }) {
   const t = useT()
@@ -38,32 +37,10 @@ function Adding({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsing: B
   )
 }
 
-function Rules({ shelf, entry, onAsk, onAdd }: { shelf: Shelf; entry: Entry; onAsk: (asking: Asking) => void; onAdd: () => void }) {
-  const t = useT()
-  const ruleName = ({ sender, words, kind, tag }: Shelf['rules'][number]) =>
-    `${[nameOf(shelf.senders, sender), words].filter(Boolean).join(' + ')} → ${[nameOf(shelf.tags, tag), nameOf(shelf.kinds, kind)].filter(Boolean).join(', ')}`
-  if (shelf.rules.length === 0) return null
-  return (
-    <NavSection title={t('rules')} action={t('rule.add')} onAction={onAdd}>
-      {shelf.rules.map((rule) => (
-        <NavItem
-          key={rule.id}
-          label={ruleName(rule)}
-          icon="tag"
-          {...entry({ ...NOTHING, sender: rule.sender, words: rule.words })}
-          menu={[{ id: 'delete', label: t('rule.remove'), icon: 'trash', danger: true }]}
-          onChoose={() => onAsk({ path: `/rules/${rule.id}`, title: ruleName(rule), text: t('rule.remove.text'), label: t('delete') })}
-        />
-      ))}
-    </NavSection>
-  )
-}
-
 export function Side({ shelf, browsing, uploads, isChecking, onAdd }: { shelf: Shelf; browsing: Browsing; uploads: Uploads; isChecking: boolean; onAdd: () => void }) {
   const t = useT()
   const { wanted, state, folders, views } = shelf
   const others = useOthers(shelf)
-  const [isRuling, setRule] = useState(false)
   const [asking, setAsking] = useState<Asking | null>(null)
   const entry: Entry = (next) => ({ to: addressOf(next), active: isSame({ ...wanted, order: null }, { ...next, order: null }), onPress: () => browsing.show(next) })
   const confirm = () => {
@@ -94,7 +71,7 @@ export function Side({ shelf, browsing, uploads, isChecking, onAdd }: { shelf: S
           ))}
         </NavSection>
       ) : null}
-      <Rules shelf={shelf} entry={entry} onAsk={setAsking} onAdd={() => setRule(true)} />
+      <Rules shelf={shelf} browsing={browsing} entry={entry} onAsk={setAsking} />
       {folders.length > 0 ? (
         <NavSection title={t('folders')}>
           {folders.filter(({ id, root }) => root || id === shelf.desk?.place).map((folder) => (
@@ -110,7 +87,6 @@ export function Side({ shelf, browsing, uploads, isChecking, onAdd }: { shelf: S
           ))}
         </NavSection>
       ) : null}
-      {isRuling ? <Rule start={BLANK} shelf={shelf} browsing={browsing} onClose={() => setRule(false)} /> : null}
       <Dialog title={asking?.title ?? ''} open={asking !== null} onClose={() => setAsking(null)} confirm={{ label: asking?.label ?? '', danger: true }} onConfirm={confirm}>
         <Text>{asking?.text ?? ''}</Text>
       </Dialog>

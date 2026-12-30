@@ -17,6 +17,7 @@ pub struct Source {
     #[index]
     pub due: Timestamp,
     pub walked: Option<Timestamp>,
+    pub since: Option<Timestamp>,
 }
 
 #[derive(Table)]
@@ -106,6 +107,8 @@ pub struct Document {
     pub guessed_kind: Option<i64>,
     pub guessed_tags: Option<Json<Vec<i64>>>,
     pub ruled: Option<Json<Vec<i64>>>,
+    pub passed: Option<Timestamp>,
+    pub changed: Option<Timestamp>,
     #[index]
     pub taught: Option<Timestamp>,
     #[index]
@@ -147,6 +150,56 @@ pub struct Rule {
     pub words: String,
     pub kind: Option<i64>,
     pub tag: Option<i64>,
+    pub moment: String,
+    pub base: String,
+    pub days: i64,
+    pub is_kind: Option<i64>,
+    pub has_tag: Option<i64>,
+    pub place: Option<i64>,
+    pub names: Option<i64>,
+    pub takes: Option<i64>,
+    pub tells_me: bool,
+    pub note: String,
+    pub maker: String,
+    pub made: Timestamp,
+    pub zone: String,
+    pub looked: Option<String>,
+}
+
+#[derive(Table)]
+#[table(unique(rule, person))]
+pub struct Listener {
+    pub id: Id,
+    #[references(Rule, on_delete = cascade)]
+    pub rule: Id,
+    #[index]
+    #[person(goes)]
+    pub person: String,
+}
+
+#[derive(Table)]
+#[table(unique(document, rule))]
+pub struct Followed {
+    pub id: Id,
+    #[references(Document, on_delete = cascade)]
+    pub document: Id,
+    #[index]
+    #[references(Rule, on_delete = cascade)]
+    pub rule: Id,
+    pub at: Timestamp,
+    pub is_open: bool,
+}
+
+#[derive(Table)]
+#[table(unique(rule, document))]
+pub struct Telling {
+    pub id: Id,
+    #[references(Rule, on_delete = cascade)]
+    pub rule: Id,
+    #[index]
+    #[references(Document, on_delete = cascade)]
+    pub document: Id,
+    pub made: Timestamp,
 }
 
 #[derive(Table)]

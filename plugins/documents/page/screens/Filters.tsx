@@ -100,7 +100,7 @@ export function Filters({ shelf, browsing, tiles, onTiles }: Shown & { tiles?: b
         </>
       )}
       {onTiles ? <IconButton icon={tiles ? 'list' : 'board'} label={t(tiles ? 'rows' : 'tiles')} onPress={() => onTiles(!tiles)} /> : null}
-      {isNarrowed(wanted) && (!isInbox || used > 0) ? <KeepView shelf={shelf} browsing={browsing} /> : null}
+      {wanted.one === null && isNarrowed(wanted) && (!isInbox || used > 0) ? <KeepView shelf={shelf} browsing={browsing} /> : null}
       {used > 0 ? <IconButton icon="close" label={t('clear')} onPress={() => show({ ...NOTHING, show: isInbox ? 'open' : null, words: wanted.words, order: wanted.order })} /> : null}
     </Row>
   )

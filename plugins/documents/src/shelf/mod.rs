@@ -3,6 +3,7 @@ mod fields;
 mod labels;
 mod list;
 mod passage;
+mod pointed;
 mod screen;
 mod text;
 #[cfg(feature = "assistants")]
@@ -14,11 +15,12 @@ use acloud::prelude::*;
 use crate::facts::Class;
 
 pub use about::{About, Field, about};
-pub use fields::{Fields, NewRule, confirm, keep_rule, put_tag, set_fields, tag};
+pub use fields::{Fields, confirm, put_tag, set_fields, tag};
 pub use labels::{Group, change_label, drop_label, label};
-pub use list::state;
+pub use list::{count, state};
 pub(crate) use list::{mine, said, worded};
 pub use passage::passages;
+pub use pointed::{Pointed, pointed};
 pub use screen::{Shelf, screen};
 #[cfg(feature = "assistants")]
 pub(crate) use text::paper_of;
@@ -64,4 +66,5 @@ pub struct Wanted {
     pub show: Option<Show>,
     pub order: Option<Order>,
     pub part: Option<i64>,
+    pub one: Option<i64>,
 }

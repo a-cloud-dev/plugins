@@ -102,6 +102,7 @@ const FIND: &str = concat!(
     WHERE ($5::bigint IS NULL OR m."sender" = $5)
       AND ($6::bigint IS NULL OR m."kind" = $6)
       AND ($15::text IS NULL OR m."class" = $15)
+      AND ($16::bigint IS NULL OR m."id" = $16)
       AND ($7::bigint IS NULL OR EXISTS (SELECT 1 FROM "tagged" t
                WHERE t."document" = m."id" AND t."label" = $7))
       AND ($8::text IS NULL OR m."day" >= $8) AND ($9::text IS NULL OR m."day" <= $9)
@@ -125,6 +126,11 @@ const FIND: &str = concat!(
 pub fn find(person: &str, wanted: &Wanted, words: &Words) -> Result<Vec<Hit>> {
     let part = wanted.part.unwrap_or_default().clamp(0, 10_000);
     find_from(person, wanted, words, part * SHOWN)
+}
+
+pub fn count(wanted: &Wanted) -> Result<i64> {
+    let hits = find(&me()?.id, wanted, &Words::of(&wanted.words))?;
+    Ok(hits.first().map_or(0, |hit| hit.total))
 }
 
 pub fn find_from(person: &str, wanted: &Wanted, words: &Words, from: i64) -> Result<Vec<Hit>> {
@@ -162,6 +168,7 @@ pub fn find_from(person: &str, wanted: &Wanted, words: &Words, from: i64) -> Res
         .bind(SHOWN)
         .bind(from)
         .bind(wanted.class.map(|class| class.name().to_owned()))
+        .bind(wanted.one)
         .rows()?;
     Ok(rows.into_iter().map(hit).collect())
 }

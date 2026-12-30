@@ -1,3 +1,4 @@
+mod address;
 #[cfg(feature = "assistants")]
 mod assistant;
 pub mod facts;
@@ -16,14 +17,16 @@ mod programs;
 mod queue;
 pub mod reading;
 mod recital;
+mod rules;
 mod shelf;
 mod source;
 mod words;
 
 pub use model::{
-    Desk, Document, Filing, Label, Marks, Paper, Place, Rule, Sheet, Source, Tagged, View,
+    Desk, Document, Filing, Followed, Label, Listener, Marks, Paper, Place, Rule, Sheet, Source,
+    Tagged, Telling, View,
 };
-pub use shelf::Shelf;
+pub use shelf::{Pointed, Shelf};
 
 #[acloud::pages]
 mod screens {
@@ -32,8 +35,8 @@ mod screens {
 
     use crate::filing::{self, Language, Plan};
     use crate::inbox;
-    use crate::order;
-    use crate::shelf::{self, Fields, NewRule, Wanted};
+    use crate::rules::{self, NewWorkflow};
+    use crate::shelf::{self, Fields, Wanted};
     use crate::source;
 
     #[data]
@@ -202,14 +205,45 @@ mod screens {
     }
 
     #[post("/rules")]
-    fn add_rule(rule: Json<NewRule>) -> Result<Answer> {
-        shelf::keep_rule(&rule)?;
+    fn add_rule(rule: Json<NewWorkflow>) -> Result<Answer> {
+        rules::keep(None, &rule)?;
         Ok(done())
+    }
+
+    #[put("/rules/{id}")]
+    fn change_rule(id: Id, rule: Json<NewWorkflow>) -> Result<Answer> {
+        rules::keep(Some(id.get()), &rule)?;
+        Ok(done())
+    }
+
+    #[get("/rules/tried", read_only)]
+    fn try_rule(wanted: Query<Wanted>) -> Result<Answer> {
+        data(&shelf::count(&wanted.0)?)
+    }
+
+    #[data]
+    struct Asked {
+        words: String,
+    }
+
+    #[get("/people", read_only)]
+    fn people(asked: Query<Asked>) -> Result<Answer> {
+        data(&rules::find_people(&asked.words)?)
+    }
+
+    #[data]
+    struct Told {
+        name: Option<String>,
+    }
+
+    #[get("/told/{file}", read_only)]
+    fn told(file: String, told: Query<Told>) -> Result<Answer> {
+        shelf::pointed(file, told.0.name.unwrap_or_default())
     }
 
     #[delete("/rules/{id}")]
     fn drop_rule(id: Id) -> Result<Answer> {
-        order::drop_rule(&me()?.id, id.get())?;
+        rules::drop_rule(&me()?.id, id.get())?;
         Ok(done())
     }
 

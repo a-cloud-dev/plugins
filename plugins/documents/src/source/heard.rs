@@ -85,6 +85,7 @@ pub fn person_gone(person: &str) -> Result<()> {
         r#"DELETE FROM "source" WHERE "person" = $1"#,
         r#"DELETE FROM "label" WHERE "person" = $1"#,
         r#"DELETE FROM "rule" WHERE "person" = $1"#,
+        r#"DELETE FROM "listener" WHERE "person" = $1"#,
         r#"DELETE FROM "view" WHERE "person" = $1"#,
     ] {
         statement(text).bind(person.to_owned()).execute()?;

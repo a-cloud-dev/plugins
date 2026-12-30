@@ -109,7 +109,9 @@ fn is_read(entry: &Entry) -> bool {
 
 fn keep_paper(entry: &Entry, person: &str) -> Result<Option<i64>> {
     let kept = statement(
-        r#"INSERT INTO "paper" ("file", "version", "name", "folded", "size", "changed",
+        r#"WITH "old" AS (UPDATE "document" SET "changed" = $8 FROM "paper" w
+               WHERE w."id" = "document"."paper" AND w."file" = $1 AND w."version" <> $2)
+           INSERT INTO "paper" ("file", "version", "name", "folded", "size", "changed",
                                 "state", "turn", "due", "tries", "pages", "wordless")
            VALUES ($1, $2, $3, $4, $5, $6, 'waiting',
                    (SELECT count(*) FROM "document" d JOIN "paper" w ON w."id" = d."paper"

@@ -2,7 +2,8 @@ import { Button, Callout, FileLink, List, ListItem, Row as Line, SidePanel, Stac
 import { get, post, type Row, type Shelf } from '../generated.ts'
 import { Fields } from './Fields.tsx'
 import { FilingOf } from './Filing.tsx'
-import { BLANK, Rule, type Draft } from './Rule.tsx'
+import { BLANK, type Draft } from './draft.ts'
+import { Rule } from './Rule.tsx'
 import { frontOf, useFields, useSaid } from './said.ts'
 import type { Queue } from './useQueue.ts'
 import type { Browsing } from './useShelf.ts'
@@ -64,7 +65,7 @@ export function About({ row, shelf, browsing, queue }: Shown) {
       <FilingOf row={row} shelf={shelf} />
       <Button onPress={() => setRule({ ...BLANK, sender: senderOf(row) })}>{t('rule.from')}</Button>
       <Reading key={row.id} row={row} browsing={browsing} />
-      {rule ? <Rule start={rule} shelf={shelf} browsing={browsing} onClose={() => setRule(null)} /> : null}
+      {rule ? <Rule id={null} start={rule} shelf={shelf} browsing={browsing} onClose={() => setRule(null)} /> : null}
     </Stack>
   )
 }

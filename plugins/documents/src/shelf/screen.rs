@@ -14,7 +14,7 @@ use super::views::{Kept, views};
 use crate::filing::{Plan, Proposal, SetUp, filing, proposals};
 use crate::format::{Look, look as look_of};
 use crate::inbox::{Inbox, desk};
-use crate::order::{Rule, rules};
+use crate::rules::{Workflow, rules};
 use crate::source::{is_missing, look, look_again};
 use crate::words::Words;
 
@@ -61,7 +61,7 @@ pub struct Shelf {
     pub kinds: Vec<Named>,
     pub tags: Vec<Named>,
     pub views: Vec<Kept>,
-    pub rules: Vec<Rule>,
+    pub rules: Vec<Workflow>,
     pub desk: Option<Inbox>,
     pub filing: Option<SetUp>,
 }

@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use super::labels::{Group, built_in, label};
 use crate::facts::{Facts, typed};
 use crate::inbox::Before;
-use crate::order::{ALL, ORDER, Rule, add_rule};
+use crate::order::{ALL, ORDER};
 use crate::parts;
 use crate::source::is_missing;
 
@@ -21,16 +21,6 @@ pub struct Fields {
     pub date: Option<String>,
     pub amount: Option<String>,
     pub number: Option<String>,
-}
-
-#[data]
-#[derive(Clone, Debug, Default)]
-#[serde(default)]
-pub struct NewRule {
-    pub sender: String,
-    pub words: String,
-    pub kind: String,
-    pub tag: String,
 }
 
 #[derive(Default)]
@@ -72,7 +62,7 @@ fn settle(person: &str, ids: &[i64], settled: Settled) -> Result<()> {
                "settled" = (SELECT coalesce(string_agg(e.letter, ''), '')
                    FROM jsonb_array_elements_text('["d", "s", "k", "a", "n", "t"]'::jsonb) AS e(letter)
                    WHERE strpos("document"."settled", e.letter) > 0 OR strpos($3, e.letter) > 0),
-               "taught" = $10, "before" = NULL
+               "taught" = $10, "before" = NULL, "is_stale" = true
            WHERE "person" = $1
              AND "id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)"#,
     )
@@ -250,16 +240,4 @@ pub fn tag(ids: &[i64], name: &str, is_on: bool) -> Result<()> {
     }
     settle(&person, ids, settled)?;
     parts::tell(ORDER, "")
-}
-
-pub fn keep_rule(rule: &NewRule) -> Result<()> {
-    let person = me()?.id;
-    let rule = Rule {
-        id: 0,
-        sender: label(&person, Group::Sender, &rule.sender)?,
-        words: rule.words.clone(),
-        kind: label(&person, Group::Kind, &rule.kind)?,
-        tag: label(&person, Group::Tag, &rule.tag)?,
-    };
-    add_rule(&person, rule)
 }

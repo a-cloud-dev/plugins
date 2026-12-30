@@ -1,5 +1,5 @@
 {
-  "migration": 7,
+  "migration": 8,
   "floor": 0,
   "tables": [
     {
@@ -188,6 +188,22 @@
           "references": null
         },
         {
+          "name": "passed",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "changed",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
           "name": "taught",
           "type": "timestamp",
           "nullable": true,
@@ -279,6 +295,51 @@
       ]
     },
     {
+      "name": "followed",
+      "columns": [
+        {
+          "name": "document",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "document",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "rule",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "rule",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "is_open",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "document",
+          "rule"
+        ]
+      ]
+    },
+    {
       "name": "label",
       "columns": [
         {
@@ -335,6 +396,34 @@
           "person",
           "sort",
           "folded"
+        ]
+      ]
+    },
+    {
+      "name": "listener",
+      "columns": [
+        {
+          "name": "rule",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "rule",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "rule",
+          "person"
         ]
       ]
     },
@@ -671,6 +760,118 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "moment",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "base",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "days",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "is_kind",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "has_tag",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "place",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "names",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "takes",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "tells_me",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "maker",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "made",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "zone",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "looked",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ]
     },
@@ -792,6 +993,14 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "since",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ],
       "unique": [
@@ -827,6 +1036,43 @@
         [
           "document",
           "label"
+        ]
+      ]
+    },
+    {
+      "name": "telling",
+      "columns": [
+        {
+          "name": "rule",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "rule",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "document",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "document",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "made",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "rule",
+          "document"
         ]
       ]
     },

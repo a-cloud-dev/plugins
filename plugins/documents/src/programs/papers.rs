@@ -6,11 +6,12 @@ use acloud::prelude::*;
 use acloud::serde_json::{Map, Value, json};
 use acloud::serve::Served;
 
-use super::asked::{Asked, encoded, is_on};
+use super::asked::{Asked, is_on};
 use super::filter::Filter;
 use super::found::{Found, Wish, found, still_there};
 use super::labels::Labels;
 use super::{ME, address, answer, change};
+use crate::address::encoded;
 use crate::format::media;
 use crate::shelf::{self, passages};
 use crate::source::look;
