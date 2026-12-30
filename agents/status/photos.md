@@ -7,7 +7,7 @@ Branch `app/photos`. Written 30 December 2026. The branch pins the SDK of a.clou
 | Proof of the models | decided for faces and the picture side of search; the word side is trained and **not good enough to show** |
 | 1 See everything | usable; deleting is missing because the platform has no way for it (see Needs) |
 | 2 Albums and sharing | usable; a shared picture needs its file shared in Files too (see Needs) |
-| 3 People | usable, off until a person switches it on; see "Towards the first version" |
+| 3 People | usable, off until a person switches it on; see "Ready for a first release" |
 | 4 Search | by person, day, camera, place, folder and file name: usable. Duplicates and almost the same pictures: usable |
 | 5 Map, small corrections | turn, crop, light and colour, the map: usable |
 
@@ -290,7 +290,7 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - Tried on the real server with two accounts: before the folder was shared in Files the second person saw an empty album with a sentence, afterwards all ten pictures.
 - **Each picture is asked for, as you wrote**, in one function (`src/open.rs`). `files::still` answers for up to 500 files at once, but only for folders the person gave to the app themselves. For a reader of somebody else's album it names nothing, although the file is shared with them, so the app asks for those files one by one as before: about 11 ms each, reckoned 0.7 s for the first 60 and 11 s for a whole album of 1,000 (see Needs, 4). Not measured on the server.
 - The test of a closed file below a shared folder ties the file to the folder by hand, because the test kit knows no rule that forbids. A real rule on a real server is not tried.
-- **The timeline of a person's own folders asks per file too** since `files::still` is in, see "Towards the first version".
+- **The timeline of a person's own folders asks per file too** since `files::still` is in, see "Ready for a first release".
 - The share dialog names the folders of the pictures and leads to them in Files. The app cannot find out who may already see a folder, so it names all of them and does not say which is still missing. Seen in the browser; the link leads to the folder in Files.
 - Limit: 1,000 pictures in an album.
 - Not checked: groups and "everyone" on the real server, two people changing one album at the same time.
@@ -327,9 +327,8 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 ## The sign of the app
 Taken unchanged from `agents/icons/photos.svg`. The four pictures of the catalog are made anew with it and show the app as it is delivered, without people. The other pictures in this file are older and still show the sign before.
 
-## Towards the first version
 ## Ready for a first release
-Branch **`app/photos-ready`**, on the newest `main` (READYBASE). Version 0.1.0, needs **a.cloud 0.8.4**.
+Branch **`app/photos-ready`**, on the newest `main` (71442e67). Version 0.1.0, needs **a.cloud 0.8.4**.
 
 **In it:** timeline, large view, favourites, archive, earlier years, albums and sharing, people by their faces (off until a person switches it on), search by day, place, camera, folder, name and person, duplicates, map, turning, cropping, light and colour, storing and downloading. German and English, light and dark, phone and desktop.
 
