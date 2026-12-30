@@ -306,5 +306,8 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - `surface.preview(file, { size })`: the large view loads the whole file today.
 - `build.sh` lists the apps by name (`apps=…`); `photos` has to be added by the lead.
 
+## The sign of the app
+Taken unchanged from `agents/icons/photos.svg`. The four pictures of the catalog are made anew with it and show the app as it is delivered, without people. The other pictures in this file are older and still show the sign before.
+
 ## Next
 The map without anything from outside. `files::still` as soon as it is there.
