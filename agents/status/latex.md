@@ -12,6 +12,14 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 202
 3. `pplib` is out, see the answers of the evening. Nothing to decide unless you accept what Debian says.
 4. `.release-please-manifest.json` has no line for `latex`. It is outside what I may change.
 
+## Your fourth reading, answered: the five cures are in
+
+1. **A link cannot lock a project.** Every error of Files means "hidden" there, tested with `Denied`.
+2. **Closing with two writers.** What is unsent is held again after each change of somebody else. A change that does not fit its text is left out by everybody instead of stopping the room. Closing also asks while a batch waits for its answer, if it was refused, the connection is gone, or it is too large for the last message. Tested with two writers; without the new line the test fails.
+3. **The zip** names what it had to leave out. Seen in the app.
+4. **Status:** the three lines are right since `8c272883`.
+5. **`package-lock.json`** has all platforms, no version changed. `npm ci` tried for a Mac (arm64) and for Linux; on a real Mac I could not try it.
+
 ## Your third reading, answered (9fbcaaf7 and after)
 
 ### Before the merge
@@ -44,7 +52,7 @@ A picture (PNG, JPEG, PDF, EPS) or `.bib` taken from Files is linked. Other text
 | A copy instead | press on the file, "Copy into the project" |
 | `.bib` | `\cite` offers its sources; it is changed in Files, not here |
 | Versions, copies of a project | keep the link, not the content. An old version therefore shows today's picture |
-| Zip | holds linked files the person may see. and names those that are missing |
+| Zip | holds linked files the person may see, and names those that are missing |
 
 ![Linked picture](latex/linked.webp)
 ![Somebody without the right in Files](latex/linked-hidden.webp)
