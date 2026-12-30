@@ -1,6 +1,7 @@
 import { Marked, type TokenizerAndRendererExtension } from 'marked'
+import { Quotes } from './quotes.ts'
 import { written } from './signs.ts'
-import { CLOSE, OPEN, Writing, type Formula, type Text } from './writing.ts'
+import { CLOSE, OPEN, withoutOurs, Writing, type Formula, type Text } from './writing.ts'
 
 const FRONT = /^---[ \t]*\n(.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)/s
 const NOTE = /^\[\^([^\]\s]{1,100})\]/
@@ -14,8 +15,10 @@ function frontOf(source: string): { front: Record<string, string>; rest: string 
   return { front, rest: source.slice(found[0].length) }
 }
 
-export function markdownText(source: string, isPart: boolean, pathOf: (address: string) => string | null): { text: Text; language: string } {
-  const { front, rest } = frontOf(source.replace(/\r\n?/g, '\n').replace(new RegExp(`[${OPEN}${CLOSE}]`, 'g'), ''))
+export function markdownText(source: string, isPart: boolean, pathOf: (address: string) => string | null, usual = ''): { text: Text; language: string } {
+  const { front, rest } = frontOf(withoutOurs(source.replace(/\r\n?/g, '\n')))
+  const language = front.lang || usual
+  const quotes = new Quotes(language)
   const formulas: Formula[] = []
   const pictures = new Map<string, string>()
   const token = (formula: Formula) => `${OPEN}${formulas.push(formula) - 1}${CLOSE}`
@@ -42,9 +45,9 @@ export function markdownText(source: string, isPart: boolean, pathOf: (address: 
         return found && notes.has(found[1] ?? '') ? { type: 'note', raw: found[0], text: found[1] ?? '' } : undefined
       }, renderer: ({ text }) => `<sup><a href="#footnote-${encodeURIComponent(String(text))}">1</a></sup>` },
       { name: 'cited', level: 'inline', start: (words) => words.indexOf('[@'), tokenizer: (words) => {
-        const found = /^\[(@[\w:.#$%&+?<>~/-]+(?:\s*;\s*@[\w:.#$%&+?<>~/-]+)*)(?:,\s*([^\]@;]{1,200}))?\]/.exec(words)
+        const found = /^\[(@[\w:.+/-]+(?:\s*;\s*@[\w:.+/-]+)*)(?:,\s*([^\]@;]{1,200}))?\]/.exec(words)
         return found ? { type: 'cited', raw: found[0], text: (found[1] ?? '').replace(/[@\s]/g, '').replace(/;/g, ','), after: found[2] ?? '' } : undefined
-      }, renderer: ({ text, after }) => `<cite title="${encodeURIComponent(String(after))}">${encodeURIComponent(String(text))}</cite>` },
+      }, renderer: ({ text, after }) => token({ words: `\\cite${after ? `[${written(quotes.apart(() => quotes.turned(String(after)))).trim()}]` : ''}{${String(text)}}`, isOwn: false, isPlain: true }) },
     ],
     walkTokens: (one) => {
       if (one.type !== 'image' || !('href' in one) || typeof one.href !== 'string') return
@@ -55,8 +58,8 @@ export function markdownText(source: string, isPart: boolean, pathOf: (address: 
   const listed = [...notes].map(([name, words]) => `<li id="footnote-${encodeURIComponent(name)}">${marked.parse(words.replace(/\n(?: {4}|\t)/g, '\n'), { async: false })}</li>`)
   const html = `${marked.parse(body, { async: false })}${listed.length > 0 ? `<ol>${listed.join('')}</ol>` : ''}`
   const isShifted = isPart && Boolean(front.title)
-  const text = new Writing({ formulas, pictures, isShifted }).read(html)
-  const [title = '', author = '', date = ''] = [front.title, front.author, front.date].map((words) => (words ?? '').split('\n').map((one) => written(one).trim()).join(' \\and '))
+  const text = new Writing({ formulas, pictures, isShifted, language }).read(html)
+  const [title = '', author = '', date = ''] = [front.title, front.author, front.date].map((words) => (words ?? '').split('\n').map((one) => written(quotes.apart(() => quotes.turned(one))).trim()).join(' \\and '))
   const named = isShifted ? `\\section{${title}}\n\n` : ''
-  return { text: { ...text, body: `${named}${text.body}`, title: title || text.title, author: author || text.author, date }, language: front.lang ?? '' }
+  return { text: { ...text, body: `${named}${text.body}`, title: title || text.title, author: author || text.author, date }, language }
 }

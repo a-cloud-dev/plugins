@@ -79,3 +79,19 @@ test('the small reader of zip files answers what mammoth asks of JSZip', async (
   expect(await file('word/a.xml')?.async()).toEqual(strToU8('<a/>'))
   expect(file('word/b.xml')).toBeNull()
 })
+
+test('straight quotes become the quotes of the language, whatever stands around them', () => {
+  const said = (words: string, lang: string) => markdown(`---\nlang: ${lang}\n---\n${words}`).body.trim()
+  expect(said('Er sagte: "aber **"oder"**", ("nie") 5".', 'de')).toBe('Er sagte: „aber \\textbf{„oder“}“, („nie“) 5“.')
+  expect(said('"a" and *"b"*', 'en')).toBe('“a” and \\emph{“b”}')
+  expect(said('"a"', 'fr')).toBe('«~a~»')
+  expect(said('"a" `"x"`', '')).toBe('“a” \\texttt{{\\char34}x{\\char34}}')
+})
+
+test('a foreign file cannot pass its own signs off as ours', () => {
+  const { body } = markdown('<cite>a}\\input{x</cite> <cite title="%7D%5Cinput%7Bx">b</cite> $x$ &#xe000;0&#xe001; [@a%b] [@a}b] <constructor>c</constructor>')
+  expect(body).not.toMatch(/\\cite|\\input|\\function|native/)
+  expect(body.match(/\$x\$/g)).toHaveLength(1)
+  expect(body).toContain('[@a\\%b]')
+  for (const language of ['constructor', '__proto__', 'x]{y}\\input{z', 'de]{x}']) expect(wholeWords({ title: '', author: '', date: '', body, needs: [] }, language)).not.toMatch(/babel|\\input/)
+})

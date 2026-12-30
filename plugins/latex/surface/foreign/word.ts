@@ -1,7 +1,7 @@
 import { ommlToLatex } from 'dwml-ts'
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
 import mammoth from 'mammoth'
-import { CLOSE, OPEN, Writing, type Formula, type Text } from './writing.ts'
+import { CLOSE, OPEN, withoutOurs, Writing, type Formula, type Text } from './writing.ts'
 
 export type Picture = { name: string; bytes: Uint8Array<ArrayBuffer>; type: string }
 export type Shown = (picture: Picture) => Promise<Picture | null>
@@ -39,12 +39,12 @@ function withTokens(xml: string, formulas: Formula[]): string {
     formulas.push({ words: latex, isOwn })
     return `<w:r><w:t>${OPEN}${formulas.length - 1}${CLOSE}</w:t></w:r>`
   }
-  return xml
+  return withoutOurs(xml)
     .replace(/<m:oMathPara[ >].*?<\/m:oMathPara>/gs, (all) => (all.match(/<m:oMath[ >].*?<\/m:oMath>/gs) ?? []).map((one) => token(one, true)).join(''))
     .replace(/<m:oMath[ >].*?<\/m:oMath>/gs, (one) => token(one, false))
 }
 
-export async function wordText(bytes: Uint8Array, folder: string, isPart: boolean, shown: Shown): Promise<Read> {
+export async function wordText(bytes: Uint8Array, folder: string, isPart: boolean, shown: Shown, usual = ''): Promise<Read> {
   let size = 0
   const parts = unzipSync(bytes, { filter: ({ originalSize }) => (size += originalSize) <= MOST_OPENED })
   if (size > MOST_OPENED || !parts['word/document.xml']) throw new Error('no document')
@@ -64,7 +64,7 @@ export async function wordText(bytes: Uint8Array, folder: string, isPart: boolea
   })
   const zip = new Uint8Array(zipSync(files)).buffer
   const { value } = await mammoth.convertToHtml({ arrayBuffer: zip, buffer: zip }, { styleMap: STYLES, convertImage, externalFileAccess: false })
-  const text = new Writing({ formulas, pictures: paths, isShifted: isPart && value.includes('<h1 class="title">') }).read(value)
-  const language = /<w:lang [^>]*w:val="([\w-]+)"/.exec(parts['word/styles.xml'] ? strFromU8(parts['word/styles.xml']) : '')?.[1] ?? ''
+  const language = /<w:lang [^>]*w:val="([\w-]+)"/.exec(parts['word/styles.xml'] ? strFromU8(parts['word/styles.xml']) : '')?.[1] || usual
+  const text = new Writing({ formulas, pictures: paths, isShifted: isPart && value.includes('<h1 class="title">'), language }).read(value)
   return { text, pictures, lost, language }
 }

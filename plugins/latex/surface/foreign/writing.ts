@@ -1,18 +1,21 @@
 import { decodeHTML } from 'entities'
 import { parse, type TNode } from 'txml/txml'
+import { Quotes } from './quotes.ts'
 import { written } from './signs.ts'
 import { tableWords, type Cell } from './table.ts'
 
-export type Formula = { words: string; isOwn: boolean }
-export type Held = { formulas: readonly Formula[]; pictures: ReadonlyMap<string, string>; isShifted: boolean }
+export type Formula = { words: string; isOwn: boolean; isPlain?: boolean }
+export type Held = { formulas: readonly Formula[]; pictures: ReadonlyMap<string, string>; isShifted: boolean; language: string }
 export type Text = { title: string; author: string; date: string; body: string; needs: string[] }
 type Inner = readonly (TNode | string)[]
 
 export const OPEN = '\ue000'
 export const CLOSE = '\ue001'
+const OURS = /[\ue000\ue001]|&#(?:x0*e00[01]|0*5734[45]);?/gi
 const TOKEN = new RegExp(`${OPEN}(\\d+)${CLOSE}`)
 const LEVELS = ['section', 'subsection', 'subsubsection', 'paragraph', 'subparagraph']
-const MARKS: Record<string, string> = { strong: 'textbf', b: 'textbf', em: 'emph', i: 'emph', code: 'texttt', kbd: 'texttt', sup: 'textsuperscript', sub: 'textsubscript', u: 'underline', s: 'sout', del: 'sout' }
+const MARKS = new Map([['strong', 'textbf'], ['b', 'textbf'], ['em', 'emph'], ['i', 'emph'], ['code', 'texttt'], ['kbd', 'texttt'], ['sup', 'textsuperscript'], ['sub', 'textsubscript'], ['u', 'underline'], ['s', 'sout'], ['del', 'sout']])
+const QUOTE_IN_FORMULA = /"(?![0-9A-F])/g
 const BLOCKS = new Set(['p', 'div', 'section', 'article', 'blockquote', 'figure', 'figcaption', 'ul', 'ol', 'table', 'pre', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'dl', 'dt', 'dd'])
 const NUMBERED = /^(?:Figure|Fig\.|Abbildung|Abb\.|Table|Tabelle|Tab\.)[\s~]*\d+(?:[.:–-]\d+)*\s*[.:–-]?\s*/i
 const MOST_DEEP = 200
@@ -22,14 +25,19 @@ const classOf = ({ attributes }: TNode): string => attributes.class ?? ''
 const plainOf = (inner: Inner): string => inner.map((one) => (isNode(one) ? (one.tagName === 'br' ? '\n' : plainOf(one.children)) : decodeHTML(one))).join('')
 const allOf = (inner: Inner, tag: string): TNode[] => inner.filter(isNode).flatMap((one) => (one.tagName === tag ? [one] : allOf(one.children, tag)))
 
+export const withoutOurs = (source: string): string => source.replace(OURS, '')
+
 export class Writing {
   private readonly held: Held
   private readonly notes = new Map<string, TNode>()
   private readonly needed = new Set<string>()
+  private readonly quotes: Quotes
+  private isCode = false
   private readonly head = { title: '', author: '', date: '' }
 
   constructor(held: Held) {
     this.held = held
+    this.quotes = new Quotes(held.language)
   }
 
   read(html: string): Text {
@@ -49,16 +57,22 @@ export class Writing {
   }
 
   private words(raw: string): string {
-    return decodeHTML(raw)
+    return raw
       .split(TOKEN)
       .map((part, at) => {
-        if (at % 2 === 0) return written(part)
+        if (at % 2 === 0) return this.signs(decodeHTML(part))
         const formula = this.held.formulas[Number(part)]
         if (!formula) return ''
+        if (formula.isPlain) return formula.words
         this.needed.add('amsmath').add('amssymb')
-        return formula.isOwn ? `\\[${formula.words}\\]` : `$${formula.words}$`
+        const words = formula.words.replace(QUOTE_IN_FORMULA, "''")
+        return formula.isOwn ? `\\[${words}\\]` : `$${words}$`
       })
       .join('')
+  }
+
+  private signs(words: string): string {
+    return this.isCode ? written(words).replaceAll('"', '{\\char34}') : written(this.quotes.turned(words))
   }
 
   line(inner: Inner): string {
@@ -70,43 +84,49 @@ export class Writing {
     if (tag === 'br') return '\\newline '
     if (tag === 'img') return this.picture(node)
     if (tag === 'hr') return classOf(node) === 'page' ? '\n\n\\newpage\n\n' : ''
-    if (tag === 'cite') return this.cited(node)
     if (tag === 'input') return (this.needed.add('amssymb'), 'checked' in attributes ? '$\\boxtimes$ ' : '$\\square$ ')
     const [note] = tag === 'sup' ? allOf(children, 'a') : []
     const noted = this.notes.get((note?.attributes.href ?? '').slice(1))
     if (noted) return this.note(noted)
-    const words = this.line(children)
+    const words = this.within(tag === 'code' || tag === 'kbd', children)
     if (words.trim() === '') return words
     const [, before = '', core = '', after = ''] = /^(\s*)(.*?)(\s*)$/s.exec(words) ?? []
     if (tag === 'a') return this.link(decodeHTML(attributes.href ?? ''), words)
     if (classOf(node) === 'small') return `${before}\\textsc{${core}}${after}`
-    const command = MARKS[tag]
+    const command = MARKS.get(tag)
     if (!command || core.includes('\\[')) return words
     if (command === 'sout') this.needed.add('ulem')
     return `${before}\\${command}{${core}}${after}`
   }
 
-  private cited({ attributes: { title }, children }: TNode): string {
-    const after = title ? written(decodeURIComponent(title)).trim() : ''
-    return `\\cite${after ? `[${after}]` : ''}{${decodeURIComponent(plainOf(children))}}`
+  private within(isCode: boolean, children: Inner): string {
+    const before = this.isCode
+    this.isCode ||= isCode
+    const words = this.line(children)
+    this.isCode = before
+    return words
+  }
+
+  private said(raw: string): string {
+    return this.quotes.apart(() => this.signs(decodeHTML(raw)))
   }
 
   private link(address: string, words: string): string {
     if (!/^(?:https?:\/\/|mailto:)[^\s{}\\]+$/i.test(address)) return words
     this.needed.add('hyperref')
-    return `\\href{${address.replace(/[%#&]/g, '\\$&')}}{${words}}`
+    return `\\href{${address.replaceAll('"', '%22').replace(/[%#&]/g, '\\$&')}}{${words}}`
   }
 
   private note({ children, attributes: { id = '' } }: TNode): string {
     this.notes.delete(id ?? '')
     const parts = children.filter(isNode).flatMap((one) => (one.tagName === 'p' ? [one.children] : [[one]]))
-    const words = parts.map((part) => this.line(part.filter((one) => !isNode(one) || !/^#(?:foot|end)note-ref/.test(one.attributes.href ?? ''))).trim())
+    const words = parts.map((part) => this.quotes.apart(() => this.line(part.filter((one) => !isNode(one) || !/^#(?:foot|end)note-ref/.test(one.attributes.href ?? '')))).trim())
     return `\\footnote{${words.filter(Boolean).join(' \\par ')}}`
   }
 
   private picture({ attributes: { src, alt } }: TNode): string {
     const path = this.held.pictures.get(src ?? '')
-    if (path === undefined) return /^https?:/.test(src ?? '') ? this.link(decodeHTML(src ?? ''), written(decodeHTML(alt || src || ''))) : `\\textit{[${written(decodeHTML(alt || 'picture'))}]}`
+    if (path === undefined) return /^https?:/.test(src ?? '') ? this.link(decodeHTML(src ?? ''), this.said(alt || src || '')) : `\\textit{[${this.said(alt || 'picture')}]}`
     this.needed.add('graphicx')
     return `\\includegraphics[width=\\linewidth,height=0.5\\textheight,keepaspectratio]{${path}}`
   }
@@ -153,7 +173,7 @@ export class Writing {
   }
 
   private paragraph(inner: Inner): string {
-    return this.line(inner).replace(/[ \t]+/g, ' ').replace(/(?:\\newline\s*)+$/, '').replace(/^(?:\s*\\newline)+/, '').replace(/ ?(\\\[.*?\\\]) ?/gs, '\n$1\n').trim()
+    return this.quotes.apart(() => this.line(inner)).replace(/[ \t]+/g, ' ').replace(/(?:\\newline\s*)+$/, '').replace(/^(?:\s*\\newline)+/, '').replace(/ ?(\\\[.*?\\\]) ?/gs, '\n$1\n').trim()
   }
 
   private block(node: TNode): string {
@@ -214,7 +234,7 @@ export class Writing {
   private figure({ children }: TNode, below: Inner): string {
     const [picture] = allOf(children, 'img')
     if (!picture) return ''
-    const words = this.caption(below) || written(picture.attributes.title ?? '')
+    const words = this.caption(below) || this.said(picture.attributes.title ?? '')
     const line = this.picture(picture)
     return words ? ['\\begin{figure}[ht]', '  \\centering', `  ${line}`, `  \\caption{${words}}`, '\\end{figure}'].join('\n') : `\\begin{center}\n  ${line}\n\\end{center}`
   }

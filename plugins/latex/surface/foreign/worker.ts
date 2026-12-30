@@ -27,10 +27,10 @@ async function shown(picture: Picture): Promise<Picture | null> {
 async function made({ bytes, isWord, folder, isPart, language, files }: Asked): Promise<Made> {
   const known = new Map(files.map((path) => [path.toLowerCase(), path]))
   const read = isWord
-    ? await wordText(bytes, folder, isPart, shown)
-    : { ...markdownText(new TextDecoder().decode(bytes), isPart, (address) => known.get(address.replace(/^\.\//, '').toLowerCase()) ?? null), pictures: [], lost: 0 }
+    ? await wordText(bytes, folder, isPart, shown, language)
+    : { ...markdownText(new TextDecoder().decode(bytes), isPart, (address) => known.get(address.replace(/^\.\//, '').toLowerCase()) ?? null, language), pictures: [], lost: 0 }
   const { text, pictures, lost } = read
-  return { words: isPart ? text.body : wholeWords(text, read.language || language), needs: text.needs, pictures, lost }
+  return { words: isPart ? text.body : wholeWords(text, read.language), needs: text.needs, pictures, lost }
 }
 
 addEventListener('message', ({ data }: MessageEvent<Asked>) => {
