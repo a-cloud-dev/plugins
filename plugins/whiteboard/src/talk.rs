@@ -108,12 +108,7 @@ fn tell(entry: &Entry, made: &Remark, mentioned: BTreeSet<String>) -> Result<boo
     Ok(usize::try_from(reached)? < named.len())
 }
 
-fn send(
-    kind: &str,
-    (entry, thread): (&Entry, Id),
-    me: &Actor,
-    people: &[String],
-) -> Result<u32> {
+fn send(kind: &str, (entry, thread): (&Entry, Id), me: &Actor, people: &[String]) -> Result<u32> {
     if people.is_empty() {
         return Ok(0);
     }

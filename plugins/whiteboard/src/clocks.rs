@@ -25,7 +25,9 @@ pub struct Left {
 
 fn left(end: Option<Timestamp>, still: i64) -> i64 {
     let now = Timestamp::now().unix_micros();
-    end.map_or(still, |end| (end.unix_micros() - now + 999_999).div_euclid(1_000_000))
+    end.map_or(still, |end| {
+        (end.unix_micros() - now + 999_999).div_euclid(1_000_000)
+    })
 }
 
 pub fn shown(file: &str) -> Result<Option<Left>> {

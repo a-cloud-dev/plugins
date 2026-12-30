@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { toScreen } from '../draw/view.ts'
@@ -8,16 +8,21 @@ import { nameOf } from './Outline.tsx'
 
 const HIDDEN = 60
 const MOST = 400
+const ROOMY = { touch: 130, mouse: 90 }
 
 export function Votes({ session }: { session: Session }) {
   const say = useWords()
   const { meeting, stage, board, drawn } = session
   const voting = useStore(meeting.store, (state) => state.voting)
   useStore(session.editor.store, (state) => state.turn)
+  const [isSmall, setSmall] = useState(false)
   const list = useRef<HTMLDivElement>(null)
   const ids = (voting?.isOpen ? voting.things : [...(voting?.results.keys() ?? [])]).filter((id) => board.get(id)).slice(0, MOST)
   useLayoutEffect(() => {
+    const least = ids.reduce((small, id) => Math.min(small, stage.find(id)?.w ?? small), Infinity)
     const place = (): void => {
+      meeting.isSmall = least * stage.view.zoom < (session.pointer.isTouch ? ROOMY.touch : ROOMY.mouse)
+      setSmall(meeting.isSmall)
       ids.forEach((id, at) => {
         const [element, thing] = [list.current?.children[at], stage.find(id)]
         if (!(element instanceof HTMLElement) || !thing) return
@@ -34,7 +39,7 @@ export function Votes({ session }: { session: Session }) {
   if (!voting) return null
   const left = voting.each - spent(voting)
   return (
-    <div ref={list} className="votes" role="group" aria-label={say(['Votes', 'Stimmen'])}>
+    <div ref={list} className={isSmall ? 'votes small' : 'votes'} role="group" aria-label={say(['Votes', 'Stimmen'])}>
       {ids.map((id) => {
         const thing = board.get(id)
         const name = thing ? nameOf(thing, say) : ''
@@ -45,6 +50,16 @@ export function Votes({ session }: { session: Session }) {
               <span className="vote result" role="img" aria-label={say([`${name}: ${count} votes`, `${name}: ${count} Stimmen`])}>
                 {count}
               </span>
+            </div>
+          )
+        if (isSmall)
+          return (
+            <div key={id}>
+              {count > 0 || left > 0 ? (
+                <button type="button" className={count > 0 ? 'vote mine' : 'vote'} aria-pressed={count > 0} aria-label={say([`Vote for ${name}`, `Stimme für ${name}`])} onClick={() => meeting.turn(id)}>
+                  {count > 0 ? count : '+'}
+                </button>
+              ) : null}
             </div>
           )
         return (

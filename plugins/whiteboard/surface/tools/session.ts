@@ -108,6 +108,7 @@ export async function begin(area: Area, host: HTMLElement, label: (thing: Thing)
     },
     onMenu: (event) => menu.open(event),
     onPanned: () => follow(null),
+    onTap: (id) => meeting.tapped(id),
   })
   const tint = (): { tint: string; paper: string } => ({ tint: token('--ring') || '#5e6ad2', paper: token('--background') || '#ffffff' })
   let tints = tint()

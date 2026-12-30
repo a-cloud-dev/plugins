@@ -6,7 +6,7 @@ import type { Session } from '../tools/session.ts'
 import { drawn, packed, within, type Drawing } from './picture.ts'
 import { pages, whole, type Piece } from './pieces.ts'
 import { printed } from './print.ts'
-import { svgOf } from './svg.ts'
+import { SAFE_PICTURE, svgOf } from './svg.ts'
 
 export const WAYS = ['png', 'svg', 'pdf', 'print'] as const
 export type Way = (typeof WAYS)[number]
@@ -36,9 +36,23 @@ async function pdf(session: Session, drawing: Drawing, pieces: readonly Piece[])
   return new Blob([await pdfOf(sheets, session.area.data.name.replace(/\.excalidraw$/i, ''), measurer())], { type: TYPES.pdf })
 }
 
-function svg({ pictures, stage }: Session, { things, paper: ground }: Drawing, piece: Piece): Blob {
+function redrawn({ image, w, h }: Shown): string {
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  canvas.getContext('2d')?.drawImage(image, 0, 0, w, h)
+  return canvas.toDataURL('image/png')
+}
+
+function urlOf(key: string, url: string | undefined, shown: ReadonlyMap<string, Shown>): string | null {
+  if (url !== undefined && SAFE_PICTURE.test(url)) return url
+  const held = shown.get(key)
+  return held ? redrawn(held) : null
+}
+
+function svg({ pictures, stage }: Session, { things, paper: ground, pictures: shown }: Drawing, piece: Piece): Blob {
   const { find, measure, label } = stage.scene(1)
-  return new Blob([svgOf(things, piece, ground, { find, measure, label, picture: (key) => pictures.urls.get(key) ?? null })], { type: TYPES.svg })
+  return new Blob([svgOf(things, piece, ground, { find, measure, label, picture: (key) => urlOf(key, pictures.urls.get(key), shown) })], { type: TYPES.svg })
 }
 
 async function made(session: Session, way: Way, drawing: Drawing): Promise<Blob | null> {

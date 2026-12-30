@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Words } from '../core/words.ts'
 import { bounds, contains } from '../model/geometry.ts'
 import { asNotes, linesOf } from '../tools/lines.ts'
-import { clockOf, leftOf, spent, votable, votingOf } from '../tools/meeting.ts'
+import { clockOf, leftOf, Meeting, spent, votable, votingOf } from '../tools/meeting.ts'
 import { found } from '../tools/search.ts'
 import { TEMPLATES, built } from '../tools/templates.ts'
 import { box } from './stand.ts'
@@ -51,6 +51,20 @@ describe('a voting', () => {
   it('counts what I gave', () => {
     const voting = votingOf({ id: 1, question: 'x', each: 3, things: ['a', 4], mine: [{ thing: 'a', count: 2 }], ended: null, results: [], people: 0 })
     expect(voting && [voting.isOpen, voting.things, spent(voting)]).toEqual([true, ['a'], 2])
+  })
+})
+
+describe('a small note while a voting runs', () => {
+  it('takes one vote with a press and gives it back with the next', () => {
+    const sent: unknown[] = []
+    let hear: (message: { type: string; data: unknown }) => void = () => undefined
+    const area = { onMessage: (heard: typeof hear) => (hear = heard), send: (_type: string, data: unknown) => sent.push(data) }
+    const meeting = Reflect.construct(Meeting, [area, null])
+    hear({ type: 'voting', data: { id: 1, question: 'x', each: 1, things: ['a', 'b'], mine: [], ended: null, results: [], people: 0 } })
+    expect(meeting.tapped('a')).toBe(false)
+    meeting.isSmall = true
+    expect([meeting.tapped('a'), meeting.tapped('b'), meeting.tapped('a'), meeting.tapped('c')]).toEqual([true, true, true, false])
+    expect(sent).toMatchObject([{ thing: 'a', count: 1 }, { thing: 'a', count: 0 }])
   })
 })
 

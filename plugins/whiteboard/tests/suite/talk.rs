@@ -58,7 +58,12 @@ fn who_may_only_look_talks_too_and_the_file_stays_as_it_is() -> acloud::Result<(
     app.sign_in("2", "Ben Example");
 
     written(&mut app, &file, "I think so", Some(first));
-    change(&mut app, first, "/reaction", &json!({ "sign": "👍", "given": true }));
+    change(
+        &mut app,
+        first,
+        "/reaction",
+        &json!({ "sign": "👍", "given": true }),
+    );
     let found = remarks(&mut app, &file);
 
     assert_eq!(found.len(), 2);
@@ -87,10 +92,19 @@ fn who_cannot_open_the_board_reaches_no_comment() -> acloud::Result<()> {
         write(&mut app, &file, &said("hello"), Some(first)),
         change(&mut app, first, "", &json!({ "body": said("mine") })),
         change(&mut app, first, "/done", &json!({ "done": true })),
-        change(&mut app, first, "/reaction", &json!({ "sign": "👍", "given": true })),
+        change(
+            &mut app,
+            first,
+            "/reaction",
+            &json!({ "sign": "👍", "given": true }),
+        ),
         app.visit(Method::Delete, &format!("/remarks/{first}"), &json!({})),
         app.visit(Method::Post, &format!("/remarks/{first}/back"), &json!({})),
-        app.visit(Method::Get, &format!("/edit/{file}/talk/{first}"), &json!({})),
+        app.visit(
+            Method::Get,
+            &format!("/edit/{file}/talk/{first}"),
+            &json!({}),
+        ),
     ];
 
     assert!(tried.iter().all(is_hidden), "{tried:?}");
@@ -166,7 +180,12 @@ fn strange_words_places_and_signs_are_refused() -> acloud::Result<()> {
     let empty = write(&mut app, &file, &said(" "), None);
     let placed = json!({ "body": said("x"), "parent": null, "spot": far });
     let placed = app.visit(Method::Post, &path, &placed);
-    let word = change(&mut app, first, "/reaction", &json!({ "sign": "no", "given": true }));
+    let word = change(
+        &mut app,
+        first,
+        "/reaction",
+        &json!({ "sign": "no", "given": true }),
+    );
 
     for answer in [empty, placed, word] {
         assert!(matches!(answer, Answer::Invalid(_)), "{answer:?}");
@@ -211,7 +230,12 @@ fn words_go_with_the_file_and_reactions_with_the_person() -> acloud::Result<()> 
     let stays = opened(&mut app, "Stays.excalidraw");
     written(&mut app, &gone, "One", None);
     let kept = written(&mut app, &stays, "Two", None);
-    change(&mut app, kept, "/reaction", &json!({ "sign": "👍", "given": true }));
+    change(
+        &mut app,
+        kept,
+        "/reaction",
+        &json!({ "sign": "👍", "given": true }),
+    );
 
     app.stand_ins().remove_file(&gone);
     app.deliver_file_events()?;

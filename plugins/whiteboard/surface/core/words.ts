@@ -16,13 +16,14 @@ export function useWords(): Speak {
 
 export const APPLE = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.userAgent)
 
+const ENGLISH_KEYS: Record<string, string> = { Mod: 'Ctrl' }
 const GERMAN_KEYS: Record<string, string> = { Mod: 'Strg', Shift: 'Umschalt', Delete: 'Entf', Enter: 'Eingabe', PageUp: 'Bild auf', PageDown: 'Bild ab', Home: 'Pos1', End: 'Ende' }
 const APPLE_KEYS: Record<string, string> = { Mod: '⌘', Shift: '⇧', Alt: '⌥', Enter: '↩', Delete: '⌦' }
 
 export function shownKeys(shortcut: string, locale: string): string {
   const parts = shortcut.split(' / ')[0]?.split('+') ?? []
   if (APPLE) return parts.map((part) => APPLE_KEYS[part] ?? part).join('')
-  const names = locale.startsWith('de') ? GERMAN_KEYS : { Mod: 'Ctrl' }
-  return parts.map((part) => (names as Record<string, string>)[part] ?? part).join('+')
+  const names = locale.startsWith('de') ? GERMAN_KEYS : ENGLISH_KEYS
+  return parts.map((part) => names[part] ?? part).join('+')
 }
 

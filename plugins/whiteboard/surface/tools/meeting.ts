@@ -40,6 +40,7 @@ export const spent = ({ mine }: Voting): number => [...mine.values()].reduce((su
 
 export class Meeting {
   readonly store = new Store<Held>({ voting: null, clock: null })
+  isSmall = false
 
   constructor(private area: Area, private editor: Editor) {
     area.onMessage(({ type, data }) => {
@@ -53,6 +54,18 @@ export class Meeting {
     if (!isRecord(data)) return
     const things = votable(this.editor.board.all(), data.chosen === true ? this.editor.chosen : [])
     this.area.send('begin', { question: String(data.question ?? ''), each: numberOf(data.each, 3), things: [...things] })
+  }
+
+  tapped(thing: string): boolean {
+    const { voting } = this.store.get()
+    if (!this.isSmall || !voting?.isOpen || !voting.things.includes(thing)) return false
+    this.turn(thing)
+    return true
+  }
+
+  turn(thing: string): void {
+    const count = this.store.get().voting?.mine.get(thing) ?? 0
+    this.give(thing, count > 0 ? -count : 1)
   }
 
   give(thing: string, by: number): void {

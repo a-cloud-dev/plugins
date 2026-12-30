@@ -96,12 +96,10 @@ fn is_name(thing: &str) -> bool {
 }
 
 fn end_all(file: &str) -> Result<()> {
-    statement(
-        r#"UPDATE "ballot" SET "ended_at" = $2 WHERE "file" = $1 AND "ended_at" IS NULL"#,
-    )
-    .bind(file.to_owned())
-    .bind(Timestamp::now())
-    .execute()?;
+    statement(r#"UPDATE "ballot" SET "ended_at" = $2 WHERE "file" = $1 AND "ended_at" IS NULL"#)
+        .bind(file.to_owned())
+        .bind(Timestamp::now())
+        .execute()?;
     Ok(())
 }
 

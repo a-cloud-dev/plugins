@@ -8,9 +8,9 @@ mod start;
 mod talk;
 mod work;
 
-pub use model::{Opened, Picture, Place};
 pub use ballots::{Asked, Ballot, Counted, Vote, Voting};
 pub use clocks::{Clock, Left};
+pub use model::{Opened, Picture, Place};
 pub use remarks::{Given, Reaction, Remark, Shown, Spot};
 pub use start::{Recent, Start};
 pub use talk::{Hit, Made, New};

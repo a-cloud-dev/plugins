@@ -224,9 +224,7 @@ pub fn react(remark: Id, person: &str, sign: &str, given: bool) -> Result<()> {
                ON CONFLICT ("remark", "person", "sign") DO NOTHING"#,
         )
     } else {
-        statement(
-            r#"DELETE FROM "reaction" WHERE "remark" = $1 AND "person" = $2 AND "sign" = $3"#,
-        )
+        statement(r#"DELETE FROM "reaction" WHERE "remark" = $1 AND "person" = $2 AND "sign" = $3"#)
     };
     change
         .bind(remark)

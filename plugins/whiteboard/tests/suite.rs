@@ -2,11 +2,11 @@
 #[path = "suite/files.rs"]
 mod files;
 #[cfg(test)]
+#[path = "suite/meeting.rs"]
+mod meeting;
+#[cfg(test)]
 #[path = "suite/rights.rs"]
 mod rights;
 #[cfg(test)]
 #[path = "suite/talk.rs"]
 mod talk;
-#[cfg(test)]
-#[path = "suite/meeting.rs"]
-mod meeting;

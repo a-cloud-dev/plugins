@@ -80,6 +80,10 @@ p, ul { margin: 0; padding: 0; }
 .vote > button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .vote > b { min-width: 12px; text-align: center; }
 .vote.result { justify-content: center; min-width: 32px; padding: 0 8px; border-color: transparent; background: var(--primary); color: var(--primary-foreground); }
+.votes .vote:is(.result, button) { min-height: 24px; pointer-events: none; }
+.votes button.vote { justify-content: center; right: -6px; top: -8px; min-width: 22px; min-height: 22px; padding: 0 5px; font-size: 13px; }
+.votes button.vote.mine { background: var(--foreground); color: var(--background); }
+.votes.small .result { right: -6px; top: -8px; min-width: 22px; min-height: 22px; padding: 0 5px; }
 .meeting { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(100% - 420px); z-index: 4; }
 .meeting .clock { padding-left: 12px; font-variant-numeric: tabular-nums; font-weight: 600; }
 .meeting .clock > [role=timer] { min-width: 44px; padding: 8px 4px; }

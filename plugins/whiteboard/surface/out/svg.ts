@@ -11,7 +11,7 @@ type Marks = Readonly<Record<string, string | number | null>>
 
 const SIGNS: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 const UNSEEN = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g
-const SAFE_PICTURE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]*$/
+export const SAFE_PICTURE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]*$/
 
 const clean = (text: string): string => text.replace(UNSEEN, '').replace(/[&<>"']/g, (sign) => SIGNS[sign] ?? '')
 const shown = (value: string | number): string => (typeof value === 'number' ? String(Math.round(value * 100) / 100 + 0) : clean(value))

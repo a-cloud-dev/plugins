@@ -6,7 +6,7 @@ import { placing, rubbing, selecting, stroking } from './drawing.ts'
 import { cursorOf, frameOf, gripAt, type Grip } from './handles.ts'
 import { moving, sizing, turning } from './moving.ts'
 
-type Told = { readonly onPoint: (at: Point | null) => void; readonly onComment: (at: Point) => void; readonly onMenu: (event: MouseEvent) => void; readonly onPanned: () => void }
+type Told = { readonly onPoint: (at: Point | null) => void; readonly onComment: (at: Point) => void; readonly onMenu: (event: MouseEvent) => void; readonly onPanned: () => void; readonly onTap: (id: string) => boolean }
 type Held = { gesture: Gesture | null; readonly start: Press; begin: (() => Gesture | null) | null; tap: (() => void) | null; readonly far: number }
 
 const LINE_HEIGHT = 16
@@ -137,6 +137,7 @@ export class Pointer {
       }
       return
     }
+    if (this.told.onTap(id)) return
     if (isTwice) {
       editor.choose([id])
       return editor.edit(id)
