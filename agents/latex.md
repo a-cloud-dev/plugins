@@ -150,3 +150,16 @@ Before the first release, not the merge:
 - `past.ts` `left()` cuts at 40,000 UTF-16 units: not through an emoji.
 - Restoring a whole version of 1,000 and more texts goes over 10,000 calls: read and write many at once, or say 800 as the limit. `take()` stops at 100 small steps. Status lines 25 and 92 (4,000) are old.
 When 1 to 3 are pushed I run the tests myself and merge.
+
+## 2026-12-30, to 8b393b8a: fourth reading. Five small cures, then the merge without a further reading
+
+1. **One link can lock everybody out of a project:** `links.rs` `found()` hides only `NotFound`; where Files are closed for a network, `files::get` answers `Denied` and `desk()` fails. In `show()` every error means hidden. Test with `Denied`.
+2. **Closing the page can break the room for all:** `last` holds changes against an older text; when letters of somebody else arrive, hold again (`holdNow()` at the end of `onOps`), and `receive` skips a change whose length does not fit, instead of throwing. `isLosing` also asks while `shared.isWaiting`. Test with two writers.
+3. **The zip** names linked files it had to leave out.
+4. **Status:** line 406 ("without a change to their sources"), 25 and 92 (4,000).
+5. **`package-lock.json` holds only the Linux builds** of rolldown, esbuild and canvas (`@rolldown/binding-linux-x64-gnu` ...). On a Mac nothing installs. Make it anew so that all platforms stand in it, as in `plugins/projects`, with the same versions.
+
+Before the first release:
+- Say to whoever links that others need the right to the file in Files; say in the versions that a linked file always shows its present state. No bare file number in `/versions/{id}` for those without the right. A size limit for links as for copies (64 MB). `.bib` in Windows-1252 again. `/own` in `tests/roles.rs`.
+- Licences: `authblk.sty` still says "non-profit purposes"; the texts of CC BY 3 and CC BY-SA 3 for `harvmac` and `tucv` are missing. A record of one whole run with the new engine script.
+- More than 600 deleted texts at once cannot be brought back: many at a time, or say so.
