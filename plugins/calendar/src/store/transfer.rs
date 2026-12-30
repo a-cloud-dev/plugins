@@ -111,6 +111,10 @@ pub fn transfer(plan: &Transfer<'_>) -> Outcome<Kept> {
         let turns = lock(plan)?;
         let found = alike(plan.from.id, plan.name, "")?;
         let source = found.first().ok_or(Fault::NotFound)?;
+        let kind = Event::find(source.id)?.ok_or(Fault::NotFound)?.kind;
+        if !plan.to.takes(&kind) {
+            return Err(Fault::Denied("This list takes only tasks"));
+        }
         let replaced = target(plan, source)?;
         if let Some(id) = replaced {
             Event::delete(id)?;

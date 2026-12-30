@@ -216,3 +216,17 @@ fn a_kept_calendar_somebody_was_given_since_is_never_deleted() {
     w.page("/");
     assert!(finds(&mut w, MIA, "Doctor"));
 }
+
+#[test]
+fn no_reminder_of_a_hidden_event_of_a_gone_person_reaches_anybody() {
+    let mut w = World::new();
+    let shared = w.own();
+    w.share_with(BEN.0, &shared, "edit");
+    w.alarmed("doctor", 240, "CLASS:PRIVATE\r\n");
+    w.gone(ANNA.0, GivenTo::Nobody);
+    w.last_looked(120);
+
+    let rung = w.rung();
+
+    assert!(rung.is_empty(), "{rung:?}");
+}

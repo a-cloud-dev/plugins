@@ -256,3 +256,18 @@ fn a_task_with_many_subtasks_comes_back_with_all_of_them() {
     }
     assert_eq!(w.in_order(&list, &over["uid"]).len(), 230);
 }
+
+#[test]
+fn an_event_is_not_moved_into_a_list_of_tasks() {
+    let mut w = World::new();
+    let list = w.list_of("Home");
+    let own = w.own();
+    let made = w.create(&own, fields("Party", "2027-03-02T09:00:00"), json!([]));
+    let input = json!({
+        "calendarId": own, "uid": made["uid"], "scope": "all", "recurrenceId": null,
+        "patch": {}, "recurrenceRules": null, "moveTo": list, "expectedSequence": made["sequence"]
+    });
+
+    assert!(w.refused(Method::Put, "/events", &input));
+    assert_eq!(w.events(1_803_900_000, 1_804_100_000).len(), 1);
+}
