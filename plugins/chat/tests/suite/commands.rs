@@ -50,3 +50,36 @@ fn people_are_invited_removed_and_written_to() {
     assert_eq!(texts(&shown["messages"]), ["Hello there"]);
     assert_eq!(shown["room"]["kind"], "direct");
 }
+
+#[test]
+fn an_exact_name_is_removed_and_namesakes_are_offered_to_choose() {
+    let mut office = Office::start();
+    for (id, name) in [
+        ("bo", "Bo"),
+        ("bo-2", "Bo Berg"),
+        ("kim", "Kim"),
+        ("kim-2", "Kim"),
+    ] {
+        office.app.stand_ins().add_person(id, name);
+    }
+    office.does("invite", json!({"people": ["bo", "bo-2", "kim", "kim-2"]}));
+    assert_eq!(office.say("/remove @Bo")["note"], "note.removed");
+    let room = office.harbour.clone();
+    assert_eq!(office.be("bo").status(&format!("/c/{room}")), 404);
+    let offered = office.be("ada").say("/remove Kim");
+    let place = format!("/c/{room}?panel=members&find=Kim");
+    assert_eq!(offered["go"], place);
+    assert_eq!(office.props(&place)["find"], "Kim");
+    let wanted = json!({"name": "ki"});
+    let path = format!("/c/{room}/find-members");
+    let found = crate::kit::value(office.post(&path, wanted.clone()));
+    let ids: Vec<&str> = found
+        .as_array()
+        .expect("people")
+        .iter()
+        .filter_map(|one| one["person"].as_str())
+        .collect();
+    assert_eq!(ids, ["kim", "kim-2"]);
+    assert_eq!(found[0]["role"], "member");
+    assert_eq!(refused(&office.be("dario").post(&path, wanted)), 404);
+}

@@ -5,6 +5,8 @@ use super::names::domains;
 
 const LONGEST: usize = 254;
 
+pub const NOBODY: &str = "";
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Mark {
     pub local: String,
@@ -54,12 +56,14 @@ pub fn owner(mark: &Mark) -> Result<Option<String>> {
     }
     let bare = mark.local.split('+').next().unwrap_or_default();
     let found = statement(
-        "SELECT person FROM address WHERE domain = $1 AND local IN ($2, $3, '*')
+        "SELECT person, EXISTS (SELECT 1 FROM inherited i WHERE i.owner = address.person
+             AND i.person = $4) FROM address WHERE domain = $1 AND local IN ($2, $3, '*')
          ORDER BY local = $2 DESC, local = $3 DESC LIMIT 1",
     )
     .bind(mark.domain.clone())
     .bind(mark.local.clone())
     .bind(bare.to_owned())
-    .one::<(String,)>()?;
-    Ok(found.map(|(person,)| person))
+    .bind(NOBODY.to_owned())
+    .one::<(String, bool)>()?;
+    Ok(found.and_then(|(person, is_locked)| (!is_locked).then_some(person)))
 }

@@ -1,3 +1,5 @@
+use acloud::events::platform::PERSON_REMOVED;
+use acloud::farewell::GivenTo;
 mod core;
 pub mod mail;
 
@@ -41,6 +43,11 @@ impl World {
         }
         app.sign_in(ANNA.0, ANNA.1);
         Self { app, read_mails: 0 }
+    }
+
+    pub fn gone(&mut self, person: &str, given_to: GivenTo) {
+        self.app.stand_ins().remove_person(person, given_to);
+        self.app.deliver(PERSON_REMOVED, person).unwrap();
     }
 
     pub fn act(&mut self, who: (&str, &str)) {

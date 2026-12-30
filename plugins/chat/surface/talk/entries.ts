@@ -39,6 +39,7 @@ function entriesOf(message: MessageView, may: May, t: Say): SurfaceEntry[] {
   return [
     ...answers,
     { id: 'forward', label: t('forward'), icon: 'forward', keys: 'f' },
+    ...(message.file !== null && message.file.node === null && message.sealed === null ? [{ id: 'keep', label: t('keep.do'), icon: 'download' } as const] : []),
     { id: 'choose', label: t('choose.do'), icon: 'select', keys: 'x' },
     { id: 'save', label: t(message.saved ? 'save.undo' : 'save.do'), icon: 'bookmark', keys: 'a', separator: true },
     { id: 'remind', label: t('remind.do'), icon: 'clock', keys: 'm' },
@@ -67,11 +68,12 @@ export function rowEntries(row: RailRow, area: Rail['area'], shelves: Rail['shel
 export const NORMAL = 'normal'
 const LEVELS = [NORMAL, 'important', 'urgent']
 
-type Written = { isSealed?: boolean; asks: boolean; asPost: boolean; isLarge: boolean; level: string }
+type Written = { isSealed?: boolean; isNarrow?: boolean; asks: boolean; asPost: boolean; isLarge: boolean; level: string }
 
-export function writingEntries({ asks, asPost, isLarge, level, isSealed = false }: Written, t: Say): SurfaceEntry[] {
+export function writingEntries({ asks, asPost, isLarge, level, isSealed = false, isNarrow = false }: Written, t: Say): SurfaceEntry[] {
   const levels = asPost ? [...LEVELS, 'announcement'] : LEVELS
   return [
+    ...(isNarrow && !isSealed ? [{ id: 'files', label: t('write.fromFiles'), icon: 'folder' } as const] : []),
     ...(asks ? [{ id: 'poll', label: t('poll.new'), icon: 'chart' } as const] : []),
     ...(asPost ? [] : [{ id: 'large', label: t('write.large'), checked: isLarge, keys: 'mod+shift+x' }]),
     ...(isSealed ? [] : levels).map((id) => ({ id, label: id === NORMAL ? t('level.normal') : t(`level.${id}`), checked: (level || NORMAL) === id, separator: id === NORMAL && (asks || !asPost) })),

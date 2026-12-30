@@ -1,10 +1,9 @@
 use acloud::notifications::{Notification, withdraw};
 use acloud::prelude::*;
-use acloud::sharing::Grantee;
 
 use crate::context::Caller;
 use crate::frame::is_direct;
-use crate::messenger::Details;
+use crate::messenger::{self as chat, Details};
 use crate::tables::{Alarm, Channel, NewAlarm, NewUnheard, Placement, Unheard};
 use crate::work;
 
@@ -58,10 +57,8 @@ pub fn begin(caller: &Caller, details: &Details, event: &str) -> Result<()> {
         name: caller.name.clone(),
         rounds: ROUNDS,
     })?;
-    let resource = alarm.resource();
-    resource.register()?;
+    chat::hang(caller, &alarm.resource(), &people)?;
     for person in people {
-        resource.share(&Grantee::User(person.clone()), &["view"])?;
         Unheard::insert(NewUnheard {
             alarm: alarm.id,
             room: room.to_owned(),

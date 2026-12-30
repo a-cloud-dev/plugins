@@ -7,8 +7,9 @@ import { Memory } from '../sealed/memory.ts'
 import { keep } from '../sealed/shelf.ts'
 import { useLink } from './context.ts'
 import { newKey } from './link.ts'
+import type { Linked } from './useWriting.ts'
 
-export type Letter = { text: string; files: (() => Promise<string>)[]; level: string }
+export type Letter = { text: string; files: (() => Promise<string>)[]; linked: Linked; level: string }
 
 export function useBeginning(words: string) {
   const { begins, data, call, tell, t, sealed: { store, gate, me } } = useLink()
@@ -45,18 +46,18 @@ export function useBeginning(words: string) {
     await bindsNew(new Memory(store), room, { person: `@${id}:${homeOf(me)}`, name: begins?.names[0] ?? '' })
     await keep(store, draftAt(room), { text, goesUntil: Date.now() + FIRST_MS })
   }
-  const opens = async (room: string, { text, files, level }: Letter) => {
+  const opens = async (room: string, { text, files, linked, level }: Letter) => {
     if (!(await gate.lets(room))) return { ok: false, reason: t(refusedBy(gate, room)) }
     const carried = await Promise.all(files.map((brings) => brings())).catch(() => null)
     if (carried === null) return { ok: false, reason: t('write.uploadFailed') }
-    return call(`/c/${room}/say`, { text, thread: null, quote: null, everywhere: false, level, key: keyOf(JSON.stringify([room, text, carried])) }, carried)
+    return call(`/c/${room}/say`, { text, thread: null, quote: null, everywhere: false, level, key: keyOf(JSON.stringify([room, text, carried, linked])), ...linked }, carried)
   }
-  const deliver = async ({ text, files, level }: Letter) => {
+  const deliver = async ({ text, files, linked, level }: Letter) => {
     if (isSealed && (files.length > 0 || text.startsWith('/'))) return tell('say', t(files.length > 0 ? 'sealed.noFiles' : 'sealed.noCommand'))
     setBusy(true)
     const kept = isSealed ? await tried(store.keys(draftAt(''))) : { ok: true, reason: '' }
     const { room, reason } = kept.ok ? await roomOf() : { room: '', reason: kept.reason }
-    const said = room === '' ? { ok: false, reason } : isSealed ? await tried(waits(room, text)) : await opens(room, { text, files, level })
+    const said = room === '' ? { ok: false, reason } : isSealed ? await tried(waits(room, text)) : await opens(room, { text, files, linked, level })
     if (said.ok) {
       tell('written', '')
       return tell('go', pathOf(room))

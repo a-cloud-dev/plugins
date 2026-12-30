@@ -7,7 +7,7 @@ use mail::office::{self, Receiving};
 use mail::proof::{Outcome, Proof};
 use mail::smtp::Handed;
 
-use crate::kit::{Post, refused};
+use super::kit::{Post, refused};
 
 const LINK: &str = "https://news.example.net/out?id=7";
 
@@ -93,7 +93,7 @@ fn a_newsletter_is_left_without_visiting_its_page() {
     post.app.run_workers().unwrap_or_default();
     assert_eq!(shown(&mut post).1["state"], "done");
 
-    let row = post.page("/settings?tab=subscriptions")["subscriptions"][0].clone();
+    let row = post.page("/settings?tab=filters")["subscriptions"][0].clone();
     assert_eq!(
         (&row["left"], &row["ignored"]),
         (&json!("done"), &json!(false))
@@ -102,7 +102,7 @@ fn a_newsletter_is_left_without_visiting_its_page() {
     post.app
         .run(|| statement(later).execute())
         .unwrap_or_default();
-    let row = post.page("/settings?tab=subscriptions")["subscriptions"][0].clone();
+    let row = post.page("/settings?tab=filters")["subscriptions"][0].clone();
     assert_eq!(row["ignored"], true);
 }
 

@@ -15,6 +15,7 @@ use crate::tables::{Mute, NewMute};
 use crate::twins::twins;
 use crate::undo::{self, Marked, Moved, Undo};
 use crate::weight;
+use crate::wishes;
 
 const MOST: usize = 500;
 const A_STEP: u32 = 100;
@@ -282,12 +283,14 @@ impl<'a> Doer<'a> {
     }
 
     fn delete(&mut self) -> Result<()> {
-        let mut gone = ids(self.within(Kind::Trash)?);
-        let spam = ids(self.within(Kind::Spam)?);
-        mailbox::remove(&spam)?;
-        gone.extend(spam);
-        mailbox::remove(&gone)?;
-        index::forget(&gone)
+        for kind in [Kind::Trash, Kind::Spam] {
+            expel(
+                &self.me.id,
+                self.folders.of(kind)?,
+                &ids(self.within(kind)?),
+            )?;
+        }
+        Ok(())
     }
 
     fn mute(&mut self, talks: &[String], on: bool) -> Result<()> {
@@ -360,7 +363,14 @@ impl<'a> Doer<'a> {
     }
 }
 
-pub fn empty(folders: &Folders, kind: Kind) -> Result<bool> {
+fn expel(person: &str, folder: &str, messages: &[String]) -> Result<()> {
+    let expelled = mailbox::expel(messages, folder)?;
+    let shelf = folder.parse().map_err(|_| Error::not_found())?;
+    wishes::deleted(person, &expelled.taken, shelf)?;
+    index::forget(&expelled.gone)
+}
+
+pub fn empty(person: &str, folders: &Folders, kind: Kind) -> Result<bool> {
     let folder = folders.of(kind)?;
     let narrow = Narrow {
         folder: Some(folder.to_owned()),
@@ -374,11 +384,7 @@ pub fn empty(folders: &Folders, kind: Kind) -> Result<bool> {
         }
         let heads = mailbox::heads(&talks)?;
         let messages = ids(heads.iter().filter(|head| head.is_in(folder)));
-        if kind != Kind::Trash {
-            mailbox::remove(&messages)?;
-        }
-        mailbox::remove(&messages)?;
-        index::forget(&messages)?;
+        expel(person, folder, &messages)?;
     }
     Ok(false)
 }

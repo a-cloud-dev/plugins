@@ -1,4 +1,4 @@
-import { Avatar, Button, Empty, Menu, Row, Section, Spacer, Stack, Text, useNarrow, useState, useT } from '@a-cloud/ui'
+import { Avatar, Button, Menu, Row, Section, Spacer, Stack, Text, useNarrow, useState, useT } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import { Confirm } from '../shared/Confirm.tsx'
 import { addressTitle, fill, isByMail, leaveSaid, leaveWhy, many, short } from '../shared/format.ts'
@@ -23,7 +23,7 @@ export function SubscriptionsTab({ view, teller, here }: TabProps) {
   const visit = useGoing()
   const narrow = useNarrow()
   const [asked, setAsked] = useState<SubscriptionRow | null>(null)
-  if (view.subscriptions.length === 0) return <Empty title={t('subs.none')} body={t('subs.none.body')} icon="inbox" />
+  if (view.subscriptions.length === 0) return <Section title={t('tab.subscriptions')} hint={t('subs.none.body')}><Text tone="muted">{t('subs.none')}</Text></Section>
   return (
     <Section title={t('tab.subscriptions')}>
       <Stack gap={3}>

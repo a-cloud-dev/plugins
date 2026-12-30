@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { suggestions, type Suggestion } from '../../page/shared/suggest.ts'
-import { useLink } from './context.ts'
+import { useLink, useMenu } from './context.ts'
 import { AlsoIn } from './AlsoIn.tsx'
 import { Icon, Tool } from './icons.tsx'
 import type { Pending, Quote } from './link.ts'
@@ -9,7 +9,7 @@ import { RichField } from './RichField.tsx'
 import { useDropping } from './useDropping.ts'
 import { keepFocus } from './ready.ts'
 import { useWriting, type Writing } from './useWriting.ts'
-import { within, WritingBar } from './WritingBar.tsx'
+import { NARROW, within, WritingBar } from './WritingBar.tsx'
 
 type Props = { thread: string | null; draft: string; quote: Quote | null; onQuote: (quote: Quote | null) => void; onPending: (change: (before: Pending[]) => Pending[]) => void; onEditLast: () => void; placeholder: string; asPost?: boolean }
 type Field = RefObject<HTMLDivElement | null>
@@ -52,21 +52,26 @@ function useOffered(writing: Writing, field: Field) {
 }
 
 const SHORT = 14
-const NARROW = 600
 
 function Files({ writing }: { writing: Writing }) {
-  const { t } = useLink()
+  const { t, tell } = useLink()
+  const menu = useMenu()
+  const linked = writing.chosen.files.flatMap((one) => (one.node && !one.copied ? [{ id: one.node, name: one.name, size: one.size ?? 0 }] : []))
   if (writing.chosen.files.length === 0) return null
   return (
+    <>
     <ul className="files">
       {writing.chosen.files.map((file) => (
         <li key={file.key} className={file.failed ? 'problem' : undefined}>
-          <Icon name="file" /> <span className="name">{file.name}</span>
-          <span className="quiet">{file.failed ? t('write.uploadFailed') : file.id === null && file.held === null ? t('write.uploading') : ''}</span>
+          <Icon name={file.node && !file.copied ? 'folder' : 'file'} /> <span className="name">{file.name}</span>
+          <span className="quiet">{file.failed ? t('write.uploadFailed') : file.node ? (file.copied ? t('write.isCopy') : '') : file.id === null && file.held === null ? t('write.uploading') : ''}</span>
+          {file.node ? <Tool icon="more" label={`${t('more')}: ${file.name}`} opens onPress={(event) => void menu(file.name, [{ id: 'turn', label: t(file.copied ? 'write.asLink' : 'write.asCopy'), icon: file.copied ? 'link' : 'copy' }], event.currentTarget, () => writing.chosen.turn(file))} /> : null}
           <Tool icon="close" label={`${t('write.dropFile')} ${file.name}`} onPress={() => writing.chosen.drop(file.key)} />
         </li>
       ))}
     </ul>
+    {linked.length > 0 ? <p className="access">{t('write.linked')} <button type="button" className="link" onClick={() => tell('share', linked)}>{t('write.share')}</button></p> : null}
+    </>
   )
 }
 
@@ -131,7 +136,7 @@ export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast,
         <Files writing={writing} />
         <div className="line-in">
           <RichField field={field} value={writing.text} label={asPost ? t('post.words') : placeholder} placeholder={asPost ? t('post.words') : placeholder} offered={{ count: hints.offered.length, at: hints.at }} onText={writing.write} onFormats={setOn} onMarked={setMarked} onFiles={writing.chosen.add} onKeyDown={onKeyDown} />
-          <WritingBar field={field} writing={writing} asks={thread === null && begins === null} asPost={asPost} on={on} onChange={setOn} formats={formats} isMarked={isMarked} onFormats={() => setFormats(!formats)} large={large} onLarge={() => setLarge(!large)} onSend={onSend} />
+          <WritingBar thread={thread} field={field} writing={writing} asks={thread === null && begins === null} asPost={asPost} on={on} onChange={setOn} formats={formats} isMarked={isMarked} onFormats={() => setFormats(!formats)} large={large} onLarge={() => setLarge(!large)} onSend={onSend} />
         </div>
       </div>
       {thread !== null && data.canBegin ? <label className="everywhere"><input type="checkbox" checked={writing.everywhere} onChange={(event) => writing.setEverywhere(event.target.checked)} /> {t('write.everywhere')}</label> : null}

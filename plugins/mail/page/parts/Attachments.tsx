@@ -1,5 +1,6 @@
 import { Attachments as Files, Button, Dialog, FileLink, FilePicker, Image, Row, Stack, Text, TextField, useEffect, useState, useT } from '@a-cloud/ui'
 import { get, post } from '../generated.ts'
+import { boxed } from '../shared/paths.ts'
 import type { Teller } from '../shared/act.ts'
 import { MOST_FILES, fileTitle, fill, portions, size } from '../shared/format.ts'
 import type { Attached, Peek } from '../shared/types.ts'
@@ -70,7 +71,7 @@ export function Attachments({ message, files, onNeed, wanted, onFound, teller }:
             {inside?.cut ? <Text tone="muted">{t('original.cut')}</Text> : null}
             {shown.huge ? <Text>{t('file.huge')}</Text> : ready ? null : <Text tone="muted">{t('files.loading')}</Text>}
             <Row gap={2}>
-              {shown.huge ? <Button variant="outlined" to={get(`/original/${message}`)}>{t('original')}</Button> : <FileLink label={t('file.load')} file={shown.key} />}
+              {shown.huge ? <Button variant="outlined" to={boxed(get(`/original/${message}`))}>{t('original')}</Button> : <FileLink label={t('file.load')} file={shown.key} />}
               {shown.huge ? null : <Button variant="outlined" onPress={() => (setKeeping(shown), setShown(null))}>{t('file.keep')}</Button>}
             </Row>
           </Stack>

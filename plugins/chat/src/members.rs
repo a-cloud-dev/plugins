@@ -37,19 +37,14 @@ pub fn invite(
     if people.is_empty() {
         return Err(Error::invalid("problem.nobody"));
     }
-    for person in people {
-        chat::change_membership(caller, room, person, change)?;
-        live::inbox_changed(person)?;
-    }
-    live::room_changed(room)
+    chat::bring(caller, room, people, change)?;
+    chat::announce_all(&[room.to_owned()], None)
 }
 
 pub fn remove(caller: &Caller, room: &str, person: &str) -> Result<()> {
     chat::change_membership(caller, room, person, MembershipChange::Remove)?;
     crate::calls::shut_out(room, person)?;
-    crate::alarm::heard(person, &[room.to_owned()])?;
-    live::inbox_changed(person)?;
-    live::room_changed(room)
+    crate::alarm::heard(person, &[room.to_owned()])
 }
 
 pub fn set_role(caller: &Caller, room: &str, person: &str, role: &str) -> Result<()> {

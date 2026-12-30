@@ -2,7 +2,7 @@ use acloud::db::statement;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
-use crate::kit::Post;
+use super::kit::Post;
 
 fn takeout(count: usize) -> String {
     let mut text = String::new();
@@ -34,7 +34,7 @@ fn is_refused(answer: &Answer) -> bool {
 }
 
 fn listed(post: &mut Post) -> Value {
-    post.page("/settings?tab=import")["imports"].clone()
+    post.page("/settings?tab=accounts")["imports"].clone()
 }
 
 fn carry(post: &mut Post, row: &Value) {

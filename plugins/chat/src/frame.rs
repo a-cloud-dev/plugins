@@ -5,7 +5,7 @@ use acloud::prelude::*;
 
 use crate::calls::{self, Ringing};
 use crate::company::{self, Companion};
-use crate::context::{Caller, shortened};
+use crate::context::{Caller, shortened, within};
 use crate::datebook;
 use crate::here;
 use crate::sealing;
@@ -15,6 +15,7 @@ use crate::urgency;
 
 const PER_PAGE: u32 = 250;
 const MOST_PAGES: usize = 2;
+const LONGEST_TOPIC: usize = 120;
 
 #[data]
 #[derive(Clone)]
@@ -32,6 +33,7 @@ pub struct RoomLine {
     pub muted: bool,
     pub shelf: Option<Id>,
     pub draft: bool,
+    pub carries: bool,
     pub team: Option<Id>,
     pub general: bool,
     pub posts: bool,
@@ -233,6 +235,7 @@ fn line(room: Room, own: &Own) -> RoomLine {
         starred: place.is_some_and(|found| found.starred),
         shelf: place.and_then(|found| found.shelf),
         draft: draft.is_some(),
+        carries: draft.is_none() && latest.is_some_and(|entry| entry.carries),
         said: draft
             .cloned()
             .or_else(|| latest.map(|entry| shortened(&entry.text, 90)))
@@ -247,7 +250,7 @@ fn line(room: Room, own: &Own) -> RoomLine {
         general: channel.is_some_and(|found| found.general),
         posts: channel.is_some_and(|found| found.posts),
         team,
-        topic: room.topic,
+        topic: within(&room.topic, LONGEST_TOPIC),
         name: room.name,
         id: room.id,
     }
@@ -255,6 +258,19 @@ fn line(room: Room, own: &Own) -> RoomLine {
 
 pub fn rooms(caller: &Caller, teams: &[TeamLine]) -> Result<(Vec<RoomLine>, bool)> {
     let (found, more) = every_room(caller)?;
+    Ok((lines(caller, teams, found)?, more))
+}
+
+pub fn line_of(caller: &Caller, frame: &Frame, room: &str) -> Result<Option<RoomLine>> {
+    let known = frame.rooms.iter().find(|line| line.id == room).cloned();
+    if known.is_some() || !frame.more_rooms {
+        return Ok(known);
+    }
+    let found = chat::summaries(caller, &[room.to_owned()])?;
+    Ok(lines(caller, &frame.teams, found)?.pop())
+}
+
+fn lines(caller: &Caller, teams: &[TeamLine], found: Vec<Room>) -> Result<Vec<RoomLine>> {
     let mut own = own(&caller.id)?;
     own.teams = teams.iter().map(|team| team.id).collect();
     own.meetings = Meeting::query()
@@ -277,7 +293,7 @@ pub fn rooms(caller: &Caller, teams: &[TeamLine]) -> Result<(Vec<RoomLine>, bool
     own.levels = urgency::of_events(&latest)?;
     let mut lines: Vec<RoomLine> = found.into_iter().map(|room| line(room, &own)).collect();
     company::fill(caller, &mut lines)?;
-    Ok((lines, more))
+    Ok(lines)
 }
 
 pub fn frame(caller: &Caller) -> Result<Frame> {

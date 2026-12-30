@@ -42,5 +42,7 @@ fn serve(request: Served) -> Result<Response> {
     let Some(account) = store::my_account()? else {
         return Ok(server().refuse(Refusal::not_found()));
     };
+    store::open_all_for_search()
+        .unwrap_or_else(|why| acloud::log::warn!("not in the search: {}", why.message()));
     Ok(server().answer(request, &tree::Calendars { account }))
 }

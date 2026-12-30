@@ -1,0 +1,69 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman,english]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[backend=biber,style=authoryear]{biblatex}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\addbibresource{sources.bib}
+\newtheorem{theorem}{Theorem}
+
+\title{How Harbours Learn to Count}
+\author{Lea Berg \and Pia Nord}
+\date{12 May 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We count ships in two ways and find that both ways agree. The method is short,
+and the result holds for every harbour with at least one pier.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+Counting ships is old \autocite{berg2019}. Later work made it faster
+\autocite[12]{nord2021}, and \textcite{hafen2023} showed that tides matter.
+\selectlanguage{ngerman}Häfen zählen „größere“ Schiffe zuerst.\selectlanguage{english}
+
+\section{Method}\label{sec:method}
+Let $s_i$ be the number of ships at pier $i$. The sum is
+\begin{equation}\label{eq:sum}
+  S = \sum_{i=1}^{n} s_i \quad\text{with}\quad s_i \ge 0 .
+\end{equation}
+
+\begin{theorem}\label{thm:count}
+If every pier is counted once, then $S$ in \cref{eq:sum} is the number of ships.
+\end{theorem}
+\begin{proof}
+Each ship lies at exactly one pier.
+\end{proof}
+
+\section{Results}
+\Cref{tab:ships} and \cref{fig:quay} show one day in \cref{sec:method}.
+
+\begin{table}[ht]
+  \centering
+  \caption{Ships on one day}\label{tab:ships}
+  \begin{tabular}{lrr}
+    \toprule
+    Pier & Morning & Evening \\
+    \midrule
+    North & 12 & 9 \\
+    South & 7 & 11 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=.6\linewidth]{figures/quay.png}
+  \caption{Ships at the quay}\label{fig:quay}
+\end{figure}
+
+\printbibliography
+\end{document}

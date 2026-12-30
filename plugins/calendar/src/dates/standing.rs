@@ -5,7 +5,7 @@ use super::guests::{self, people};
 use super::key;
 use super::plan::{held, patch, rules, writable, write};
 use crate::api::dates::{Attendee, Changes, Planned, Repeat, Span, Standing};
-use crate::ical::model::Weekday;
+use crate::ical::model::{ParticipantKind, Weekday};
 use crate::ical::{self, EventFields, EventView, RecurrenceRule};
 
 const PLAIN: &str = "UTC";
@@ -82,6 +82,7 @@ pub fn meeting(app: &str, key: &str) -> Result<Option<Standing>> {
         whole_day: fields.show_without_time,
         others: others
             .into_values()
+            .filter(|one| one.kind != ParticipantKind::Group)
             .map(|one| Attendee {
                 name: one.name,
                 address: one.email,

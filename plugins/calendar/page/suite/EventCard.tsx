@@ -7,7 +7,8 @@ import { mayChange } from '@/state/forward'
 import { reminderText } from '@/state/reminders'
 import { ruleText } from '@/state/repeatText'
 import { htmlOfPlain, richOf } from '@/text/rich'
-import { canOpen, fileKey, filesOf, piecesOf } from '@/ui/links'
+import { canOpen, fileKey, piecesOf } from '@/ui/links'
+import { FileRows } from './FileRows.tsx'
 import { meetingOf } from '@/ui/meeting'
 import type { Signal } from '@/theme/signal'
 import { Answers } from './Answers.tsx'
@@ -35,20 +36,22 @@ function elsewhere({ zone, startMs, endMs, allDay, fields }: Occurrence, { t, fm
   return `${said(startMs, zone)} – ${said(endMs, endZone)}`
 }
 
-function Places({ fields, onFile }: Pick<Occurrence, 'fields'> & { onFile: (link: Link) => void }) {
+function Places({ fields }: Pick<Occurrence, 'fields'>) {
   const { t } = useEnv()
   const links = Object.values(fields.links).filter(({ href }) => fileKey(href) === null && canOpen(href))
-  const files = filesOf(Object.values(fields.links))
   return (
     <>
       {fields.location ? <Property label={t('cal.location')} {...(canOpen(fields.location) ? { to: fields.location } : {})}><Text>{fields.location}</Text></Property> : null}
-      {files.length > 0 ? <Property label={t('cal.files')}><Stack gap={1}>{files.map((link) => <Button key={link.href} variant="text" onPress={() => onFile(link)}>{link.title || t('cal.files')}</Button>)}</Stack></Property> : null}
       {links.length > 0 ? <Property label={t('cal.links')}><Stack gap={1}>{links.map((link) => <Button key={link.href} variant="text" to={link.href}>{link.title || link.href}</Button>)}</Stack></Property> : null}
     </>
   )
 }
 
-function Details({ meeting, calendars, signals, actions }: Props) {
+function Contact({ fields }: Pick<Occurrence, 'fields'>) {
+  return Object.values(fields.links).filter(({ href }) => canOpen(href)).map(({ href, title }) => <Row key={href}><Button variant="outlined" to={href}>{title}</Button></Row>)
+}
+
+function Details({ meeting, calendars, signals, actions, isBirthday }: Props & { isBirthday: boolean }) {
   const env = useEnv()
   const { t } = env
   const occurrence = meeting.main
@@ -58,7 +61,7 @@ function Details({ meeting, calendars, signals, actions }: Props) {
   const home = signals.get(occurrence.calendarId) ?? 'blue'
   return (
     <Properties>
-      <Places fields={fields} onFile={actions.file} />
+      <Places fields={isBirthday ? { ...fields, links: {} } : fields} />
       {fields.alerts.length > 0 ? <Property label={t('cal.notification')}><Text>{fields.alerts.map(({ minutesBefore }) => reminderText(minutesBefore, occurrence.allDay, env)).join(', ')}</Text></Property> : null}
       {fields.freeBusyStatus === 'free' ? <Property label={t('cal.status')}><Text>{t('cal.free')}</Text></Property> : null}
       {fields.privacy === 'public' ? null : <Property label={t('cal.visibility')}><Text>{t(`cal.visibility.${fields.privacy}`)}</Text></Property>}
@@ -85,7 +88,9 @@ export function EventCard(props: Props) {
   const { meeting, calendars, actions } = props
   const occurrence = meeting.main
   const { fields, source } = occurrence
-  const canEdit = calendars.find(({ id }) => id === occurrence.calendarId)?.rights.mayWriteAll === true
+  const own = calendars.find(({ id }) => id === occurrence.calendarId)
+  const canEdit = own?.rights.mayWriteAll === true
+  const isBirthday = own?.kind === 'birthdays'
   const isCalledOff = occurrence.isInvitation && occurrence.status === 'cancelled'
   const address = fields.status === 'cancelled' ? null : meetingOf(fields)
   const rule = source.recurrenceRules[0]
@@ -112,8 +117,10 @@ export function EventCard(props: Props) {
       {occurrence.myStatus !== null && occurrence.isInvitation && !isCalledOff ? <Answers key={occurrence.id} occurrence={occurrence} onAnswer={actions.answer} /> : null}
       {address ? <Button variant="filled" to={address}>{t('cal.join')}</Button> : null}
       {fields.description ? <Description fields={fields} /> : null}
+      {isBirthday ? <Contact fields={fields} /> : null}
       {guests.length > 0 ? <Guests occurrence={occurrence} onAccept={canEdit && mayChange(occurrence) ? actions.accept : null} /> : null}
-      <Details {...props} />
+      <FileRows links={Object.values(fields.links)} event={occurrence.id.split('#')[0] ?? null} onOpen={actions.file} />
+      <Details {...props} isBirthday={isBirthday} />
       {isCalledOff && canEdit ? <Row align="end"><Button onPress={actions.remove}>{t('cal.cancelled.remove')}</Button></Row> : null}
     </Stack>
   )

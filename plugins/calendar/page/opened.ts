@@ -8,7 +8,7 @@ const DAY = 86_400
 const RIGHTS = { mayReadFreeBusy: true, mayReadItems: true, mayWriteAll: true, mayWriteOwn: true, mayUpdatePrivate: true, mayRSVP: true, mayAdmin: true, mayDelete: true }
 const SETTINGS = { weekStart: 1, showWeekends: true, showWeekNumbers: false, work: [], declining: null, secondZone: null, clocks: [], defaultReminder: null, reminders: {}, eventMinutes: 60, quickMeetings: false, hourHeight: 48, defaultView: 'week', phoneView: '3days', clock: 'auto' }
 
-type Given = { asked?: Record<string, string | null>; remembered?: Record<string, boolean>; events?: CalendarEvent[]; tasks?: Task[]; isTwoHomes?: boolean; work?: readonly { day: number; start: number; end: number }[] }
+type Given = { asked?: Record<string, string | null>; remembered?: Record<string, boolean>; events?: CalendarEvent[]; tasks?: Task[]; isTwoHomes?: boolean; others?: readonly object[]; narrow?: boolean; isNew?: boolean; work?: readonly { day: number; start: number; end: number }[] }
 
 const wishOf = (data: Visit['data']) => (data?.wish && typeof data.wish === 'object' && !Array.isArray(data.wish) ? data.wish : {})
 
@@ -21,12 +21,12 @@ export const today = (after = 0) => new Date(Date.now() + after * DAY * 1000).to
 
 export const home = (id: string, name: string) => ({ id, name, color: id === 'work' ? '#d50000' : '#33691e', kind: 'personal', owner: null, leavable: false, timeZone: null, isVisible: true, feed: null, rights: RIGHTS })
 
-export function open(visit: (visit: Visit) => Reply, isDrawn = true, { asked = {}, remembered = {}, events, tasks = [], isTwoHomes = false, work = [] }: Given = {}) {
+export function open(visit: (visit: Visit) => Reply, isDrawn = true, { asked = {}, remembered = {}, events, tasks = [], isTwoHomes = false, others = [], narrow = false, isNew = false, work = [] }: Given = {}) {
   const now = Math.floor(Date.now() / 1000)
   const event = { ...makeEvent('call', { title: 'Call the harbour', start: `${today()}T12:00:00`, duration: 'PT1H', timeZone: 'UTC' }), calendarId: 'work' }
   const span = isDrawn ? 60 : 0
-  const data = { me: { id: '1', name: 'Mara', addresses: ['mara'], mail: null, isNew: false }, calendars: isTwoHomes ? [home('work', 'Work'), home('travel', 'Travel')] : [home('work', 'Work')], settings: { ...SETTINGS, work }, drawn: { from: now - span * DAY, to: now + span * DAY, range: { events: events ?? [event], next: isDrawn ? null : 'more' } }, tasks, asked, exported: false, seen: 0 }
-  return openPage({ view: 'Calendar', data: JSON.parse(JSON.stringify(data)), visit, remembered })
+  const data = { me: { id: '1', name: 'Mara', addresses: ['mara'], mail: null, isNew }, calendars: [home('work', 'Work'), ...(isTwoHomes ? [home('travel', 'Travel')] : []), ...others], settings: { ...SETTINGS, work }, drawn: { from: now - span * DAY, to: now + span * DAY, range: { events: events ?? [event], next: isDrawn ? null : 'more' } }, tasks, asked, exported: false, seen: 0 }
+  return openPage({ view: 'Calendar', data: JSON.parse(JSON.stringify(data)), visit, remembered, narrow })
 }
 
 export async function press(page: Awaited<ReturnType<typeof open>>, keys: string) {

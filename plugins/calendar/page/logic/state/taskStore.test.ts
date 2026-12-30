@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest'
 import type { Task, TaskWish } from '@/host/api'
 import { TaskStore, type TaskPort } from './taskStore'
 
-const bread: Task = { calendarId: '1', uid: 'bread', title: 'Bread', text: '', due: null, rules: [], doneAt: null }
+const bread: Task = { calendarId: '1', uid: 'bread', title: 'Bread', text: '', due: null, rules: [], doneAt: null, isStarred: false, order: 0, parent: null }
 
 function server(first: Task[]) {
   let held = first
@@ -17,9 +17,17 @@ function server(first: Task[]) {
     list: async () => held,
     add: write,
     change: write,
+    place: async (task, { list, parent }) => {
+      const next = { ...task, calendarId: list, parent }
+      held = [...held.filter((one) => one.uid !== task.uid), next]
+      return next
+    },
     remove: async (task) => {
       held = held.filter((one) => one.uid !== task.uid)
+      return { gone: [task.uid], freed: [], more: false }
     },
+    clear: async () => ({ gone: [], freed: [], more: false }),
+    unclear: async () => ({ kept: 0 }),
   }
   return port
 }
@@ -93,5 +101,5 @@ test('a list that cannot be read says so, but keeps what was there', async () =>
   const store = await opened(port)
   vi.spyOn(port, 'list').mockImplementation(refuse)
   await store.load()
-  expect(store.getState()).toEqual({ tasks: [bread], loading: 'ready' })
+  expect(store.getState()).toEqual({ tasks: [bread], lists: [], loading: 'ready' })
 })

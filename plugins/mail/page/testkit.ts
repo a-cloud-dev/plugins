@@ -14,7 +14,11 @@ export const frame = {
   snoozed: 0,
   away: false,
   troubles: [],
+  stuck: 0,
+  on_the_way: 0,
   forwards: [],
+  mailboxes: [],
+  may_connect: false,
 }
 export const row = (id: string, subject: string, changes: object = {}) => ({ id, message: `m${id}`, hits: [], people: ['Lena Park'], face: 'Lena Park', address: 'lena@example.com', to: false, drafts: 0, subject, preview: 'In the shed.', section: '', labels: [], count: 1, unread: true, starred: false, files: false, tiles: [], further: 0, inbox: true, muted: false, leave: null, at: '2026-12-23T08:00:00Z', until: null, submission: '', trouble: '', ...changes })
 export const list = { rows: [row('5', 'Boat keys'), row('6', 'Dinner')], next: null, unsure: false }
@@ -27,5 +31,5 @@ export const message = { id: 'm5', from: lena, to: [ada, tom], cc: [], mine: fal
 export const open = { id: '5', subject: 'Boat keys', labels: [], category: 'primary', messages: [message], hidden: 0, muted: false, until: null, inbox: true, away: null, with_files: false }
 
 export const mail = (changes: object = {}, answer?: (visit: Visit) => Reply, locale = 'en', remembered: Record<string, string> = {}) =>
-  openPage({ view: 'Mail', data: JSON.parse(JSON.stringify({ frame, place: 'inbox', query: '', searched: ['harbour'], marked: NOTHING, unread: false, tabs: [], list, open: null, gone: false, compose: '', ...changes })), visit: answer, locale, remembered })
+  openPage({ view: 'Mail', data: JSON.parse(JSON.stringify({ frame, place: 'inbox', query: '', searched: ['harbour'], marked: NOTHING, unread: false, tabs: [], list, open: null, gone: false, kept: 0, compose: '', ...changes })), visit: answer, locale, remembered })
 export const found = (visits: Visit[], path: string) => visits.filter((visit) => visit.path === path && visit.method === 'post')

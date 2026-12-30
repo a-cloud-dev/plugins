@@ -48,3 +48,38 @@ pub fn tasks(all: &[Access]) -> Result<Vec<HeldTask>> {
         })
         .collect())
 }
+
+const PAGE: i64 = 200;
+
+pub fn tasks_of(access: &Access) -> Result<Vec<HeldTask>> {
+    let mut found = Vec::new();
+    let mut after = 0;
+    loop {
+        let rows = db::statement(
+            r#"SELECT "id", "uid", "class", "data" FROM (
+                 SELECT "id", "uid", "class", "data",
+                        sum("size") OVER (ORDER BY "id") AS "bytes",
+                        row_number() OVER (ORDER BY "id") AS "turn"
+                 FROM "event"
+                 WHERE "calendar" = $1 AND "kind" = 'VTODO' AND "id" > $2) AS "held"
+               WHERE "turn" = 1 OR ("turn" <= $3 AND "bytes" <= $4) ORDER BY "id""#,
+        )
+        .bind(access.calendar.id)
+        .bind(after)
+        .bind(PAGE)
+        .bind(MOST_BYTES)
+        .rows::<(i64, String, String, String)>()?;
+        let Some((last, ..)) = rows.last() else {
+            return Ok(found);
+        };
+        after = *last;
+        let seen = rows
+            .into_iter()
+            .filter(|(_, _, class, _)| access.role.sight(class) == Sight::Full);
+        found.extend(seen.map(|(_, uid, _, data)| HeldTask {
+            calendar: access.calendar.id.to_string(),
+            uid,
+            data,
+        }));
+    }
+}

@@ -1,5 +1,6 @@
 import { deSettings } from './settings.de'
 import { deFeeds } from './feeds.de'
+import { deFiles } from './files.de'
 import { deRepeat } from './repeat.de'
 import { deTasks } from './tasks.de'
 import { deTrash } from './trash.de'
@@ -41,6 +42,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.import.why.large': 'Einzelner Termin zu groß: {n}',
   'cal.import.why.full': 'Kein Platz mehr im Kalender: {n}',
   'cal.import.why.hidden': 'Privat und für dich nicht änderbar: {n}',
+  'cal.import.why.other': 'Termine, die eine Aufgabenliste nicht nimmt: {n}',
   'cal.mini.previous': 'Voriger Monat',
   'cal.mini.next': 'Nächster Monat',
   'cal.ft.search': 'Personen nach Namen suchen',
@@ -86,6 +88,11 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.location': 'Ort',
   'cal.description': 'Beschreibung',
   'cal.guests': 'Gäste',
+  'cal.guests.group': 'Gruppe · {n} Personen',
+  'cal.guests.group.most': '{n} Personen, höchstens {most}',
+  'cal.guests.group.one': 'Gruppe · 1 Person',
+  'cal.guests.group.later': 'Spätere Mitglieder werden nicht eingeladen',
+  'cal.guests.group.large': '{name} ist zu groß, um auf einmal eingeladen zu werden.',
   'cal.guests.several': 'So heißen mehrere. Mit dem vollen Namen lädst du jemanden ein.',
   'cal.status': 'Anzeigen als',
   'cal.scope.this': 'Dieser Termin',
@@ -275,6 +282,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.people.unknown': 'Freie Zeiten nicht geteilt',
   ...deSettings,
   ...deFeeds,
+  ...deFiles,
   ...deTrash,
   ...deTasks,
   ...deRepeat,

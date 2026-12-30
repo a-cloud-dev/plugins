@@ -1,4 +1,5 @@
 mod rules;
+mod waiting;
 
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
@@ -6,14 +7,18 @@ use std::collections::{BTreeSet, HashMap};
 use acloud::prelude::*;
 
 use crate::addressees;
+use crate::connected;
 use crate::mailbox::{self, Folders, Head, Kind, Letter, Marks, Narrow};
 use crate::people::Me;
 use crate::subscriptions;
 use crate::tables::{NewSender, Sender};
 
+pub use waiting::settle;
+
 pub const ALL: [&str; 4] = ["promotions", "social", "updates", "forums"];
 const PRIMARY: &str = "primary";
 const SIGN: &str = "$cat-";
+const WAITING: &str = "$unsorted";
 const FOR_STRANGERS: [&str; 2] = ["promotions", "updates"];
 const MOST_COUNTED: u32 = 100;
 
@@ -95,6 +100,7 @@ pub fn teach(person: &str, address: &str, category: Option<&str>) -> Result<Taug
 pub struct Sorter<'a> {
     me: &'a Me,
     folders: &'a Folders,
+    is_waiting: bool,
     taught: HashMap<String, String>,
     known: RefCell<HashMap<String, bool>>,
     books: RefCell<BTreeSet<String>>,
@@ -108,6 +114,7 @@ impl<'a> Sorter<'a> {
         Ok(Self {
             me,
             folders,
+            is_waiting: connected::is_new_to(&me.id)?,
             taught: rows
                 .into_iter()
                 .map(|row| (row.address, row.category))
@@ -171,14 +178,20 @@ impl<'a> Sorter<'a> {
     fn judge(&self, letter: &Letter) -> Result<Option<String>> {
         let address = letter.from.address.to_lowercase();
         if let Some(name) = self.taught.get(&address) {
-            return Ok((name != PRIMARY).then(|| name.clone()));
+            return Ok((name != PRIMARY).then(|| keyword(name)));
         }
         let way_out = subscriptions::page_out(letter)?.is_some();
         let Some(found) = rules::guess(letter, way_out) else {
             return Ok(None);
         };
-        let is_person = FOR_STRANGERS.contains(&found) && self.knows(&address)?;
-        Ok((!is_person).then(|| found.to_owned()))
+        if !FOR_STRANGERS.contains(&found) {
+            return Ok(Some(keyword(found)));
+        }
+        Ok(match (self.knows(&address)?, self.is_waiting) {
+            (true, _) => None,
+            (false, true) => Some(WAITING.to_owned()),
+            (false, false) => Some(keyword(found)),
+        })
     }
 
     pub fn sort(&self, heads: &[Head], letters: &[Letter]) -> Result<bool> {
@@ -193,17 +206,17 @@ impl<'a> Sorter<'a> {
                 continue;
             }
             let mut talk = heads.iter().filter(|one| one.talk == head.talk);
-            let name = match talk.find_map(of) {
-                Some(name) => Some(name.to_owned()),
+            let word = match talk.find_map(of) {
+                Some(name) => Some(keyword(name)),
                 None => self.judge(letter)?,
             };
-            if let Some(name) = name {
-                sorted.entry(name).or_default().push(head.id.clone());
+            if let Some(word) = word {
+                sorted.entry(word).or_default().push(head.id.clone());
             }
         }
-        for (name, messages) in &sorted {
+        for (word, messages) in &sorted {
             let marks = Marks {
-                add: vec![keyword(name)],
+                add: vec![word.clone()],
                 ..Marks::default()
             };
             mailbox::mark(messages, &marks)?;

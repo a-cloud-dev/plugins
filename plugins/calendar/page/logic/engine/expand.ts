@@ -1,4 +1,5 @@
 import { compile, type Compiled } from './compile'
+import { isOnePerson } from './model'
 import type { CalendarEvent, EventFields, RecurrenceOverride } from './model'
 import { compareOccurrences, type Occurrence } from './occurrence'
 import { startsBetween } from './recurrence'
@@ -63,7 +64,7 @@ function build(event: CalendarEvent, key: string | null, resolved: Resolved, ctx
     isException,
     myStatus: mine ? mine.participationStatus : null,
     isInvitation: mine !== undefined && !mine.roles.includes('owner'),
-    attendees: Object.keys(fields.participants).length,
+    attendees: Object.values(fields.participants).filter(isOnePerson).length,
     linkCount: Object.keys(fields.links).length,
     bufferBefore: fields.bufferBefore,
     bufferAfter: fields.bufferAfter,

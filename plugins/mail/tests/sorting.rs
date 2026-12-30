@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::kit::{Post, refused};
+use super::kit::{Post, refused};
 use acloud::Timestamp;
 use acloud::db::statement;
 use acloud::pages::Answer;
@@ -40,11 +40,12 @@ fn the_end_of_a_snooze_is_told_once() {
     post.deed("snooze", &[&id], "inbox", &in_seconds(3600));
     an_hour_passes(&mut post);
 
-    let waking = json!({"person": "1", "talk": id}).to_string();
+    let told = post.app.stand_ins().notifications.len();
+    let waking = json!({"person": post.owner(), "talk": id}).to_string();
     post.app.run_job("wake", &waking).unwrap();
     post.app.run_job("wake", &waking).unwrap();
 
-    assert_eq!(post.app.stand_ins().notifications.len(), 1);
+    assert_eq!(post.app.stand_ins().notifications.len(), told + 1);
     let moved = "SELECT f.kind FROM slot p JOIN shelf f ON f.id = p.folder";
     let kinds = post.app.run(|| statement(moved).rows::<(String,)>());
     assert_eq!(kinds.unwrap(), [("inbox".to_owned(),)]);
@@ -164,9 +165,12 @@ fn a_changed_setting_stays_while_mail_is_sorted_and_indexed() {
     let mut post = Post::start();
     post.arrive("lena@example.com", "Boat", "Text");
     post.page("/");
-    let stale = "SELECT density, index_token FROM preference WHERE person = '1'";
+    let stale = "SELECT density, index_token FROM preference WHERE person = $1";
     let read = |post: &mut Post| {
-        let rows = post.app.run(|| statement(stale).rows::<(String, String)>());
+        let owner = post.owner();
+        let rows = post
+            .app
+            .run(|| statement(stale).bind(owner).rows::<(String, String)>());
         rows.unwrap().remove(0)
     };
     let before = read(&mut post);

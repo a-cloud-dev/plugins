@@ -1,9 +1,11 @@
+import { boxesEn } from './boxes.en.ts'
 import { actsEn, settingsEn } from './more.en.ts'
 
 export const en = {
   locale: 'en',
   ...actsEn,
   ...settingsEn,
+  ...boxesEn,
   me: 'me',
   'me.to': 'me',
   to: 'To',
@@ -46,8 +48,8 @@ export const en = {
   'everything.done.more': '{n} conversations changed',
   settings: 'Mail settings',
   'nav.mail': 'Mail',
-  'nav.more': 'Show more places',
-  'nav.less': 'Show fewer places',
+  'nav.more': 'More',
+  'nav.less': 'Less',
   'nav.labels': 'Labels',
   'nav.folders': 'Folders',
   'place.inbox': 'Inbox',
@@ -96,6 +98,7 @@ export const en = {
   'empty.search.all': 'Search spam and trash too',
   'empty.now.spam': 'Delete all spam',
   'empty.now.trash': 'Empty trash',
+  'empty.sure.far': 'These messages are deleted for good, at your provider too. This cannot be undone.',
   'empty.sure': 'These messages are deleted for good. This cannot be undone.',
   search: 'Search mail',
   'search.hint': 'Search mail',
@@ -211,4 +214,13 @@ export const en = {
   'away.on': 'Your absence reply is on',
   'away.change': 'Change or end',
   trouble: '“{subject}” was not delivered to {people}. {reason}',
+  'trouble.unsent': '“{subject}” was not sent from {from}. {reason}',
+  'trouble.unsure': 'We do not know whether “{subject}” went out from {from}.',
+  'trouble.unsure.why': 'The connection broke at the very last moment. Look into Sent at your provider first. If you send it again, it could arrive twice.',
+  'trouble.details': 'Details',
+  things: '{n} things need you',
+  'things.show': 'Show them',
+  'things.fewer': 'Show fewer',
+  'trouble.again': 'Send again',
+  'trouble.leave': 'Leave it',
 }

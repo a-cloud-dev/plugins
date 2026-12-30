@@ -4,7 +4,7 @@ use acloud::db::statement;
 use acloud::serde_json::json;
 use acloud::testing::{Certificate, Client, Server};
 
-use crate::kit::{Post, letter};
+use super::kit::{Post, letter};
 
 const OFFERS: &str = "250-mx.example.com\r\n250-SIZE 90000000\r\n250 STARTTLS\r\n";
 

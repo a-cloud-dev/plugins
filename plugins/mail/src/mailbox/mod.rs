@@ -11,6 +11,7 @@ use acloud::directory::{self, PartyKind};
 use acloud::log;
 use acloud::prelude::*;
 
+use crate::connected;
 use crate::people;
 use crate::store::{self, Wish};
 
@@ -23,7 +24,9 @@ pub use read::{
 pub use types::{
     Contact, Fate, Folder, Handed, Head, Identity, Kind, Letter, Part, Taken, TalkPage,
 };
-pub use write::{Marks, Outbound, Post, cancel, handed, mark, move_to, remove, save, send};
+pub use write::{
+    Expelled, Marks, Outbound, Post, cancel, expel, handed, mark, move_to, save, send,
+};
 
 pub const TALKS_AT_ONCE: usize = 50;
 pub const LETTERS_AT_ONCE: usize = 20;
@@ -44,11 +47,21 @@ thread_local! {
     static OWNER: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
+pub struct Before(Option<String>);
+
+impl Drop for Before {
+    fn drop(&mut self) {
+        OWNER.set(self.0.take());
+    }
+}
+
+pub fn set_owner(owner: Option<String>) -> Before {
+    Before(OWNER.replace(owner))
+}
+
 pub fn on_behalf_of<T>(person: &str, work: impl FnOnce() -> Result<T>) -> Result<T> {
-    let before = OWNER.replace(Some(person.to_owned()));
-    let done = work();
-    OWNER.set(before);
-    done
+    let _before = set_owner(Some(person.to_owned()));
+    work()
 }
 
 pub fn person() -> Result<String> {
@@ -152,7 +165,7 @@ pub fn colleagues(text: &str, limit: u32) -> Result<Vec<Contact>> {
         }
         found => found?,
     };
-    let own = person()?;
+    let own = connected::person_of(&person()?)?;
     let mut people = Vec::new();
     for one in found {
         if one.kind != PartyKind::User || one.id == own {
@@ -173,12 +186,23 @@ pub fn identities() -> Result<Vec<Identity>> {
 
 pub fn mine() -> Result<(String, Vec<Identity>)> {
     if let Some(owner) = OWNER.with_borrow(Clone::clone) {
-        let all = named("", store::addresses(&owner)?);
+        let all = match connected::of(&owner)? {
+            Some(row) => named(&name_of(&row.person), vec![row.address]),
+            None => {
+                let person = connected::person_of(&owner)?;
+                named(&name_of(&person), store::addresses(&owner)?)
+            }
+        };
         return Ok((owner, all));
     }
     let me = me()?;
     let all = store::give(&me.id, &me.name)?;
     Ok((me.id, named(&me.name, all)))
+}
+
+fn name_of(person: &str) -> String {
+    let me = me().ok().filter(|me| me.id == person);
+    me.map_or_else(String::new, |me| me.name)
 }
 
 fn named(name: &str, all: Vec<String>) -> Vec<Identity> {

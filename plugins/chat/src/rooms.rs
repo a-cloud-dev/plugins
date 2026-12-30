@@ -95,6 +95,7 @@ pub mod kept {
     fn create(wanted: Json<WantedRoom>) -> Result<Answer> {
         let caller = caller()?;
         let room = channels::create(&caller, wanted.0)?;
+        chat::even_out(&caller)?;
         live::inbox_changed(&caller.id)?;
         gone_to(&room)
     }
@@ -110,6 +111,7 @@ pub mod kept {
             sealed: wanted.0.sealed,
         };
         let room = channels::talk_to(&caller, wanted)?;
+        chat::even_out(&caller)?;
         live::inbox_changed(&caller.id)?;
         gone_to(&room)
     }
@@ -128,7 +130,7 @@ pub mod kept {
         let caller = caller()?;
         channels::join(&caller, &room)?;
         live::inbox_changed(&caller.id)?;
-        live::room_changed(&room)?;
+        chat::even_out(&caller)?;
         Ok(done())
     }
 
@@ -138,8 +140,7 @@ pub mod kept {
         chat::leave(&caller, &room)?;
         crate::calls::shut_out(&room, &caller.id)?;
         alarm::heard(&caller.id, std::slice::from_ref(&room))?;
-        live::inbox_changed(&caller.id)?;
-        live::room_changed(&room)?;
+        chat::even_out(&caller)?;
         Ok(done())
     }
 
@@ -147,6 +148,7 @@ pub mod kept {
     fn answer_wish(room: String, asked: Json<Person>) -> Result<Answer> {
         let caller = caller()?;
         channels::answer_wish(&caller, &room, &asked.person, asked.welcome)?;
+        chat::even_out(&caller)?;
         Ok(done())
     }
 
@@ -159,13 +161,24 @@ pub mod kept {
             MembershipChange::Add
         };
         members::invite(&caller, &room, &wanted.people, change)?;
+        chat::even_out(&caller)?;
         Ok(done())
+    }
+
+    #[post("/c/{room}/find-members")]
+    fn find_members(room: String, wanted: Json<Named>) -> Result<Answer> {
+        data(&crate::roster::members_named(
+            &caller()?,
+            &room,
+            &wanted.name,
+        )?)
     }
 
     #[post("/c/{room}/expel")]
     fn expel(room: String, wanted: Json<Person>) -> Result<Answer> {
         let caller = caller()?;
         members::remove(&caller, &room, &wanted.person)?;
+        chat::even_out(&caller)?;
         Ok(done())
     }
 
@@ -254,7 +267,9 @@ pub mod kept {
 
     #[delete("/later/{id}")]
     fn drop_saved(id: Id) -> Result<Answer> {
-        shelf::drop_saved(&caller()?, id)?;
+        let caller = caller()?;
+        shelf::drop_saved(&caller, id)?;
+        chat::even_out(&caller)?;
         Ok(done())
     }
 

@@ -348,7 +348,7 @@ impl Letter {
 
     fn event(&self, node: &Node, from: (&str, &str), now: Timestamp) -> Node {
         let mut event = node.clone();
-        event.retain_props(|prop| prop.name != "ATTACH" || !prop.value.starts_with("urn:"));
+        event.retain_props(|prop| prop.name != "ATTACH" || !is_held_here(&prop.value));
         scope::stamp(&mut event, clock(now));
         if let Some(proof) = &self.proof {
             event.push(Prop::new(PROOF, &[], proof));
@@ -391,4 +391,8 @@ impl Letter {
             .extend(events.map(|node| Item::Node(self.event(node, from, now))));
         finish(root)
     }
+}
+
+fn is_held_here(address: &str) -> bool {
+    address.starts_with("urn:") || address.starts_with(crate::files::LINKED)
 }

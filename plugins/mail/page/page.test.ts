@@ -10,6 +10,22 @@ test('the list shows people, subject and what is unread', async () => {
   expect(page.find('NavItem', 'Inbox').props).toMatchObject({ active: true, count: 2, strong: true })
 })
 
+test('the places seldom needed unfold under a line of their own', async () => {
+  const lines = (page: Awaited<ReturnType<typeof mail>>) => page.all('NavItem').map((one) => one.props.label)
+  const page = await mail()
+  expect(page.all('NavSection').find((one) => one.props.title === 'Mail')?.props.action).toBeUndefined()
+  expect(lines(page)).not.toContain('Trash')
+  expect(page.find('NavItem', 'More').props.to).toBeUndefined()
+  await page.press(page.find('NavItem', 'More'))
+  expect(lines(page)).toEqual(expect.arrayContaining(['All mail', 'Spam', 'Trash', 'Less']))
+  expect(lines(page)).not.toContain('More')
+  await page.press(page.find('NavItem', 'Less'))
+  expect(lines(page)).not.toContain('Trash')
+  const there = await mail({ place: 'trash' })
+  expect(lines(there)).toEqual(expect.arrayContaining(['Trash', 'More']))
+  expect(lines(there)).not.toContain('Spam')
+})
+
 test('muting has a sign of its own, in the bar and in the menu of a row', async () => {
   const iconsOf = (items: unknown) => (items as { id: string; icon: string }[]).filter((one) => /mute$/.test(one.id)).map((one) => `${one.id} ${one.icon}`)
   const page = await mail({ open })
@@ -152,11 +168,11 @@ test('a new inbox shows the way to bring mail along', async () => {
   const folders = frame.folders.map((one) => ({ ...one, total: 0, unread: 0 }))
   const page = await mail({ frame: { ...frame, folders }, list: { rows: [], next: null } })
   await page.press(page.find('Button', 'Bring mail along'))
-  expect(page.visits.at(-1)?.path).toBe('/settings?tab=import')
+  expect(page.visits.at(-1)?.path).toBe('/settings?tab=accounts')
 })
 
 test('a filter needs a condition and an action', async () => {
-  const setup = { frame, tab: 'filters', filters: [], forwards: [], templates: [], imports: [], subscriptions: [], absence: { enabled: false, subject: '', text: '', start: null, end: null, known: false } }
+  const setup = { frame, tab: 'filters', filters: [], forwards: [], templates: [], imports: [], subscriptions: [], inherited: [], absence: { enabled: false, subject: '', text: '', start: null, end: null, known: false } }
   const page = await openPage({ view: 'Setup', data: JSON.parse(JSON.stringify(setup)), locale: 'en' })
   await page.press(page.find('Button', 'New filter'))
   expect(page.find('Button', 'Save').props.disabled).toBe(true)
@@ -176,7 +192,7 @@ test('tabs name their unread mail, and a conversation is moved between them', as
 
 test('the absence stays on when switching it off fails', async () => {
   const absence = { enabled: true, subject: 'Away', text: 'Back on Monday.', start: null, end: null, known: false }
-  const setup = { frame, tab: 'absence', filters: [], forwards: [], templates: [], subscriptions: [], absence }
+  const setup = { frame, tab: 'writing', filters: [], forwards: [], templates: [], subscriptions: [], inherited: [], absence }
   const page = await openPage({ view: 'Setup', data: JSON.parse(JSON.stringify(setup)), locale: 'en', visit: (visit) => (visit.path === '/absence' ? { errors: { call: 'Not now' } } : {}) })
   await page.fire(page.find('Switch'), 'change', false)
   expect(page.visits.find((visit) => visit.path === '/absence')).toMatchObject({ data: { enabled: false } })
