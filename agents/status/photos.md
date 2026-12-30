@@ -195,7 +195,7 @@ a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the mid
 
 - **Two kinds, side by side:** "exactly the same" (every byte, any kind of file, videos too) and "almost the same" (smaller, sent on, saved again, or the next shot of a series). The best stands first: most pixels, then the larger file, then the favourite, then the shorter name.
 - **What a person can do:** keep the best, keep only this one, keep all, or tidy up all exact copies at once. The others go to the **archive**, nothing is deleted, and every step has "Undo". Once the core can move a file into the bin (Needs 1), this is the place for it. Who keeps all is not asked again until another copy comes.
-- **How:** 64 bytes per JPEG, made in the background after the timeline is complete: where it gets lighter from field to field, and 16 colours. Files of the same size are added up with SHA-256, in parts of 4 MB. No model, nothing to deliver.
+- **How:** 64 bytes per JPEG, made in the background after the timeline is complete: where it gets lighter from field to field, and 16 colours. Files of the same size are added up with SHA-256, in parts of 4 MB. No model, nothing to deliver. The component is now 7.95 MB of 8.39 allowed.
 - **Measured** on 474 NASA pictures and copies I made of them, with the same rule written in Python, not with the app's own code:
 
 | Copy | recognised |
