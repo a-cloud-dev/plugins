@@ -117,7 +117,9 @@ pub fn guests(text: &str) -> Result<Vec<PartyView>> {
     let mut found = find(text)?;
     found.retain(|party| party.kind == "user");
     let groups = directory::find(text, FOUND)?.into_iter();
-    found.extend(groups::offered(groups.filter(|party| !is_person(party)).collect())?);
+    found.extend(groups::offered(
+        groups.filter(|party| !is_person(party)).collect(),
+    )?);
     let typed = text.trim();
     let written = ical::is_mail(typed).then(|| (typed.to_owned(), String::new()));
     let mut others = in_contacts(typed);

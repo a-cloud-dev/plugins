@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { open, press } from './opened.ts'
+import { home, nothing, open, press } from './opened.ts'
 
 type Page = Awaited<ReturnType<typeof open>>
 const team = { kind: 'group', id: 'team', name: 'Team', address: 'principal:principals/groups/team', count: 2 }
@@ -20,7 +20,7 @@ async function editor() {
 
 const invite = async (page: Page) => {
   await page.fire(page.find('PeopleField'), 'search', 'Te')
-  const found = page.find('PeopleField').props.found.people[0]
+  const [found] = page.find('PeopleField').props.found?.people ?? []
   await page.fire(page.find('PeopleField'), 'change', [found])
   return found
 }
@@ -47,4 +47,17 @@ test('removing the group removes the people it brought', async () => {
   await invite(page)
   await page.fire(page.find('ListItem', 'Team'), 'action', 'remove')
   expect(rows(page)).toEqual([])
+})
+
+test('birthdays stand under other calendars and offer nothing but to show them alone', async () => {
+  const rights = { ...home('work', 'Work').rights, mayWriteAll: false, mayWriteOwn: false, mayAdmin: false, mayDelete: false }
+  const page = await open(nothing, true, { others: [{ ...home('birthdays', 'Birthdays'), kind: 'birthdays', rights }] })
+  const item = page.all('NavItem').find(({ props }) => props.label === 'Birthdays')
+  expect(item?.props.menu?.map(({ id }: { id: string }) => id)).toEqual(['only'])
+  const labels = (title: string) => {
+    const section = page.all('NavSection').find(({ props }) => props.title === title)
+    return page.all('NavItem').filter(({ id }) => section?.children.includes(id)).map(({ props }) => props.label)
+  }
+  expect(labels('Other calendars')).toEqual(['Birthdays'])
+  expect(labels('My calendars')).toEqual(['Work'])
 })

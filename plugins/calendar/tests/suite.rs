@@ -9,6 +9,8 @@ mod around;
 #[cfg(test)]
 mod attached;
 #[cfg(test)]
+mod birthdays;
+#[cfg(test)]
 mod busy;
 #[cfg(test)]
 mod by_guest;

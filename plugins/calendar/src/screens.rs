@@ -98,7 +98,11 @@ mod pages {
             .unwrap_or_else(|why| acloud::log::warn!("not in the search: {}", why.message()));
         let shown = super::calendar(&asked)?;
         let start = show(&shown)?;
-        let held: Vec<&str> = shown.calendars.iter().map(|one| one.id.as_str()).collect();
+        let stored = shown
+            .calendars
+            .iter()
+            .filter(|one| one.id != crate::birthdays::ID);
+        let held: Vec<&str> = stored.map(|one| one.id.as_str()).collect();
         let lists = sharing::lists_of(&acloud::me()?.id);
         Ok(lists
             .into_iter()

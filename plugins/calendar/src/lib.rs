@@ -3,6 +3,7 @@ mod answers;
 pub mod api;
 mod archive;
 mod around;
+mod birthdays;
 mod calendars;
 pub mod clearing;
 mod colours;

@@ -1,3 +1,4 @@
+import { isOnePerson } from '@/engine/model'
 import type { ComponentProps } from '@a-cloud/ui'
 import { isMe } from '@/engine/identity'
 import type { CalendarInfo, ParticipationStatus } from '@/engine/model'
@@ -19,7 +20,7 @@ type Signals = ReadonlyMap<string, Signal>
 export function menuOf(occurrence: Occurrence, calendars: readonly CalendarInfo[], signals: Signals, { t, myAddresses }: CalendarEnv): Items {
   const home = homeFor(calendars, occurrence.calendarId)
   const others = calendars.filter(({ id, rights }) => rights.mayWriteAll && id !== home)
-  const addresses = Object.values(occurrence.fields.participants).map(({ email }) => email).filter((email) => email !== '' && !isMe(myAddresses, email))
+  const addresses = Object.values(occurrence.fields.participants).filter(isOnePerson).map(({ email }) => email).filter((email) => email !== '' && !isMe(myAddresses, email))
   return [
     ...(canPassOn(occurrence, calendars) ? [{ id: 'forward', label: t('cal.forward'), icon: 'forward' as const }] : []),
     ...(canWrite(occurrence, calendars, myAddresses) ? [{ id: 'write', label: t('cal.guests.write'), icon: 'comment' as const }] : []),

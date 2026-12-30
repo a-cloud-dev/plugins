@@ -1,6 +1,6 @@
 import { Button, List, ListItem, Row, Stack, Text } from '@a-cloud/ui'
 import { isMe } from '@/engine/identity'
-import type { ParticipationStatus, Proposed } from '@/engine/model'
+import { isOnePerson, type ParticipationStatus, type Proposed } from '@/engine/model'
 import type { Occurrence } from '@/engine/occurrence'
 import { useEnv } from '@/state/env'
 import { isStanding } from '@/state/proposal'
@@ -17,12 +17,14 @@ export function Guests({ occurrence, onAccept }: { occurrence: Occurrence; onAcc
   const env = useEnv()
   const { t, myAddresses } = env
   const guests = Object.values(occurrence.fields.participants)
-  const count = (status: ParticipationStatus) => guests.filter((guest) => !guest.roles.includes('owner') && guest.participationStatus === status).length
+  const people = guests.filter(isOnePerson)
+  const invited = (group: string) => people.filter(({ memberOf }) => memberOf === group).length
+  const count = (status: ParticipationStatus) => people.filter((guest) => !guest.roles.includes('owner') && guest.participationStatus === status).length
   const isMine = guests.some((guest) => guest.roles.includes('owner') && isMe(myAddresses, guest.email))
   const summary = REPLIES.filter(([status]) => count(status) > 0).map(([status, key]) => t(key, { n: count(status) }))
   return (
     <Stack gap={1}>
-      {isMine && guests.length > 1 ? <Text tone="muted" size="small">{summary.join(', ')}</Text> : null}
+      {isMine && people.length > 1 ? <Text tone="muted" size="small">{summary.join(', ')}</Text> : null}
       <List label={t('cal.guests')}>
         {guests.map((guest) => {
           const proposed = guest.proposed && !isStanding(guest.proposed, occurrence) ? guest.proposed : null
@@ -35,7 +37,7 @@ export function Guests({ occurrence, onAccept }: { occurrence: Occurrence; onAcc
               title={guest.name || guest.email}
               leading={[{ kind: 'avatar', name: (guest.name || guest.email).slice(0, 100), size: 'small' }]}
               oneLine
-              trailing={[{ kind: 'text', text: role ? `${role} · ${status}` : status, tone: 'muted' }]}
+              trailing={[{ kind: 'text', text: isOnePerson(guest) ? [role, status].filter(Boolean).join(' · ') : t('cal.guests.group.invited', { n: invited(guest.email) }), tone: 'muted' }]}
               {...(told
                 ? {
                     below: (

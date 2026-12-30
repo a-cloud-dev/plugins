@@ -1,0 +1,114 @@
+use acloud::http::Method;
+use acloud::serde_json::{Value, json};
+use calendar::contacts::Birthday;
+
+use crate::common::*;
+
+fn told(name: &str, date: &str, age: Option<i64>) -> Birthday {
+    Birthday {
+        contact: 7,
+        book: "contacts".to_owned(),
+        uid: "u".to_owned(),
+        name: name.to_owned(),
+        date: date.to_owned(),
+        age,
+    }
+}
+
+fn contacts(w: &mut World) {
+    let found = move |(from, to): (String, String)| {
+        let all = [
+            ("Ada; Lovelace", "2027-03-02", Some(212)),
+            ("Bo", "2027-03-03", None),
+        ];
+        Ok(all
+            .iter()
+            .filter(|(_, date, _)| (from.as_str()..=to.as_str()).contains(date))
+            .map(|(name, date, age)| told(name, date, *age))
+            .collect::<Vec<_>>())
+    };
+    w.app.stand_ins().peer("contacts::birthdays", found);
+}
+
+fn birthdays(w: &mut World) -> Vec<Value> {
+    let events = w.events(1_803_800_000, 1_804_200_000);
+    let is_one = |event: &Value| event["calendarId"] == "birthdays";
+    events.into_iter().filter(is_one).collect()
+}
+
+#[test]
+fn birthdays_of_the_own_contacts_are_a_calendar_nobody_writes_in() {
+    let mut w = World::new();
+    contacts(&mut w);
+
+    let page = w.page("/");
+    let found = birthdays(&mut w);
+
+    let calendars = page["calendars"].as_array().unwrap();
+    let own = calendars
+        .iter()
+        .find(|one| one["id"] == "birthdays")
+        .unwrap();
+    assert_eq!(own["name"], "Birthdays");
+    assert_eq!(own["kind"], "birthdays");
+    assert_eq!(own["rights"]["mayWriteAll"], false);
+    assert_eq!(own["rights"]["mayWriteOwn"], false);
+    assert_eq!(own["rights"]["mayAdmin"], false);
+    let titles: Vec<&str> = found
+        .iter()
+        .map(|one| one["title"].as_str().unwrap())
+        .collect();
+    assert_eq!(titles, ["Ada; Lovelace", "Bo"]);
+    assert_eq!(found[0]["start"], "2027-03-02T00:00:00");
+    assert_eq!(found[0]["showWithoutTime"], true);
+    assert_eq!(found[0]["freeBusyStatus"], "free");
+    assert_eq!(found[0]["description"], "Turns 212");
+    assert_eq!(found[1]["description"], "");
+}
+
+#[test]
+fn the_switch_of_the_birthdays_is_kept() {
+    let mut w = World::new();
+    contacts(&mut w);
+
+    w.call(
+        Method::Put,
+        "/calendars/birthdays/shown",
+        &json!({"shown": false}),
+    );
+
+    let calendars = w.read("/calendars");
+    let own = calendars
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["id"] == "birthdays");
+    assert_eq!(own.unwrap()["isVisible"], false);
+}
+
+#[test]
+fn without_contacts_there_is_no_calendar_of_birthdays() {
+    let mut w = World::new();
+
+    let calendars = w.read("/calendars");
+
+    assert!(
+        calendars
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|one| one["id"] != "birthdays")
+    );
+    assert!(birthdays(&mut w).is_empty());
+}
+
+#[test]
+fn contacts_that_may_not_be_asked_leave_the_calendar_empty() {
+    let mut w = World::new();
+    let refuse = |_: (String, String)| Err::<Vec<Birthday>, _>(acloud::Error::denied());
+    w.app.stand_ins().peer("contacts::birthdays", refuse);
+
+    w.page("/");
+
+    assert!(birthdays(&mut w).is_empty());
+}
