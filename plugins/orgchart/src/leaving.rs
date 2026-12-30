@@ -4,7 +4,7 @@ use acloud::{ErrorKind, db, live};
 
 use crate::state::{self, Look};
 use crate::tables::{Chart, Holder};
-use crate::{find, import, profile};
+use crate::{filed, find, import, offered, profile};
 
 const KIND: &str = "chart";
 const NOTED: &str = r#"SELECT "id", "before", "after" FROM "change"
@@ -21,6 +21,8 @@ pub fn farewell(gone: &Farewell) -> Result<()> {
     clean_history(person)?;
     profile::forget(person)?;
     import::drop_of(person)?;
+    offered::drop_of(person)?;
+    filed::forget(person)?;
     charts(gone)
 }
 
@@ -99,6 +101,7 @@ fn charts(gone: &Farewell) -> Result<()> {
             _ if thing.shares.is_empty() => {
                 gone.unregister(&thing)?;
                 import::drop_all(id)?;
+                offered::drop_all(id)?;
                 Chart::delete(id)?;
             }
             _ => {}

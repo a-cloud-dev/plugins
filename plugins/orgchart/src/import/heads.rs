@@ -274,7 +274,7 @@ fn of_cells(heads: &[Option<Field>], cells: Vec<String>, line: i32) -> Row {
             Field::Roles => &mut found.roles,
         };
         if place.is_empty() {
-            *place = cell;
+            *place = unmarked(cell);
         }
     }
     if found.name.is_empty() {
@@ -282,6 +282,13 @@ fn of_cells(heads: &[Option<Field>], cells: Vec<String>, line: i32) -> Row {
     }
     found.since = day(&found.since);
     found
+}
+
+fn unmarked(cell: String) -> String {
+    match cell.strip_prefix('\'') {
+        Some(rest) if rest.starts_with(['=', '+', '-', '@', '\'']) => rest.to_owned(),
+        _ => cell,
+    }
 }
 
 fn day(text: &str) -> String {

@@ -145,6 +145,7 @@ export default function draw(surface: Area): void {
         { id: 'around', label: label('around') },
         ...(canMove ? [{ id: 'edit', label: label('edit'), keys: 'e' }, { id: 'moveTo', label: label('moveTo.menu'), keys: 'm' }] : []),
         ...(mayLead(surface.data, seat) ? [{ id: 'add', label: label('add'), keys: 'n' }] : []),
+        ...(seat.team.length > 0 ? [{ id: 'export', label: label('export') }] : []),
       ],
       { at: event, label: seat.label },
     )

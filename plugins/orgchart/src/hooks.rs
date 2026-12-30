@@ -4,6 +4,7 @@ pub mod work {
 
     #[job(every = "1h")]
     fn planned() -> Result<()> {
+        crate::offered::sweep()?;
         crate::planned::due()
     }
 

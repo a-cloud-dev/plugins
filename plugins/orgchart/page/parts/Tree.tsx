@@ -5,7 +5,7 @@ import type { Frame } from '../shared/types.ts'
 
 type Props = { chart: Chart; text: string; frame: Frame; at: number | null; onOpen: (seat: number) => void; onMove: (seat: number, lead: number) => Promise<boolean>; onAsk: (type: string, seat: number) => void }
 
-const TEXTS = ['tree', 'tools', 'around', 'openAll', 'closeAll', 'zoomOut', 'zoomIn', 'fit', 'open', 'close', 'show', 'below', 'moveTo', 'moveTo.menu', 'card', 'edit', 'add']
+const TEXTS = ['tree', 'tools', 'around', 'openAll', 'closeAll', 'zoomOut', 'zoomIn', 'fit', 'open', 'close', 'show', 'below', 'moveTo', 'moveTo.menu', 'card', 'edit', 'add', 'export']
 
 const isMove = (data: Json): data is { seat: number; lead: number } => typeof data === 'object' && data !== null && 'seat' in data && 'lead' in data
 

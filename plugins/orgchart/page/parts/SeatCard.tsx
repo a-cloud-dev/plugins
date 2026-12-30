@@ -97,6 +97,7 @@ export function SeatCard({ card, chart, frame, deeds, onOpen, onAsk, onOwn }: Pr
   const menu = [
     ...(canLead ? [{ id: 'add', label: t('add.below'), icon: 'plus' as const }] : []),
     { id: 'copy', label: t('link.copy'), icon: 'link' as const, copy: `/c/${frame.id}?at=${seat.id}` },
+    ...(seat.team.length > 0 ? [{ id: 'export', label: t('export.below'), icon: 'print' as const }] : []),
     ...(card.may_change ? [{ id: 'remove', label: t('remove'), icon: 'trash' as const, danger: true }] : []),
   ]
   const actions = [...(card.may_change ? [{ id: 'edit', label: t('edit'), primary: true }, { id: 'moveTo', label: t('move.to') }] : []), ...(card.may_own && !card.may_change ? [{ id: 'own', label: t('own') }] : [])]

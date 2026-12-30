@@ -115,6 +115,7 @@ pub fn delete(reach: &Reach, input: &NameInput) -> Result<()> {
         ));
     }
     crate::import::drop_all(reach.chart.id)?;
+    crate::offered::drop_all(reach.chart.id)?;
     Chart::item(reach.chart.id).unregister()?;
     Chart::delete(reach.chart.id)
 }

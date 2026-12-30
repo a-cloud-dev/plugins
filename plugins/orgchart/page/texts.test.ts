@@ -11,9 +11,12 @@ declare global {
 const FIELDS = ['people', 'title', 'department', 'lead', 'second', 'deputy', 'place', 'address', 'phone', 'since', 'roles']
 const HEADS = FIELDS.map((field) => (field === 'people' ? 'name' : field))
 const FAMILIES: Record<string, string[]> = {
-  'nav.': ['chart', 'departments', 'people', 'changes', 'exchange'],
-  'tree.': ['tree', 'tools', 'around', 'openAll', 'closeAll', 'zoomOut', 'zoomIn', 'fit', 'open', 'close', 'show', 'below', 'moveTo', 'moveTo.menu', 'card', 'edit', 'add'],
+  'nav.': ['chart', 'departments', 'people', 'changes', 'exchange', 'export'],
+  'tree.': ['tree', 'tools', 'around', 'openAll', 'closeAll', 'zoomOut', 'zoomIn', 'fit', 'open', 'close', 'show', 'below', 'moveTo', 'moveTo.menu', 'card', 'edit', 'add', 'export'],
   'field.': FIELDS,
+  'export.': ['pdf', 'png', 'csv', 'across', 'upright'],
+  'export.pages.': ['several', 'one'],
+  'export.failed.': ['large', 'broken', 'write'],
   'heads.': HEADS.flatMap((head) => [head, `${head}.is`]),
   'problem.': ['empty', 'twice', 'day', 'self', 'unknown', 'several', 'circle', 'roles'],
   'did.': ['added', 'changed', 'moved', 'removed', 'undone', 'imported', 'planned'],

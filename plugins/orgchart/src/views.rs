@@ -5,6 +5,7 @@ use crate::card::Card;
 use crate::charts::Access;
 use crate::columns::Columns;
 use crate::day;
+use crate::filed::InFiles;
 use crate::history::Steps;
 use crate::import::Preview;
 use crate::planned::Ahead;
@@ -92,4 +93,13 @@ pub struct Settings {
     pub own_details: bool,
     pub hidden: Vec<String>,
     pub access: Access,
+}
+
+#[acloud::view]
+pub struct Export {
+    pub frame: Frame,
+    pub columns: Columns,
+    pub from: Option<i64>,
+    pub kept: Vec<InFiles>,
+    pub made: bool,
 }

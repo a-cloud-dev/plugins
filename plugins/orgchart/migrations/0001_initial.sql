@@ -35,6 +35,20 @@ CREATE INDEX "change_chart_step_idx" ON "change" ("tenant", "chart", "step");
 
 CREATE INDEX "change_seat_id_idx" ON "change" ("tenant", "seat", "id");
 
+CREATE TABLE "filed" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "chart" bigint NOT NULL,
+    "person" text NOT NULL,
+    "kind" text NOT NULL,
+    "folder" text NOT NULL,
+    "file" text NOT NULL,
+    "name" text NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "filed_chart_fkey" FOREIGN KEY ("tenant", "chart") REFERENCES "chart" ("tenant", "id") ON DELETE CASCADE,
+    CONSTRAINT "filed_chart_person_kind_key" UNIQUE ("tenant", "chart", "person", "kind")
+);
+
 CREATE TABLE "import" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
@@ -52,6 +66,23 @@ CREATE TABLE "import" (
 CREATE INDEX "import_made_at_idx" ON "import" ("tenant", "made_at");
 
 CREATE INDEX "import_chart_person_idx" ON "import" ("tenant", "chart", "person");
+
+CREATE TABLE "offered" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "chart" bigint NOT NULL,
+    "person" text NOT NULL,
+    "blob" text NOT NULL,
+    "made_at" timestamptz NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "offered_chart_fkey" FOREIGN KEY ("tenant", "chart") REFERENCES "chart" ("tenant", "id") ON DELETE CASCADE
+);
+
+CREATE INDEX "offered_chart_idx" ON "offered" ("tenant", "chart");
+
+CREATE INDEX "offered_person_idx" ON "offered" ("tenant", "person");
+
+CREATE INDEX "offered_made_at_idx" ON "offered" ("tenant", "made_at");
 
 CREATE TABLE "planned" (
     "tenant" text NOT NULL,

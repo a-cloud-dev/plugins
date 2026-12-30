@@ -1,22 +1,28 @@
 #[acloud::pages]
 mod handlers {
-    use acloud::pages::{Answer, data, done, redirect, show, wants};
+    use acloud::pages::{Answer, Presentation, data, done, invalid, redirect, show, wants};
     use acloud::prelude::*;
 
     use crate::access::{self, Reach};
     use crate::charts::{self, AccessInput, NameInput, SettingsInput};
     use crate::columns::{self, Columns};
     use crate::edit::{self, Done, Input, OwnInput};
+    use crate::filed::{self, FileInput};
     use crate::history;
     use crate::import;
     use crate::views::{self, Frame};
-    use crate::{card, day, names, planned, seekers, state};
+    use crate::{card, day, names, offered, planned, seekers, state};
 
     #[data]
     struct ChartQuery {
         #[serde(default)]
         show: String,
         at: Option<i64>,
+    }
+
+    #[data]
+    struct ExportQuery {
+        from: Option<i64>,
     }
 
     #[data]
@@ -144,6 +150,46 @@ mod handlers {
     fn cancel(id: Id, row: Id) -> Result<Answer> {
         planned::cancel(&access::open(id)?, row)?;
         Ok(done())
+    }
+
+    fn exported(reach: &Reach, from: Option<i64>, made: bool) -> Result<Answer> {
+        let columns = if wants("columns") {
+            columns::of(reach, &state::all(reach.chart.id)?)
+        } else {
+            Columns::default()
+        };
+        show(&views::Export {
+            frame: Frame::of(reach)?,
+            from: from.filter(|seat| columns.ids.contains(seat)),
+            columns,
+            kept: filed::all(reach)?,
+            made,
+        })
+    }
+
+    #[get("/c/{id}/export")]
+    fn export(id: Id, query: Query<ExportQuery>) -> Result<Answer> {
+        let reach = access::open(id)?;
+        let answer = exported(&reach, query.from, false)?;
+        Ok(answer.watch(&reach.chart, &["frame", "columns"]))
+    }
+
+    #[post("/c/{id}/export")]
+    fn hand_over(id: Id, input: Json<FileInput>) -> Result<Answer> {
+        let reach = access::open(id)?;
+        let blob = filed::content(&reach, input.kind)?;
+        offered::keep(&reach, &blob)?;
+        let answer = exported(&reach, None, true)?;
+        Ok(answer.file("made", &blob, Presentation::Download))
+    }
+
+    #[post("/c/{id}/export/files")]
+    fn keep_in_files(id: Id, input: Json<FileInput>) -> Result<Answer> {
+        if filed::keep(&access::open(id)?, &input)? {
+            Ok(done())
+        } else {
+            Ok(invalid("folder", "where"))
+        }
     }
 
     #[get("/c/{id}/import")]

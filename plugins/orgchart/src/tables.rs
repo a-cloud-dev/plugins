@@ -113,3 +113,31 @@ pub struct Import {
     #[index]
     pub made_at: Timestamp,
 }
+
+#[derive(Table)]
+#[table(unique(chart, person, kind))]
+pub struct Filed {
+    pub id: Id,
+    #[references(Chart, on_delete = cascade)]
+    pub chart: Id,
+    #[person(goes)]
+    pub person: String,
+    pub kind: String,
+    pub folder: String,
+    pub file: String,
+    pub name: String,
+}
+
+#[derive(Table)]
+pub struct Offered {
+    pub id: Id,
+    #[index]
+    #[references(Chart, on_delete = cascade)]
+    pub chart: Id,
+    #[index]
+    #[person(goes)]
+    pub person: String,
+    pub blob: String,
+    #[index]
+    pub made_at: Timestamp,
+}

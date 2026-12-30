@@ -80,8 +80,12 @@ fn place(
     }
     let account = accounts.get(&text::key(&row.address));
     let found = known.of_row(row, account.map(|(person, _)| person.as_str()));
-    let seat = found.unwrap_or(fresh);
-    if plan.looks.contains_key(&seat) && found.is_some_and(|_| !shares(current, seat, row)) {
+    let beside = known.beside(row);
+    let is_taken = |seat: &i64| plan.looks.contains_key(seat) && beside != Some(*seat);
+    let found = found.filter(|seat| !(is_namesake(row) && is_taken(seat)));
+    let seat = found.or(beside).unwrap_or(fresh);
+    let is_shared = beside == Some(seat) || shares(current, seat, row);
+    if plan.looks.contains_key(&seat) && !is_shared {
         return Err("twice");
     }
     let mut look = match plan.looks.remove(&seat) {
@@ -106,6 +110,10 @@ fn place(
         plan.problem(row, "day", &row.since);
     }
     Ok(seat)
+}
+
+fn is_namesake(row: &Row) -> bool {
+    row.address.is_empty() && !row.number.is_empty()
 }
 
 fn shares(current: &Looks, seat: i64, row: &Row) -> bool {

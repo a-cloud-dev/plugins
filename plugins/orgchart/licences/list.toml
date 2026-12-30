@@ -3,3 +3,10 @@ name = "atoi_simd"
 kind = "rust"
 texts = ["atoi-simd-mit.txt", "atoi-simd-apache.txt"]
 why = "The package carries none; from LICENSE-MIT and LICENSE-APACHE of its repository, https://github.com/RoDmitry/atoi_simd"
+
+[[data]]
+name = "Inter"
+source = "https://github.com/rsms/inter"
+licence = "OFL-1.1"
+files = ["../surface/assets/inter-*.woff"]
+text = "inter-ofl.txt"

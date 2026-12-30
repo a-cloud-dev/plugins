@@ -30,6 +30,7 @@ export function Frame({ frame, at, actions, readable = false, children, ...page 
     { at: 'people', icon: 'people', to: boardPath(frame.id, 'people'), shown: true },
     { at: 'changes', icon: 'clock', to: `${base}/changes`, shown: true },
     { at: 'exchange', icon: 'upload', to: `${base}/import`, shown: frame.may_edit },
+    { at: 'export', icon: 'print', to: `${base}/export`, shown: true },
   ]
   const charts = frame.charts.slice(0, MOST).map((chart) => ({ id: String(chart.id), label: chart.name, checked: chart.id === frame.id }))
   const fresh = frame.is_administrator ? [{ id: NEW, label: t('chart.new'), icon: 'plus' as const, separator: charts.length > 1 }] : []

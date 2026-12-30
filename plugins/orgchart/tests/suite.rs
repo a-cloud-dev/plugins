@@ -2,6 +2,9 @@
 mod changing;
 
 #[cfg(test)]
+mod exporting;
+
+#[cfg(test)]
 mod found;
 
 #[cfg(test)]

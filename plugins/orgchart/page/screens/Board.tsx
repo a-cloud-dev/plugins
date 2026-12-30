@@ -1,4 +1,4 @@
-import { NavAction, useMemo, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
+import { Hotkey, NavAction, useMemo, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
 import { Departments } from '../parts/Departments.tsx'
 import { EditSeat, type Editing } from '../parts/EditSeat.tsx'
 import { MoveTo } from '../parts/MoveTo.tsx'
@@ -12,7 +12,7 @@ import { chartOf, search, type Seat } from '../shared/chart.ts'
 import { DeedsTold, useDeeds } from '../shared/deeds.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useMoves } from '../shared/moves.ts'
-import { boardPath, mayLead, mayMove, type Board as BoardData } from '../shared/types.ts'
+import { boardPath, exportPath, mayLead, mayMove, type Board as BoardData } from '../shared/types.ts'
 
 type Asked = Editing | { kind: 'move' | 'own'; seat: Seat }
 
@@ -38,6 +38,7 @@ export function Board({ frame, show, at, columns, card }: BoardData) {
   const tell = (type: string, id: number) => {
     const seat = chart.byId.get(id)
     if (!seat) return
+    if (type === 'export') void visit('get', exportPath(frame.id, id))
     if (type === 'add' && mayLead(frame, seat)) ask({ kind: 'add', seat })
     if (type === 'edit' && mayMove(frame, seat.isMine)) ask({ kind: 'edit', seat })
     if (type === 'moveTo' && mayMove(frame, seat.isMine)) ask({ kind: 'move', seat })
@@ -71,6 +72,7 @@ export function Board({ frame, show, at, columns, card }: BoardData) {
       {asked?.kind === 'move' ? <MoveTo seat={asked.seat} chart={chart} frame={frame} moves={moves} onClose={close} /> : null}
       {asked?.kind === 'own' && card ? <OwnDetails card={card} deeds={deeds} onClose={close} /> : null}
       <DeedsTold deeds={deeds} onShow={(seat) => open(seat)} />
+      <Hotkey keys="mod+p" label={t('export.print')} onPress={() => void visit('get', `/c/${frame.id}/export`)} />
       {canAdd && !isEmpty ? <NavAction label={t('seat.new')} icon="plus" onPress={begin} /> : null}
     </Frame>
   )
