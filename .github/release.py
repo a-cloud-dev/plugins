@@ -8,7 +8,7 @@ from pathlib import Path
 
 APPS = ("calendar", "chat", "contacts", "mail", "office", "pdf", "projects", "wiki")
 HELD = ("mail", "office", "pdf")
-COMING = ("documents", "forms", "latex", "orgchart", "whiteboard")
+COMING = ("documents", "forms", "latex", "orgchart", "photos", "whiteboard")
 SHARED = ("sdk.commit", "build.sh", "rust-toolchain.toml", "clippy.toml", "tsconfig.app.json")
 PLAIN = {"en": "Small fixes and improvements.", "de": "Kleine Korrekturen und Verbesserungen."}
 WAITING = re.compile(r'^\[\[changelog\]\]\nversion = "next"\ndate = "[^"\n]*"$', re.MULTILINE)

@@ -16,6 +16,7 @@ The apps of [a.cloud](https://github.com/a-cloud-dev/a.cloud). They are installe
 | [Office](plugins/office/README.md) | `plugins/office` | Documents, spreadsheets and presentations |
 | [Org chart](plugins/orgchart/README.md) | `plugins/orgchart` | Who does what, and who leads whom |
 | [PDF](plugins/pdf/README.md) | `plugins/pdf` | Reading and changing PDF files |
+| [Photos](plugins/photos/README.md) | `plugins/photos` | All your photos and videos on one timeline, with albums, a map and people |
 | [Projects](plugins/projects/README.md) | `plugins/projects` | Issues, boards and releases |
 | [Whiteboard](plugins/whiteboard/README.md) | `plugins/whiteboard` | Drawing and thinking together on one board |
 | [Wiki](plugins/wiki/README.md) | `plugins/wiki` | Pages written together |
