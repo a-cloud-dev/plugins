@@ -34,7 +34,7 @@ The new tests were red before the change. The points touch the same files, so mo
 | 7 | "Changes" is hidden from those who may not see it, and answers "not found". Leads see their part | `leading` |
 | 8 | A name never lands on another account. Open positions are matched one to one. Who left does not come back double | `importing` |
 | 9 | Size and cells are limited before a sheet is built. The hostile file made the old code ask for 550 GB | `reading` |
-| 10 | Rights after the lock; all positions of somebody who left; `GET /import` for editors only; functions under 60 lines; the German texts | `leading`, `leaving`, `importing` |
+| 10 | Rights after the lock; all positions of somebody who left; `GET /import` for editors only; functions under 60 lines; the German texts | `leading`, `leaving`, `rights` |
 
 **Found while mending 5, only a real cloud shows it:** the longest fields broke the limit for computing at the preview and the limit for an answer when the chart was opened. Excel files with many extra columns failed too. All three are mended, see "Limits" in the README.
 
