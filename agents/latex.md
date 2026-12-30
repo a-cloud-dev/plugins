@@ -192,3 +192,17 @@ All four points are done and the pictures look right. **Stay on `app/latex`**, n
 9. "Give the project away" as a button lies alone at the bottom right like the main action of the dialog. Put "Make owner" into the menu beside the person's right, as Files and Google Drive do.
 
 Then go on by yourself, without asking between the steps: compare with Overleaf once more command by command (review pane, history with labels, word count per section, spelling in German and English on the device, templates from one's own projects, bibliography search by DOI only if it needs no foreign service without an administrator's yes), write the list of what is still missing into the status, and build it from the top.
+
+## 2026-12-30, noon, to 768a611d
+
+Your nine cures hold, and the fourteen functions are wanted. Before the merge, a failing test first for each:
+
+1. **"Accept all" writes into the wrong place in files that are not open** (`surface/core/talk.ts:122`, `core/remarks.ts:51`). Places are fixed at the start and only the shown file moves them. An empty quote fits anywhere; a word that stands twice is changed at the wrong one. Keep the places of all open suggestions moving in every file. Tests: an empty quote, a repeated word, a single accept in a closed file. If a place is no longer sure, leave that one open and say how many were left.
+2. **Sources of other projects** (`src/sources.rs:60`): one database answer holds at most 512 KiB, a usual `.bib` breaks it. Ids first, then bodies in parts up to a total; no message when this lookup fails; a file with 20,000 `@` ends the reading of that file only.
+3. **DOI** (`surface/ui/sourcing.ts:44`): `10.1000/1` matches `10.1000/12`: compare whole `doi` fields. The key goes to the held place of the `\cite`, not to the first place where the DOI stands.
+4. **DOI in the middle of a sentence**, seen in your own pictures (`doi.webp`, `compared-phone.webp`): `\cite{watson1953find that both ways`, the closing brace is missing and the sentence falls into the command. A chosen key always ends with one `}`; one that is there is not doubled. The same for every completion that opens a brace.
+5. **"Make owner"** for a new person gives the edit right before the question (`page/screens/Sharing.tsx:32`): ask first.
+6. **Head of a document** (`surface/editor/preamble.ts:6`): `\ifdefined` and `\ifcsname` end with `\fi`, take them out of the exception. One load that cannot be read does not end the reading (`:78`). A file counts as loaded only when it is put in (`ui/needing.ts:13`).
+7. Small: a `.bib` value in quotes with unequal braces is refused (`core/source.ts:28`); a pasted table or paragraphs replace the selected text (`ui/pasting.ts:32`); a heading with a command in it does not vanish (`editor/prose.ts:62`); a run cannot put a path with `../` into the zip for a journal; with the Vim keys Ctrl+K still opens the search and Escape then Tab leaves the editor.
+
+Then go on with your own list: the form for a source first, then import of Word and Markdown. The dictionary waits until data beside an app is possible.
