@@ -186,6 +186,7 @@ export const people: Record<string, string> = {
   'photo.of': 'Photo of {name}',
   'photo.add': 'Add photo',
   'photo.change': 'Change photo',
+  'photo.files': 'Photo from Files',
   'photo.remove': 'Remove photo',
   'crop.choose': 'Choose a picture',
   'crop.drop': 'or drop or paste it here',

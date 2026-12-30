@@ -70,6 +70,14 @@ pub fn with_faces(answer: Answer, faces: &[(Id, String)]) -> Answer {
     })
 }
 
+pub fn with_picked(answer: Answer, file: &str) -> Answer {
+    if file.is_empty() {
+        answer
+    } else {
+        answer.drive_file("picked", file, Presentation::Inline)
+    }
+}
+
 pub fn release_unused() -> Result<()> {
     let gone: Vec<(String,)> = statement(
         "DELETE FROM photo p WHERE p.made_at < now() - interval '1 day'

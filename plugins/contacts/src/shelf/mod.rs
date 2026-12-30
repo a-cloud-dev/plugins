@@ -5,6 +5,7 @@ use acloud::prelude::*;
 use acloud::{Subject, live};
 
 mod again;
+mod heirs;
 mod put;
 mod rights;
 mod round;
@@ -16,6 +17,7 @@ mod turns;
 mod work;
 mod write;
 
+pub use heirs::{adopt, orphan};
 pub use rights::{Party, Right, grant, leave, revoke, shares};
 pub use round::{Head, Round, changes, holding, named};
 pub use sheets::{Condition, Fault, Kept, LARGEST_CARD, Outcome, Transfer, put, remove, transfer};
@@ -69,6 +71,10 @@ fn found(person: &str) -> Result<Vec<Shelf>> {
     tie::mend(own, &held)?;
     let owners: Vec<String> = rows.iter().map(|row| row.1.clone()).collect();
     let names = names(owners)?;
+    let left = |row: &&Row| row.1.is_empty() && held.get(&row.0) == Some(&Right::Manage);
+    for row in rows.iter().filter(left) {
+        adopt(row.0, person)?;
+    }
     let shelves = rows.into_iter().map(|row| {
         let (key, owner, uri, name, description, colour, usual, turn, _) = row;
         let given = held.get(&key).copied().unwrap_or(Right::Unknown);
@@ -78,7 +84,11 @@ fn found(person: &str) -> Result<Vec<Shelf>> {
             name,
             description,
             colour,
-            right: if owner == person { Right::Owner } else { given },
+            right: match given {
+                Right::Manage if owner.is_empty() => Right::Owner,
+                _ if owner == person => Right::Owner,
+                _ => given,
+            },
             owner_name: names.get(&owner).cloned().unwrap_or_default(),
             owner,
             is_default: usual,
@@ -166,13 +176,6 @@ pub fn delete(shelf: &Shelf) -> Result<()> {
     }
     tie::gone(shelf.key)?;
     live::changed(shelf.subject())
-}
-
-pub fn forget(person: &str) -> Result<()> {
-    statement("DELETE FROM address_book WHERE owner = $1")
-        .bind(person.to_owned())
-        .execute()?;
-    Ok(())
 }
 
 impl From<&str> for Face {

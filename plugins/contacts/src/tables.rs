@@ -107,6 +107,7 @@ pub struct Change {
     #[index]
     pub step: String,
     pub action: String,
+    #[person(stays)]
     pub person: String,
     #[index]
     pub at: Timestamp,
@@ -117,6 +118,7 @@ pub struct Change {
 #[table(unique(person, name))]
 pub struct Label {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub name: String,
 }
@@ -125,6 +127,7 @@ pub struct Label {
 #[table(unique(person, card))]
 pub struct Hidden {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     #[index]
     pub card: Id,
@@ -134,6 +137,7 @@ pub struct Hidden {
 #[table(unique(person, pair))]
 pub struct Dismissed {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub pair: String,
 }
@@ -141,6 +145,7 @@ pub struct Dismissed {
 #[derive(Table)]
 pub struct Preference {
     pub id: Id,
+    #[person(goes)]
     #[unique]
     pub person: String,
     pub sort: String,
@@ -157,6 +162,7 @@ pub struct Cut {
 #[derive(Table)]
 pub struct Import {
     pub id: Id,
+    #[person(goes)]
     #[index]
     pub person: String,
     pub name: String,
@@ -189,6 +195,7 @@ pub struct Part {
 #[derive(Table)]
 pub struct Export {
     pub id: Id,
+    #[person(goes)]
     #[index]
     pub person: String,
     pub format: String,
@@ -205,6 +212,7 @@ pub struct Export {
 #[table(unique(owner, uri))]
 pub struct AddressBook {
     pub id: Id,
+    #[person(stays)]
     pub owner: String,
     pub uri: String,
     pub name: String,
@@ -246,6 +254,7 @@ pub struct Gone {
 #[table(unique(person, address))]
 pub struct Reached {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub address: String,
     pub name: String,
@@ -257,6 +266,7 @@ pub struct Reached {
 #[table(unique(person, address))]
 pub struct Heard {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub address: String,
     pub numbers: Json<Vec<(String, String)>>,

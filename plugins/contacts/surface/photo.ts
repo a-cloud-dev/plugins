@@ -140,7 +140,7 @@ export default function photo(surface: SurfaceArea<Words>): void {
   const parts = build(words)
   const view = crop(parts.canvas, parts.zoom)
   const use = () => surface.send('photo', written(parts.canvas))
-  const take = async (blob: File | undefined) => {
+  const take = async (blob: Blob | undefined) => {
     if (!blob) return
     try {
       const picture = await createImageBitmap(blob, { imageOrientation: 'from-image' })
@@ -177,6 +177,13 @@ export default function photo(surface: SurfaceArea<Words>): void {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') surface.send('cancel', null)
   })
+  const given = async () => {
+    if (!surface.files.includes('photo')) return
+    const bytes = await surface.read('photo').catch(() => new ArrayBuffer(0))
+    await take(new Blob([bytes]))
+  }
+  surface.onFiles(() => void given())
+  void given()
   document.head.append(make('style', { textContent: STYLE }))
   document.body.append(parts.work)
   parts.choose.focus()

@@ -9,6 +9,7 @@ mod contacted;
 mod dates;
 pub mod dav;
 mod deeds;
+mod departed;
 mod details;
 mod door;
 mod events;

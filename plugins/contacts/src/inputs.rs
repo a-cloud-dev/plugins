@@ -174,6 +174,14 @@ pub struct NewQuery {
     pub book: String,
     #[serde(default)]
     pub name: String,
+    #[serde(default)]
+    pub picture: String,
+}
+
+#[data]
+pub struct PictureQuery {
+    #[serde(default)]
+    pub picture: String,
 }
 
 #[data]

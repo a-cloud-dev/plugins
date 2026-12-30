@@ -188,3 +188,21 @@ fn an_export_is_saved_to_a_folder_of_files_in_both_versions() {
         kit.ada();
     }
 }
+
+#[test]
+fn a_photo_is_shown_out_of_files_before_it_is_cut() {
+    let mut kit = Kit::start();
+    let id = kit.create(json!({"name": "Ida Lund"}));
+    let file = given(&mut kit, "ida.png", "a picture");
+    for path in [
+        format!("/new?picture={file}"),
+        format!("/c/{id}/edit?picture={file}"),
+    ] {
+        let Answer::Page(page) = kit.get(&path) else {
+            panic!("no page at {path}");
+        };
+        let keys: Vec<&str> = page.files.iter().map(|one| one.key.as_str()).collect();
+        assert_eq!(keys, ["picked"], "{path}");
+    }
+    assert_eq!(kit.props("/new")["picture"], "");
+}

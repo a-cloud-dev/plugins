@@ -95,13 +95,15 @@ mod handlers {
     #[get("/new")]
     fn new_person(query: Query<NewQuery>) -> Result<Answer> {
         let books = Books::load()?;
-        show(&views::EditPerson {
+        let answer = show(&views::EditPerson {
             frame: Frame::load(&books, &me()?.id)?,
             person: None,
             label: query.label.clone(),
             book: query.book.clone(),
             name: query.name.clone(),
-        })
+            picture: query.picture.clone(),
+        })?;
+        Ok(photos::with_picked(answer, &query.picture))
     }
 
     #[get("/c/{id}")]
@@ -129,7 +131,7 @@ mod handlers {
     }
 
     #[get("/c/{id}/edit")]
-    fn edit_page(id: Id) -> Result<Answer> {
+    fn edit_page(id: Id, query: Query<PictureQuery>) -> Result<Answer> {
         let books = Books::load()?;
         let found = person::find(&books, id)?;
         let Some(shown) = found.filter(|person| person.can_write) else {
@@ -141,8 +143,9 @@ mod handlers {
             label: String::new(),
             book: String::new(),
             name: String::new(),
+            picture: query.picture.clone(),
         })?;
-        with_photo(&books, id, answer)
+        with_photo(&books, id, photos::with_picked(answer, &query.picture))
     }
 
     #[get("/c/{id}/history")]

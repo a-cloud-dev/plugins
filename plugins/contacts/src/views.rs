@@ -65,6 +65,7 @@ pub struct EditPerson {
     pub label: String,
     pub book: String,
     pub name: String,
+    pub picture: String,
 }
 
 #[acloud::view]

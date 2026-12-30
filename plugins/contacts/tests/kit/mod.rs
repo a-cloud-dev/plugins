@@ -236,6 +236,15 @@ impl Kit {
             given.filter(|share| matches!(&share.party, Party::User(id) if id == person));
         mine.next().expect("the share").id
     }
+
+    pub fn share_with_group(&mut self, book: &str, group: &str, right: Right) {
+        let shelves = self.shelves();
+        let shelf = shelves.iter().find(|shelf| shelf.id == book);
+        let shelf = shelf.expect("the address book");
+        let party = Party::Group(group.to_owned());
+        let given = self.app.run(|| shelf::grant(shelf, &party, right));
+        given.expect("shared");
+    }
 }
 
 #[track_caller]
