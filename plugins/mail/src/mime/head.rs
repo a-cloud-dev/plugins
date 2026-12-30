@@ -63,7 +63,7 @@ pub struct Described {
 }
 
 pub fn clean(text: &str, most: usize) -> String {
-    let turns = |c: char| matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+    let turns = |c: char| matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
     let text = text.replace(turns, "");
     let words = text
         .split(|c: char| c.is_whitespace() || c.is_control())

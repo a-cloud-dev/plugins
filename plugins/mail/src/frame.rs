@@ -11,6 +11,7 @@ use crate::mailbox::{self, Absence, Folders};
 use crate::outbox;
 use crate::people::Me;
 use crate::prefs::Prefs;
+use crate::signing;
 use crate::snippets;
 use crate::store;
 use crate::views::{Frame, InheritedRow, MailboxRow};
@@ -96,6 +97,7 @@ pub fn load(
         on_the_way: wishes::on_the_way(&me.id)?,
         mailboxes: mailboxes()?,
         may_connect: connected::is_allowed()?,
+        alarm: signing::alarm()?,
     })
 }
 

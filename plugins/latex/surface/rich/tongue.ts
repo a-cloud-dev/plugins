@@ -3,7 +3,7 @@ const TONGUES: Record<string, string> = {
 }
 
 export function tongueOf(source: string): string {
-  const options = /\\usepackage\s*\[([^\]]*)\]\s*\{babel\}/.exec(source)?.[1]?.split(',') ?? []
-  const main = options.map((one) => /^\s*main\s*=\s*(\w+)/.exec(one)?.[1]).find(Boolean) ?? options.at(-1)?.trim() ?? /\\setmainlanguage(?:\[[^\]]*\])?\{(\w+)\}/.exec(source)?.[1] ?? ''
+  const options = /\\usepackage\s*\[([^\]]{0,2000})\]\s*\{babel\}/.exec(source)?.[1]?.split(',') ?? []
+  const main = options.map((one) => /^\s*main\s*=\s*(\w+)/.exec(one)?.[1]).find(Boolean) ?? options.at(-1)?.trim() ?? /\\setmainlanguage(?:\[[^\]]{0,500}\])?\{(\w+)\}/.exec(source)?.[1] ?? ''
   return TONGUES[main] ?? ''
 }

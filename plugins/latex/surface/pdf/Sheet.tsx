@@ -8,6 +8,7 @@ import type { Page } from './pages.ts'
 type Props = { page: Page; number: number; scale: number; isNear: boolean; spots: readonly Spot[]; onPress: (page: number, x: number, y: number) => void; onFollow: (link: Link) => void }
 
 const MOST_PIXELS = 12_000_000
+const MOST_MARKED = 0.4
 
 async function drawn(page: Page, scale: number, signal: AbortSignal): Promise<HTMLCanvasElement | null> {
   const sharp = Math.min(scale * devicePixelRatio, Math.sqrt(MOST_PIXELS / (page.width * page.height)))
@@ -60,7 +61,7 @@ export function Sheet({ page, number, scale, isNear, spots, onPress, onFollow }:
       {links.map((link, at) => (
         <button key={at} type="button" className="link" aria-label={link.address ?? say(['Go there', 'Dorthin'])} title={link.address ?? undefined} style={{ left: link.x * scale, top: link.y * scale, width: link.width * scale, height: link.height * scale }} onClick={() => onFollow(link)} onDoubleClick={(event) => event.stopPropagation()} />
       ))}
-      {spots.map(({ x, y, width, height }, at) => (
+      {spots.filter(({ width, height }) => width * height < page.width * page.height * MOST_MARKED).map(({ x, y, width, height }, at) => (
         <div key={at} className="spot" style={{ left: x * scale, top: (y - height) * scale, width: width * scale, height: (height + 3) * scale }} />
       ))}
     </div>

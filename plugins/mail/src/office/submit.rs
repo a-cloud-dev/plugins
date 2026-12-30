@@ -6,7 +6,6 @@ use super::head::Head;
 use super::receive::{hand_out, owners, whole};
 use crate::language::german;
 use crate::letter::new_id;
-use crate::mime::envelope;
 use crate::smtp::{Handed, Reach, Reply};
 use crate::store;
 
@@ -30,26 +29,31 @@ pub fn reach(address: &str) -> Result<Reach> {
 }
 
 fn completed(person: &str, head: &Head<'_>) -> Result<Result<Vec<u8>, Reply>> {
-    let cleaned = head.sent();
-    let found = envelope(&cleaned);
-    let senders = || found.from.iter().chain(&found.sender);
-    let mut is_own = head.count("from") == 1 && head.count("sender") <= 1 && !found.from.is_empty();
-    for sender in senders() {
-        is_own &= may_send_as(person, &sender.address)?;
-    }
-    if !is_own {
+    let from = head.only_address("from");
+    let sender = match head.count("sender") {
+        0 => from.clone(),
+        _ => head.only_address("sender"),
+    };
+    let (Some(from), Some(sender)) = (from, sender) else {
+        return Ok(Err(Reply::new(
+            553,
+            "5.6.0 The form of the From or Sender line is not clear, write it as \"Name\" <address>",
+        )));
+    };
+    if !may_send_as(person, &from)? || !may_send_as(person, &sender)? {
         return Ok(Err(Reply::new(
             553,
             "5.7.1 From header not owned by the sender",
         )));
     }
+    let cleaned = head.sent();
     let mut written = Vec::new();
     if head.count("date") == 0 {
         let date = DateTime::from_timestamp(Timestamp::now().unix_seconds()).to_rfc822();
         written.extend(format!("Date: {date}\r\n").into_bytes());
     }
     if head.count("message-id") == 0 {
-        let id = new_id(&found.from[0].address);
+        let id = new_id(&from);
         written.extend(format!("Message-ID: <{id}>\r\n").into_bytes());
     }
     written.extend(cleaned);
@@ -83,6 +87,7 @@ pub fn submit(person: &str, mail: &Handed) -> Result<Reply> {
                 sender: &mail.from,
                 blob: &blob,
                 is_german: german(),
+                is_signed: true,
             };
             dispatch(&outgoing, &outside)?;
             hand_out(mail, (Some(person), &people), blob)

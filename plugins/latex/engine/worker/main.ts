@@ -24,6 +24,8 @@ type Methods = {
   hold: (stock: Stock) => void
   fetched: () => { used: string[]; fresh: Stock }
   clear: () => void
+  lists: () => [string, Uint8Array][]
+  made: () => [string, Uint8Array][]
   kept: () => Rested
   resume: (rested: Rested) => void
   typeset: (order: Order) => Promise<unknown>
@@ -42,6 +44,8 @@ function methods(tell: (part: string | Early | Loaded) => void): Methods {
     hold: (stock) => desk().loader.hold(stock),
     fetched: () => desk().loader.fetched(),
     clear: () => desk().desk.clear(),
+    lists: () => desk().desk.lists,
+    made: () => desk().desk.made,
     kept: () => ({ desk: desk().desk.kept, places: desk().places.kept, stem: desk().places.stem }),
     resume({ desk: kept, places, stem }) {
       desk().desk.resume(kept)

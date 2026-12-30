@@ -7,9 +7,11 @@ import { gotoLine, highlightSelectionMatches, search, searchKeymap } from '@code
 import { Compartment, EditorSelection, EditorState, type Extension, type StateEffect } from '@codemirror/state'
 import { drawSelection, dropCursor, EditorView, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers, rectangularSelection, type Command } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
-import { completing, type Project } from './completing.ts'
+import { completing, completingElsewhere, type Project } from './completing.ts'
 import { environments } from './pairs.ts'
 import { phrases } from './phrases.ts'
+import { spelling } from './spelling.ts'
+import { vimKeys } from './vim.ts'
 import type { Kin } from '../rich/around.ts'
 import { rich } from '../rich/rich.ts'
 
@@ -75,13 +77,19 @@ const keys = [
 ]
 
 const look = new Compartment()
-const plain = [lineNumbers(), highlightActiveLineGutter(), foldGutter(), highlightActiveLine(), lintGutter(), EditorView.contentAttributes.of({ spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' })]
+const plain = [lineNumbers(), highlightActiveLineGutter(), foldGutter(), highlightActiveLine(), lintGutter(), EditorView.contentAttributes.of({ autocapitalize: 'off', autocorrect: 'off' })]
+const quiet = EditorView.contentAttributes.of({ spellcheck: 'false' })
 
-export const turned = (kin: Kin | null): StateEffect<unknown> => look.reconfigure(kin ? rich(kin) : plain)
+export type Look = { kin: Kin | null; tongue: string | null }
 
-export function setup(project: Project, locale: string, mayWrite: boolean, kin: Kin | null): Extension {
+const looks = ({ kin, tongue }: Look): Extension => (kin ? rich(kin) : [plain, tongue === null ? quiet : spelling(tongue)])
+
+export const turned = (wanted: Look): StateEffect<unknown> => look.reconfigure(looks(wanted))
+
+export function setup(project: Project, locale: string, mayWrite: boolean, wanted: Look): Extension {
   return [
-    look.of(kin ? rich(kin) : plain),
+    vimKeys,
+    look.of(looks(wanted)),
     highlightSpecialChars(),
     history(),
     drawSelection(),
@@ -96,7 +104,7 @@ export function setup(project: Project, locale: string, mayWrite: boolean, kin: 
     closeBrackets(),
     environments,
     folds,
-    autocompletion({ override: [completing(project)], icons: false, activateOnCompletion: ({ label }) => label === '\\begin' || /cite|ref|include|input/.test(label) }),
+    autocompletion({ override: [completing(project), completingElsewhere(project)], icons: false, activateOnCompletion: ({ label }) => label === '\\begin' || /cite|ref|include|input/.test(label) }),
     rectangularSelection(),
     highlightSelectionMatches(),
     search({ top: true }),

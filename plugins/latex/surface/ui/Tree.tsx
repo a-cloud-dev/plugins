@@ -1,28 +1,26 @@
-import { Icon, type IconName } from '@a-cloud/ui/surface-react'
+import { Icon } from '@a-cloud/ui/surface-react'
 import { useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { mayWrite, type Entry } from '../core/given.ts'
 import { isHidden } from '../core/linked.ts'
 import { useStore } from '../core/store.ts'
 import { useWords, type Words } from '../core/words.ts'
 import { useAround } from './around.ts'
+import { FileSign } from './FileSign.tsx'
+import { isDocument } from './converting.ts'
+import { isPacked } from './unpacking.ts'
 import { hasFiles, type Filing } from './filing.ts'
 import { Key } from './Key.tsx'
+import { forJournal, zip } from './zipping.ts'
 import { folderOf, joinedPath, nameOf, rowsOf, type Row } from './tree.ts'
 
 const LINKED: Words = ['Linked from Files', 'Verknüpft aus Dateien']
 const HIDDEN: Words = ['Lies in Files, you may not see it', 'Liegt in Dateien, du darfst es nicht sehen']
-const iconOf = ({ kind, path }: Entry): IconName => {
-  if (kind === 'folder') return 'folder'
-  if (/\.(png|jpe?g|webp|gif|svg|eps)$/i.test(path)) return 'picture'
-  if (/\.pdf$/i.test(path)) return 'pdf'
-  if (/\.bib$/i.test(path)) return 'citation'
-  return kind === 'text' ? 'note' : 'file'
-}
 
-type Props = { filing: Filing; onOpen: () => void }
+type Props = { filing: Filing; onOpen: () => void; onFind: () => void }
 
-export function Tree({ filing, onOpen }: Props) {
-  const { work } = useAround()
+export function Tree({ filing, onOpen, onFind }: Props) {
+  const around = useAround()
+  const { work } = around
   const say = useWords()
   const { entries, active, main, role } = useStore(work.seen)
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
@@ -46,14 +44,29 @@ export function Tree({ filing, onOpen }: Props) {
     const wanted = await work.surface.menu(
       [
         ...(entry.path.endsWith('.tex') ? [{ id: 'main', label: say(['Use as main file', 'Als Hauptdatei nehmen']), icon: 'star', checked: isMain } as const] : []),
+        ...(isDocument(entry.path) && entry.kind !== 'folder' ? [{ id: 'turn', label: say(['Make LaTeX of it', 'In LaTeX umwandeln']), icon: 'refresh' } as const] : []),
+        ...(isPacked(entry.path) && entry.kind === 'file' ? [{ id: 'unpack', label: say(['Unpack here', 'Hier entpacken']), icon: 'archive' } as const] : []),
         { id: 'rename', label: say(['Rename or move', 'Umbenennen oder verschieben']), icon: 'edit' },
         { id: 'remove', label: say(['Delete', 'Löschen']), icon: 'trash', danger: true },
       ],
       { at: at.nativeEvent, label: nameOf(entry.path) },
     )
+    if (wanted === 'turn') void filing.turned(entry)
+    if (wanted === 'unpack') void filing.unpacked(entry)
     if (wanted === 'main') filing.main(entry)
     if (wanted === 'rename') void filing.rename(entry)
     if (wanted === 'remove') void filing.remove(entry)
+  }
+  const pack = async (at: MouseEvent) => {
+    const wanted = await work.surface.menu(
+      [
+        { id: 'all', label: say(['All files', 'Alle Dateien']), icon: 'archive' },
+        { id: 'journal', label: say(['For a journal, with the finished list of sources', 'Zum Einreichen, mit der fertigen Liste der Quellen']), icon: 'send' },
+      ],
+      { at: at.nativeEvent, label: say(['Download as zip', 'Als Zip herunterladen']) },
+    )
+    if (wanted === 'all') void zip(around)
+    if (wanted === 'journal') void forJournal(around)
   }
   const drop = (event: DragEvent, folder: string) => {
     event.preventDefault()
@@ -88,14 +101,18 @@ export function Tree({ filing, onOpen }: Props) {
             <Key icon="open" words={['Take from Files', 'Aus Dateien nehmen']} onPress={() => work.surface.send('pick', folderOf(marked))} />
           </>
         ) : null}
-        <Key icon="download" words={['Download everything as zip', 'Alles als Zip herunterladen']} onPress={() => void filing.zip()} />
+        <span className="slim">
+          <Key icon="search" words={['Search in all files', 'In allen Dateien suchen']} onPress={onFind} />
+        </span>
+        <Key icon="download" words={['Download as zip', 'Als Zip herunterladen']} onPress={(event) => void pack(event)} />
         <input ref={input} type="file" multiple hidden onChange={({ target }) => (void filing.bring([...(target.files ?? [])], folderOf(marked)), (target.value = ''))} />
       </header>
       <ul className="ac-scroll" onKeyDown={step}>
         {rows.map((row, at) => (
           <li key={row.entry.id} style={{ paddingInlineStart: row.depth * 16 }} aria-current={row.entry.id === active} draggable={mayChange} onDragStart={({ dataTransfer }) => dataTransfer.setData('text/plain', row.entry.id)} onDrop={(event) => drop(event, folderOf(row.entry))}>
             <button type="button" className="name" tabIndex={row.entry.id === active || (active === null && at === 0) ? 0 : -1} aria-expanded={row.entry.kind === 'folder' ? row.isOpen : undefined} onClick={() => press(row)} onContextMenu={(event) => (event.preventDefault(), mayChange && void menu(event, row.entry))}>
-              <Icon name={iconOf(row.entry)} size={16} />
+              <span className="turn" data-is={row.entry.kind !== 'folder' ? 'none' : row.isOpen ? 'open' : 'closed'} />
+              <FileSign entry={row.entry} />
               <span>{row.name}</span>
               {row.entry.kind === 'linked' ? <span className="mark" role="img" aria-label={say(isHidden(row.entry) ? HIDDEN : LINKED)} title={say(isHidden(row.entry) ? HIDDEN : LINKED)}><Icon name={isHidden(row.entry) ? 'warning' : 'link'} size={14} /></span> : null}
               {row.entry.path === main ? <span className="ac-chip">{say(['Main', 'Haupt'])}</span> : null}

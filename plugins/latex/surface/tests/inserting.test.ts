@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { hereIn, list, mark, onOwnLine, packageChange, setHeading, tableWords } from '../editor/inserting.ts'
+import { hereIn, insteadOnOwnLine, list, mark, onOwnLine, putSymbol, setHeading, tableWords } from '../editor/inserting.ts'
 import { gridOf } from '../rich/table.ts'
 import { begun, type Typing } from './typing.ts'
 
@@ -34,8 +34,24 @@ test('what is put in stands on its own line', () => {
   expect(grid?.rows.map((row) => row.length)).toEqual([3, 3])
 })
 
-test('a package is asked for once', () => {
-  const source = '\\documentclass{article}\n\\usepackage[a]{graphicx,amsmath}\n\\begin{document}'
-  expect(packageChange(source, 'graphicx')).toBeNull()
-  expect(packageChange(source, 'hyperref')).toEqual({ at: source.indexOf('\\begin'), words: '\\usepackage{hyperref}\n' })
+test('a symbol gets its dollars only outside a formula', () => {
+  const put = (source: string, command = '\\alpha') => done(source, (view) => putSymbol(view, command))
+  expect(put('An | here')).toBe('An $\\alpha$| here')
+  expect(put('$x + |$')).toBe('$x + \\alpha|$')
+  expect(put('$|x$')).toBe('$\\alpha |x$')
+  expect(put('$$|$$')).toBe('$$\\alpha|$$')
+  expect(put('\\begin{align}\n  |\n\\end{align}')).toBe('\\begin{align}\n  \\alpha|\n\\end{align}')
+  expect(put('$x$ and |')).toBe('$x$ and $\\alpha$|')
+  expect(put('|', '\\sqrt{}')).toBe('$\\sqrt{|}$')
+})
+
+test('what is pasted on its own line replaces the selected words', () => {
+  const pasted = (source: string) => {
+    const { view, shown } = begun(source)
+    insteadOnOwnLine(view, 'NEW\n')
+    return shown()
+  }
+  expect(pasted('one |two| three\nfour')).toBe('one \nNEW\n\n| three\nfour')
+  expect(pasted('one\n|two|\nfour')).toBe('one\nNEW\n|\nfour')
+  expect(pasted('one\n|two\nfour|')).toBe('one\nNEW\n\n|')
 })

@@ -1,7 +1,8 @@
+import { Ahead, pairsIn } from '../editor/ahead.ts'
 type Span = { from: number; to: number }
 type Inner = Span & { inner: [number, number] }
 
-export type Style = 'bold' | 'italic' | 'code' | 'under' | 'caps' | 'plain'
+export type Style = 'bold' | 'italic' | 'code' | 'under' | 'caps' | 'plain' | 'link'
 export type Chip = 'cite' | 'ref' | 'label' | 'input' | 'web'
 export type Part =
   | (Inner & { kind: 'heading'; level: number })
@@ -21,9 +22,10 @@ export type Part =
 
 const HEADINGS: Record<string, number> = { title: 0, part: 1, chapter: 1, section: 2, subsection: 3, subsubsection: 4, paragraph: 5, subparagraph: 5, frametitle: 3 }
 const STYLES: Record<string, Style> = { textbf: 'bold', textit: 'italic', emph: 'italic', alert: 'bold', textsl: 'italic', texttt: 'code', underline: 'under', textsc: 'caps', textrm: 'plain', textsf: 'plain', enquote: 'plain', mbox: 'plain' }
-const CHIPS: Record<string, Chip> = { label: 'label', input: 'input', include: 'input', url: 'web' }
+const CHIPS: Record<string, Chip> = { label: 'label', input: 'input', include: 'input', url: 'web', href: 'web' }
 const MATHS = /^(equation|align|gather|multline|eqnarray|displaymath|math|flalign|alignat)\*?$/
 const RAW = /^(verbatim|lstlisting|minted|comment|filecontents|tikzpicture|Verbatim)\*?$/
+const LISTS = /^(itemize|enumerate|description)$/
 const TABLES = /^(tabular|tabularx|tabulary)\*?$/
 const SIGNS: Record<string, string> = { '%': '%', '&': '&', $: '$', '#': '#', _: '_', '{': '{', '}': '}', ' ': ' ', ',': '\u2009', dots: '…', ldots: '…', textendash: '–', textemdash: '—', LaTeX: 'LaTeX', TeX: 'TeX', ss: 'ß', S: '§', textbackslash: '\\', '-': '', newline: '↵', '\\': '↵' }
 const ASIDES = new Set(['centering', 'noindent', 'maketitle', 'titlepage', 'pause', 'tableofcontents', 'newpage', 'clearpage', 'bigskip', 'medskip', 'smallskip', 'appendix', 'printbibliography', 'toprule', 'hline', 'raggedright', 'small', 'par'])
@@ -31,16 +33,22 @@ const HIDDEN = /^(selectlanguage|vspace|hspace|bibliographystyle|pagestyle|thisp
 const NAME = /[A-Za-z@]+\*?|[^A-Za-z@]/y
 const DASH = /---|--|``|''/y
 
-type Open = { name: string; count: number }
+const MOST_IN_GROUP = 20_000
+
+type Open = { name: string; count: number; list: Open | null; depth: number }
 
 class Reader {
   readonly parts: Part[] = []
   private readonly source: string
   private readonly open: Open[] = []
+  private readonly ahead: Ahead
+  private readonly pairs: ReadonlyMap<number, number>
   private at = 0
 
   constructor(source: string) {
     this.source = source
+    this.ahead = new Ahead(source)
+    this.pairs = pairsIn(source)
   }
 
   all(): Part[] {
@@ -67,8 +75,7 @@ class Reader {
   }
 
   private lineEnd(from: number): number {
-    const end = this.source.indexOf('\n', from)
-    return end < 0 ? this.source.length : end
+    return this.ahead.end('\n', from)
   }
 
   private sign(length: number, shown: string): void {
@@ -91,8 +98,7 @@ class Reader {
   }
 
   private closes(from: number, fence: string): number {
-    const paragraph = this.source.indexOf('\n\n', from)
-    const most = paragraph < 0 ? this.source.length : paragraph
+    const most = this.ahead.end('\n\n', from)
     for (let at = from; at < most; at += 1) {
       if (this.source.startsWith(fence, at) && at > from) return at
       if (this.source[at] === '\\') at += 1
@@ -115,7 +121,7 @@ class Reader {
     if (name === 'begin') return this.begin(from, after)
     if (name === 'end') return this.end(from, after)
     if (name === 'item') return this.item(from, after)
-    if (plain === 'verb') return void (this.at = Math.max(after + 1, this.source.indexOf(this.source[after] ?? '\n', after + 1) + 1))
+    if (plain === 'verb') return void (this.at = Math.max(after + 1, this.ahead.find(this.source[after] ?? '\n', after + 1) + 1))
     if (plain in SIGNS) return this.sign(after - from, SIGNS[plain] ?? '')
     if (ASIDES.has(plain)) {
       this.parts.push({ kind: 'aside', from, to: after })
@@ -125,7 +131,7 @@ class Reader {
   }
 
   private fenced(from: number, fence: string): void {
-    const end = this.source.indexOf(fence, from)
+    const end = this.ahead.find(fence, from)
     if (end < 0) this.at = from
     else this.formula(from, end, end + fence.length, fence === '\\]')
   }
@@ -137,6 +143,11 @@ class Reader {
     const whole = { from, to: inner[1] + 1, inner }
     const value = this.source.slice(...inner)
     this.at = whole.to
+    const words = name === 'href' ? this.argument(whole.to) : null
+    if (words) {
+      this.parts.push({ kind: 'mark', style: 'link', from, to: words[1] + 1, inner: words })
+      return void (this.at = words[0])
+    }
     const style = STYLES[name]
     const level = HEADINGS[name]
     if (level !== undefined) this.parts.push({ kind: 'heading', level, ...whole })
@@ -162,13 +173,13 @@ class Reader {
   private argument(from: number): [number, number] | null {
     let at = from + this.steps(from)
     for (let turn = 0; turn < 3 && this.source[at] === '['; turn += 1) {
-      const end = this.source.indexOf(']', at)
+      const end = this.ahead.find(']', at)
       if (end < 0) return null
       at = end + 1
     }
     if (this.source[at] !== '{') return null
-    const end = closing(this.source, at + 1)
-    return end < 0 ? null : [at + 1, end]
+    const end = this.pairs.get(at)
+    return end === undefined ? null : [at + 1, end]
   }
 
   private steps(from: number): number {
@@ -179,7 +190,7 @@ class Reader {
     const inner = this.argument(after)
     if (!inner) return void (this.at = after)
     const name = this.source.slice(...inner)
-    const end = this.source.indexOf(`\\end{${name}}`, inner[1])
+    const end = this.ahead.find(`\\end{${name}}`, inner[1])
     const to = end < 0 ? -1 : end + name.length + 6
     this.at = inner[1] + 1
     if (to >= 0 && (MATHS.test(name) || RAW.test(name) || TABLES.test(name))) {
@@ -187,16 +198,19 @@ class Reader {
       if (TABLES.test(name)) this.parts.push({ kind: 'table', from, to })
       return void (this.at = to)
     }
-    this.open.push({ name, count: 0 })
+    const { list = null, depth = 0 } = this.open.at(-1) ?? {}
+    const own: Open = { name, count: 0, list, depth }
+    if (LISTS.test(name)) (own.list = own, own.depth += 1)
+    this.open.push(own)
     this.at += this.steps(this.at)
     while (this.source[this.at] === '[') {
-      const close = this.source.indexOf(']', this.at)
+      const close = this.ahead.find(']', this.at)
       if (close < 0 || close > this.lineEnd(this.at)) break
       this.at = close + 1
     }
     this.parts.push({ kind: 'frame', from, to: this.at, name, opens: true })
-    const title = /^(frame|block|alertblock|exampleblock)$/.test(name) && this.source[this.at] === '{' ? closing(this.source, this.at + 1) : -1
-    if (title < 0) return
+    const title = /^(frame|block|alertblock|exampleblock)$/.test(name) && this.source[this.at] === '{' ? this.pairs.get(this.at) : undefined
+    if (title === undefined) return
     this.parts.push({ kind: 'heading', level: name === 'frame' ? 3 : 4, from: this.at, to: title + 1, inner: [this.at + 1, title] })
     this.at += 1
   }
@@ -211,18 +225,18 @@ class Reader {
   }
 
   private item(from: number, after: number): void {
-    const lists = this.open.filter(({ name }) => /^(itemize|enumerate|description)$/.test(name))
-    const own = lists.at(-1)
+    const { list: own = null, depth = 0 } = this.open.at(-1) ?? {}
     this.at = after + this.steps(after)
     if (this.source[this.at] === ' ') this.at += 1
     if (own) own.count += 1
-    this.parts.push({ kind: 'item', from, to: this.at, depth: Math.max(1, lists.length), number: own?.name === 'enumerate' ? own.count : null })
+    this.parts.push({ kind: 'item', from, to: this.at, depth: Math.max(1, depth), number: own?.name === 'enumerate' ? own.count : null })
   }
 }
 
 export function closing(source: string, from: number): number {
+  const last = Math.min(source.length, from + MOST_IN_GROUP)
   let depth = 1
-  for (let at = from; at < source.length; at += 1) {
+  for (let at = from; at < last; at += 1) {
     const sign = source[at]
     if (sign === '\\') at += 1
     else if (sign === '{') depth += 1

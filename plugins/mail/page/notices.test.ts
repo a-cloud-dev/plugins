@@ -75,3 +75,24 @@ test('many changes on their way to the provider are told, a few are not', async 
   expect(words(await mail({ frame: { ...there, on_the_way: 340 } }))).toContain('340 changes are on their way to ada@web.de. With many messages this takes a few minutes.')
   expect(words(await mail({ frame: { ...there, mailboxes: [own, { ...far, trouble: 'refused' }], on_the_way: 340 } }))).not.toContain('on their way')
 })
+
+test('an administrator hears that mail is no longer signed', async () => {
+  const page = await mail({ frame: { ...frame, alarm: { unsigned: ['example.org'], silent: false, waiting: false } } })
+  expect(page.find('Callout').props.title).toContain('Mail from example.org is no longer signed')
+  await page.press(page.find('Button', 'Show the entry'))
+  expect(page.visits.at(-1)?.path).toBe('/settings?tab=domains')
+})
+
+test('an administrator hears that the mail server is not running, and what to look for', async () => {
+  const page = await mail({ frame: { ...frame, alarm: { unsigned: [], silent: true, waiting: false } } })
+  expect(page.find('Callout').props.title).toContain('mail server of this app is not running')
+  expect(words(page)).toContain('PLUGIN_TLS_CERT')
+  expect((await mail({})).all('Callout')).toHaveLength(0)
+})
+
+test('an administrator hears that mail waits for its signature', async () => {
+  const page = await mail({ frame: { ...frame, alarm: { unsigned: [], silent: false, waiting: true } } })
+  expect(page.find('Callout').props.title).toContain('could not be signed')
+  await page.press(page.find('Button', 'Show the entry'))
+  expect(page.visits.at(-1)?.path).toBe('/settings?tab=domains')
+})

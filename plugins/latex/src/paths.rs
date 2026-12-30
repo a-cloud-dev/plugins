@@ -74,6 +74,17 @@ pub fn inside(folder: &str, name: &str) -> String {
     }
 }
 
+pub fn free(path: &str, is_taken: impl Fn(&str) -> bool) -> String {
+    let name = path.len() - name(path).len();
+    let dot = path[name..].rfind('.').map_or(path.len(), |at| name + at);
+    let (start, ending) = path.split_at(dot);
+    (2..)
+        .map(|number| format!("{start}-{number}{ending}"))
+        .find(|path| !is_taken(path))
+        .filter(|_| is_taken(path))
+        .unwrap_or_else(|| path.to_owned())
+}
+
 pub fn ending(path: &str) -> String {
     let name = name(path);
     let after = name.rsplit_once('.').map_or(name, |(_, ending)| ending);
@@ -94,9 +105,13 @@ pub fn may_be_text(path: &str) -> bool {
     TEXTS.contains(&ending.as_str()) || !name(path).contains('.')
 }
 
+fn is_dotted(part: &str) -> bool {
+    part.starts_with('.') && ![".", ".."].contains(&part)
+}
+
 pub fn is_leaving(path: &str) -> bool {
     let name = name(path);
-    let is_hidden = name.starts_with('.') || path.starts_with("__MACOSX/");
+    let is_hidden = path.split('/').any(is_dotted) || path.starts_with("__MACOSX/");
     let is_made = LEAVINGS.contains(&ending(path).as_str()) || name.ends_with(".synctex.gz");
     is_hidden || is_made || name == "Thumbs.db"
 }
@@ -125,6 +140,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_taken_name_gets_the_next_number() {
+        let taken = ["a.b/quay.png", "a.b/quay-2.png", "a.b/quay"];
+        let free = |path| super::free(path, |path| taken.contains(&path));
+        assert_eq!(free("a.b/quay.png"), "a.b/quay-3.png");
+        assert_eq!(free("a.b/quay"), "a.b/quay-2");
+        assert_eq!(free("quay.png"), "quay.png");
+    }
+
+    #[test]
     fn a_path_names_all_folders_above_it() {
         assert_eq!(folders("a/b/c.tex"), ["a", "a/b"]);
         assert!(folders("main.tex").is_empty());
@@ -135,6 +159,9 @@ mod tests {
         assert!(is_leaving("main.aux"));
         assert!(is_leaving("out/main.synctex.gz"));
         assert!(is_leaving("__MACOSX/main.tex"));
+        assert!(is_leaving(".github/workflows/build.yml"));
+        assert!(is_leaving("a/.b/main.tex"));
+        assert!(!is_leaving("../main.tex"));
         assert!(!is_leaving("main.bbl"));
         assert!(!is_leaving("figures/log.png"));
     }

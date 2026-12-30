@@ -42,17 +42,21 @@ pub fn state(project: Id) -> Result<State> {
     })
 }
 
-pub fn settled(held: &Held, anyway: bool) -> Result<()> {
+pub fn is_busy(held: &Held, anyway: bool) -> Result<bool> {
     if save(held, false)?.is_too_long {
         return Err(refuse(
             "A text is longer than 2 MB and cannot be saved. Split it first",
             "Ein Text ist länger als 2 MB und lässt sich nicht speichern. Teile ihn zuerst",
         ));
     }
-    if !anyway && has_more(held.project.id)? {
-        return Err(Error::conflict("busy"));
+    Ok(!anyway && has_more(held.project.id)?)
+}
+
+pub fn settled(held: &Held, anyway: bool) -> Result<()> {
+    match is_busy(held, anyway)? {
+        true => Err(Error::conflict("busy")),
+        false => Ok(()),
     }
-    Ok(())
 }
 
 fn has_more(project: Id) -> Result<bool> {
