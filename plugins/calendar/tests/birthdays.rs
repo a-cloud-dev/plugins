@@ -121,7 +121,7 @@ fn a_birthday_says_what_it_is_in_german_too() {
 
     let found = birthdays(&mut w);
 
-    assert_eq!(found[1]["title"], "Geburtstag: Bo");
+    assert_eq!(found[1]["title"], "Bo, Geburtstag");
 }
 
 #[test]

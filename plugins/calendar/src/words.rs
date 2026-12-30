@@ -158,7 +158,7 @@ impl Words {
 
     pub fn birthday(&self, name: &str) -> String {
         match self.is_german {
-            true => format!("Geburtstag: {name}"),
+            true => format!("{name}, Geburtstag"),
             false => format!("{name}, birthday"),
         }
     }
