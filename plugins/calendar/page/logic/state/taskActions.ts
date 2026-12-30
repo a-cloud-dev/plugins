@@ -2,9 +2,9 @@ import type { Task, TaskSpot, TaskWish } from '@/host/api'
 import type { ScheduleChange, ScheduleSpan } from '@/schedule/types'
 import { Refusal } from '@/host/link'
 import { notify, notifyError } from '@/host/notices'
-import { trashApi } from '../data/trash'
 import { canEdit } from '../engine/model'
 import type { CalendarEnv } from './env'
+import type { Cleared } from './taskStore'
 import { dueWords } from './taskWords'
 import { spotOfNow, subtasksOf } from './taskTree'
 import { dueAt, keyOf } from './taskTimes'
@@ -37,33 +37,29 @@ export function createTaskActions(env: CalendarEnv) {
   const finish = (task: Task) => {
     const below = subtasksOf(tasks.getState().tasks, task).filter((one) => one.doneAt === null)
     tasks.change(task, { isDone: true }).then((after) => {
-      const run = () => void tasks.change(task, reopening(task), null, after.etag).then(() => below.forEach(reopen), undone)
+      const reopenBelow = () => {
+        below.forEach((one) => {
+          const etag = after.followed?.find(({ uid }) => uid === one.uid)?.etag
+          if (etag) void tasks.change(one, reopening(one), null, etag).catch(undone)
+        })
+      }
+      const run = () => void tasks.change(task, reopening(task), null, after.etag).then(reopenBelow, undone)
       const undo = { label: t('cal.undo'), run }
       notify(after.doneAt === null && after.due ? t('cal.tasks.next', { when: dueWords(after.due, env) }) : t('cal.tasks.finished'), { action: undo })
     }, failed)
   }
 
-  const restore = async (gone: readonly Task[]) => {
-    const { thrown } = await trashApi.page(null)
-    for (const task of gone) {
-      const found = thrown.find((one) => one.task !== null && keyOf(one.task) === keyOf(task))
-      if (!found) throw new Error('the task is gone')
-      await trashApi.restore(found.id)
-    }
-    await tasks.load()
+  const undoable = (calendarId: string, turns: readonly Cleared[], said: string) => {
+    const run = () => void tasks.unclear(calendarId, turns).then((kept) => kept > 0 && notify(t('cal.tasks.kept')), failed)
+    notify(said, { action: { label: t('cal.undo'), run } })
   }
 
   const remove = (task: Task) => {
-    const gone = [task, ...subtasksOf(tasks.getState().tasks, task)]
-    const undo = { label: t('cal.undo'), run: () => void restore(gone).catch(failed) }
-    tasks.remove(task).then(() => notify(t('cal.tasks.deleted'), { action: undo }), failed)
+    tasks.remove(task).then((turns) => undoable(task.calendarId, turns, t('cal.tasks.deleted')), failed)
   }
 
   const clearDone = (calendarId: string) => {
-    tasks.clear(calendarId).then((turns) => {
-      const undo = { label: t('cal.undo'), run: () => void tasks.unclear(calendarId, turns).catch(failed) }
-      notify(t('cal.tasks.cleared'), { action: undo })
-    }, failed)
+    tasks.clear(calendarId).then((turns) => undoable(calendarId, turns, t('cal.tasks.cleared')), failed)
   }
 
   const place = (task: Task, spot: TaskSpot, listName: string | null = null): void => {

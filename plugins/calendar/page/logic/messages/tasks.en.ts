@@ -58,6 +58,7 @@ export const enTasks = {
   'cal.tasks.options': 'Options of {list}',
   'cal.tasks.clearDone': 'Delete completed tasks',
   'cal.tasks.cleared': 'Completed tasks deleted',
+  'cal.tasks.kept': 'Some tasks were changed meanwhile and stayed as they are.',
   'cal.tasks.stale': 'Somebody changed this task meanwhile. Nothing was undone.',
   'cal.tasks.day': 'Day',
   'cal.tasks.time': 'Day and time',

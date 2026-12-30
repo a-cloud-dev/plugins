@@ -120,7 +120,7 @@ test('the done tasks are deleted in turns, and undo brings back exactly what was
   ]
   const held = [task('x', 'Gone', 3, { doneAt: 5 }), task('y', 'Also', 4, { doneAt: 6 })]
   const answer = answered(held)
-  const page = await open((visit) => (visit.path === '/tasks/clear' ? { value: turns.shift() } : answer(visit)), true, { events: [], tasks: held, asked: { view: 'tasks' } })
+  const page = await open((visit): Reply => (visit.path === '/tasks/clear' ? { value: turns.shift() } : visit.path === '/tasks/unclear' ? { value: { kept: 0 } } : answer(visit)), true, { events: [], tasks: held, asked: { view: 'tasks' } })
   await page.fire(page.find('Menu', 'Options of Work'), 'choose', 'clear')
   expect(sent(page, 'post', '/tasks/clear')).toHaveLength(2)
   await page.fire(page.find('Toast'), 'action', null)
@@ -170,4 +170,33 @@ test('the undo of a finished task sends the version it wrote and says when someb
   await page.fire(page.find('Toast'), 'action', null)
   expect(sent(page, 'put', '/tasks').at(-1)).toMatchObject({ etag: '7-1', wish: { isDone: false } })
   expect(page.all('Toast').at(-1)?.props.message).toBe('Somebody changed this task meanwhile. Nothing was undone.')
+})
+
+test('the undo of a deleted task brings back all the server says it took, in turns', async () => {
+  const gone = Array.from({ length: 231 }, (_, at) => `g${at}`)
+  const answer = answered(held)
+  const page = await open((visit): Reply => {
+    if (visit.path === '/tasks/delete') return { value: { gone, freed: [], more: false } }
+    return visit.path === '/tasks/unclear' ? { value: { kept: 1 } } : answer(visit)
+  }, true, { events: [], tasks: [...held], asked: { view: 'tasks' } })
+  await page.fire(row(page, 'Apples'), 'action', 'delete')
+  await page.fire(page.find('Toast'), 'action', null)
+  const turns = sent(page, 'post', '/tasks/unclear') as { gone: string[] }[]
+  expect(turns.flatMap((turn) => turn.gone)).toEqual(gone)
+  expect(turns).toHaveLength(2)
+  expect(page.all('Toast').at(-1)?.props.message).toBe('Some tasks were changed meanwhile and stayed as they are.')
+})
+
+test('the undo of a finished task reopens its subtasks in the versions the server named', async () => {
+  const bread = task('b', 'Bread', 2, { due: { at: today(), timeZone: null } })
+  const milk = task('m', 'Milk', 1, { parent: 'b' })
+  const answer = answered([bread, milk])
+  const page = await open((visit) => {
+    if (visit.method !== 'put' || visit.path !== '/tasks') return answer(visit)
+    const { uid } = visit.data as { uid: string }
+    return { value: uid === 'b' ? { ...bread, doneAt: 5, etag: '7-1', followed: [{ uid: 'm', etag: '8-2' }] } : { ...milk, etag: '8-3' } }
+  }, true, { events: [], tasks: [bread, milk], asked: { view: 'calendar' } })
+  await page.fire(page.find('Calendar'), 'check', page.find('Calendar').props.entries[0]?.id ?? '')
+  await page.fire(page.find('Toast'), 'action', null)
+  expect(sent(page, 'put', '/tasks').slice(1)).toMatchObject([{ uid: 'b', etag: '7-1' }, { uid: 'm', etag: '8-2' }])
 })

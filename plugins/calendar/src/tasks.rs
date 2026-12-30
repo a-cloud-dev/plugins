@@ -20,6 +20,14 @@ pub struct Shown {
     pub task: Task,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub etag: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub followed: Vec<Followed>,
+}
+
+#[derive(Clone, Serialize)]
+pub struct Followed {
+    pub uid: String,
+    pub etag: String,
 }
 
 #[derive(Deserialize)]
@@ -53,6 +61,7 @@ impl Shown {
             uid,
             task,
             etag: None,
+            followed: Vec::new(),
         })
     }
 }
@@ -243,7 +252,7 @@ fn shown(calendar: &str, uid: &str) -> Result<Shown> {
     })
 }
 
-fn follow(calendar: &str, parent: &str, has_gone_on: bool) -> Result<()> {
+fn follow(calendar: &str, parent: &str, has_gone_on: bool) -> Result<Vec<Followed>> {
     let wish = Wish {
         is_done: Some(!has_gone_on),
         ..Wish::default()
@@ -254,7 +263,14 @@ fn follow(calendar: &str, parent: &str, has_gone_on: bool) -> Result<()> {
         .filter(|one| one.task.done_at.is_some() == has_gone_on)
         .map(|one| (one.uid, wish.clone()))
         .collect();
-    rewrite(calendar, &changed)
+    rewrite(calendar, &changed)?;
+    changed
+        .into_iter()
+        .map(|(uid, _)| {
+            let etag = one(calendar, &uid)?.etag;
+            Ok(Followed { uid, etag })
+        })
+        .collect()
 }
 
 pub(crate) fn rewrite(calendar: &str, changed: &[(String, Wish)]) -> Result<()> {
@@ -280,9 +296,10 @@ pub fn change(asked: &Asked) -> Result<Shown> {
     let data = ical::changed_task(&found.data, &asked.wish, now())?;
     let is_open = ical::task(&data).is_some_and(|task| task.done_at.is_none());
     Batch::new().replace(&found, data).apply()?;
-    if asked.wish.is_done == Some(true) {
-        follow(calendar, uid, is_open)?;
-    }
+    let followed = match asked.wish.is_done {
+        Some(true) => follow(calendar, uid, is_open)?,
+        _ => Vec::new(),
+    };
     let home = asked.move_to.as_ref().unwrap_or(calendar);
     if home != calendar {
         place(&Spot {
@@ -294,7 +311,8 @@ pub fn change(asked: &Asked) -> Result<Shown> {
             before: None,
         })?;
     }
-    shown(home, uid)
+    let shown = shown(home, uid)?;
+    Ok(Shown { followed, ..shown })
 }
 
 pub(crate) fn drop_all(calendar: &str, uids: &[String]) -> Result<()> {
@@ -306,11 +324,12 @@ pub(crate) fn drop_all(calendar: &str, uids: &[String]) -> Result<()> {
     })
 }
 
-pub fn remove(asked: &Asked) -> Result<()> {
+pub fn remove(asked: &Asked) -> Result<Vec<String>> {
     let calendar = &asked.calendar_id;
     one(calendar, &asked.uid)?;
     let below = subtasks(&held(calendar)?, &asked.uid);
     let below = below.into_iter().map(|one| one.uid);
     let uids: Vec<String> = std::iter::once(asked.uid.clone()).chain(below).collect();
-    drop_all(calendar, &uids)
+    drop_all(calendar, &uids)?;
+    Ok(uids)
 }

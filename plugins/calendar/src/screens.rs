@@ -336,14 +336,12 @@ mod pages {
 
     #[post("/tasks/unclear")]
     fn unclear_tasks(wanted: Json<Back>) -> Result<Answer> {
-        clearing::unclear(&wanted)?;
-        Ok(done())
+        data(&clearing::unclear(&wanted)?)
     }
 
     #[post("/tasks/delete")]
     fn delete_task(wanted: Json<Task>) -> Result<Answer> {
-        tasks::remove(&wanted)?;
-        Ok(done())
+        data(&clearing::remove(&wanted)?)
     }
 
     #[get("/trash", read_only)]

@@ -5,16 +5,19 @@ import { placed, subtasksOf } from './taskTree'
 
 export type TaskState = { tasks: readonly Task[]; lists: readonly CalendarInfo[]; loading: 'loading' | 'ready' | 'failed' }
 
-export type Cleared = { gone: string[]; freed: { uid: string; parent: string }[]; more: boolean }
+export type Cleared = { gone: string[]; freed: { uid: string; parent: string; etag?: string }[]; more: boolean }
+export type Undone = { kept: number }
+
+const AT_ONCE = 180
 
 export type TaskPort = {
   list: () => Promise<Task[]>
   add: (task: Task, wish: TaskWish) => Promise<Task>
   change: (task: Task, wish: TaskWish, moveTo: string | null, etag?: string) => Promise<Task>
   place: (task: Task, spot: TaskSpot, etag?: string) => Promise<Task>
-  remove: (task: Task) => Promise<unknown>
+  remove: (task: Task) => Promise<Cleared>
   clear: (calendarId: string) => Promise<Cleared>
-  unclear: (calendarId: string, taken: Cleared) => Promise<unknown>
+  unclear: (calendarId: string, taken: Cleared) => Promise<Undone>
 }
 
 function wished(task: Task, { isDone, ...fields }: TaskWish, now: number): Task {
@@ -130,16 +133,22 @@ export class TaskStore {
     return this.send(run, () => undefined, () => this.set({ tasks: before }))
   }
 
-  unclear(calendarId: string, turns: readonly Cleared[]): Promise<unknown> {
+  unclear(calendarId: string, turns: readonly Cleared[]): Promise<number> {
     const run = async () => {
-      for (const taken of turns) await this.port.unclear(calendarId, taken)
+      let kept = 0
+      for (const taken of turns) kept += (await this.port.unclear(calendarId, taken)).kept
+      return kept
     }
     return this.send(run, () => undefined, () => undefined)
   }
 
-  remove(task: Task): Promise<unknown> {
+  remove(task: Task): Promise<Cleared[]> {
     const gone = [task, ...subtasksOf(this.state.tasks, task)]
     gone.forEach((one) => this.put(keyOf(one), null))
-    return this.send(() => this.port.remove(task), () => gone.forEach((one) => this.answers.delete(keyOf(one))), () => gone.forEach((one) => this.put(keyOf(one), one)))
+    const run = async () => {
+      const { gone: uids } = await this.port.remove(task)
+      return Array.from({ length: Math.ceil(uids.length / AT_ONCE) }, (_, turn) => ({ gone: uids.slice(turn * AT_ONCE, (turn + 1) * AT_ONCE), freed: [], more: false }))
+    }
+    return this.send(run, () => gone.forEach((one) => this.answers.delete(keyOf(one))), () => gone.forEach((one) => this.put(keyOf(one), one)))
   }
 }
