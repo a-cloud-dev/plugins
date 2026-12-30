@@ -1,5 +1,6 @@
-import { Access, Banner, Button, Dialog, Empty, FileField, Image, List, ListItem, Row, Stack, Switch, Text, TextField, useAct, useEffect, useFormat, useFound, useState, useT, type Act } from '@a-cloud/ui'
+import { Access, Banner, Button, Dialog, Empty, FileField, FilePicker, Image, List, ListItem, Row, Stack, Switch, Text, TextField, useAct, useEffect, useFormat, useFound, useState, useT, type Act } from '@a-cloud/ui'
 import { get, post, put, remove } from '../generated.ts'
+import { PICTURES } from '../shared/designs.ts'
 import { Frame } from '../shared/Frame.tsx'
 
 type BrandRow = { id: number; name: string; colour: string; closing: string; logo: boolean; picture: boolean; edit: boolean; share: boolean; mine: boolean; standard: boolean }
@@ -38,18 +39,25 @@ function Sharing({ brand }: { brand: number }) {
 function Files({ brand, act }: { brand: BrandRow; act: Act }) {
   const t = useT()
   const [taken, setTaken] = useState(0)
+  const [picking, setPicking] = useState<'logo' | 'picture' | null>(null)
+  const asked = picking ?? 'logo'
   const send = async (part: 'logo' | 'picture', files: string[]) => {
     if (await act.run('put', put(`/brands/${brand.id}/${part}`), {}, { files })) setTaken(taken + 1)
   }
+  const take = (part: 'logo' | 'picture', file: string) => act.run('post', post(`/brands/${brand.id}/${part}/taken`), { file })
   return (
     <Stack gap={3}>
       {(['logo', 'picture'] as const).map((part) => (
         <Stack key={part} gap={2}>
           {brand[part] ? <Image file={`brand-${brand.id}-${part}`} alt={t(`look.${part}`)} /> : null}
           <FileField key={taken} label={t(`look.${part}`)} accept="image/*" onChange={([file]) => (file ? void send(part, [file.id]) : undefined)} />
-          {brand[part] ? <Row><Button variant="outlined" onPress={() => void send(part, [])}>{t(`look.${part}.away`)}</Button></Row> : null}
+          <Row gap={2} wrap>
+            <Button variant="outlined" onPress={() => setPicking(part)}>{t(`look.${part}.files`)}</Button>
+            {brand[part] ? <Button variant="outlined" onPress={() => void send(part, [])}>{t(`look.${part}.away`)}</Button> : null}
+          </Row>
         </Stack>
       ))}
+      <FilePicker label={t(`look.${asked}.files`)} accept={PICTURES} open={picking !== null} onClose={() => setPicking(null)} onChoose={({ id }) => (picking ? void take(picking, String(id)) : undefined)} />
     </Stack>
   )
 }

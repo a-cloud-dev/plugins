@@ -104,6 +104,14 @@ pub fn erase(id: Id) -> Result<()> {
     drop_rows(id)
 }
 
+pub fn drop_answers(id: Id) -> Result<()> {
+    results::drop_files(id)?;
+    statement(r#"DELETE FROM "answer" WHERE "form" = $1"#)
+        .bind(id)
+        .execute()?;
+    Ok(())
+}
+
 pub fn drop_rows(id: Id) -> Result<()> {
     pictures::drop_all(id)?;
     results::drop_files(id)?;

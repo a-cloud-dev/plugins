@@ -61,4 +61,5 @@ export const replies = {
   'remind.done': '{n} Personen wurden erinnert.',
   'remind.done.one': 'Eine Person wurde erinnert.',
   'remind.nobody': 'Es gibt niemanden zu erinnern.',
+  'reply.begin': 'Damit beginnen',
 }

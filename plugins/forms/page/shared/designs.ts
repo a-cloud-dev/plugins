@@ -17,3 +17,5 @@ export const START_SIGNS = {
   request: { icon: 'inbox', signal: 'gray' },
   quiz: { icon: 'accept', signal: 'pink' },
 } as const
+
+export const PICTURES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif']

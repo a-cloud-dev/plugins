@@ -1,11 +1,14 @@
+use std::collections::BTreeMap;
+
 use acloud::ErrorKind;
 use acloud::db::statement;
-use acloud::farewell::{Farewell, GivenTo, Thing};
+use acloud::farewell::{Decided, Farewell, GivenTo, Thing};
 use acloud::prelude::*;
 
-use crate::tables::{Crowd, Decider, Form, NewDecider};
+use crate::tables::{Brand, Crowd, Decider, Form, NewDecider};
 use crate::{approval, brands, finding, forms};
 
+const MOST_NAME: usize = 80;
 const KINDS: [&str; 4] = ["form", "results", "sheet", "office"];
 const HANDED: [&str; 2] = [
     r#"UPDATE "form" SET "owner" = $2 WHERE "owner" = $1"#,
@@ -19,12 +22,22 @@ const OWN: [&str; 2] = [
 #[acloud::events]
 mod heard {
     use acloud::events::platform;
-    use acloud::farewell::Farewell;
+    use acloud::farewell::{Decided, Farewell};
     use acloud::prelude::*;
 
     #[on(platform::PERSON_REMOVED)]
     fn person_removed(gone: Farewell) -> Result<()> {
         super::settle(&gone)
+    }
+
+    #[on(platform::THING_HANDED_OVER)]
+    fn handed_over(thing: Decided) -> Result<()> {
+        super::handed_over(&thing)
+    }
+
+    #[on(platform::THING_DELETED)]
+    fn deleted(thing: Decided) -> Result<()> {
+        super::deleted(&thing)
     }
 }
 
@@ -46,26 +59,89 @@ fn hand_over(gone: &Farewell, things: &[Thing], to: &str) -> Result<()> {
     Ok(())
 }
 
-fn let_go(gone: &Farewell, things: &[Thing]) -> Result<()> {
-    for thing in things.iter().filter(|thing| thing.kind == "form") {
-        let parts: Vec<&Thing> = things
-            .iter()
-            .filter(|one| one.id == thing.id && KINDS.contains(&one.kind.as_str()))
-            .collect();
-        if parts.iter().any(|part| !part.shares.is_empty()) {
+fn name_of(title: &str, kind: &str) -> String {
+    let title: String = title
+        .chars()
+        .filter(|sign| !sign.is_control())
+        .take(MOST_NAME)
+        .collect();
+    let title = if title.trim().is_empty() {
+        "Forms".to_owned()
+    } else {
+        title
+    };
+    match kind {
+        "results" => format!("{title} (answers)"),
+        "sheet" => format!("{title} (filling in)"),
+        "office" => format!("{title} (approval)"),
+        _ => title,
+    }
+}
+
+fn let_go(gone: &Farewell, things: &[Thing], is_kept: bool) -> Result<()> {
+    let mut parts: BTreeMap<&str, Vec<&Thing>> = BTreeMap::new();
+    for thing in things
+        .iter()
+        .filter(|one| KINDS.contains(&one.kind.as_str()))
+    {
+        parts.entry(&thing.id).or_default().push(thing);
+    }
+    for (id, parts) in parts {
+        let form = Form::find(id.parse()?)?;
+        let is_shared = parts.iter().any(|part| !part.shares.is_empty());
+        let (lonely, title) = (
+            parts.iter().filter(|part| part.shares.is_empty()),
+            form.as_ref().map(|form| form.title.clone()),
+        );
+        if let Some(title) = title.filter(|_| is_shared || is_kept) {
+            for part in lonely {
+                gone.leave(part, &name_of(&title, &part.kind), None)?;
+            }
             continue;
         }
-        for part in parts {
+        for part in lonely {
             gone.unregister(part)?;
         }
-        forms::drop_rows(thing.id.parse()?)?;
+        if form.is_some() {
+            forms::drop_rows(id.parse()?)?;
+        }
     }
     let brands = things.iter().filter(|thing| thing.kind == "brand");
     for thing in brands.filter(|thing| thing.shares.is_empty()) {
-        gone.unregister(thing)?;
-        brands::drop_rows(thing.id.parse()?)?;
+        match Brand::find(thing.id.parse()?)?.filter(|_| is_kept) {
+            Some(brand) => gone.leave(thing, &name_of(&brand.name, "brand"), None)?,
+            None => {
+                gone.unregister(thing)?;
+                brands::drop_rows(thing.id.parse()?)?;
+            }
+        }
     }
     Ok(())
+}
+
+fn handed_over(thing: &Decided) -> Result<()> {
+    let id: Id = thing.id().parse()?;
+    let sql = match thing.kind() {
+        "form" => r#"UPDATE "form" SET "owner" = $2 WHERE "id" = $1"#,
+        "brand" => r#"UPDATE "brand" SET "owner" = $2 WHERE "id" = $1"#,
+        "results" | "sheet" | "office" => return Ok(()),
+        kind => return Err(Error::internal(format!("no kind {kind}"))),
+    };
+    if let Some(person) = thing.new_owner()? {
+        statement(sql).bind(id).bind(person).execute()?;
+    }
+    Ok(())
+}
+
+fn deleted(thing: &Decided) -> Result<()> {
+    let id: Id = thing.id().parse()?;
+    match thing.kind() {
+        "form" if Form::find(id)?.is_some() => forms::drop_rows(id),
+        "brand" if Brand::find(id)?.is_some() => brands::drop_rows(id),
+        "results" => forms::drop_answers(id),
+        "form" | "brand" | "sheet" | "office" => Ok(()),
+        kind => Err(Error::internal(format!("no kind {kind}"))),
+    }
 }
 
 fn leave_requests(person: &str) -> Result<()> {
@@ -115,7 +191,8 @@ fn settle(gone: &Farewell) -> Result<()> {
     let things = gone.things()?;
     match gone.given_to()? {
         GivenTo::Person(to) => hand_over(gone, &things, &to)?,
-        _ => let_go(gone, &things)?,
+        GivenTo::TeamFolder(_) => let_go(gone, &things, true)?,
+        _ => let_go(gone, &things, false)?,
     }
     for sql in OWN {
         statement(sql).bind(gone.person().to_owned()).execute()?;

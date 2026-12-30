@@ -244,6 +244,18 @@ mod handlers {
         Ok(done())
     }
 
+    #[post("/brands/{id}/logo/taken")]
+    fn take_logo(id: Id, input: Json<FromFiles>) -> Result<Answer> {
+        brands::take_file(id, Part::Logo, &input.file)?;
+        Ok(done())
+    }
+
+    #[post("/brands/{id}/picture/taken")]
+    fn take_brand_picture(id: Id, input: Json<FromFiles>) -> Result<Answer> {
+        brands::take_file(id, Part::Picture, &input.file)?;
+        Ok(done())
+    }
+
     #[delete("/brands/{id}")]
     fn remove_brand(id: Id) -> Result<Answer> {
         brands::remove(id)?;

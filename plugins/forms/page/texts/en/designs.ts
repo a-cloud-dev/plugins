@@ -10,5 +10,6 @@ export const designs = {
   'design.lines': 'Lines',
   'home.start': 'Start a new form',
   'edit.answered': 'This form has answers already. If you delete a question, its answers stay in the table and under each answer.',
-  'look.files': 'Picture from Files',
+  'look.picture.files': 'Picture from Files',
+  'look.logo.files': 'Logo from Files',
 }

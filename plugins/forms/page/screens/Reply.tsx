@@ -1,4 +1,4 @@
-import { AppHeader, Button, Callout, FileLink, List, ListItem, Row, Section, Select, Stack, Text, TextField, useAct, useFormat, useState, useT, type Act } from '@a-cloud/ui'
+import { AppHeader, Begin, Button, Callout, FileLink, List, ListItem, Row, Section, Select, Stack, Text, TextField, useAct, useFormat, useState, useT, type Act } from '@a-cloud/ui'
 import { MarksList, type Mark, type Marks } from '../ask/MarksList.tsx'
 import { post, put } from '../generated.ts'
 import { SIGNALS_OF, type Decision } from '../shared/decisions.ts'
@@ -11,6 +11,7 @@ export type ReplyData = {
   form: number
   title: string
   name: string | null
+  person: string | null
   sent_at: string | null
   changed_at: string | null
   said: Said[]
@@ -26,6 +27,7 @@ export type ReplyData = {
 }
 
 const MOST_CHOICES = 100
+const MOST_TEXT = 20_000
 
 function Pointing({ code, marks, act }: { code: string; marks: Mark[]; act: Act }) {
   const t = useT()
@@ -78,6 +80,8 @@ export function Reply(data: ReplyData) {
   const { when, fill } = useFormat()
   const { code, form, title, name, sent_at, changed_at, said, marks, state, maker, changes, earlier, later } = data
   const who = name === null ? fill('results.nameless', { code: code.slice(0, 4) }) : name || t('people.gone')
+  const lines = said.filter(({ words }) => words !== '').map(({ kind, title: asked, words }) => `${asked || t('ask.untitled')}: ${wordsOf(kind, words)}`)
+  const known = { title: `${title || t('form.untitled')}: ${who}`.slice(0, 300), text: lines.join('\n').slice(0, MOST_TEXT), about: { title: `${title || t('form.untitled')}: ${who}`.slice(0, 300), to: `/a/${code}` }, ...(data.person === null ? {} : { people: [data.person] }) }
   return (
     <Frame title={who} at={maker ? 'form' : 'fill'} act={act}>
       <AppHeader title={who} back={title || t('form.untitled')}>
@@ -88,6 +92,7 @@ export function Reply(data: ReplyData) {
           <Button variant="text" to={maker ? `/forms/${form}/answers?part=list` : '/for-me'}>{t(maker ? 'reply.all' : 'nav.me')}</Button>
           {earlier === null ? null : <Button variant="text" to={`/a/${earlier}`}>{t('reply.newer')}</Button>}
           {later === null ? null : <Button variant="text" to={`/a/${later}`}>{t('reply.older')}</Button>}
+          {maker || data.decides ? <Begin label={t('reply.begin')} with={known} variant="text" /> : null}
         </Row>
         {sent_at === null ? null : <Text tone="muted">{changed_at === null ? when(sent_at, 'datetime') : fill('reply.changed', { sent: when(sent_at, 'datetime'), changed: when(changed_at, 'datetime') })}</Text>}
         {state === '' ? null : <Deciding data={data} act={act} />}

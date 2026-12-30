@@ -166,3 +166,59 @@ fn who_left_is_no_longer_in_the_list_of_a_form_without_names() {
     forms.ada();
     assert_eq!(forms.props(&format!("/forms/{form}/answers"))["total"], 1);
 }
+
+fn left(forms: &mut Forms) -> Vec<(String, String)> {
+    let held = forms.app.stand_ins();
+    let mut left: Vec<_> = held
+        .left()
+        .iter()
+        .map(|one| (one.kind.clone(), one.name.clone()))
+        .collect();
+    left.sort();
+    left
+}
+
+#[test]
+fn a_form_only_others_fill_in_keeps_its_answers_for_the_administrators() {
+    let mut forms = Forms::start();
+    let form = open(&mut forms, json!({}));
+    invite(&mut forms, form, "person-3");
+    forms.cleo();
+    answer(&mut forms, form, true);
+    leave(&mut forms, ADA, GivenTo::Nobody);
+    let expected = [
+        ("form", "Harbour trip"),
+        ("office", "Harbour trip (approval)"),
+        ("results", "Harbour trip (answers)"),
+    ];
+    let expected = expected.map(|(kind, name)| (kind.to_owned(), name.to_owned()));
+    assert_eq!(left(&mut forms), expected);
+    for kind in ["form", "office", "results"] {
+        let given = forms.app.hand_over_left(kind, form, "2");
+        given.expect("handed over");
+    }
+    assert!(left(&mut forms).is_empty());
+    forms.ben();
+    let shown = forms.props(&format!("/forms/{form}/answers"));
+    assert_eq!(shown["total"], 1);
+}
+
+#[test]
+fn what_should_go_to_a_folder_waits_and_can_be_deleted() {
+    let mut forms = Forms::start();
+    let form = open(&mut forms, json!({}));
+    answer(&mut forms, form, true);
+    leave(&mut forms, ADA, GivenTo::TeamFolder("5".to_owned()));
+    assert_eq!(left(&mut forms).len(), 4);
+    let rows = |forms: &mut Forms| -> i64 {
+        let count = || acloud::db::statement(r#"SELECT count(*) FROM "answer""#).one();
+        let found: Option<(i64,)> = forms.app.run(count).expect("a count");
+        found.map_or(0, |row| row.0)
+    };
+    assert_eq!(rows(&mut forms), 1);
+    for kind in ["form", "results", "sheet", "office"] {
+        let gone = forms.app.delete_left(kind, form);
+        gone.expect("deleted");
+    }
+    assert_eq!(rows(&mut forms), 0);
+}

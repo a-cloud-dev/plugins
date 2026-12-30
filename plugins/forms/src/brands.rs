@@ -8,7 +8,7 @@ use acloud::sharing::{Grantee, accessible};
 use crate::editing::{locked, save};
 use crate::language::{Speaker, refuse};
 use crate::paper::is_colour;
-use crate::pictures::sound;
+use crate::pictures::{self, sound};
 use crate::rights;
 use crate::sharing::{Entry, Given, Role, entries, grantee_of, take_away};
 use crate::tables::{Brand, Form, NewBrand};
@@ -301,6 +301,11 @@ pub fn set_file(id: Id, part: Part, sent: &[Blob]) -> Result<()> {
     let old = std::mem::replace(place, new);
     brand.update()?;
     old.map_or(Ok(()), |old| blobs::release(&old))
+}
+
+pub fn take_file(id: Id, part: Part, file: &str) -> Result<()> {
+    allowed(id, "edit")?;
+    set_file(id, part, &[pictures::from_files(file)?])
 }
 
 pub fn remove(id: Id) -> Result<()> {

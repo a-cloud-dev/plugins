@@ -100,3 +100,27 @@ fn only_an_administrator_makes_a_brand_the_standard_of_new_forms() {
     let form = forms.blank();
     assert_eq!(forms.props(&format!("/forms/{form}"))["brand"], Value::Null);
 }
+
+#[test]
+fn a_brand_takes_a_picture_from_files_only_from_who_may_change_it() {
+    let mut forms = Forms::start();
+    let brand = json!({"name": "Harbour club", "colour": "", "closing": ""});
+    finished(&forms.post("/brands", brand));
+    let id = forms.props("/brands")["brands"][0]["id"].clone();
+    let picture = {
+        let mut held = forms.app.stand_ins();
+        let picture = held.add_file(None, "logo.png", PICTURE);
+        held.give_file("1", &picture, false);
+        held.give_file("2", &picture, false);
+        picture
+    };
+    let path = format!("/brands/{id}/logo/taken");
+    forms.ben();
+    assert_eq!(
+        forms.post(&path, json!({ "file": picture })),
+        Answer::NotFound
+    );
+    forms.ada();
+    finished(&forms.post(&path, json!({ "file": picture })));
+    assert_eq!(forms.props("/brands")["brands"][0]["logo"], true);
+}
