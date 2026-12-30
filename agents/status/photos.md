@@ -9,7 +9,7 @@ Branch `app/photos`. Written 30 December 2026. SDK of a.cloud 0.8.3 (62e178d3) i
 | 2 Albums and sharing | usable; a shared picture needs its file shared in Files too (see Needs) |
 | 3 People | usable on the test server behind the switch, with tests for its privacy rules; the open points are listed below |
 | 4 Search | by person, day, camera, place, folder and file name: usable. Duplicates and almost the same pictures: usable |
-| 5 Map, small corrections | turn and crop: usable. Light and the map: not started |
+| 5 Map, small corrections | turn, crop, light and colour: usable. The map: not started |
 
 ![Timeline at 1440 px](../../plugins/photos/assets/timeline.webp)
 ![Large view](../../plugins/photos/assets/large.webp)
@@ -41,7 +41,7 @@ From their public documentation as I know it; Immich's list of functions looked 
 | Details of a picture | yes | |
 | Change date, place or description | no | later; would have to be written into the file |
 | Turn, crop | yes, for JPEG, PNG and WebP, as a new version of the file | HEIC |
-| Light and colour | no | next |
+| Light and colour | yes: brightness, contrast, colour, warmth, for the same files | an automatic one, filters |
 | Map | no | next, as far as it needs nothing from outside |
 | The same picture twice, almost the same | yes; almost the same only for JPEG | |
 | Pictures with similar content ("more like this") | no | later, needs the picture model |
@@ -206,6 +206,16 @@ a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the mid
 - Not checked: Safari and Firefox, real phones, pictures over 12 megapixels, pictures with wide colours (they may become a little paler). A browser that cannot hold the picture says so and saves nothing.
 - **Repaired: two open windows of one person.** They shared what is in sight, so in one of them the large picture or the pencil could be missing: 6 of 12 times when two windows were turned at once. Each window now has a mark of its own in the address (`?w=`), given when the page opens, and the last 20 per person are kept. Afterwards 0 of 18 were missing, also with a third window that cropped at the same time. Back, forward and reload work as before. Opening a page costs one more short request, 7 ms on the test server. Left over: who duplicates a tab in the browser, or opens a copied address, shares the mark with the first window until the next page is opened. Other people see nothing by it, which is tested.
 
+## Light and colour
+![Light and colour](../../plugins/photos/assets/light.webp)
+
+- In the same tool, under "Light": brightness, contrast, colour and warmth, each from -100 to 100, together with turning and cropping in one save. "Reset" sets all four back. Saved like a crop: a new version, with "Undo".
+- Black stays black and white stays white, whatever is set, and what was lighter is never darker afterwards (tested for all ends and the middle of the controls).
+- **Checked against a second computation** in Python, on the files as saved by the server: on average 0.73 of 255 apart for a JPEG of 12 megapixels, 0.39 for a PNG. The rest is rounding and the writing as JPEG.
+- **Time** in Chromium on the test server: the picture followed a control in 17 to 23 ms, 12 megapixels were saved after 0.51 s. Measured once, server and browser on the same computer; a phone will be slower.
+- Any change of light writes the picture anew, also a JPEG that is only turned besides.
+- Not there: an automatic setting, filters, only a part of the picture. Not checked: other browsers, real phones, wide colours, how the ends of the controls please other eyes.
+
 ## Duplicates
 ![Duplicates](../../plugins/photos/assets/duplicates.webp)
 
@@ -297,4 +307,4 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - `build.sh` lists the apps by name (`apps=…`); `photos` has to be added by the lead.
 
 ## Next
-Light and colour as a new version; the map without anything from outside. `files::still` as soon as it is there.
+The map without anything from outside. `files::still` as soon as it is there.

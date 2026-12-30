@@ -5,7 +5,7 @@ export type Cell = { id: number; file: string; version: string; name: string; me
 export type Lens = 'all' | 'favourites' | 'archive' | 'memories' | 'album' | 'person' | 'folder' | 'search'
 
 export type Words = Record<
-  'video' | 'undated' | 'choose' | 'chooseDay' | 'favourite' | 'unfavourite' | 'archive' | 'unarchive' | 'download' | 'details' | 'close' | 'before' | 'after' | 'cannot' | 'cannotHint' | 'onlySmall' | 'months' | 'larger' | 'smaller' | 'preparing' | 'tooMany' | 'failed' | 'ready' | 'archiveName' | 'gather' | 'drop' | 'notHere' | 'correct' | 'moveFrame' | 'pullFrame' | 'turnLeft' | 'turnRight' | 'free' | 'sameShape' | 'square' | 'save' | 'saving' | 'cancel',
+  'video' | 'undated' | 'choose' | 'chooseDay' | 'favourite' | 'unfavourite' | 'archive' | 'unarchive' | 'download' | 'details' | 'close' | 'before' | 'after' | 'cannot' | 'cannotHint' | 'onlySmall' | 'months' | 'larger' | 'smaller' | 'preparing' | 'tooMany' | 'failed' | 'ready' | 'archiveName' | 'gather' | 'drop' | 'notHere' | 'correct' | 'moveFrame' | 'pullFrame' | 'turnLeft' | 'turnRight' | 'free' | 'sameShape' | 'square' | 'save' | 'saving' | 'cancel' | 'crop' | 'light' | 'bright' | 'contrast' | 'colour' | 'warmth' | 'reset',
   string
 >
 

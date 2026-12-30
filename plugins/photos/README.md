@@ -18,7 +18,7 @@ All photos and videos of a person on one timeline. The files stay in Files; this
 | `src/atlas` | the name of the place for a position, from a file inside the app; nothing is asked outside |
 | `src/seeking.rs` | the names of albums in the search of the whole cloud |
 | `src/comparing.rs`, `src/likeness.rs`, `src/twins.rs` | duplicates: what is noted of each file in the background, when two pictures look the same, and the groups on the page |
-| `src/correcting.rs`, `surface/correct/` | turn and crop: the browser makes the new picture, the server checks it and saves it as a new version |
+| `src/correcting.rs`, `surface/correct/` | turn, crop, light and colour: the browser makes the new picture, the server checks it and saves it as a new version |
 | `src/marks.rs` | favourites, archive and the details of one picture |
 | `src/albums.rs`, `src/rights.rs`, `src/shelf.rs` | albums, who they are shared with, and their addresses |
 | `src/open.rs` | which pictures of an album the reader may open: asked once per folder, because rights in Files only add up on the way down, then file by file for at most 60 |

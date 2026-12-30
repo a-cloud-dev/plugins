@@ -1,11 +1,12 @@
 import { describedLike, turnedFile, turnedOn, turnIn } from './described.ts'
 import { cutOf, isAll, type Cut, type Frame } from './frame.ts'
+import { isPlain, lightAll, type Light } from './light.ts'
 
 const QUALITY = 0.92
 const MOVING = { 'image/png': 'acTL', 'image/webp': 'ANIM' }
 const HEAD = 4096
 
-export type Change = { quarters: number; frame: Frame }
+export type Change = { quarters: number; frame: Frame; light: Light }
 
 const sizeOf = ({ width, height }: ImageBitmap, quarters: number) => (quarters % 2 === 0 ? { width, height } : { width: height, height: width })
 
@@ -42,13 +43,14 @@ function encoded(canvas: HTMLCanvasElement, media: string): Promise<Blob> {
 
 const isEmpty = (canvas: HTMLCanvasElement) => canvas.getContext('2d')?.getImageData(canvas.width >> 1, canvas.height >> 1, 1, 1).data[3] === 0
 
-export async function written(bytes: Uint8Array<ArrayBuffer>, media: string, picture: ImageBitmap, { quarters, frame }: Change): Promise<Blob> {
+export async function written(bytes: Uint8Array<ArrayBuffer>, media: string, picture: ImageBitmap, { quarters, frame, light }: Change): Promise<Blob> {
   const isJpeg = media === 'image/jpeg'
-  if (isJpeg && isAll(frame)) return turnedFile(bytes, turnedOn(turnIn(bytes), quarters))
+  if (isJpeg && isAll(frame) && isPlain(light)) return turnedFile(bytes, turnedOn(turnIn(bytes), quarters))
   const size = sizeOf(picture, quarters)
   const cut = cutOf(frame, size.width, size.height)
   const canvas = drawn(picture, quarters, cut)
   if (isJpeg && isEmpty(canvas)) throw new Error('this browser cannot hold the picture')
+  lightAll(canvas, light)
   const blob = await encoded(canvas, media)
   return isJpeg ? describedLike(bytes, new Uint8Array(await blob.arrayBuffer()), cut) : blob
 }

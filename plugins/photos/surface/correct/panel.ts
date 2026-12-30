@@ -2,6 +2,8 @@ import { icon, type IconName } from '@a-cloud/ui/surface'
 import { make, type Words } from '../timeline/types.ts'
 import { boxOf } from './box.ts'
 import { ALL, isAll, shaped, turnedRight, type Frame } from './frame.ts'
+import { isPlain, light as lighten, PLAIN } from './light.ts'
+import { slidersOf } from './sliders.ts'
 import { preview, type Change } from './writing.ts'
 
 const LONGEST = 1600
@@ -33,6 +35,10 @@ export function panelOf({ picture, words, onSave, onClose }: Doing): Panel {
   let frame: Frame = ALL
   let [chosen]: readonly Shape[] = SHAPES
   let isWaiting = false
+  let light = PLAIN
+  let raw: ImageData | undefined
+  let isAsked = false
+  let canvas = make('canvas', '')
   const root = make('div', 'correct')
   const area = make('div', 'area')
   const shapes = make('div', 'shapes')
@@ -48,7 +54,7 @@ export function panelOf({ picture, words, onSave, onClose }: Doing): Panel {
     return (height > width ? 1 / wanted : wanted) / (width / height)
   }
   const box = boxOf(area, { frame: () => frame, shape, labels: { move: words.moveFrame, pull: words.pullFrame }, onChange: (next) => change(next) })
-  const isSame = () => quarters === 0 && isAll(frame)
+  const isSame = () => quarters === 0 && isAll(frame) && isPlain(light)
   const draw = () => {
     box.draw()
     save.disabled = isWaiting || isSame()
@@ -60,10 +66,27 @@ export function panelOf({ picture, words, onSave, onClose }: Doing): Panel {
     frame = next
     draw()
   }
+  const paint = () => {
+    isAsked = false
+    const brush = canvas.getContext('2d')
+    if (!brush || !raw) return
+    const lit = brush.createImageData(raw.width, raw.height)
+    lighten(raw.data, light, lit.data)
+    brush.putImageData(lit, 0, 0)
+  }
+  const sliders = slidersOf(words, (next) => {
+    light = next
+    draw()
+    if (!isAsked) requestAnimationFrame(paint)
+    isAsked = true
+  })
   const show = () => {
     const { width, height } = size()
     area.style.setProperty('--shape', String(width / height))
-    area.replaceChildren(preview(picture, quarters, LONGEST), box.root)
+    canvas = preview(picture, quarters, LONGEST)
+    raw = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height)
+    if (!isPlain(light)) paint()
+    area.replaceChildren(canvas, box.root)
     draw()
   }
   const turn = (by: number) => () => {
@@ -79,22 +102,33 @@ export function panelOf({ picture, words, onSave, onClose }: Doing): Panel {
   }
   const named: Readonly<Record<string, string>> = { free: words.free, same: words.sameShape, square: words.square }
   const buttons = new Map<Shape | undefined, HTMLButtonElement>(SHAPES.map((one) => [one, textButton(named[one[0]] ?? one[0], 'ac-text', choose(one))]))
-  const save = textButton(words.save, 'ac-filled', () => onSave({ quarters, frame }))
+  const mode = (isLight: boolean) => () => {
+    root.classList.toggle('lighting', isLight)
+    box.root.inert = isLight
+    shapes.hidden = isLight
+    turns.hidden = isLight
+    sliders.root.hidden = !isLight
+    ways.forEach((way, at) => way.setAttribute('aria-pressed', String((at === 1) === isLight)))
+  }
+  const ways = [textButton(words.crop, 'ac-text', mode(false)), textButton(words.light, 'ac-text', mode(true))]
+  const save = textButton(words.save, 'ac-filled', () => onSave({ quarters, frame, light }))
   const cancel = textButton(words.cancel, 'ac-text', onClose)
   const turns = make('div', 'turns', iconButton('undo', words.turnLeft, turn(3)), iconButton('redo', words.turnRight, turn(1)))
   shapes.append(...buttons.values())
-  root.append(make('div', 'place', area), make('footer', 'foot', turns, shapes, make('div', 'ends', cancel, save)))
+  root.append(make('div', 'place', area), make('footer', 'foot', make('div', 'tools-shown', turns, shapes, sliders.root), make('div', 'ways', ...ways), make('div', 'ends', cancel, save)))
   root.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return
     event.stopPropagation()
     if (!isWaiting) onClose()
   })
+  mode(false)()
   show()
   return {
     root,
     wait: (waits) => {
       isWaiting = waits
       cancel.disabled = waits
+      sliders.wait(waits)
       draw()
     },
     focus: () => box.root.focus(),
