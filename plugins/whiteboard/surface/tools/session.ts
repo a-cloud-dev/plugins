@@ -122,12 +122,12 @@ function watching({ editor, room, tell, peers }: Pick<Session, 'editor' | 'room'
       }
     }
   })
-  editor.takenBy = (id) => room.members.others.find(({ about }) => about.edit === id)?.name ?? null
+  editor.takenBy = (id) => peers.writerOf(id)
   editor.onTaken = (name) => tell('taken', name)
   editor.store.subscribe(() => {
     if (editor.state.editing === editing) return
     editing = editor.state.editing
-    room.members.say({ edit: editing })
+    peers.writing(editing)
   })
   peers.look()
 }

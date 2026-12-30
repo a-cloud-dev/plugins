@@ -15,6 +15,8 @@ const soon = (): Promise<void> => new Promise((done) => setTimeout(done, Math.ra
 export class Hall {
   ops: LiveOperation[] = []
   head = 0
+  asked = 0
+  late = 2
   most = MOST_OPS
   snapshot: { version: number; data: string } | null = null
   loses: (() => boolean) | null = null
@@ -74,6 +76,7 @@ export class Hall {
     }
     return {
       send: async (texts, { after, batch = '' }) => {
+        this.asked += 1
         await through()
         const answer = this.store(seat, texts, after, batch)
         await through()
@@ -116,7 +119,7 @@ export class Hall {
     for (const other of this.seats) {
       if (other.isCut) continue
       other.seen = this.head
-      setTimeout(() => other.handlers.onOps?.(added), Math.random() * 2)
+      setTimeout(() => other.handlers.onOps?.(added), this.late)
     }
     return { outcome: 'stored', version: this.head }
   }

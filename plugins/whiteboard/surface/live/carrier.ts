@@ -25,7 +25,7 @@ export class Carrier {
     this.timer ??= setTimeout(() => {
       this.timer = null
       void this.pump()
-    }, this.shared.times.flush)
+    }, this.shared.members.apart(this.shared.times.flush))
   }
 
   note(text: string): Promise<boolean> {

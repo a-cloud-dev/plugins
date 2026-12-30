@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { adding, setting } from '../model/board.ts'
+import { entryOf, Log } from '../live/log.ts'
+import { beginText, markText } from '../model/change.ts'
 import { box, Drive, Hall, isEven, sit, until, type Desk } from './stand.ts'
 
 let there: Desk[] = []
@@ -100,5 +102,23 @@ describe('every confirmed step is in the file, once', () => {
     const later = await sit(hall, drive, '2')
     there.push(later)
     await settledOn(drive, [['old', 1], ['a', 3]])
+  })
+})
+
+describe('the beginning of a board', () => {
+  it('is written once though several open it at the same moment', async () => {
+    const [hall, drive] = [new Hall(), new Drive([box('old0')])]
+    hall.late = 40
+    there = await Promise.all(['1', '2', '3', '4', '5', '6'].map((person) => sit(hall, drive, person)))
+    await until(() => isEven(there) && there.every(({ board }) => board.size === 1))
+    expect(hall.ops.filter(({ data }) => data === beginText('1'))).toHaveLength(1)
+  })
+
+  it('is not undone by a mark of a save from before it', () => {
+    const log = new Log()
+    const told = [beginText('1'), beginText('3'), markText({ version: '2', upto: 1 })]
+    told.forEach((data, at) => log.add(entryOf({ seq: at + 1, batch: `a.${at + 1}`, data })))
+    expect(log.anchor('2')).toBeNull()
+    expect(log.anchor('3')).toBe(2)
   })
 })

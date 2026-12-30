@@ -23,26 +23,31 @@ export class Log {
   size = 0
   kept = 0
   private entries: Entry[] = []
+  private begun = 0
   private base: { seq: number; version: string } | null = null
   private seen = new Map<string, number>()
 
   start({ version, data }: NonNullable<LiveSnapshot['snapshot']>): void {
     const { version: file, seen } = keptOf(data)
     this.entries = []
+    this.begun = 0
     this.base = data === null ? null : { seq: version, version: file }
     this.end = version
     this.kept = version
     for (const [client, count] of Object.entries(seen)) this.see(client, count)
   }
 
-  add(entry: Entry): boolean {
-    if (entry.seq <= this.end) return false
+  add(told: Entry): Entry | null {
+    if (told.seq <= this.end) return null
+    const { step } = told
+    if (step?.kind === 'begin') this.begun = told.seq
+    const entry = step?.kind === 'mark' && step.mark.upto < this.begun ? { ...told, step: null } : told
     this.end = entry.seq
     this.entries.push(entry)
     this.size += 1
     const [client = '', count = ''] = entry.batch.split('.')
     this.see(client, Number(count))
-    return true
+    return entry
   }
 
   has(batch: string): boolean {

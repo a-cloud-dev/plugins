@@ -2,7 +2,7 @@ import type { LiveRoom } from '@a-cloud/ui/surface'
 import type { Bell } from '../core/bell.ts'
 import { entryOf, type Entry, type Log } from './log.ts'
 
-export type Sending = 'stored' | 'refused' | 'closed'
+export type Sending = 'stored' | 'refused' | 'closed' | 'late'
 type Desk = {
   readonly room: () => LiveRoom | null
   readonly log: Log
@@ -12,6 +12,7 @@ type Desk = {
   readonly onFull: () => void
   readonly onCut: (isCut: boolean) => void
   readonly retry: number
+  readonly crowd: () => number
 }
 
 const SLOWEST = 15
@@ -24,23 +25,30 @@ export class Sender {
 
   constructor(private desk: Desk) {}
 
-  async send(text: string, batch: string): Promise<Sending> {
+  async send(text: string, batch: string, isFirst = false): Promise<Sending> {
     let missed = 0
     let behind = 0
+    let after = 0
     while (!this.isShut) {
       const room = this.desk.room()
       if (!room) return 'closed'
       if (this.desk.log.has(batch)) return 'stored'
       try {
-        const { outcome, version } = await room.send([text], { after: this.desk.log.end, batch })
+        const { outcome, version } = await room.send([text], { after: Math.max(after, this.desk.log.end), batch })
         missed = 0
         this.cut(false)
         if (outcome === 'stored') return this.stored(text, batch, version)
-        if (outcome === 'full') this.desk.onFull()
-        const isThere = () => this.isShut || this.desk.log.end >= version
-        await this.desk.bell.until(outcome === 'full' ? () => this.isShut : isThere, outcome === 'full' ? this.desk.retry * 2 : this.desk.retry * LATE)
+        if (outcome === 'behind' && isFirst) {
+          await this.desk.bell.until(() => this.isShut || this.desk.log.end >= version, this.desk.retry * LATE)
+          return 'late'
+        }
+        after = outcome === 'behind' ? version : 0
+        if (outcome === 'full') {
+          this.desk.onFull()
+          await this.rest(this.desk.retry * 2)
+        }
         behind += 1
-        if (behind > 1) await this.rest(Math.random() * Math.min(behind, 8) * 30)
+        if (behind > 1) await this.rest(Math.random() * Math.min(behind, 8) * (10 + this.desk.crowd() * 10))
       } catch {
         missed += 1
         if (missed >= TRIES && (await this.desk.answers())) return 'refused'

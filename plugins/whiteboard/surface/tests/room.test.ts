@@ -33,6 +33,16 @@ describe('several people on one board', () => {
     await until(() => saved(drive, pick(desks, 0)))
   })
 
+  it('store at once though what others did arrives late', async () => {
+    const hall = new Hall()
+    const desks = await together(hall, new Drive(), ['1', '2', '3', '4', '5'])
+    hall.late = 400
+    hall.asked = 0
+    desks.forEach(({ change }, nth) => change(adding(many(3, `new${nth}-`))))
+    await until(() => hall.head >= 5, 300)
+    await until(() => isEven(desks) && pick(desks, 0).board.size === 15)
+  })
+
   it('keep both values when two people change one thing in two ways', async () => {
     const desks = await together(new Hall(), new Drive([box('a')]), ['1', '2'])
     pick(desks, 0).change(setting([['a', { x: 300 }]]))

@@ -9,15 +9,13 @@ import { isRecord, numberOf, parsed, patchOf, slim, thingOf } from '../model/che
 import { bounds, type Point, type Rect } from '../model/geometry.ts'
 import { thinned, type Plain, type Thing } from '../model/thing.ts'
 
-type Peer = { name: string; colour: string; at: Point | null; aim: Point | null; view: Rect | null; lifted: Map<string, Thing>; heard: number; until: number }
-type Shape = { readonly p: readonly number[] | null; readonly v: readonly number[]; readonly l: readonly Plain[] | null }
+type Peer = { name: string; colour: string; at: Point | null; aim: Point | null; view: Rect | null; edits: string | null; lifted: Map<string, Thing>; heard: number; until: number }
+type Shape = { readonly p: readonly number[] | null; readonly v: readonly number[]; readonly l: readonly Plain[] | null; e: string | null }
 
 const MOST_BYTES = 3600
 const STILL_MS = 12_000
 const AFTER_MS = 800
 const EVERY_MS = 90
-const CROWD = 8
-const CROWD_MS = 200
 const KEYS = ['x', 'y', 'w', 'h', 'angle', 'points', 'size', 'opacity', 'fixed', 'start', 'end']
 
 const size = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length
@@ -34,8 +32,10 @@ export class Peers {
   following: string | null = null
   onFollowed: () => void = () => undefined
   private peers = new Map<string, Peer>()
-  private mine: Shape = { p: null, v: [], l: null }
+  private mine: Shape = { p: null, v: [], l: null, e: null }
   private last = ''
+  private isTelling = false
+  private there: ReadonlySet<string> = new Set()
   private timer: ReturnType<typeof setTimeout> | null = null
   private own: readonly Thing[] = []
 
@@ -55,6 +55,16 @@ export class Peers {
     this.tell()
   }
 
+  writing(id: string | null): void {
+    this.mine = { ...this.mine, e: id }
+    this.tell()
+  }
+
+  writerOf(id: string): string | null {
+    for (const { edits, name } of this.peers.values()) if (edits === id) return name
+    return null
+  }
+
   lift(things: readonly Thing[]): void {
     this.own = things
     this.mine = { ...this.mine, l: things.length > 0 ? preview(things, this.board.get) : null }
@@ -67,13 +77,14 @@ export class Peers {
     const data = typeof told === 'string' ? parsed(told) : null
     if (!member || !isRecord(data)) return
     const known = this.peers.get(from)
-    const peer: Peer = known ?? { name: member.name, colour: this.colourOf(avatarLook(member.name).signal), at: null, aim: null, view: null, lifted: new Map(), heard: 0, until: 0 }
+    const peer: Peer = known ?? { name: member.name, colour: this.colourOf(avatarLook(member.name).signal), at: null, aim: null, view: null, edits: null, lifted: new Map(), heard: 0, until: 0 }
     peer.heard = Date.now()
     if (Array.isArray(data.p)) {
       peer.aim = { x: numberOf(data.p[0]), y: numberOf(data.p[1]) }
       peer.at ??= peer.aim
     } else peer.at = peer.aim = null
     if (Array.isArray(data.v) && data.v.length === 4) peer.view = { x: numberOf(data.v[0]), y: numberOf(data.v[1]), w: numberOf(data.v[2], 1), h: numberOf(data.v[3], 1) }
+    peer.edits = typeof data.e === 'string' ? data.e : null
     this.peers.set(from, peer)
     if (Array.isArray(data.l)) {
       peer.lifted = new Map(data.l.slice(0, 200).flatMap((raw: unknown) => this.raised(raw)))
@@ -130,12 +141,13 @@ export class Peers {
 
   private gone(): void {
     const there = new Set(this.room.members.others.map(({ member }) => member))
+    if ([...there].some((id) => !this.there.has(id))) this.last = ''
+    this.there = there
     for (const id of this.peers.keys()) if (!there.has(id)) this.peers.delete(id)
     if (this.following && !this.room.members.others.some(({ key }) => key === this.following)) {
       this.following = null
       this.onFollowed()
     }
-    this.last = ''
     this.relift()
     this.tell()
   }
@@ -145,11 +157,18 @@ export class Peers {
     if (others.length === 0) return
     this.timer ??= setTimeout(() => {
       this.timer = null
-      const text = JSON.stringify(this.mine)
-      if (text === this.last || this.room.store.get().state !== 'open') return
-      this.last = text
-      void this.room.live?.signal(text).catch(() => undefined)
-    }, (others.length >= CROWD ? CROWD_MS : EVERY_MS) * windows)
+      if (!this.isTelling) void this.say()
+    }, this.room.members.apart(EVERY_MS) * windows)
+  }
+
+  private async say(): Promise<void> {
+    const text = JSON.stringify(this.mine)
+    if (text === this.last || this.room.store.get().state !== 'open') return
+    this.last = text
+    this.isTelling = true
+    await this.room.live?.signal(text).catch(() => (this.last = ''))
+    this.isTelling = false
+    if (JSON.stringify(this.mine) !== text) this.tell()
   }
 
   under(pen: Pen, view: View): void {
@@ -166,11 +185,12 @@ export class Peers {
 
   over(pen: Pen, view: View): void {
     let isMoving = false
+    const pull = this.room.members.others.length > 6 ? 0.15 : 0.35
     for (const peer of this.peers.values()) {
       if (!peer.at || !peer.aim || Date.now() - peer.heard > STILL_MS) continue
       const [dx, dy] = [peer.aim.x - peer.at.x, peer.aim.y - peer.at.y]
       const isNear = Math.hypot(dx, dy) * view.zoom < 0.5
-      peer.at = isNear ? peer.aim : { x: peer.at.x + dx * 0.35, y: peer.at.y + dy * 0.35 }
+      peer.at = isNear ? peer.aim : { x: peer.at.x + dx * pull, y: peer.at.y + dy * pull }
       isMoving ||= !isNear
       arrow(pen, toScreen(peer.at, view), peer)
     }

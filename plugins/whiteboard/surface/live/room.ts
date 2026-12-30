@@ -43,6 +43,7 @@ export class Room {
       onFull: () => this.keeper.full(),
       onCut: (isCut) => this.look(isCut),
       retry: this.times.retry,
+      crowd: () => this.members.others.length,
     })
     const { board, shelf } = parts
     const shared: Shared = { board, shelf, log: this.log, bell: this.bell, members: this.members, sender: this.sender, store: this.store, times: this.times, live: () => this.live, isSettled: () => this.isSettled }
@@ -137,8 +138,9 @@ export class Room {
     this.members.now()
   }
 
-  private take(entry: Entry): void {
-    if (!this.log.add(entry)) return
+  private take(told: Entry): void {
+    const entry = this.log.add(told)
+    if (!entry) return
     if (this.isSettled) this.apply(entry)
     this.bell.ring()
   }
@@ -204,7 +206,7 @@ export class Room {
     if (this.isAnchored) return
     const wasSettled = this.isSettled
     const isWiped = this.log.isBlank
-    if ((await this.begin(beginText(this.content.version))) !== 'stored') return
+    if ((await this.begin(beginText(this.content.version), true)) !== 'stored') return
     const at = this.log.anchor(this.content.version)
     if (at === null) return
     let loose: Changes = wasSettled || isWiped ? this.parts.board.unsaved() : this.log.loose(at)
@@ -215,9 +217,9 @@ export class Room {
     }
   }
 
-  private begin(text: string) {
+  private begin(text: string, isFirst = false) {
     this.begun += 1
-    return this.sender.send(text, `${this.key}b.${this.begun}`)
+    return this.sender.send(text, `${this.key}b.${this.begun}`, isFirst)
   }
 
   private sit(at: number): void {

@@ -29,6 +29,7 @@ export class Pointer {
     host.addEventListener('pointerleave', () => this.told.onPoint(null))
     host.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false })
     host.addEventListener('wheel', (event) => this.wheel(event), { passive: false })
+    addEventListener('wheel', (event) => event.ctrlKey && event.preventDefault(), { passive: false })
     host.addEventListener('contextmenu', (event) => {
       event.preventDefault()
       if (event.button === 2 && !event.ctrlKey) this.menu(event)

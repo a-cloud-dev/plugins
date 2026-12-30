@@ -1,22 +1,21 @@
 import type { LiveMember, LiveRoom } from '@a-cloud/ui/surface'
-import type { Json } from '@a-cloud/ui/protocol'
 import { isRecord, parsed, textOf } from '../model/check.ts'
 import { Store } from '../core/store.ts'
 
-export type Member = { readonly member: string; readonly person: string; readonly name: string; readonly key: string; readonly writes: boolean; readonly ready: boolean; readonly about: Record<string, unknown> }
+export type Member = { readonly member: string; readonly person: string; readonly name: string; readonly key: string; readonly writes: boolean; readonly ready: boolean }
 const EVERY_MS = 300
+const EACH_MS = 40
 
 function memberOf({ member, person, name, state }: LiveMember): Member[] {
   const told = state === null ? null : parsed(state)
   if (!isRecord(told)) return []
-  return [{ member, person, name, key: textOf(told.key, 40), writes: told.w === true, ready: told.r === true, about: isRecord(told.about) ? told.about : {} }]
+  return [{ member, person, name, key: textOf(told.key, 40), writes: told.w === true, ready: told.r === true }]
 }
 
 export class Members {
   readonly store = new Store<{ all: readonly Member[] }>({ all: [] })
   ready = false
   writes = false
-  private about: Json = {}
   private last = ''
   private timer: ReturnType<typeof setTimeout> | null = null
 
@@ -53,16 +52,15 @@ export class Members {
     return Math.max(1, this.all.filter(({ person }) => person === mine).length)
   }
 
-  say(about: Json): void {
-    this.about = about
-    this.tell()
+  apart(ms: number): number {
+    return Math.max(ms, this.others.length * EACH_MS)
   }
 
   tell(): void {
     this.timer ??= setTimeout(() => {
       this.timer = null
       this.now()
-    }, EVERY_MS)
+    }, this.apart(EVERY_MS))
   }
 
   again(): void {
@@ -71,7 +69,7 @@ export class Members {
   }
 
   now(): void {
-    const state = { key: this.key, w: this.writes, r: this.ready, about: this.about }
+    const state = { key: this.key, w: this.writes, r: this.ready }
     const text = JSON.stringify(state)
     if (text === this.last) return
     this.last = text
@@ -81,7 +79,7 @@ export class Members {
   async answers(): Promise<boolean> {
     const room = this.room()
     if (!room) return false
-    return room.presence({ key: this.key, w: this.writes, r: this.ready, about: this.about }).then(
+    return room.presence({ key: this.key, w: this.writes, r: this.ready }).then(
       () => true,
       () => false,
     )
