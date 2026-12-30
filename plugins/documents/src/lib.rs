@@ -8,6 +8,7 @@ mod model;
 mod order;
 mod parts;
 pub mod pdf;
+mod programs;
 mod queue;
 pub mod reading;
 mod recital;
@@ -15,7 +16,9 @@ mod shelf;
 mod source;
 mod words;
 
-pub use model::{Desk, Document, Filing, Label, Paper, Place, Rule, Sheet, Source, Tagged, View};
+pub use model::{
+    Desk, Document, Filing, Label, Marks, Paper, Place, Rule, Sheet, Source, Tagged, View,
+};
 pub use shelf::Shelf;
 
 #[acloud::pages]
@@ -236,6 +239,11 @@ mod screens {
         shelf::drop_view(id.get())?;
         Ok(done())
     }
+}
+
+#[acloud::serve]
+fn programs_ask(request: acloud::serve::Served) -> acloud::Result<acloud::http::Response> {
+    programs::served(&request)
 }
 
 #[acloud::events]

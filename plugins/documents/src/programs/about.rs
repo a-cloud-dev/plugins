@@ -1,0 +1,166 @@
+use acloud::Actor;
+use acloud::db::statement;
+use acloud::prelude::*;
+use acloud::serde_json::{Map, Value, json};
+
+use super::labels::Labels;
+use super::marks::INBOX;
+use super::{ME, address, answer, whole};
+use crate::shelf::{Group, Order, Show, Wanted, state, views as kept};
+use crate::source::look;
+
+const PLACES: [&str; 13] = [
+    "correspondents",
+    "custom_fields",
+    "document_types",
+    "documents",
+    "groups",
+    "saved_views",
+    "statistics",
+    "storage_paths",
+    "tags",
+    "tasks",
+    "ui_settings",
+    "users",
+    "workflows",
+];
+const RIGHTS: [&str; 19] = [
+    "view_document",
+    "add_document",
+    "change_document",
+    "view_correspondent",
+    "add_correspondent",
+    "change_correspondent",
+    "delete_correspondent",
+    "view_documenttype",
+    "add_documenttype",
+    "change_documenttype",
+    "delete_documenttype",
+    "view_tag",
+    "add_tag",
+    "change_tag",
+    "delete_tag",
+    "view_savedview",
+    "view_paperlesstask",
+    "view_uisettings",
+    "view_user",
+];
+
+pub fn places() -> Result<Response> {
+    let home = address()?;
+    let places = PLACES.map(|place| (place.to_owned(), json!(format!("{home}/{place}/"))));
+    Ok(answer(
+        200,
+        &Value::Object(places.into_iter().collect::<Map<_, _>>()),
+    ))
+}
+
+fn user(me: &Actor) -> Value {
+    json!({
+        "id": ME,
+        "username": me.account.clone().unwrap_or_else(|| me.name.clone()),
+        "first_name": me.name,
+        "last_name": "",
+        "is_active": true,
+        "is_staff": false,
+        "is_superuser": false,
+        "groups": [],
+        "user_permissions": RIGHTS,
+    })
+}
+
+fn numbers(person: &str) -> Result<Value> {
+    look()?;
+    let state = state(person)?;
+    let labels = Labels::of(person, false)?;
+    Ok(json!({
+        "documents_total": state.all,
+        "documents_inbox": state.open,
+        "inbox_tag": INBOX,
+        "inbox_tags": [INBOX],
+        "document_file_type_counts": [
+            { "mime_type": "application/pdf", "mime_type_count": state.all },
+        ],
+        "tag_count": labels.many(Group::Tag),
+        "correspondent_count": labels.many(Group::Sender),
+        "document_type_count": labels.many(Group::Kind),
+        "storage_path_count": 0,
+    }))
+}
+
+pub fn rest(me: &Actor, place: &[&str]) -> Result<Response> {
+    let told = match place {
+        ["ui_settings"] => json!({
+            "user": user(me),
+            "settings": {},
+            "permissions": RIGHTS,
+        }),
+        ["statistics"] => numbers(&me.id)?,
+        ["users"] => whole(vec![user(me)]),
+        ["users", "1"] => user(me),
+        ["storage_paths" | "custom_fields" | "groups" | "workflows"] => whole(Vec::new()),
+        _ => return Err(Error::not_found()),
+    };
+    Ok(answer(200, &told))
+}
+
+fn rules(wanted: &Wanted, labels: &Labels) -> Option<Vec<Value>> {
+    let is_plain = matches!(wanted.show, None | Some(Show::All | Show::Open));
+    if !is_plain || wanted.place.is_some() || wanted.class.is_some() {
+        return None;
+    }
+    let mark = |id: Option<i64>| {
+        let mark = id.and_then(|id| labels.mark(id));
+        mark.map(|mark| mark.to_string())
+    };
+    let words = Some(wanted.words.clone()).filter(|words| !words.is_empty());
+    let is_open = (wanted.show == Some(Show::Open)).then(|| "true".to_owned());
+    let rules = [
+        (3, mark(wanted.sender)),
+        (4, mark(wanted.kind)),
+        (5, is_open),
+        (6, mark(wanted.tag)),
+        (20, words),
+        (43, wanted.to.clone()),
+        (44, wanted.from.clone()),
+    ];
+    let rules = rules
+        .into_iter()
+        .filter_map(|(kind, value)| Some(json!({ "rule_type": kind, "value": value? })));
+    Some(rules.collect())
+}
+
+pub fn views(person: &str, is_german: bool, version: i64) -> Result<Response> {
+    let labels = Labels::of(person, is_german)?;
+    let marks: Vec<(i64, i64)> =
+        statement(r#"SELECT "id", "mark" FROM "view" WHERE "person" = $1 AND "mark" IS NOT NULL"#)
+            .bind(person.to_owned())
+            .rows()?;
+    let rows = kept(person)?.into_iter().filter_map(|view| {
+        let (_, mark) = marks.iter().find(|(id, _)| *id == view.id)?;
+        let (field, is_back) = match view.wanted.order {
+            Some(Order::Name) => ("title", false),
+            Some(Order::Oldest) => ("created", false),
+            Some(Order::Added) => ("added", true),
+            _ => ("created", true),
+        };
+        let mut shown = json!({
+            "id": mark,
+            "name": view.name,
+            "sort_field": field,
+            "sort_reverse": is_back,
+            "filter_rules": rules(&view.wanted, &labels)?,
+            "page_size": null,
+            "display_mode": null,
+            "display_fields": null,
+            "owner": ME,
+            "user_can_change": false,
+        });
+        if version == 9 {
+            shown["show_on_dashboard"] = json!(false);
+            shown["show_in_sidebar"] = json!(true);
+        }
+        Some(shown)
+    });
+    Ok(answer(200, &whole(rows.collect())))
+}

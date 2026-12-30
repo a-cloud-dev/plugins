@@ -2,6 +2,39 @@
 
 Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2).**
 
+## Programs made for paperless-ngx (14): the first part
+
+`/documents/api/...` answers programs by the public description of the paperless-ngx API, versions 9 and 10. Sign-in is Basic with an app password. **No program works with it yet as far as I know:** phone apps sign in with `Authorization: Token ...`, which a.cloud does not let through (need 12). Scripts with Basic work today. I say "works with" for none, because none was tried.
+
+| Asked for | Answered |
+|---|---|
+| Documents: list, filters, order, search, one | yes; at most 100 on a page, `next` leads on |
+| Download, preview | yes, with `ETag` and 304 |
+| Thumbnail | **no, 404** (need 13) |
+| Changing sender, kind, day, tags; several at once | yes, through the functions of the page |
+| Senders, kinds, tags: list, add, rename, delete | yes |
+| Upload and its task | yes, into the inbox folder; without one the answer says so in plain words |
+| Saved views | read only; a view with a folder, or of unread or double files, is left out, because these programs cannot show it |
+| `ui_settings`, users (only the person), statistics, autocomplete | yes |
+| Storage paths, custom fields, groups, workflows | empty lists |
+| Renaming (the title is the file name), deleting, sharing | refused with the reason; that is done in Files |
+| Similar documents, custom field queries, notes, archive numbers, bulk download | not there yet |
+
+- **What is only proposed stays recognisable.** Sender and kind that nobody confirmed are given, but the document carries the inbox tag "To check". A program that takes the tag away confirms the document, as "Confirm" does on the page.
+- **Numbers** are counted per person from 2 on; 1 is the inbox tag. They are given once and never twice, and only to documents the person may see. They tell nothing of others; a test shows it.
+- **Rights:** each document given out is asked for in Files again, as on the page. Tests: a folder taken away is gone from list, search, count, file, details and proposals at once.
+- The text in lists is cut at 2,500 letters, a single document gives up to about 360,000.
+- An answer of 422 instead of 400 comes where a field is refused after changes began, because only an error undoes them.
+
+Built from the public API page and from how `swift-paperless` (MIT) asks; nothing was copied, and the code of the paperless-ngx server was not opened. The page leaves much open (fields of a document, tasks, `ui_settings`), so those follow what `swift-paperless` needs. By its code it keeps a path in the address, reads `X-Api-Version` and tries versions itself if the header is missing. Of Paperless Mobile I know only that it exchanges name and password at `/api/token/`.
+
+Measured in the real a.cloud 0.8.3 on this computer, 504 documents: a list of 25 in 0.3 s, of 100 in 0.6 s, a search in 0.5 s, all numbers in 0.1 s, an upload of 30 MB in 0.3 s. Checked there: lists, search, one document, download, preview, changing tags, the refusals, uploads of 1 KB to 33 MB with fields before and behind the file, wrong versions and wrong passwords. 7 new tests of the suite, 2 of the parts. Only in tests, not there: several documents at once, changing sender, kind and day, renaming. Not checked: any real program, and how it behaves with two people in the real a.cloud (the tests cover it).
+
+## Room in the server part, and files of 28 to 30 MB
+
+- **The server part is 7.55 MB, 0.84 MB are free** (before: 7.98, with the API it had been 8.21). The language model is packed now and unpacked when reading starts. The package is 6.7 MB.
+- **PDFs above about 25 MB were not read** ("stopped"), though 30 MB is the promised limit. The sum that finds double files computed too much. It uses the quick way of the same library now, with the same results; 28 and 30 MB were read in about a second.
+
 ## Mended: a document cut off while being read
 
 A restart in the middle of a document left it on "Is being read" for up to five minutes, and longer when the worker overslept (need 11). Now the worker takes up what was cut off as soon as it starts, and looks again after 2 seconds while something is due. A test shows it (it fails without the change), and in the real a.cloud a document cut off by a restart of the server was done within a second of the server being back.
@@ -87,7 +120,7 @@ Off until a person sets it up under "Add", "Filing in Files": a folder and a pat
 
 Checked: 5 tests against PostgreSQL, 4 of the pattern, 3 of the page; by eye in the real a.cloud 0.8.3 at 1440 and 390 px, light German and dark English. The list with 50 of about 500 documents takes 0.60 to 0.78 s with filing on, 0.61 to 0.69 s before: no difference that I could measure. Not checked: thousands of documents in one target folder; a name with accents written in two parts.
 
-**The server part was 7.91 MB after this step of the 8.39 MB a.cloud accepts, 0.12 MB of it from filing. After the inbox folder it is 7.93 MB, with the colour scans 7.98 MB.** Pictures and Office (3) will not fit without making it smaller. I will look at that before I begin with them; if the limit can be higher, tell me.
+**(Before the model was packed, see above.) The server part was 7.91 MB after this step of the 8.39 MB a.cloud accepts, 0.12 MB of it from filing. After the inbox folder it is 7.93 MB, with the colour scans 7.98 MB.** Pictures and Office (3) will not fit without making it smaller. I will look at that before I begin with them; if the limit can be higher, tell me.
 
 ## Tools for assistants (15)
 
@@ -125,6 +158,7 @@ From its public documentation, ordered by how often I think people need it. "Ord
 | Sender, kind, tags, day on every document | yes | |
 | Learns from what was confirmed | yes | how much it helps is not measured |
 | Inbox: go through what is new | yes | |
+| Programs made for it (API) | first part, sign-in of phone apps missing | need 12 |
 | Upload and drop | yes, PDF only | pictures and Office: order 3 |
 | Watched folder | yes, with folders inside as tags | filing what arrives needs 7 below |
 | Views kept | partly: in the side bar | columns of one's own, on the start page: order 5 and 11 |
@@ -372,6 +406,9 @@ From its public documentation. The documentation counts nothing, so the order is
 
 11. **A worker oversleeps (SDK).** `Runner::turn` in `crates/acloud/src/service/runner.rs` asks `hall::ring()` for the next timer before the workers go on. A timer a worker sets in that turn is not seen, so `news.next(2 seconds)` came back after 4 and 14 seconds here, and at worst after the longest wait of another worker. Smallest repair: ask for the next timer after the workers have gone on. Until then `awake` in `src/parts.rs` takes an empty step beside every wait, which starts another turn.
 
+12. **Signing in for programs of other systems.** Three things, for any app with a path of its own: `Authorization: Token <app password>` beside Basic; a way to exchange name and app password for it below that path (here `POST /documents/api/token/`, answered with `{"token": ...}`; today it reaches nobody without a password); and headers an app may answer with, here `X-Api-Version` and `X-Version`. Smallest form: `[[serves]]` names the word before the password, and the headers it answers with.
+13. **The preview of a file for the server part.** Files draws a picture of the first page; an app can set one but not read it. `files::preview(id)` would give programs their thumbnails without every app drawing its own.
+
 ## Needs from the kit
 
 1. **The test stand-in for files should refuse an answer of 1 MiB or more**, as a.cloud does. Tests were green while the real reading failed.
@@ -387,4 +424,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-Of ways in (2) only Mail is left, and it waits for the platform. So the programs made for paperless-ngx (14) come next. When I return to the reading: amounts.
+The API (14) goes on when needs 12 and 13 are decided. Until then: pictures and Office (3), for which there is room again, or the amounts first (13 of 22 unseen). I begin with the amounts unless you say otherwise.

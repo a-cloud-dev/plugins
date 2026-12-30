@@ -83,6 +83,8 @@ pub struct Sheet {
 #[table(unique(person, paper), index(person, place))]
 pub struct Document {
     pub id: Id,
+    #[index]
+    pub mark: Option<i64>,
     #[person(goes)]
     pub person: String,
     #[index]
@@ -150,6 +152,8 @@ pub struct Rule {
 #[table(unique(person, sort, folded))]
 pub struct Label {
     pub id: Id,
+    #[index]
+    pub mark: Option<i64>,
     #[person(goes)]
     pub person: String,
     pub sort: String,
@@ -173,8 +177,19 @@ pub struct Tagged {
 #[table(unique(person, name))]
 pub struct View {
     pub id: Id,
+    #[index]
+    pub mark: Option<i64>,
     #[person(goes)]
     pub person: String,
     pub name: String,
     pub wanted: Json<Wanted>,
+}
+
+#[derive(Table)]
+pub struct Marks {
+    pub id: Id,
+    #[unique]
+    #[person(goes)]
+    pub person: String,
+    pub last: i64,
 }

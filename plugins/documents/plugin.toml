@@ -1,0 +1,3 @@
+[[serves]]
+path = "/documents"
+name = { en = "Documents in programs made for paperless-ngx", de = "Dokumente in Programmen, die für paperless-ngx gemacht sind" }

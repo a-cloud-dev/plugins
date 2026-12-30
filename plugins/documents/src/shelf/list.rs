@@ -37,8 +37,10 @@ type Found = (
     i64,
 );
 
-const FIND: &str = r#"WITH "mine" AS (
-        SELECT d."id", d."paper", d."settled", d."added", d."aside",
+macro_rules! mine {
+    () => {
+        r#"WITH "mine" AS (
+        SELECT d."id", d."mark", d."paper", d."settled", d."added", d."aside",
                CASE WHEN strpos(d."settled", 's') > 0 THEN d."sender" ELSE d."guessed_sender" END AS "sender",
                CASE WHEN strpos(d."settled", 'k') > 0 THEN d."kind" ELSE d."guessed_kind" END AS "kind",
                CASE WHEN strpos(d."settled", 'k') = 0 AND d."guessed_kind" IS NULL THEN w."facts"->>'kind'
@@ -46,11 +48,19 @@ const FIND: &str = r#"WITH "mine" AS (
                coalesce(CASE WHEN strpos(d."settled", 'd') > 0 THEN d."date" ELSE w."day" END,
                         to_char(w."changed", 'YYYY-MM-DD')) AS "day",
                w."file", w."name", w."folded", w."state", w."reason", w."pages",
+               w."size", w."changed",
                CASE WHEN w."print" IS NULL THEN 1
                     ELSE count(*) OVER (PARTITION BY w."print") END AS "copies"
         FROM "document" d JOIN "place" p ON p."id" = d."place" JOIN "paper" w ON w."id" = d."paper"
         LEFT JOIN "label" l ON l."id" = CASE WHEN strpos(d."settled", 'k') > 0 THEN d."kind" ELSE d."guessed_kind" END
-        WHERE d."person" = $1 AND p."person" = $1 AND (NOT p."mixed" OR p."checked" > $2)),
+        WHERE d."person" = $1 AND p."person" = $1 AND (NOT p."mixed" OR p."checked" > $2))"#
+    };
+}
+pub(crate) use mine;
+
+macro_rules! said {
+    () => {
+        r#",
     "word" AS (
         (SELECT w.word AS "text", w.place AS "at", true AS "wanted"
          FROM jsonb_array_elements_text($3) WITH ORDINALITY AS w(word, place) LIMIT 8)
@@ -65,7 +75,15 @@ const FIND: &str = r#"WITH "mine" AS (
         FROM "mine" m JOIN "sheet" s ON s."paper" = m."paper"
         JOIN "word" w ON strpos(s."folded", w."text") > 0),
     "met" AS (SELECT "id", count(*) AS "many" FROM "said" WHERE "wanted" GROUP BY "id")
-    SELECT m."id", m."paper", m."file", m."name", m."day", m."state", m."reason", m."pages",
+"#
+    };
+}
+pub(crate) use said;
+
+const FIND: &str = concat!(
+    mine!(),
+    said!(),
+    r#"    SELECT m."id", m."paper", m."file", m."name", m."day", m."state", m."reason", m."pages",
            m."sender", m."kind", m."copies", count(*) OVER ()
     FROM "mine" m
     WHERE ($5::bigint IS NULL OR m."sender" = $5)
@@ -88,7 +106,8 @@ const FIND: &str = r#"WITH "mine" AS (
              CASE WHEN $12 = 'name' THEN m."folded" END,
              CASE WHEN $12 = 'added' THEN m."added" END DESC,
              m."day" DESC, m."id" DESC
-    LIMIT $13 OFFSET $14"#;
+    LIMIT $13 OFFSET $14"#
+);
 
 pub fn find(person: &str, wanted: &Wanted, words: &Words) -> Result<Vec<Hit>> {
     let part = wanted.part.unwrap_or_default().clamp(0, 10_000);

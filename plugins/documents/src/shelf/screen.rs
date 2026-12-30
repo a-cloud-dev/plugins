@@ -147,7 +147,8 @@ fn rows(
         Some(plan) => proposals(person, plan, &writable.collect())?,
         None => BTreeMap::new(),
     };
-    let mut found: BTreeMap<i64, Passage> = passages(&hits, words)?.into_iter().collect();
+    let papers: Vec<i64> = hits.iter().map(|hit| hit.paper).collect();
+    let mut found: BTreeMap<i64, Passage> = passages(&papers, words)?.into_iter().collect();
     let ids: Vec<i64> = hits.iter().map(|hit| hit.id).collect();
     let tagged: Vec<(i64, i64)> = statement(
         r#"SELECT "document", "label" FROM "tagged"

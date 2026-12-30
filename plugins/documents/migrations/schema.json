@@ -1,5 +1,5 @@
 {
-  "migration": 5,
+  "migration": 6,
   "floor": 0,
   "tables": [
     {
@@ -42,6 +42,14 @@
     {
       "name": "document",
       "columns": [
+        {
+          "name": "mark",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
         {
           "name": "person",
           "type": "text",
@@ -274,6 +282,14 @@
       "name": "label",
       "columns": [
         {
+          "name": "mark",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
           "name": "person",
           "type": "text",
           "nullable": false,
@@ -320,6 +336,27 @@
           "sort",
           "folded"
         ]
+      ]
+    },
+    {
+      "name": "marks",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "last",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
       ]
     },
     {
@@ -788,6 +825,14 @@
     {
       "name": "view",
       "columns": [
+        {
+          "name": "mark",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
         {
           "name": "person",
           "type": "text",

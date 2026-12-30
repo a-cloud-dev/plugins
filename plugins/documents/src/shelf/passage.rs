@@ -1,7 +1,6 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::list::Hit;
 use crate::folded::Folded;
 use crate::words::Words;
 
@@ -17,11 +16,10 @@ pub struct Passage {
     pub page: i64,
 }
 
-pub fn passages(hits: &[Hit], words: &Words) -> Result<Vec<(i64, Passage)>> {
-    if hits.is_empty() || words.wanted.is_empty() {
+pub fn passages(papers: &[i64], words: &Words) -> Result<Vec<(i64, Passage)>> {
+    if papers.is_empty() || words.wanted.is_empty() {
         return Ok(Vec::new());
     }
-    let papers: Vec<i64> = hits.iter().map(|hit| hit.paper).collect();
     let found: Vec<(i64, i64, String, String)> = statement(
         r#"SELECT f."paper", f."number", f."word",
                   substr(f."text", greatest(1, (f."at" * f."long") / f."short" - 400)::int, 1000)
@@ -37,7 +35,7 @@ pub fn passages(hits: &[Hit], words: &Words) -> Result<Vec<(i64, Passage)>> {
                        FROM jsonb_array_elements_text($1) AS p(paper))) f
            WHERE f."rank" = 1"#,
     )
-    .bind(Json(papers))
+    .bind(Json(papers.to_vec()))
     .bind(Json(words.wanted.clone()))
     .rows()?;
     Ok(found

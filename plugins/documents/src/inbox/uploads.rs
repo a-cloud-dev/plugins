@@ -34,7 +34,7 @@ pub struct Brought {
     pub refused: Vec<Refused>,
 }
 
-fn is_pdf(blob: &Blob) -> Result<bool> {
+pub fn is_pdf(blob: &Blob) -> Result<bool> {
     let head = blob.read(0, HEAD)?;
     Ok(head.windows(5).any(|part| part == b"%PDF-"))
 }
@@ -50,9 +50,9 @@ fn named(name: &str, turn: usize) -> String {
     }
 }
 
-fn put(folder: &str, blob: &Blob) -> Result<Entry> {
+fn put(folder: &str, (name, blob): (&str, &Blob)) -> Result<Entry> {
     for turn in 0..MOST_NAMES {
-        match files::create(folder, &named(&blob.name, turn), blob) {
+        match files::create(folder, &named(name, turn), blob) {
             Err(error) if matches!(error.kind(), ErrorKind::Conflict) => {}
             made => return made,
         }
@@ -72,7 +72,7 @@ pub fn bring() -> Result<Brought> {
     let mut added = Vec::new();
     for blob in pages::files() {
         let why = if is_pdf(&blob)? {
-            match put(&folder.id, &blob) {
+            match put(&folder.id, (&blob.name, &blob)) {
                 Ok(entry) => {
                     added.push(entry);
                     continue;
@@ -90,6 +90,16 @@ pub fn bring() -> Result<Brought> {
     brought.added = i64::try_from(added.len()).unwrap_or(i64::MAX);
     take_in(&person, &folder.id, &added)?;
     Ok(brought)
+}
+
+pub fn bring_one(person: &str, name: &str, blob: &Blob) -> Result<Option<String>> {
+    let Some(folder) = open_desk(person)? else {
+        return Ok(None);
+    };
+    let entry = put(&folder.id, (name, blob))?;
+    let file = entry.id.clone();
+    take_in(person, &folder.id, &[entry])?;
+    Ok(Some(file))
 }
 
 fn take_in(person: &str, folder: &str, added: &[Entry]) -> Result<()> {

@@ -110,7 +110,8 @@ pub fn told(wanted: &Wanted, from: i64) -> Result<(Vec<Told>, Option<i64>)> {
     let (hits, next) = visible(find_from(&person, wanted, &words, from)?, from)?;
     let ids: Vec<i64> = hits.iter().map(|hit| hit.id).collect();
     let mut facts = about(&ids)?;
-    let mut found = passages(&hits, &words)?;
+    let papers: Vec<i64> = hits.iter().map(|hit| hit.paper).collect();
+    let mut found = passages(&papers, &words)?;
     let names = groups(&person)?;
     let rows = hits.into_iter().map(|hit| {
         let about = facts.remove(&hit.id).unwrap_or_default();

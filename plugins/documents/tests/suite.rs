@@ -5,6 +5,7 @@ mod suite {
     mod inbox;
     mod order;
     mod privacy;
+    mod programs;
     mod queue;
     mod shelf;
     mod sources;

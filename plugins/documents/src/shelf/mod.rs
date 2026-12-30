@@ -16,13 +16,16 @@ use crate::facts::Class;
 pub use about::{About, Field, about};
 pub use fields::{Fields, NewRule, confirm, keep_rule, put_tag, set_fields, tag};
 pub use labels::{Group, change_label, drop_label, label};
+pub use list::state;
+pub(crate) use list::{mine, said};
+pub use passage::passages;
 pub use screen::{Shelf, screen};
 #[cfg(feature = "assistants")]
 pub(crate) use text::paper_of;
 pub use text::text;
 #[cfg(feature = "assistants")]
 pub use told::{Asked, Told, asked, names, told};
-pub use views::{drop_view, keep_view};
+pub use views::{drop_view, keep_view, views};
 
 #[data]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
