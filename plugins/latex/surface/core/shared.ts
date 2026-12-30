@@ -102,7 +102,11 @@ export class Shared {
 
   waiting(): string[] {
     const begun = [...this.begun].map(([f, t]) => JSON.stringify({ f, t }))
-    return [...begun, ...[...this.files].flatMap(([f, { kept }]) => (kept ? [JSON.stringify({ f, c: kept.toJSON() })] : []))]
+    return [...begun, ...[...this.files].flatMap(([f, { kept }]) => (kept ? [this.told(f, kept, this.isBringing.has(f))] : []))]
+  }
+
+  private told(f: string, changes: ChangeSet, isEnd: boolean): string {
+    return JSON.stringify({ f, c: changes.toJSON(), ...(isEnd ? { p: false } : {}) })
   }
 
   take(batch: string): string[] {
@@ -126,7 +130,7 @@ export class Shared {
       ;[held.sent, held.kept] = cut(held.kept, left)
       const isEnd = held.kept === null && this.partly.has(f) && this.isBringing.has(f)
       if (isEnd) this.ending.add(f)
-      operations.push(JSON.stringify({ f, c: held.sent.toJSON(), ...(isEnd ? { p: false } : {}) }))
+      operations.push(this.told(f, held.sent, isEnd))
       left -= bytesOf(operations.at(-1) ?? '')
     }
     return operations

@@ -2,6 +2,7 @@ import type { LiveMember, LiveRoom, SurfaceArea } from '@a-cloud/ui/surface'
 import type { ChangeSet, Text } from '@codemirror/state'
 import { Deciding, type Decided, type Decision } from './deciding.ts'
 import { paced } from './pace.ts'
+import { bytesOf } from './pieces.ts'
 import { settlesIn } from './settling.ts'
 import { Shared, type Arrived } from './shared.ts'
 
@@ -11,7 +12,7 @@ const PLACE_MS = 600
 const HOLD_MS = 150
 const STILL_MS = 5000
 const AGAIN_MS = 3000
-const MOST_LAST = 50_000
+const MOST_LAST = 55_000
 
 type Place = { file: string; from: number; to: number } | null
 
@@ -32,7 +33,7 @@ export class Room {
   readonly seat = named()
   private readonly shared = new Shared()
   private readonly deciding = new Deciding(this.shared)
-  private readonly surface: SurfaceArea
+  private readonly surface: Pick<SurfaceArea, 'live'>
   private readonly told: Told
   private room: LiveRoom | null = null
   private timer: ReturnType<typeof setTimeout> | null = null
@@ -50,7 +51,7 @@ export class Room {
   private isAsking = false
   private flight: { batch: string; after: number; operations: string[] } | null = null
 
-  constructor(surface: SurfaceArea, told: Told) {
+  constructor(surface: Pick<SurfaceArea, 'live'>, told: Told) {
     this.surface = surface
     this.told = told
   }
@@ -61,7 +62,13 @@ export class Room {
 
   get state(): { isDone: boolean; isOffline: boolean; isLosing: boolean } {
     const isDone = !this.deciding.isWaiting && !this.shared.isWaiting && !this.shared.hasMore && !this.isUnsettled
-    return { isDone, isOffline: this.hasFailed, isLosing: this.shared.waiting().join('').length > MOST_LAST }
+    const isStuck = this.hasFailed || this.isRefused || this.deciding.isWaiting
+    return { isDone, isOffline: this.hasFailed, isLosing: (this.isAsking || this.shared.hasMore || this.deciding.isWaiting) && (isStuck || !this.fits(this.shared.waiting())) }
+  }
+
+  private fits(more: readonly string[]): boolean {
+    const sent = this.isAsking ? (this.flight?.operations ?? []) : []
+    return bytesOf(JSON.stringify([...sent, ...more, ...more])) <= MOST_LAST
   }
 
   async join(project: string): Promise<void> {
@@ -155,10 +162,12 @@ export class Room {
 
   private readonly tellPlace = paced(() => void this.room?.presence(this.place && { ...this.place, seat: this.seat }).catch(() => undefined), PLACE_MS)
 
-  private readonly hold = paced(() => {
+  private readonly hold = paced(() => this.holdNow(), HOLD_MS)
+
+  private holdNow(): void {
     const more = this.shared.waiting()
-    if (more.length > 0 && more.join('').length <= MOST_LAST) void this.room?.last(more).catch(() => undefined)
-  }, HOLD_MS)
+    if (more.length > 0 && this.fits(more)) void this.room?.last(more).catch(() => undefined)
+  }
 
   private soon(delay = PAUSE_MS): void {
     this.timer ??= setTimeout(() => {
@@ -181,7 +190,10 @@ export class Room {
     const { batch, after, operations } = this.flight
     this.isAsking = true
     try {
-      const { outcome, version } = await this.room.send(operations, { after, batch })
+      const answer = this.room.send(operations, { after, batch })
+      this.holdNow()
+      this.told.onState()
+      const { outcome, version } = await answer
       this.isRefused = false
       const own = outcome === 'stored' ? this.shared.stored(batch, version) : []
       if (own.length > 0) this.told.onArrived(own)
@@ -196,6 +208,7 @@ export class Room {
       this.soon(AGAIN_MS)
     } finally {
       this.isAsking = false
+      this.holdNow()
     }
     this.told.onState()
   }
@@ -210,7 +223,8 @@ export class Room {
       this.hasFailed = false
       if (this.deciding.isWaiting) this.soon()
     } catch (cause) {
-      this.hasFailed = !isBusy(cause)
+      if (wasRefused(cause)) this.deciding.tooMuch()
+      else this.hasFailed = !isBusy(cause)
       this.soon(AGAIN_MS)
     } finally {
       this.isAsking = false
