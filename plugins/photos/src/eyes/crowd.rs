@@ -48,6 +48,10 @@ impl Traits {
         product(&self.0, &other.0)
     }
 
+    pub fn is_same_in_one_picture(&self, other: &Self, is_in_its_place: bool) -> bool {
+        self.likeness(other) >= if is_in_its_place { PERHAPS } else { ALIKE }
+    }
+
     pub fn is_child(&self) -> bool {
         let length = product(&self.0, &self.0).sqrt().max(f32::EPSILON);
         let lean = product(&self.0, &LEANING) / length + LEANING.get(LENGTH).unwrap_or(&0.0);

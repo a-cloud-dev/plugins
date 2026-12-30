@@ -183,6 +183,7 @@ CREATE TABLE "source" (
     "walked" boolean NOT NULL,
     "gone" timestamptz,
     "used" timestamptz,
+    "begun" timestamptz,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "source_person_folder_key" UNIQUE ("tenant", "person", "folder")
 );

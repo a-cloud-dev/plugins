@@ -2,12 +2,12 @@ use std::time::Duration;
 
 use acloud::ErrorKind;
 use acloud::db::statement;
-use acloud::files::{self, Entry, Listing};
+use acloud::files::{self, Entry};
 use acloud::prelude::*;
 
 use crate::fold::fold;
 use crate::tables::{NewWalk, Source, Walk};
-use crate::{kinds, sources};
+use crate::{kinds, open, sources};
 
 const AT_ONCE: u32 = 200;
 const CLAIM: Duration = Duration::from_secs(60);
@@ -41,23 +41,32 @@ pub fn go_on() -> Result<bool> {
     let Some(walk) = claimed()? else {
         return begin();
     };
+    if let Err(error) = step(&walk) {
+        acloud::log::warn!("a folder is walked again later: {error}");
+    }
+    Ok(true)
+}
+
+fn step(walk: &Walk) -> Result<()> {
     let Some(source) = Source::query().filter(Source::ID.eq(walk.source)).first()? else {
-        return Ok(true);
+        return Ok(());
     };
-    if !is_given(&source)? {
+    if !open::is_for(&source.person, &source.folder)? {
         statement(r#"DELETE FROM "walk" WHERE "source" = $1"#)
             .bind(source.id)
             .execute()?;
-        sources::is_missing(source.id)?;
-        return Ok(true);
+        return sources::is_missing(source.id);
     }
-    let listing = inside(&walk)?;
-    keep(&source, &walk, &listing.entries)?;
+    let listing = match files::children(Some(&walk.folder), walk.after.as_deref(), AT_ONCE) {
+        Ok(listing) => listing,
+        Err(error) if is_gone(&error) => return leave(&source, walk),
+        Err(error) => return Err(error),
+    };
+    keep(&source, walk, &listing.entries)?;
     match listing.next {
-        Some(after) => turn_page(&walk, &after)?,
-        None => leave(&source, &walk)?,
+        Some(after) => turn_page(walk, &after),
+        None => leave(&source, walk),
     }
-    Ok(true)
 }
 
 fn claimed() -> Result<Option<Walk>> {
@@ -75,11 +84,11 @@ fn claimed() -> Result<Option<Walk>> {
 
 fn begin() -> Result<bool> {
     let begun: Option<Source> = statement(
-        r#"UPDATE "source" SET "round" = "round" + 1, "again" = NULL
+        r#"UPDATE "source" SET "round" = "round" + 1, "again" = NULL, "begun" = $1
            WHERE "id" = (SELECT "id" FROM "source" WHERE "again" <= $1
                          AND NOT EXISTS (SELECT 1 FROM "walk" WHERE "walk"."source" = "source"."id")
                          ORDER BY "again" LIMIT 1 FOR UPDATE SKIP LOCKED)
-           RETURNING "id", "person", "folder", "name", "round", "again", "walked", "gone", "used""#,
+           RETURNING "id", "person", "folder", "name", "round", "again", "walked", "gone", "used", "begun""#,
     )
     .bind(Timestamp::now())
     .one()?;
@@ -96,16 +105,6 @@ fn begin() -> Result<bool> {
     Ok(true)
 }
 
-fn is_given(source: &Source) -> Result<bool> {
-    Ok(files::granted()?
-        .iter()
-        .any(|grant| grant.folder.id == source.folder))
-}
-
-fn inside(walk: &Walk) -> Result<Listing> {
-    files::children(Some(&walk.folder), walk.after.as_deref(), AT_ONCE)
-}
-
 pub fn is_gone(error: &Error) -> bool {
     matches!(error.kind(), ErrorKind::NotFound | ErrorKind::Denied)
 }
@@ -119,14 +118,14 @@ fn keep(source: &Source, walk: &Walk, entries: &[Entry]) -> Result<()> {
         round: walk.round,
         due: Timestamp::now(),
     }))?;
-    let found: Vec<Found> = entries.iter().filter_map(Found::of).collect();
+    let mut found: Vec<Found> = entries.iter().filter_map(Found::of).collect();
+    let files: Vec<String> = found.iter().map(|found| found.file.clone()).collect();
+    let open = open::for_person(&source.person, &files)?;
+    found.retain(|found| open.contains(&found.file));
     if found.is_empty() {
         return Ok(());
     }
-    let files = found
-        .iter()
-        .map(|found| found.file.clone())
-        .collect::<Vec<_>>();
+    let files: Vec<String> = open.into_iter().collect();
     put(source, found)?;
     statement(
         r#"INSERT INTO "within" ("photo", "source", "round")
@@ -168,7 +167,12 @@ fn put(source: &Source, found: Vec<Found>) -> Result<()> {
                                THEN "photo"."tries" ELSE 0 END,
                 "state" = CASE WHEN "photo"."version" = excluded."version"
                                THEN "photo"."state" ELSE 'new' END,
-                "version" = excluded."version""#,
+                "version" = excluded."version"
+           WHERE "photo"."gone" IS NOT NULL
+              OR ("photo"."name", "photo"."title", "photo"."size", "photo"."media_type",
+                  "photo"."version")
+                 IS DISTINCT FROM (excluded."name", excluded."title", excluded."size",
+                  excluded."media_type", excluded."version")"#,
     )
     .bind(source.person.clone())
     .bind(Timestamp::now())

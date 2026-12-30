@@ -8,6 +8,7 @@ use crate::looking::{Seen, Task};
 use crate::{consent, ruling};
 
 const AT_ONCE: i64 = 500;
+const HALF: f64 = 0.5;
 
 pub struct Crowd {
     person: String,
@@ -18,6 +19,28 @@ pub struct Crowd {
 
 fn pair(one: i64, other: i64) -> (i64, i64) {
     (one.min(other), one.max(other))
+}
+
+fn parted(person: &str) -> Result<HashSet<(i64, i64)>> {
+    let mut found = HashSet::new();
+    let mut last = 0;
+    loop {
+        let rows: Vec<(i64, i64, i64)> = statement(
+            r#"SELECT "apart"."id", "one", "other" FROM "apart"
+               JOIN "someone" ON "someone"."id" = "apart"."one"
+               WHERE "someone"."owner" = $1 AND "apart"."id" > $2
+               ORDER BY "apart"."id" LIMIT $3"#,
+        )
+        .bind(person.to_owned())
+        .bind(last)
+        .bind(AT_ONCE)
+        .rows()?;
+        let Some((newest, ..)) = rows.last() else {
+            return Ok(found);
+        };
+        last = *newest;
+        found.extend(rows.into_iter().map(|(_, one, other)| (one, other)));
+    }
 }
 
 impl Crowd {
@@ -51,13 +74,7 @@ impl Crowd {
                 }
             }
         }
-        let apart: Vec<(i64, i64)> = statement(
-            r#"SELECT "one", "other" FROM "apart"
-               JOIN "someone" ON "someone"."id" = "apart"."one" WHERE "someone"."owner" = $1"#,
-        )
-        .bind(crowd.person.clone())
-        .rows()?;
-        crowd.apart = apart.into_iter().collect();
+        crowd.apart = parted(person)?;
         Ok(crowd)
     }
 
@@ -175,14 +192,63 @@ impl Crowd {
     }
 }
 
-fn forget_faces(photo: i64) -> Result<()> {
-    let touched: Vec<(i64,)> = statement(
-        r#"WITH "gone" AS (DELETE FROM "face" WHERE "photo" = $1 RETURNING "someone")
-           SELECT DISTINCT "someone" FROM "gone""#,
+struct Known {
+    someone: i64,
+    place: [f64; 4],
+    traits: Traits,
+}
+
+type KnownRow = (i64, f64, f64, f64, f64, Vec<u8>);
+
+fn known_in(photo: i64) -> Result<Vec<Known>> {
+    let rows: Vec<KnownRow> = statement(
+        r#"DELETE FROM "face" WHERE "photo" = $1
+           RETURNING "someone", "left", "top", "width", "height", "traits""#,
     )
     .bind(photo)
     .rows()?;
-    touched.into_iter().try_for_each(|(id,)| count_again(id))
+    let known = rows.into_iter().filter_map(|row| {
+        let (someone, left, top, width, height, traits) = row;
+        Some(Known {
+            someone,
+            place: [left, top, width, height],
+            traits: Traits::from_bytes(&traits)?,
+        })
+    });
+    Ok(known.collect())
+}
+
+fn overlap(one: [f64; 4], other: [f64; 4]) -> f64 {
+    let shared = |start: usize| {
+        let side = start + 2;
+        let end = (one[start] + one[side]).min(other[start] + other[side]);
+        (end - one[start].max(other[start])).max(0.0)
+    };
+    let both = shared(0) * shared(1);
+    let all = one[2] * one[3] + other[2] * other[3] - both;
+    if all > 0.0 { both / all } else { 0.0 }
+}
+
+fn carried(known: &[Known], faces: &[(Seen, Traits)]) -> Vec<Option<i64>> {
+    let mut pairs = Vec::new();
+    for (from, old) in known.iter().enumerate() {
+        for (to, (seen, traits)) in faces.iter().enumerate() {
+            let place = overlap(old.place, [seen.left, seen.top, seen.width, seen.height]);
+            if old.traits.is_same_in_one_picture(traits, place > HALF) {
+                let likeness = f64::from(old.traits.likeness(traits));
+                pairs.push((likeness + place, from, to));
+            }
+        }
+    }
+    pairs.sort_by(|(one, ..), (other, ..)| other.total_cmp(one));
+    let mut found = vec![None; faces.len()];
+    let mut used = HashSet::new();
+    for (_, from, to) in pairs {
+        if found[to].is_none() && used.insert(from) {
+            found[to] = Some(known[from].someone);
+        }
+    }
+    found
 }
 
 pub fn forget_empty() -> Result<()> {
@@ -279,31 +345,45 @@ fn count_again(someone: i64) -> Result<()> {
         .map(|_| ())
 }
 
+fn put_face(photo: i64, someone: i64, (face, traits): &(Seen, Traits)) -> Result<()> {
+    statement(
+        r#"INSERT INTO "face" ("photo", "someone", "left", "top", "width", "height", "traits")
+           VALUES ($1, $2, $3, $4, $5, $6, $7)"#,
+    )
+    .bind(photo)
+    .bind(someone)
+    .bind(face.left)
+    .bind(face.top)
+    .bind(face.width)
+    .bind(face.height)
+    .bind(traits.to_bytes())
+    .execute()?;
+    Ok(())
+}
+
 pub fn take_in(task: &Task, faces: Vec<Seen>) -> Result<()> {
-    forget_faces(task.photo)?;
-    if faces.is_empty() {
+    let faces: Vec<(Seen, Traits)> = faces
+        .into_iter()
+        .filter_map(|face| Traits::new(face.traits.clone()).map(|traits| (face, traits)))
+        .collect();
+    let known = known_in(task.photo)?;
+    let mut new = Vec::new();
+    for (face, someone) in faces.iter().zip(carried(&known, &faces)) {
+        match someone {
+            Some(someone) => put_face(task.photo, someone, face)?,
+            None => new.push(face),
+        }
+    }
+    let touched: HashSet<i64> = known.iter().map(|known| known.someone).collect();
+    touched.into_iter().try_for_each(count_again)?;
+    if new.is_empty() {
         return Ok(());
     }
     let mut crowd = Crowd::of(&task.person)?;
     let mut made = Vec::new();
-    for face in faces {
-        let Some(traits) = Traits::new(face.traits) else {
-            continue;
-        };
-        let bytes = traits.to_bytes();
-        let someone = crowd.begin(1, traits)?;
-        statement(
-            r#"INSERT INTO "face" ("photo", "someone", "left", "top", "width", "height", "traits")
-               VALUES ($1, $2, $3, $4, $5, $6, $7)"#,
-        )
-        .bind(task.photo)
-        .bind(someone)
-        .bind(face.left)
-        .bind(face.top)
-        .bind(face.width)
-        .bind(face.height)
-        .bind(bytes)
-        .execute()?;
+    for face in new {
+        let someone = crowd.begin(1, face.1.clone())?;
+        put_face(task.photo, someone, face)?;
         made.push(someone);
     }
     made.into_iter().try_for_each(|id| crowd.settle(id))

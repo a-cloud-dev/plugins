@@ -58,5 +58,5 @@ version = "0.1.0"
 date = "2026-12-29"
 
 [changelog.entries]
-en = ["The timeline of all photos and videos in the folders you choose.", "Albums, alone or shared with others, and the pictures of this week in earlier years.", "A map, a search by day, place and camera, duplicates, and turning, cropping, light and colour.", "People in your pictures, off until you switch it on for yourself."]
-de = ["Die Zeitleiste aller Fotos und Videos in den Ordnern, die du wählst.", "Alben, für dich oder mit anderen geteilt, und die Bilder dieser Woche aus früheren Jahren.", "Eine Karte, eine Suche nach Tag, Ort und Kamera, doppelte Bilder, und Drehen, Zuschneiden, Licht und Farbe.", "Personen in deinen Bildern, aus, bis du es für dich einschaltest."]
+en = ["The timeline of all photos and videos in the folders you choose.", "Albums, alone or shared with others, and the pictures of this week in earlier years.", "A map, a search by day, place and camera, duplicates, and turning, cropping, light and colour.", "Deleting a picture into the trash of Files, with undo.", "People in your pictures, off until you switch it on for yourself."]
+de = ["Die Zeitleiste aller Fotos und Videos in den Ordnern, die du wählst.", "Alben, für dich oder mit anderen geteilt, und die Bilder dieser Woche aus früheren Jahren.", "Eine Karte, eine Suche nach Tag, Ort und Kamera, doppelte Bilder, und Drehen, Zuschneiden, Licht und Farbe.", "Ein Bild in den Papierkorb von Dateien legen, auch rückgängig.", "Personen in deinen Bildern, aus, bis du es für dich einschaltest."]

@@ -6,7 +6,7 @@ export const en = {
   archive: 'Archive',
   folders: 'Folders',
   'folder.add': 'Add a folder',
-  'folder.leave': 'Photos shows what is in this folder. When you take it out, its files stay where they are, but their favourites and archive marks here are lost.',
+  'folder.leave': 'Photos shows what is in this folder. When you take it out, its files stay where they are, but what Photos knows about them is deleted: favourites, archive marks, places in albums, faces, and the names of people who are only in these pictures.',
   'folder.remove': 'Take out of Photos',
   'folder.removed': 'The folder is gone from Photos. Its files are untouched.',
   'empty.title': 'Your photos, by the day they were taken',

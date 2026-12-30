@@ -14,15 +14,19 @@ fn started() -> acloud::Result<TestApp> {
 }
 
 fn photo(app: &mut TestApp, name: &'static str) -> acloud::Result<i64> {
+    let folder = app.stand_ins().add_folder(None, name);
+    let file = app.stand_ins().add_file(Some(&folder), name, b"");
+    app.stand_ins().give_file("1", &folder, false);
     app.run(|| {
         let made: Option<(i64,)> = statement(
             r#"INSERT INTO "photo" ("person", "file", "version", "name", "media_type", "size",
                    "state", "tries", "due", "taken", "width", "height", "seconds", "camera",
                    "lens", "exposure", "glance", "favourite", "archived", "title", "place", "place_de", "words",
                            "single", "compared", "print", "sum")
-               VALUES ('1', $1, '1', $1, 'image/jpeg', 9, 'read', 0, now(), 0, 9, 9, 0,
+               VALUES ('1', $1, '1', $2, 'image/jpeg', 9, 'read', 0, now(), 0, 9, 9, 0,
                    '', '', '', '', false, false, '', '', '', '', false, false, '', '') RETURNING "id""#,
         )
+        .bind(file)
         .bind(name.to_owned())
         .one()?;
         Ok(made.unwrap_or_default().0)
@@ -283,7 +287,9 @@ fn a_new_picture_is_looked_at_without_anybody_asking() -> acloud::Result<()> {
     app.run(consent::give)?;
     let rest = |app: &mut TestApp| {
         app.run_workers()?;
-        (0..4).try_for_each(|_| app.let_pass(std::time::Duration::from_secs(31)))
+        (0..4).try_for_each(|_| app.let_pass(std::time::Duration::from_secs(31)))?;
+        let earlier = r#"UPDATE "source" SET "begun" = "begun" - interval '1 minute'"#;
+        app.run(|| statement(earlier).execute()).map(|_| ())
     };
     rest(&mut app)?;
 
@@ -294,5 +300,50 @@ fn a_new_picture_is_looked_at_without_anybody_asking() -> acloud::Result<()> {
 
     let looked = app.run(|| statement(r#"SELECT count(*) FROM "looked""#).one::<(i64,)>())?;
     assert_eq!(looked, Some((1,)));
+    Ok(())
+}
+
+#[test]
+fn a_turned_picture_keeps_the_name_and_who_was_taken_out() -> acloud::Result<()> {
+    let mut app = started()?;
+    app.run(consent::give)?;
+    let first = photo(&mut app, "a.jpg")?;
+    told(&mut app, face(3))?;
+    let second = photo(&mut app, "b.jpg")?;
+    told(&mut app, leaning(3, 4, 0.3))?;
+    let named = r#"UPDATE "someone" SET "name" = 'Ada'"#;
+    assert_eq!(app.run(|| statement(named).execute())?, 1);
+    let ada = someones(&mut app)?[0].1;
+    app.run(|| people::without(ada, &[second]))?;
+    let before = someones(&mut app)?;
+    assert_ne!(before[0].1, before[1].1);
+
+    for (photo, by) in [(first, 0.0), (second, 0.3)] {
+        let turned = r#"UPDATE "photo" SET "version" = '2' WHERE "id" = $1"#;
+        app.run(|| statement(turned).bind(photo).execute())?;
+        let mut seen = leaning(3, 4, by);
+        (seen.left, seen.top) = (0.7, 0.6);
+        assert_eq!(told(&mut app, seen)?, photo);
+    }
+    assert_eq!(someones(&mut app)?, before);
+    let name = r#"SELECT "name" FROM "someone" WHERE "id" = $1"#;
+    let name = app.run(|| statement(name).bind(ada).one::<(String,)>())?;
+    assert_eq!(name, Some(("Ada".to_owned(),)));
+    Ok(())
+}
+
+#[test]
+fn a_picture_closed_to_its_person_is_not_looked_at() -> acloud::Result<()> {
+    let mut app = started()?;
+    app.run(consent::give)?;
+    let file = photo(&mut app, "a.jpg")?;
+    let task = claimed(&mut app)?;
+    let folder = r#"SELECT "file" FROM "photo" WHERE "id" = $1"#;
+    let closed = app.run(|| statement(folder).bind(file).one::<(String,)>())?;
+    app.stand_ins().remove_file(&closed.unwrap_or_default().0);
+
+    app.run(|| looking::keep(&task, vec![face(3)]))?;
+    assert_eq!(held(&mut app)?, (0, 0));
+    assert!(app.run(looking::claim)?.is_none());
     Ok(())
 }

@@ -8,7 +8,7 @@ export const de: Record<keyof typeof en, string> = {
   archive: 'Archiv',
   folders: 'Ordner',
   'folder.add': 'Ordner hinzufügen',
-  'folder.leave': 'Fotos zeigt, was in diesem Ordner liegt. Nimmst du ihn heraus, bleiben die Dateien, wo sie sind, aber ihre Favoriten und Archivmarken hier gehen verloren.',
+  'folder.leave': 'Fotos zeigt, was in diesem Ordner liegt. Nimmst du ihn heraus, bleiben die Dateien, wo sie sind, aber was Fotos über sie weiß, wird gelöscht: Favoriten, Archivmarken, Plätze in Alben, Gesichter und die Namen von Personen, die nur auf diesen Bildern sind.',
   'folder.remove': 'Aus Fotos herausnehmen',
   'folder.removed': 'Der Ordner ist aus Fotos entfernt. Seine Dateien sind unberührt.',
   'empty.title': 'Deine Fotos, nach dem Tag der Aufnahme',

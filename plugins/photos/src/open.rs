@@ -1,13 +1,13 @@
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use acloud::db::statement;
 use acloud::files;
 use acloud::prelude::*;
 
-use crate::walking;
+use crate::{indexing, walking};
 
 pub const AT_ONCE: usize = 500;
-const PAGE: i64 = 10_000;
+const PAGE: i64 = 5_000;
 
 pub fn still(person: Option<&str>, ids: &[String]) -> Result<HashSet<String>> {
     let mut open = HashSet::new();
@@ -15,6 +15,37 @@ pub fn still(person: Option<&str>, ids: &[String]) -> Result<HashSet<String>> {
         open.extend(files::still(person, ids)?);
     }
     Ok(open)
+}
+
+pub fn for_person(person: &str, ids: &[String]) -> Result<HashSet<String>> {
+    match still(Some(person), ids) {
+        Err(error) if walking::is_gone(&error) => Ok(HashSet::new()),
+        found => found,
+    }
+}
+
+pub fn is_for(person: &str, id: &str) -> Result<bool> {
+    Ok(for_person(person, &[id.to_owned()])?.contains(id))
+}
+
+pub fn for_owners(photos: Vec<(i64, String, String)>) -> Result<Vec<i64>> {
+    let mut of_each: BTreeMap<String, Vec<(i64, String)>> = BTreeMap::new();
+    for (id, person, file) in photos {
+        of_each.entry(person).or_default().push((id, file));
+    }
+    let mut found = Vec::new();
+    for (person, photos) in of_each {
+        let files: Vec<String> = photos.iter().map(|(_, file)| file.clone()).collect();
+        let open = for_person(&person, &files)?;
+        for (id, file) in photos {
+            if open.contains(&file) {
+                found.push(id);
+            } else {
+                indexing::hide_one(id)?;
+            }
+        }
+    }
+    Ok(found)
 }
 
 pub fn are_all(ids: &[String]) -> Result<bool> {

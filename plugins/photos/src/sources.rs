@@ -138,10 +138,8 @@ pub fn withdrawn(folder: &str) -> Result<()> {
     let holding = Source::query()
         .filter(Source::FOLDER.eq(folder.to_owned()))
         .all()?;
-    let granted = files::granted()?;
     for source in holding {
-        let is_given = granted.iter().any(|grant| grant.folder.id == source.folder);
-        if !is_given {
+        if !open::is_for(&source.person, &source.folder)? {
             is_missing(source.id)?;
             acloud::live::changed(subject(&source.person))?;
         }
@@ -170,7 +168,48 @@ pub fn look_again_for_missing() -> Result<()> {
     Ok(())
 }
 
+fn has_anything_open(person: &str) -> Result<bool> {
+    let rows: Vec<(String,)> =
+        statement(r#"SELECT "folder" FROM "source" WHERE "person" = $1 LIMIT 500"#)
+            .bind(person.to_owned())
+            .rows()?;
+    let folders: Vec<String> = rows.into_iter().map(|(folder,)| folder).collect();
+    Ok(!open::for_person(person, &folders)?.is_empty())
+}
+
+fn stop_the_days_of_the_absent() -> Result<()> {
+    let mut last = String::new();
+    loop {
+        let people: Vec<(String,)> = statement(
+            r#"SELECT DISTINCT "person" FROM "source"
+               WHERE "gone" IS NOT NULL AND "person" > $1 ORDER BY "person" LIMIT 500"#,
+        )
+        .bind(last.clone())
+        .rows()?;
+        let Some((newest,)) = people.last() else {
+            return Ok(());
+        };
+        last.clone_from(newest);
+        for (person,) in people {
+            if has_anything_open(&person)? {
+                continue;
+            }
+            for begin_again in [
+                r#"UPDATE "photo" SET "gone" = $1 WHERE "gone" IS NOT NULL AND "person" = $2"#,
+                r#"UPDATE "source" SET "gone" = $1 WHERE "gone" IS NOT NULL AND "person" = $2"#,
+            ] {
+                let now = Timestamp::now();
+                statement(begin_again)
+                    .bind(now)
+                    .bind(person.clone())
+                    .execute()?;
+            }
+        }
+    }
+}
+
 pub fn forget_long_gone() -> Result<()> {
+    stop_the_days_of_the_absent()?;
     let before = Timestamp::now().minus(KEPT);
     for forget in [
         r#"DELETE FROM "photo" WHERE "gone" < $1"#,
@@ -182,9 +221,12 @@ pub fn forget_long_gone() -> Result<()> {
 }
 
 pub fn walk_all_again() -> Result<()> {
-    statement(r#"UPDATE "source" SET "again" = $1 WHERE "again" IS NULL"#)
-        .bind(Timestamp::now())
-        .execute()?;
+    statement(
+        r#"UPDATE "source" SET "again" = greatest($1, "begun" + interval '1 minute')
+           WHERE "again" IS NULL"#,
+    )
+    .bind(Timestamp::now())
+    .execute()?;
     Ok(())
 }
 

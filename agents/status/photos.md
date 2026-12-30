@@ -153,8 +153,6 @@ a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the mid
 - Only JPEG so far.
 
 ### People: what was checked
-![People](../../plugins/photos/assets/people.webp)
-
 - Seen in Chromium: switching on, groups appearing by themselves, "Is this the same person?" answered with "Different people", a name given, one picture taken out ("Not this person", 15 became 14), the page at 390 px in dark.
 - Tested on a real PostgreSQL: nothing is claimed or stored without consent; switching off deletes faces, groups, names, marks and consent at once and leaves those of others; **whoever switches off while a picture is being looked at keeps nothing**; another person gets for a real group the same answer as for none, at five addresses and for the question; readers of an album see no names in it; a folder taken back and a person who leaves take their faces along; two faces in one picture are never one person; weights with another checksum are refused.
 - Not looked at in the browser: switching off, joining two people, hiding, German.
@@ -302,7 +300,7 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - The line in the README and in `release-please-config.json` follow with `app/photos-ready`.
 
 ## Needs from the core
-0. **Tell closed from deleted.** `NotFound`, `granted` and `folder.withdrawn` are the same for a rule, a folder taken back and a deleted file. Smallest form: a reason in the event (`closed`, `taken_back`, `deleted`), or `Denied` for the running part when the file still exists.
+0. **Tell closed from deleted, and a disabled account from both.** `NotFound`, `granted` and `folder.withdrawn` are the same for a rule, a folder taken back and a deleted file. Smallest form: a reason in the event (`closed`, `taken_back`, `deleted`), or `Denied` for the running part when the file still exists.
 1. **Several files into the trash at once.** `FileActions` does it for one file, with one question each. For a cleaning up of duplicates or a choice in the timeline it takes a list of nodes (say 500), one question with the number, one "Undo". And an event for the page when it happened: today the app has to ask every two seconds while the details are open, since `file.removed` came after about 30 s.
 2. **Large files beside an app**: files in the package came with 0.8.4 and the weights of the faces use it. A package of its own, fetched once, is still wished for the search by content, which would pass 50 MB.
 3. **A small picture of a file as bytes for the component** (longest side 1024). Saves decoding 48 megapixels in 64 MiB, and brings HEIC wherever the platform can.
@@ -383,7 +381,7 @@ By test on a real PostgreSQL: a picture taken out and one like it that comes lat
 - **Limit:** if two groups are joined that look completely different, later pictures may start a group of their own again.
 - Not checked: that the pass really runs in a night on a real server (the hours are tested with the database only), a deleted account on a running server, Safari, Firefox, real phones, small children.
 
-## Deleting (on `app/photos`, not in `app/photos-ready`)
+## Deleting (the owner wants it in the first version, 30 December)
 The details of a picture offer "Move to trash" of a.cloud: in the timeline, albums, people, map and duplicates. The app itself cannot delete anything. Seen on the server of 0.8.4 with "Undo", in English at 1440 px and in German, dark, at 390 px:
 
 | What | Result |
@@ -392,11 +390,29 @@ The details of a picture offer "Move to trash" of a.cloud: in the timeline, albu
 | "Undo" | back in 0.65 and 0.71 s, favourite and faces still there |
 | Taken out of the trash in Files | back with everything |
 
-- **Repaired on the way:** whoever moved on with the details open still saw the details of the picture before, and would have shared, renamed or deleted that one. Now they follow. **This fault is still in `app/photos-ready`** (share, versions, rename); say if you want the repair there.
+- **Repaired on the way:** whoever moved on with the details open still saw the details of the picture before, and would have shared, renamed or deleted that one. Now they follow.
 - The page asks every 2 s whether the picture is still there, only while its details are open; tested that this tells a stranger nothing and changes nothing for them.
 - An AVIF picture that was in the trash has lost its preview; the first device that opens it makes it again, with a 404 in the console that once.
 - Not tried: deleting from the page of duplicates and from a shared album, in somebody else's folder with the right to change it, real phones.
 
+## After the reading of ab0b6add (30 December)
+All nine points are done. Eight new tests fail on the code before and pass now; the one for point 4 tests a new function and could not run on the old code. Rust 54 + 78 tests, page and surface 64.
+
+| Point | Now | Seen on the server of 0.8.4, 387 pictures |
+| --- | --- | --- |
+| 1 deleted subfolder | its row is dropped; a failing walk is logged and tried again a minute later, the others go on | a folder deleted right after 60 files went in; the next file was there after 24 s, no walk left |
+| 2 above 5,000 | pages of 5,000; the pairs "not the same person" are read in pages too | tested with 8,192 rows, not on the server |
+| 3 shared folder taken from one of two | the folder and each page of files are asked for the person; also before reading, comparing, looking for faces and before faces are stored; a change of the file no longer brings it back for somebody else | with one person only; two people only in the tests |
+| 4 failure of the storage | handed back, the tries count, the night tries again; 256 MiB is in `docs/limits.md` | not provoked |
+| 5 names and "Not this person" | a face found again in the same picture, by likeness and place, keeps its person | the only picture of a named person replaced by a cropped one: name kept |
+| 6 disabled account | the days start again every night while no folder of the person can be opened | account disabled: 388 of 388 hidden; enabled: all back with favourites. The night itself only in the tests |
+| 7 other ending | hidden, comes back; the question names albums, faces and names | tested only |
+| 8 walks | one at once, the next after a minute; unchanged pictures are not written | 60 files in a row: 1 walk |
+| 9 `people.webp` | taken out | |
+
+- **What point 6 means:** the app cannot tell a disabled account from a person who deleted or closed all their folders. For such a person nothing is deleted after 30 days, faces and names included. It stays out of sight, until they switch faces off, take the folder out of Photos, or their account is removed. Needs 0 would solve it.
+- `source` has one more column (`begun`). Not released yet, so the first migration was made anew.
+
 ## Next
-Your reading of `app/photos-ready`. Then what comes out of the list "Not tested".
+Your second reading of `app/photos-ready`. Then what comes out of the list "Not tested".
 

@@ -26,14 +26,25 @@ fn follow(node: &Node) -> Result<()> {
         Err(error) => return Err(error),
     };
     if kinds::media_type(&entry).is_none() {
-        return indexing::forget(file);
+        indexing::hide(file)?;
+        return tell_owners(file);
     }
-    let known = statement(
+    let known = owners(file)?;
+    let mut open = Vec::new();
+    for person in &known {
+        if open::is_for(person, file)? {
+            open.push(person.clone());
+        } else {
+            indexing::hide_from(person, file)?;
+        }
+    }
+    statement(
         r#"UPDATE "photo" SET "name" = $2, "title" = $6, "size" = $3, "due" = $4,
                   "tries" = CASE WHEN "version" = $5 THEN "tries" ELSE 0 END,
                   "state" = CASE WHEN "version" = $5 THEN "state" ELSE 'new' END,
                   "version" = $5, "gone" = NULL
-           WHERE "file" = $1"#,
+           WHERE "file" = $1
+             AND "person" IN (SELECT jsonb_array_elements_text($7))"#,
     )
     .bind(file.clone())
     .bind(entry.name.clone())
@@ -41,11 +52,12 @@ fn follow(node: &Node) -> Result<()> {
     .bind(Timestamp::now())
     .bind(entry.version)
     .bind(fold(&entry.name))
+    .bind(Json(open))
     .execute()?;
-    if known > 0 {
-        look_again_around(file)
-    } else {
+    if known.is_empty() {
         sources::walk_all_again()
+    } else {
+        look_again_around(file)
     }
 }
 
@@ -80,8 +92,14 @@ fn bring_back(person: &str) -> Result<()> {
     if rows.is_empty() {
         return Ok(());
     }
-    let files: Vec<String> = rows.into_iter().map(|(file,)| file).collect();
-    let open: Vec<String> = open::still(None, &files)?.into_iter().collect();
+    let mut open = Vec::new();
+    for (file,) in rows {
+        match files::get(&file) {
+            Ok(entry) if kinds::media_type(&entry).is_some() => open.push(file),
+            Err(error) if !walking::is_gone(&error) => return Err(error),
+            _ => {}
+        }
+    }
     if open.is_empty() {
         return Ok(());
     }
@@ -115,19 +133,24 @@ fn gone(node: &Node) -> Result<()> {
     }
 }
 
-fn tell_owners(file: &str) -> Result<()> {
+fn owners(file: &str) -> Result<Vec<String>> {
     let people: Vec<(String,)> =
         statement(r#"SELECT DISTINCT "person" FROM "photo" WHERE "file" = $1"#)
             .bind(file.to_owned())
             .rows()?;
-    let people = people.iter();
-    let screens: Vec<Subject> = people.flat_map(|(id,)| screens(id)).collect();
+    Ok(people.into_iter().map(|(id,)| id).collect())
+}
+
+fn tell_owners(file: &str) -> Result<()> {
+    let people = owners(file)?;
+    let screens: Vec<Subject> = people.iter().flat_map(|id| screens(id)).collect();
     acloud::live::changed_all(&screens)
 }
 
 fn look_again_around(file: &str) -> Result<()> {
     statement(
-        r#"UPDATE "source" SET "again" = $1 WHERE "again" IS NULL AND "id" IN (
+        r#"UPDATE "source" SET "again" = greatest($1, "begun" + interval '1 minute')
+           WHERE "again" IS NULL AND "id" IN (
                SELECT "within"."source" FROM "within"
                JOIN "photo" ON "photo"."id" = "within"."photo" WHERE "photo"."file" = $2)"#,
     )
