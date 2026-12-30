@@ -3,6 +3,7 @@
 mod answers;
 mod brands;
 mod changes;
+mod deciding;
 mod keeping;
 mod kit;
 mod making;

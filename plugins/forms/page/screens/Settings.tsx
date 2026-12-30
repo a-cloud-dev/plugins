@@ -1,4 +1,4 @@
-import { Button, Callout, DateField, Properties, Property, Row, Section, Stack, Switch, Text, TextField, TimeField, useAct, useEffect, useState, useT } from '@a-cloud/ui'
+import { Button, Callout, DateField, Properties, Property, Row, Section, Stack, Switch, Text, TextField, TimeField, useAct, useEffect, useFormat, useState, useT } from '@a-cloud/ui'
 import { put } from '../generated.ts'
 import { People } from '../settings/People.tsx'
 import { localOf, momentOf } from '../settings/when.ts'
@@ -7,7 +7,7 @@ import { FormHeader } from '../shared/FormHeader.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import type { FrameData, Rules, State } from '../shared/types.ts'
 
-export type SettingsData = { frame: FrameData; rules: Rules; answered: boolean; approvers: Who[]; undecided: boolean; turnout: Turnout | null }
+export type SettingsData = { frame: FrameData; rules: Rules; answered: boolean; approvers: Who[]; undecided: boolean; left: number; turnout: Turnout | null }
 type Part = { rules: Rules; set: (part: Partial<Rules>) => Promise<void> }
 
 function Moment({ label, value, otherwise, onChange }: { label: string; value: string | null; otherwise: string; onChange: (value: string | null) => void }) {
@@ -83,9 +83,10 @@ function Window({ rules, set }: Part) {
   )
 }
 
-export function Settings({ frame, rules: kept, answered, approvers, undecided, turnout }: SettingsData) {
+export function Settings({ frame, rules: kept, answered, approvers, undecided, left, turnout }: SettingsData) {
   const t = useT()
   const act = useAct()
+  const { many } = useFormat()
   const [rules, setRules] = useState(kept)
   useEffect(() => setRules(kept), [kept])
   const set = async (part: Partial<Rules>) => {
@@ -107,6 +108,7 @@ export function Settings({ frame, rules: kept, answered, approvers, undecided, t
           </Stack>
         </Callout>
         {undecided ? <Callout tone="warning" title={t('approval.stuck')}>{t('approval.stuck.told')}</Callout> : null}
+        {left > 0 ? <Callout tone="warning" title={many('approval.left', left)}>{t('approval.left.told')}</Callout> : null}
         {frame.share ? <People form={frame.id} /> : null}
         {turnout === null ? null : <Reminding frame={frame} names={rules.names} turnout={turnout} />}
         <Answering rules={rules} set={set} answered={answered} />

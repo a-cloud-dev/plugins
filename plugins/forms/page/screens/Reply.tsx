@@ -19,6 +19,7 @@ export type ReplyData = {
   state: Decision
   rev: number
   steps: Step[]
+  turns: string[]
   maker: boolean
   decides: boolean
   own: boolean
@@ -46,15 +47,18 @@ function Deciding({ data, act }: { data: ReplyData; act: Act }) {
   const { when, fill } = useFormat()
   const [words, setWords] = useState('')
   const visit = useVisit()
-  const { state, steps, decides, own } = data
+  const { state, steps, turns, decides, own } = data
   const say = async (word: string) => {
     if (await act.run('post', post(`/a/${data.code}/say`), { word, words, rev: data.rev })) return setWords('')
     await visit('get', get(`/a/${data.code}`))
   }
   const answers = own && state === 'asked'
+  const isOpen = state === 'waiting' || state === 'asked'
+  const turn = turns.length === 0 ? t('decision.turn.none') : state === 'asked' ? fill('decision.turn.reply', { name: data.name || t('people.gone') }) : fill('decision.turn', { names: turns.join(', ') })
   return (
     <Section title={t('decision')} facts={[{ kind: 'chip', label: t(`decision.${state}`), signal: SIGNALS_OF[state] }]}>
       <Stack gap={3}>
+        {isOpen && !(answers && turns.length > 0) ? <Text>{turn}</Text> : null}
         {steps.length === 0 ? null : (
           <List label={t('decision.steps')}>
             {steps.map(({ name, word, words: said, at }, place) => <ListItem key={place} title={fill(`step.${word}`, { name: name || t('people.gone') })} description={said} wrap meta={when(at)} />)}

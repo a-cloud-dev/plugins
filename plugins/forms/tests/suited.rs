@@ -265,6 +265,14 @@ fn a_request_agreed_by_one_waits_when_the_other_leaves() {
     let yes = json!({"word": "yes", "rev": 1});
     finished(&forms.post(&format!("{path}/say"), yes.clone()));
     leave(&mut forms, "3", GivenTo::Nobody);
+    let told: Vec<String> = {
+        let held = forms.app.stand_ins();
+        let sent = held.notifications.iter();
+        sent.filter(|(to, _)| to == &["1"])
+            .map(|(_, one)| one.kind.clone())
+            .collect()
+    };
+    assert_eq!(told, ["undecided"]);
     forms.ada();
     assert_eq!(forms.props(&path)["state"], "waiting");
     finished(&forms.put(&choose, json!({"id": "person-4", "on": true})));
