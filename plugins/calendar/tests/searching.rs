@@ -171,3 +171,18 @@ fn a_calendar_from_before_the_search_gets_in_when_only_a_phone_asks() {
 
     assert_eq!(w.entries().len(), 1);
 }
+
+#[test]
+fn a_part_of_the_index_is_bounded_by_the_size_of_its_events() {
+    let mut w = World::new();
+    w.open();
+    let long = "x".repeat(300_000);
+    for number in 0..4 {
+        let uid = format!("long-{number}");
+        let data = event(&uid, "20260401T090000Z", &format!("DESCRIPTION:{long}\r\n"));
+        assert_eq!(w.put(&format!("{uid}.ics"), &data).status, 201);
+    }
+    let first = w.app.search_entries(None, 100).unwrap();
+    assert!(first.entries.len() < 4, "{}", first.entries.len());
+    assert_eq!(w.entries().len(), 4);
+}

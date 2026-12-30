@@ -9,6 +9,7 @@ use super::tables::{CalendarDetails, CalendarOwn, Event, NewSearched, Searched};
 use super::{Access, Calendar, Head};
 
 const AT_ONCE: u32 = 100;
+const MOST_BYTES: i64 = 500_000;
 
 pub struct Stored {
     pub name: String,
@@ -135,16 +136,22 @@ fn stored(calendar: Calendar, heads: Vec<Head>) -> Result<Vec<Stored>> {
         .collect())
 }
 
-fn later(calendar: Id, seq: i64, event: i64) -> Result<Vec<(i64, i64)>> {
-    db::statement(
-        r#"SELECT "seq", "id" FROM "event" WHERE "calendar" = $1
-             AND ("seq", "id") > ($2, $3) ORDER BY "seq", "id" LIMIT $4"#,
+fn later(calendar: Id, seq: i64, event: i64) -> Result<(Vec<(i64, i64)>, bool)> {
+    let mut found = db::statement(
+        r#"SELECT "seq", "id", (sum("size") OVER (ORDER BY "seq", "id"))::bigint FROM "event"
+             WHERE "calendar" = $1 AND ("seq", "id") > ($2, $3) ORDER BY "seq", "id" LIMIT $4"#,
     )
     .bind(calendar)
     .bind(seq)
     .bind(event)
     .bind(i64::from(AT_ONCE))
-    .rows::<(i64, i64)>()
+    .rows::<(i64, i64, i64)>()?;
+    let read = found.len();
+    let fits = found.iter().take_while(|one| one.2 <= MOST_BYTES).count();
+    found.truncate(fits.max(1));
+    let is_last = found.len() == read && read < AT_ONCE as usize;
+    let events = found.into_iter().map(|(seq, id, _)| (seq, id)).collect();
+    Ok((events, is_last))
 }
 
 fn removed(calendar: Id, seq: i64, name: &str) -> Result<Vec<(i64, String)>> {
@@ -164,9 +171,9 @@ pub fn page(calendar: Id, after: (i64, i64, i64, String)) -> Result<Option<Page>
         return Ok(None);
     };
     let (seq, event, gone, gone_name) = after;
-    let events = later(calendar, seq, event)?;
+    let (events, is_last) = later(calendar, seq, event)?;
     let dropped = removed(calendar, gone, &gone_name)?;
-    let is_done = events.len() < AT_ONCE as usize && dropped.len() < AT_ONCE as usize;
+    let is_done = is_last && dropped.len() < AT_ONCE as usize;
     let (seq, event) = events.last().copied().unwrap_or((seq, event));
     let last_gone = dropped.last().cloned().unwrap_or((gone, gone_name));
     let ids: Vec<Id> = events.iter().map(|(_, id)| Id::from(*id)).collect();
