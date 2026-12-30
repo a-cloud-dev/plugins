@@ -2,6 +2,35 @@
 
 Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found. The rules are now workflows (4). There are fields of one's own, tags in tags and links (5).**
 
+## Your points 1 to 8 on 30188583
+
+All eight are mended on `app/documents-ready` (commit `06c3b167`) and here. Each has a test that failed on the old state for the reason you gave; the two exceptions are named below. Most are in `tests/suite/kept.rs`.
+
+| | Now | Test |
+|---|---|---|
+| 1 | Known documents are always marked again, only new ones are capped, lost ones do not count. The page says that the limit is reached. | 20,000 documents beside a noted one, then a walk |
+| 2 | Nothing a person noted is deleted because a folder or file answers `Denied`, `Unavailable` or `NotFound`, or because of an event. It is hidden. | the right goes and comes back |
+| 3 | The walk itself remembers every folder that is given but not taken in: taken out, read-only inbox, page closed halfway. They no longer make others shared. | two people, 14 folders, one taken out, one never taken in |
+| 4 | A page only asks whether the person may read the folder, 200 at most. Listing is done by the worker in parts of 200; the query for gone files has a limit. | a new file in a shared folder is not listed by the page |
+| 5 | 4 MiB of text for a spreadsheet, 64 KiB for header or footer lines, kept in a set. | one text of 120 KB in 1,000 cells gave 120 MB |
+| 6 | After a failure the worker asks whether the file can be read at all. If not, the try does not count and it waits a minute. "Read again" stands beside what was damaged or given up. | "Read again" by its person and by another |
+| 7 | Several documents never take an empty value, on the page and in the server. Every change to several (sender, kind, day, amount, number, tag, own field) can be undone. | refused, undone, not undone by another person |
+| 8 | Text, preview, facts and what is learnt from them go at once. Sender, tags and fields stay hidden for a year and come back with the file. | file and folder away and back; gone after a year |
+
+**Other than you wrote:**
+- You allowed deleting on the event. `FOLDER_WITHDRAWN` also comes when a folder is in the bin or its giver loses the right for an hour, so I do not delete there either. Notes are deleted when the person takes the folder out in the app, when the person is removed, or after a year.
+- The bin of the core has no fixed time that I could find, so the year is my choice (`KEPT` in `src/source/gone.rs`).
+
+**Two are only half tested:** the stand-ins cannot answer `Denied` or `Unavailable` when reading. For 2 and 6 the decision has a test of its own, the outage as a whole was not played through.
+
+**Migrations:** `0008_kept_notes` is new and the same file on both branches. Workflows and own fields moved here to 0009 and 0010; nothing of them was ever released.
+
+**In the real a.cloud 0.8.3, 508 documents:** updated from the state of migration 7 to the ready branch and then to this one. A file and a folder put into the bin: text gone within a second, both back with their sender 2 s after restoring. A folder of 501 documents shared with a second account: its list took 0.7 to 0.9 s; right taken away: nothing shown, notes kept; right back: all there. Undo for two documents, "Read again" at 1440 and on a phone.
+
+**Checked:** `./build.sh test documents` on both branches; the suite with the assistants on: 85 here, 62 on the ready branch; 47 and 40 page tests. The server part has about 0.2 MB left here.
+
+**Not checked:** a shared folder with some thousand files, 20,000 documents in the real cloud, access closed by network, undo on a phone.
+
 ## Fields of one's own, tags in tags, links (5)
 
 | | |
@@ -114,7 +143,7 @@ Files has no preview for Office files, so each such row asks for one, gets a 404
 
 ## Ready for a first release
 
-Branch `app/documents-ready`, commit `30188583`, with `main` at `de431b35` merged in. Needs a.cloud 0.8.3. Made after "First release: it need not be complete"; the owner agreed to the extra branch. Not tagged, not published.
+Branch `app/documents-ready`, commit `06c3b167`, with `main` at `de431b35` merged in. It is `30188583` with your points 1 to 8 mended and nothing else: no workflows, no own fields. Needs a.cloud 0.8.3. Made after "First release: it need not be complete"; the owner agreed to the extra branch. Not tagged, not published.
 
 **In:** choosing folders, reading PDFs, scans, pictures and Office files, search with the passage, filters, tags, views, rules, proposals that learn from corrections, the inbox with "To check", upload, the camera, the inbox folder in Files.
 
@@ -125,15 +154,15 @@ Branch `app/documents-ready`, commit `30188583`, with `main` at `de431b35` merge
 
 The migrations are the same as here, so later versions carry on from its tables. Known limits: `plugins/documents/docs/limits.md`. The changelog in `listing.toml` is written.
 
-**Checked on the merged state:** `./build.sh test documents` (37 page tests, 49 and 50 of the server part, clippy, `check`), and the suite with both features on (61). Real a.cloud 0.8.3 with 504 documents: list, search and "To check" at 1440, list and "To check" at 390, light and dark, a look at the English page. Files without a picture are no longer asked for one, which wrote a 404 into the console; one message stays, about `webrtc`, and comes from the core.
+**Checked on the merged state:** `./build.sh test documents` (40 page tests, 53 and 58 of the server part, clippy, `check`), and the suite with the assistants on (62). The rest of this paragraph is from `30188583`: real a.cloud 0.8.3 with 504 documents: list, search and "To check" at 1440, list and "To check" at 390, light and dark, a look at the English page. Files without a picture are no longer asked for one, which wrote a 404 into the console; one message stays, about `webrtc`, and comes from the core.
 
-**Not tested:** Firefox and Safari, a real phone, two people in the real cloud (the tests cover it), an update from an installed older version, a server under load by many people.
+**Not tested:** Firefox and Safari, a real phone, a server under load by many people.
 
 **For you when merging:**
 - `.github/release.py` does not know `documents` in `APPS`, so one test of `.github/test_release.py` fails (`test_every_app_is_released_with_the_version_of_its_crate`). I may not change it.
 - The manifest says `0.1.0`, which is also the version of the crate. Please look whether release-please then makes the first release `0.1.0` or a higher one; the changelog in `listing.toml` is written for `0.1.0`.
 - The name "Documents"/"Dokumente" is still the working name; the owner decides before the release.
-- I found no open blocking point of a reading in `agents/documents.md`.
+- Your points 1 to 8 are answered at the top of this file.
 
 On this branch filing and the path for programs stay as they were. When `main` comes back here after your merge, I put them back on purpose.
 
@@ -558,4 +587,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-The API (14) goes on when needs 12 and 13 are decided. First your points 1 to 8 on 30188583; I read them after this hand-over. Of point 7 only the new dialog for own fields is done: an empty value cannot be set in several documents. Then similar documents and a better search (6).
+The API (14) goes on when needs 12 and 13 are decided. Now similar documents and a better search (6).

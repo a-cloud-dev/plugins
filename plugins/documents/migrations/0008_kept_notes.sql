@@ -1,7 +1,3 @@
-ALTER TABLE "place" ADD COLUMN "asked" timestamptz;
-
-ALTER TABLE "source" ADD COLUMN "is_out" boolean NOT NULL DEFAULT false;
-
 CREATE TABLE "past" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
@@ -11,3 +7,7 @@ CREATE TABLE "past" (
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "past_person_key" UNIQUE ("tenant", "person")
 );
+
+ALTER TABLE "place" ADD COLUMN "asked" timestamptz;
+
+ALTER TABLE "source" ADD COLUMN "is_out" boolean NOT NULL DEFAULT false;

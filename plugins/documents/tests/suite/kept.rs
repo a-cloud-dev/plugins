@@ -146,8 +146,8 @@ fn a_folder_taken_out_makes_no_other_folder_a_shared_one() -> Result<()> {
     app.stand_ins().give_file("2", &only_given, false);
     app.run_workers()?;
     let folders = shelf(&mut app, "")["folders"].clone();
-    let left = folders.as_array().into_iter().flatten();
-    let left = left.filter(|folder| folder["name"] == "Left").last();
+    let mut left = folders.as_array().into_iter().flatten();
+    let left = left.rfind(|folder| folder["name"] == "Left");
     let path = format!(
         "/folders/{}",
         left.map_or(json!(0), |left| left["source"].clone())
