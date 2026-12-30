@@ -65,6 +65,18 @@ pub struct ShareInput {
 }
 
 #[data]
+pub struct SaveInput {
+    #[serde(default)]
+    pub wrote: bool,
+}
+
+#[data]
+pub struct KeepInput {
+    #[serde(default)]
+    pub anyway: bool,
+}
+
+#[data]
 pub struct Before {
     #[serde(default)]
     pub before: Option<i32>,

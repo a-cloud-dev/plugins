@@ -6,6 +6,7 @@ use acloud::prelude::*;
 use acloud::search::{Batch, Entry};
 
 use crate::tables::{Findable, NewFindable};
+use crate::work::{ProjectWork, jobs};
 
 const MOST_TITLE: usize = 300;
 const PIECE: usize = 24_000;
@@ -30,25 +31,8 @@ const SILENT: [&str; 14] = [
 ];
 const KINDS: [&str; 5] = ["tex", "ltx", "bib", "md", "txt"];
 
-#[data]
-pub struct ProjectWork {
-    pub project: Id,
-}
-
-#[acloud::jobs]
-pub mod work {
-    use acloud::prelude::*;
-
-    use super::ProjectWork;
-
-    #[job]
-    fn index_project(work: ProjectWork) -> Result<()> {
-        super::follow(work.project)
-    }
-}
-
 pub fn soon(project: Id) -> Result<()> {
-    work::INDEX_PROJECT
+    jobs::INDEX_PROJECT
         .key(project.to_string())
         .enqueue(&ProjectWork { project })
 }
@@ -198,7 +182,7 @@ fn written(
     Ok(made.collect())
 }
 
-fn follow(project: Id) -> Result<()> {
+pub fn follow(project: Id) -> Result<()> {
     let held: Vec<Row> =
         statement("SELECT entry, title, changed_at, pieces FROM findable WHERE project = $1")
             .bind(project)

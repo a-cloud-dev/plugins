@@ -17,7 +17,10 @@ mod remarks;
 mod room;
 mod screens;
 pub mod tables;
+mod taking;
 mod templates;
+pub mod tidying;
+mod work;
 
 #[acloud::search_source]
 fn findable(after: Option<String>, limit: u32) -> acloud::Result<acloud::search::Batch> {

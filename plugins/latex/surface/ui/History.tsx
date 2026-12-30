@@ -116,7 +116,7 @@ export function History({ looked, onLook, onOpen, onClose }: Props) {
             {at > 0 && day(moments[at - 1]?.at ?? '') === day(moment.at) ? null : <h3>{day(moment.at)}</h3>}
             <button type="button" className="moment" aria-expanded={chosen === moment.id} onClick={() => choose(moment.id)}>
               <strong>{moment.label || new Date(moment.at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}</strong>
-              <small>{[moment.isLeft ? say(['Written while something was brought back', 'Geschrieben, während etwas zurückgeholt wurde']) : '', moment.label ? new Date(moment.at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }) : '', moment.people.join(', ')].filter(Boolean).join(' · ')}</small>
+              <small>{[moment.isLeft ? say(['Written while somebody changed the files', 'Geschrieben, während jemand die Dateien geändert hat']) : '', moment.label ? new Date(moment.at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }) : '', moment.people.join(', ')].filter(Boolean).join(' · ')}</small>
             </button>
             {chosen === moment.id ? <Changed moment={moment} past={past} looked={looked} onLook={onLook} onOpen={onOpen} onBack={(path) => void back(path)} /> : null}
           </li>

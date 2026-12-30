@@ -124,7 +124,7 @@ fn an_uploaded_picture_is_a_file_and_an_uploaded_text_can_be_edited() {
         &format!("/projects/{project}/files"),
         json!({"folder": "figures"}),
     );
-    assert_eq!(answer, Answer::Done);
+    assert_eq!(Desk::answered(&answer), json!([]));
     let shown = desk.props(&format!("/projects/{project}"));
     let kinds: Vec<_> = shown["entries"]
         .as_array()

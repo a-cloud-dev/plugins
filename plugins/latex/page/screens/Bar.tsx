@@ -1,6 +1,6 @@
 import { FileBar, useNarrow, useT } from '@a-cloud/ui'
 
-export type Told = { state: 'saved' | 'saving' | 'offline' | 'read'; busy: boolean; undo: boolean; redo: boolean; auto: boolean; draft: boolean; losing: boolean; suggesting: boolean; rich: boolean }
+export type Told = { state: 'saved' | 'saving' | 'offline' | 'read' | 'long'; busy: boolean; undo: boolean; redo: boolean; auto: boolean; draft: boolean; losing: boolean; suggesting: boolean; rich: boolean }
 
 export const UNTOLD: Told = { state: 'saved', busy: false, undo: false, redo: false, auto: true, draft: false, losing: false, suggesting: false, rich: false }
 
@@ -11,6 +11,7 @@ const STATES = {
   saving: { icon: 'refresh' },
   offline: { icon: 'offline', signal: 'red' },
   read: { icon: 'lock' },
+  long: { icon: 'warning', signal: 'red' },
 } as const
 
 export function Bar({ title, told, open, mayWrite, mayShare, onAction, onRename, onSearch, onBack }: Props) {

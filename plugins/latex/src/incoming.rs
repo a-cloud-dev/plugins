@@ -5,6 +5,8 @@ use std::io::{self, Read};
 use acloud::blobs::{self, Blob};
 use acloud::prelude::*;
 use flate2::read::DeflateDecoder;
+use oem_cp::code_table::DECODING_TABLE_CP437;
+use oem_cp::decode_string_complete_table;
 use rawzip::{
     CompressionMethod, RECOMMENDED_BUFFER_SIZE, ReaderAt, ZipArchive, ZipArchiveEntryWayfinder,
     ZipFileHeaderRecord, ZipLocator,
@@ -107,7 +109,7 @@ fn path_of(entry: &ZipFileHeaderRecord) -> String {
     let path = entry.file_path();
     let bytes = path.as_bytes();
     let text = std::str::from_utf8(bytes).map(str::to_owned);
-    let text = text.unwrap_or_else(|_| encoding_rs::IBM866.decode(bytes).0.into_owned());
+    let text = text.unwrap_or_else(|_| decode_string_complete_table(bytes, &DECODING_TABLE_CP437));
     text.replace('\\', "/")
 }
 
@@ -126,7 +128,7 @@ fn listed(archive: &ZipArchive<Disk>) -> Result<(Vec<Packed>, usize)> {
         let is_deflated = method == CompressionMethod::DEFLATE;
         let is_known = is_deflated || method == CompressionMethod::STORE;
         let is_plain = is_known && !entry.flags().is_encrypted() && !entry.mode().is_symlink();
-        if !is_plain || paths::clean(&path).is_err() {
+        if !is_plain || path.starts_with('/') || paths::clean(&path).is_err() {
             left_out += 1;
             continue;
         }
@@ -168,7 +170,7 @@ pub fn from_zip(blob: Blob) -> Result<Brought> {
     let locator = ZipLocator::new();
     let archive = locator.locate_in_reader(disk, &mut buffer, size);
     let archive = archive.map_err(|_| broken())?;
-    let (found, left_out) = listed(&archive)?;
+    let (found, mut left_out) = listed(&archive)?;
     let all: Vec<&str> = found.iter().map(|one| one.path.as_str()).collect();
     let above = shared_folder(&all).unwrap_or_default();
     let mut room = MOST_TEXTS;
@@ -178,6 +180,8 @@ pub fn from_zip(blob: Blob) -> Result<Brought> {
         let path = one.path.strip_prefix(&above).unwrap_or(&one.path);
         if seen.insert(path.to_lowercase()) {
             files.push((path.to_owned(), opened(&archive, one, &mut room)?));
+        } else {
+            left_out += 1;
         }
     }
     let (main, program) = started(&files);

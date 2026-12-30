@@ -25,6 +25,7 @@ pub struct Project {
     pub changed_by: String,
     pub trashed_at: Option<Timestamp>,
     pub saved: i64,
+    #[person(stays)]
     pub writers: Json<Vec<String>>,
 }
 
@@ -62,6 +63,7 @@ pub struct Version {
     pub number: i32,
     pub label: String,
     pub reason: String,
+    #[person(stays)]
     pub people: Json<Vec<String>>,
     pub made_at: Timestamp,
     pub main: String,
@@ -88,10 +90,11 @@ pub struct Remark {
     pub project: Id,
     #[references(Entry, on_delete = cascade)]
     #[index]
-    pub entry: Id,
+    pub entry: Option<Id>,
     #[references(Remark, on_delete = cascade)]
     #[index]
     pub parent: Option<Id>,
+    pub gone_from: Option<String>,
     pub kind: String,
     #[person(stays)]
     pub author: String,
@@ -160,4 +163,11 @@ pub struct KeptPdf {
     pub person: String,
     pub file: String,
     pub name: String,
+}
+
+#[derive(Table)]
+pub struct Stored {
+    pub id: Id,
+    #[unique]
+    pub blob: String,
 }

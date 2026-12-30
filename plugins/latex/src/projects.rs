@@ -12,7 +12,7 @@ use crate::incoming::{self, Brought};
 use crate::language::refuse;
 use crate::people::Names;
 use crate::tables::{NewProject, Project};
-use crate::{history, index, paths, room, templates};
+use crate::{history, index, paths, room, templates, tidying};
 
 const MOST_TITLE: usize = 200;
 const MOST_SHOWN: i64 = 1000;
@@ -229,7 +229,9 @@ pub fn delete(project: &Project) -> Result<()> {
         return Err(Error::denied());
     }
     index::drop_all(project.id)?;
+    Project::item(project.id).live().clear()?;
     Project::delete(project.id)?;
+    tidying::soon()?;
     Project::item(project.id).unregister()
 }
 

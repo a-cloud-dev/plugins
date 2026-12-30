@@ -1,5 +1,5 @@
 {
-  "migration": 4,
+  "migration": 5,
   "floor": 0,
   "tables": [
     {
@@ -373,7 +373,7 @@
         {
           "name": "entry",
           "type": "i64",
-          "nullable": false,
+          "nullable": true,
           "unique": false,
           "index": true,
           "references": "entry",
@@ -387,6 +387,14 @@
           "index": true,
           "references": "remark",
           "on_delete": "cascade"
+        },
+        {
+          "name": "gone_from",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
         },
         {
           "name": "kind",
@@ -526,6 +534,19 @@
           "person",
           "project"
         ]
+      ]
+    },
+    {
+      "name": "stored",
+      "columns": [
+        {
+          "name": "blob",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        }
       ]
     },
     {

@@ -1,5 +1,5 @@
 import type { LiveMember, SurfaceArea } from '@a-cloud/ui/surface'
-import { Annotation, ChangeSet, EditorState, Text, Transaction, type TransactionSpec } from '@codemirror/state'
+import { Annotation, ChangeSet, EditorState, type Text, Transaction, type TransactionSpec } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { redoDepth, undoDepth } from '@codemirror/commands'
 import { othersIn, setOthers } from '../editor/others.ts'
@@ -16,10 +16,10 @@ import { Asking } from './asking.ts'
 import { Readers } from './mentions.ts'
 import { factsIn, sourcesIn } from './sources.ts'
 import { savingOf, type Saving } from './saving.ts'
-import { handOver } from './late.ts'
+import { handOver, keepLast } from './late.ts'
 import { Room } from './room.ts'
 import { Proposing } from './proposing.ts'
-import { difference, type Arrived } from './shared.ts'
+import { type Arrived } from './shared.ts'
 import { Store } from './store.ts'
 import { Talk } from './talk.ts'
 
@@ -52,14 +52,13 @@ export class Workspace {
     this.seen = new Store<Seen>({ ...held, active: null, saving: mayWrite(held) ? 'saved' : 'read', isLosing: false, canUndo: false, canRedo: false, turn: 0, isReady: false, isSuggesting: held.role === 'comment', isRich: held.isRich })
     this.drafts = new Drafts(this)
     this.room = new Room(surface, {
-      me: () => this.seen.get().me,
       onArrived: (arrived) => this.arrived(arrived),
       onState: () => this.tellSaving(),
       onPeople: (members) => {
         this.people.set(members)
         this.showPeople()
       },
-      onSettled: () => surface.send('save'),
+      onSettled: (wrote) => surface.send('save', { wrote }),
       onClosed: () => {
         this.isClosed = true
         void handOver(this).finally(() => surface.send('again'))
@@ -103,7 +102,8 @@ export class Workspace {
   private told(now: Given): void {
     const before = this.seen.get()
     const gone = before.entries.filter(({ id }) => !now.entries.some((entry) => entry.id === id))
-    for (const { id } of gone) {
+    for (const { id, path } of gone) {
+      if (this.room.unkept.includes(id)) void keepLast(this, [[path, this.text(id)?.toString() ?? '']])
       this.room.drop(id)
       this.states.delete(id)
     }
@@ -250,11 +250,6 @@ export class Workspace {
     if (state) this.states.set(id, state.update({ changes }).state)
     this.room.edit(id, changes)
     this.changed()
-  }
-
-  overwrite(id: string, words: string): void {
-    const doc = this.text(id)
-    if (doc) this.write(id, difference(doc, Text.of(words.replaceAll('\r\n', '\n').split('\n'))))
   }
 
   go(path: string, line: number, near = ''): void {

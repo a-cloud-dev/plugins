@@ -16,24 +16,11 @@ fn to(person: &str) -> GivenTo {
     GivenTo::Person(person.to_owned())
 }
 
-fn count(desk: &mut Desk, text: &'static str) -> i64 {
-    let found = desk.app.run(|| statement(text).one::<(i64,)>());
-    found.expect("it is counted").expect("a row").0
-}
-
-fn shared(desk: &mut Desk, project: i64, person: &str, role: &str) {
-    let input = json!({"id": format!("user:{person}"), "role": role});
-    let answer = desk
-        .ada()
-        .put(&format!("/projects/{project}/sharing"), input);
-    assert_eq!(answer, Answer::Done);
-}
-
 #[test]
 fn whom_the_administrator_chose_gets_the_projects_and_may_do_everything() {
     let mut desk = Desk::start();
     let project = desk.project("article");
-    shared(&mut desk, project, "3", "edit");
+    desk.shared(project, "3", "edit");
     ada_goes(&mut desk, to("2"));
 
     let listed = desk.ben().props("/")["projects"][0].clone();
@@ -50,12 +37,12 @@ fn a_project_nobody_else_has_goes_with_the_person() {
     let mut desk = Desk::start();
     let alone = desk.project("article");
     let together = desk.project("blank");
-    shared(&mut desk, together, "2", "edit");
+    desk.shared(together, "2", "edit");
     ada_goes(&mut desk, GivenTo::Nobody);
 
-    assert_eq!(count(&mut desk, "SELECT count(*) FROM project"), 1);
+    assert_eq!(desk.count("SELECT count(*) FROM project"), 1);
     assert_eq!(
-        count(&mut desk, "SELECT count(DISTINCT project) FROM findable"),
+        desk.count("SELECT count(DISTINCT project) FROM findable"),
         1
     );
     assert_eq!(desk.ben().paths(together), ["main.tex"]);
@@ -69,19 +56,18 @@ fn a_project_nobody_else_has_goes_with_the_person() {
 fn who_cannot_get_a_project_does_not_stop_the_others() {
     let mut desk = Desk::start();
     let project = desk.project("blank");
-    shared(&mut desk, project, "2", "edit");
+    desk.shared(project, "2", "edit");
     desk.app.stand_ins().send_away("3");
     ada_goes(&mut desk, to("3"));
 
-    assert_eq!(desk.ben().paths(project), ["main.tex"]);
-    assert_eq!(desk.props("/")["projects"][0]["owner"], "Somebody who left");
+    assert_eq!(desk.ben().props("/")["projects"][0]["is_mine"], true);
 }
 
 #[test]
 fn an_owner_chosen_later_is_the_owner_everywhere() {
     let mut desk = Desk::start();
     let project = desk.project("blank");
-    shared(&mut desk, project, "2", "view");
+    desk.shared(project, "2", "view");
     let old = move || {
         statement("UPDATE project SET owner = '9' WHERE id = $1")
             .bind(project)
@@ -104,7 +90,7 @@ fn an_owner_chosen_later_is_the_owner_everywhere() {
 fn own_marks_go_and_what_was_written_stays() {
     let mut desk = Desk::start();
     let project = desk.project("blank");
-    shared(&mut desk, project, "2", "edit");
+    desk.shared(project, "2", "edit");
     let main = desk.entry(project, "main.tex");
     let remark = json!({"entry": main, "body": "Why, @Ada Berg?", "from": 0, "to": 4, "quote": "\\doc", "people": ["1"]});
     assert_eq!(
@@ -121,16 +107,53 @@ fn own_marks_go_and_what_was_written_stays() {
     desk.put(&format!("/projects/{project}/starred"), json!({"on": true}));
     desk.ben()
         .put(&format!("/projects/{project}/starred"), json!({"on": true}));
-    assert_eq!(count(&mut desk, "SELECT count(*) FROM mentioned"), 1);
+    assert_eq!(desk.count("SELECT count(*) FROM mentioned"), 1);
     ada_goes(&mut desk, to("2"));
 
-    assert_eq!(count(&mut desk, "SELECT count(*) FROM mentioned"), 0);
-    assert_eq!(count(&mut desk, "SELECT count(*) FROM shelf"), 1);
+    assert_eq!(desk.count("SELECT count(*) FROM mentioned"), 0);
+    assert_eq!(desk.count("SELECT count(*) FROM shelf"), 1);
     assert_eq!(
-        count(&mut desk, "SELECT count(*) FROM shelf WHERE person = '2'"),
+        desk.count("SELECT count(*) FROM shelf WHERE person = '2'"),
         1
     );
     let shown = desk.ben().props(&format!("/projects/{project}"));
     let remarks = shown["remarks"].as_array().expect("remarks");
     assert!(remarks.iter().any(|one| one["body"] == "So"), "{remarks:?}");
+}
+
+#[test]
+fn who_wrote_last_inherits_and_not_who_only_comments() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    desk.shared(project, "2", "edit");
+    desk.shared(project, "3", "edit");
+    let main = desk.entry(project, "main.tex").to_string();
+    desk.ben().typed(project, "2", json!({main.clone(): "Ben"}));
+    desk.app.sign_in("3", "Cleo Diaz");
+    desk.typed(project, "3", json!({main: "Cleo"}));
+    let read = desk.ada().project("blank");
+    desk.shared(read, "2", "comment");
+    ada_goes(&mut desk, GivenTo::Nobody);
+
+    let mine = |desk: &mut Desk| {
+        let shown = desk.props("/")["projects"].clone();
+        let all = shown.as_array().expect("projects").clone();
+        let mine = all.iter().filter(|one| one["is_mine"] == true);
+        mine.map(|one| one["id"].clone()).collect::<Vec<_>>()
+    };
+    desk.app.sign_in("3", "Cleo Diaz");
+    assert_eq!(mine(&mut desk), [json!(project)]);
+    assert!(mine(desk.ben()).is_empty());
+    assert_eq!(desk.props(&format!("/projects/{project}"))["role"], "edit");
+    assert_eq!(desk.props(&format!("/projects/{read}"))["role"], "comment");
+}
+
+#[test]
+fn a_chosen_team_folder_deletes_nothing() {
+    let mut desk = Desk::start();
+    let project = desk.project("article");
+    ada_goes(&mut desk, GivenTo::TeamFolder("5".to_owned()));
+    assert_eq!(desk.count("SELECT count(*) FROM project"), 1);
+    let shown = desk.ben().get(&format!("/projects/{project}"));
+    assert!(!matches!(shown, Answer::Page(_)));
 }

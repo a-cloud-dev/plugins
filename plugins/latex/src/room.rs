@@ -6,6 +6,7 @@ use acloud::serde_json::{from_str, to_string};
 
 use crate::access::Held;
 use crate::entries::MOST_TEXT;
+use crate::language::refuse;
 use crate::tables::Project;
 use crate::{anchors, history, people, remarks};
 
@@ -15,13 +16,12 @@ pub struct State {
     pub files: BTreeMap<String, String>,
     #[serde(default)]
     pub decided: BTreeMap<String, bool>,
-    #[serde(default)]
-    pub writers: BTreeMap<String, i64>,
 }
 
 #[data]
 pub struct Saved {
     pub version: u64,
+    pub is_too_long: bool,
 }
 
 pub fn state(project: Id) -> Result<State> {
@@ -42,7 +42,20 @@ pub fn state(project: Id) -> Result<State> {
     })
 }
 
-pub fn has_more(project: Id) -> Result<bool> {
+pub fn settled(held: &Held, anyway: bool) -> Result<()> {
+    if save(held, false)?.is_too_long {
+        return Err(refuse(
+            "A text is longer than 2 MB and cannot be saved. Split it first",
+            "Ein Text ist länger als 2 MB und lässt sich nicht speichern. Teile ihn zuerst",
+        ));
+    }
+    if !anyway && has_more(held.project.id)? {
+        return Err(Error::conflict("busy"));
+    }
+    Ok(())
+}
+
+fn has_more(project: Id) -> Result<bool> {
     let room = Project::item(project).live().read()?;
     Ok(room.version != room.snapshot_version)
 }
@@ -60,43 +73,38 @@ pub fn start_again(project: Id) -> Result<()> {
     begin(project)
 }
 
-pub fn save(held: &Held) -> Result<Saved> {
+pub fn save(held: &Held, has_written: bool) -> Result<Saved> {
     let id = held.project.id;
-    statement("SELECT id FROM project WHERE id = $1 FOR UPDATE")
-        .bind(id)
-        .one::<(Id,)>()?;
+    history::hold(id)?;
+    if has_written {
+        people::name_writer(id, &held.me)?;
+    }
     let project = Project::get(id)?;
     let room = Project::item(id).live().read()?;
     let version = i64::try_from(room.snapshot_version)?;
     let Some(state) = room.snapshot.filter(|_| version != project.saved) else {
         return Ok(Saved {
             version: room.snapshot_version,
+            is_too_long: false,
         });
     };
     let state: State = from_str(&state)
         .map_err(|_| Error::invalid("the state of the room is not what this app writes"))?;
     remarks::agree(id, &state.decided)?;
-    let writers = since(project.saved, &state, &held.me);
+    let is_too_long = state.files.values().any(|body| body.len() > MOST_TEXT);
     if write(&project, state)? {
-        people::wrote_by(id, writers)?;
+        people::changed(id)?;
     }
-    statement("UPDATE project SET saved = $2 WHERE id = $1")
-        .bind(id)
-        .bind(version)
-        .execute()?;
+    if !is_too_long {
+        statement("UPDATE project SET saved = $2 WHERE id = $1")
+            .bind(id)
+            .bind(version)
+            .execute()?;
+    }
     Ok(Saved {
         version: room.snapshot_version,
+        is_too_long,
     })
-}
-
-fn since(saved: i64, state: &State, me: &str) -> Vec<String> {
-    let new = state.writers.iter().filter(|(_, last)| **last > saved);
-    let people: Vec<String> = new.map(|(person, _)| person.clone()).collect();
-    if people.is_empty() {
-        vec![me.to_owned()]
-    } else {
-        people
-    }
 }
 
 fn write(project: &Project, state: State) -> Result<bool> {
@@ -111,7 +119,7 @@ fn write(project: &Project, state: State) -> Result<bool> {
         let Some((before,)) = before.filter(|(before,)| *before != body) else {
             continue;
         };
-        if body.len() > 2 * MOST_TEXT {
+        if body.len() > MOST_TEXT {
             continue;
         }
         if !is_changed {

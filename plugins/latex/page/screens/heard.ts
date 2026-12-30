@@ -11,7 +11,7 @@ export function toldIn(data: unknown): Told {
   const given = fields(data)
   const flag = (name: 'busy' | 'undo' | 'redo' | 'auto' | 'draft' | 'losing' | 'suggesting' | 'rich') => (typeof given[name] === 'boolean' ? given[name] : UNTOLD[name])
   return {
-    state: oneOf(given.state, ['saved', 'saving', 'offline', 'read'], UNTOLD.state),
+    state: oneOf(given.state, ['saved', 'saving', 'offline', 'read', 'long'], UNTOLD.state),
     busy: flag('busy'), undo: flag('undo'), redo: flag('redo'), auto: flag('auto'), draft: flag('draft'), losing: flag('losing'), suggesting: flag('suggesting'), rich: flag('rich'),
   }
 }
@@ -55,13 +55,13 @@ export function noteIn(data: unknown): Note {
   return { key: words(key), act: oneOf(act, ['add', 'change', 'delete'], 'none'), remark: words(id), body }
 }
 
-export type Look = { key: string; act: 'list' | 'changes' | 'text' | 'label' | 'restore' | 'left' | 'none'; version: string; path: string; before: number; own: boolean; label: string; text: string; after: string; more: boolean; anyway: boolean }
+export type Look = { key: string; act: 'list' | 'changes' | 'text' | 'label' | 'restore' | 'keep' | 'left' | 'none'; version: string; path: string; before: number; own: boolean; label: string; text: string; after: string; more: boolean; anyway: boolean }
 
 export function pastIn(data: unknown): Look {
   const { key, do: act, version, path, before, own, label, text, after, more, anyway } = fields(data)
   return {
     key: words(key),
-    act: oneOf(act, ['list', 'changes', 'text', 'label', 'restore', 'left'], 'none'),
+    act: oneOf(act, ['list', 'changes', 'text', 'label', 'restore', 'keep', 'left'], 'none'),
     version: words(version),
     path: words(path),
     before: typeof before === 'number' ? before : 0,
@@ -73,6 +73,10 @@ export function pastIn(data: unknown): Look {
     anyway: anyway === true,
   }
 }
+
+export const hasWritten = (data: unknown): boolean => fields(data).wrote === true
+
+export const isTooLong = (data: unknown): boolean => fields(data).is_too_long === true
 
 export function newsIn(data: unknown): { words: string; undo: boolean } {
   const { words: said, undo } = fields(data)

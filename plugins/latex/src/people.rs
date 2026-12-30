@@ -49,26 +49,26 @@ impl Names {
 }
 
 pub fn wrote(project: Id) -> Result<()> {
-    wrote_by(project, vec![me()?.id])
+    name_writer(project, &me()?.id)?;
+    changed(project)
 }
 
-pub fn wrote_by(project: Id, people: Vec<String>) -> Result<()> {
-    let me = me()?.id;
-    let writers: Option<(Json<Vec<String>>,)> =
-        statement("SELECT writers FROM project WHERE id = $1 FOR UPDATE")
-            .bind(project)
-            .one()?;
-    let mut writers = writers.map(|(held,)| held.0).unwrap_or_default();
-    for person in people {
-        if !writers.contains(&person) {
-            writers.push(person);
-        }
-    }
-    statement("UPDATE project SET writers = $2, changed_at = $3, changed_by = $4 WHERE id = $1")
+pub fn name_writer(project: Id, person: &str) -> Result<()> {
+    statement(
+        "UPDATE project SET writers = writers || to_jsonb($2::text)
+         WHERE id = $1 AND NOT writers @> to_jsonb($2::text)",
+    )
+    .bind(project)
+    .bind(person.to_owned())
+    .execute()?;
+    Ok(())
+}
+
+pub fn changed(project: Id) -> Result<()> {
+    statement("UPDATE project SET changed_at = $2, changed_by = $3 WHERE id = $1")
         .bind(project)
-        .bind(Json(writers))
         .bind(Timestamp::now())
-        .bind(me)
+        .bind(me()?.id)
         .execute()?;
     crate::index::soon(project)?;
     acloud::live::changed(Subject::new("project", project))

@@ -5,11 +5,11 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::language::refuse;
-use crate::paths;
 use crate::tables::{Entry, NewEntry, Project};
+use crate::{history, paths, remarks, tidying};
 
 pub const MOST_ENTRIES: usize = 4000;
-pub const MOST_TEXT: usize = 1024 * 1024;
+pub const MOST_TEXT: usize = 2 * 1024 * 1024;
 pub const MOST_TEXTS: i64 = 6 * 1024 * 1024;
 const MOST_FILE: u64 = 64 * 1024 * 1024;
 
@@ -64,7 +64,7 @@ pub fn get(project: Id, id: Id) -> Result<Entry> {
         .ok_or_else(Error::not_found)
 }
 
-fn new(project: Id, path: String, holds: Holds) -> Result<NewEntry> {
+pub fn new(project: Id, path: String, holds: Holds) -> Result<NewEntry> {
     let now = Timestamp::now();
     let plain = NewEntry {
         project,
@@ -86,7 +86,7 @@ fn new(project: Id, path: String, holds: Holds) -> Result<NewEntry> {
             ..plain
         },
         Holds::File(blob) => {
-            blob.keep()?;
+            tidying::keep(&blob)?;
             NewEntry {
                 kind: "file".to_owned(),
                 size: i64::try_from(blob.size)?,
@@ -141,7 +141,7 @@ fn above(project: Id, path: &str) -> Result<()> {
     Ok(())
 }
 
-fn taken() -> Error {
+pub fn taken() -> Error {
     refuse(
         "There is already something with this name",
         "Diesen Namen gibt es hier schon",
@@ -212,35 +212,6 @@ pub fn room_left(project: Id) -> Result<i64> {
     Ok(MOST_TEXTS - held.map_or(0, |(held,)| held))
 }
 
-pub fn upload(project: &Project, folder: &str, blob: Blob) -> Result<Entry> {
-    let mut room = room_left(project.id)?;
-    let name = blob.name.rsplit(['/', '\\']).next().unwrap_or_default();
-    let path = match folder {
-        "" => name.to_owned(),
-        folder => format!("{folder}/{name}"),
-    };
-    let path = paths::clean(&path)?;
-    let Some(before) = at(project.id, &path)? else {
-        let holds = holding(&path, blob, &mut room)?;
-        return add(project, &path, holds);
-    };
-    if before.kind == "folder" {
-        return Err(taken());
-    }
-    let holds = holding(&path, blob, &mut room)?;
-    let made = new(project.id, path, holds)?;
-    let changed = Entry {
-        kind: made.kind,
-        body: made.body,
-        blob: made.blob,
-        media_type: made.media_type,
-        size: made.size,
-        changed_at: made.changed_at,
-        ..before
-    };
-    changed.update()
-}
-
 pub fn rename(project: &Project, id: Id, to: &str) -> Result<()> {
     let entry = get(project.id, id)?;
     let to = paths::clean(to)?;
@@ -277,6 +248,8 @@ fn follow(project: &Project, from: &str, to: &str) -> Result<()> {
 
 pub fn remove(project: &Project, id: Id) -> Result<()> {
     let entry = get(project.id, id)?;
+    history::keep(project, "")?;
+    remarks::park(project.id, &entry.path)?;
     statement(
         "DELETE FROM entry WHERE project = $1 AND (path = $2 OR starts_with(path, $2 || '/'))",
     )
@@ -284,6 +257,11 @@ pub fn remove(project: &Project, id: Id) -> Result<()> {
     .bind(entry.path)
     .execute()?;
     Ok(())
+}
+
+pub fn take_out(entry: &Entry) -> Result<()> {
+    remarks::park(entry.project, &entry.path)?;
+    Entry::delete(entry.id)
 }
 
 pub fn blob_of(entry: &Entry) -> Result<Option<Blob>> {

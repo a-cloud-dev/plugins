@@ -1,5 +1,6 @@
 import { Button, Dialog, FileLink, FilePicker, Row, Text, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { post, type InFiles } from '../generated.ts'
+import { useBring } from './bring.ts'
 
 type Surface = ReturnType<typeof useSurface>
 type Open = 'none' | 'file' | 'folder' | 'kept'
@@ -8,6 +9,7 @@ type Props = { id: string; kept: InFiles | null; surface: Surface; tell: (words:
 export function useDrive({ id, kept, surface, tell }: Props) {
   const t = useT()
   const visit = useVisit()
+  const bring = useBring(id, surface)
   const [open, setOpen] = useState<Open>('none')
   const [into, setInto] = useState('')
   const wrongIn = (errors: Record<string, string>) => {
@@ -18,7 +20,7 @@ export function useDrive({ id, kept, surface, tell }: Props) {
   const pick = (folder: string) => (setInto(folder), setOpen('file'))
   const take = async (file: number) => {
     setOpen('none')
-    wrongIn(await visit('post', post(`/projects/${id}/from-files`), { file: String(file), folder: into }, { only: ['entries'] }))
+    wrongIn(await bring('from-files', { file: String(file), folder: into }))
   }
   const keep = () => (kept ? surface.send('run', 'keep') : (setInto(''), setOpen('folder')))
   const choose = (folder: number) => (setInto(String(folder)), setOpen('none'), surface.send('run', 'keep'))

@@ -11,16 +11,16 @@ const STILL_MS = 3000
 const AGAIN_MS = 3000
 const SETTLE_MS = 1500
 const SETTLE_MS_PER_CHAR = 1 / 800
+const LATEST_MS = 10_000
 const MOST_LAST = 50_000
 
 type Place = { file: string; from: number; to: number } | null
 
 type Told = {
-  me: () => string
   onArrived: (arrived: readonly Arrived[]) => void
   onState: () => void
   onPeople: (members: readonly LiveMember[]) => void
-  onSettled: () => void
+  onSettled: (hasWritten: boolean) => void
   onClosed: (reason: string) => void
 }
 
@@ -37,7 +37,11 @@ export class Room {
   private room: LiveRoom | null = null
   private timer: ReturnType<typeof setTimeout> | null = null
   private settling: ReturnType<typeof setTimeout> | null = null
+  private since: number | null = null
   private isUnsettled = false
+  private written = 0
+  private claimed = 0
+  isLong = false
   private touched = new Set<string>()
   private hasFailed = false
   private write = false
@@ -62,14 +66,15 @@ export class Room {
   async join(project: string): Promise<void> {
     this.room = await this.surface.live.join('project', project, {
       onSnapshot: ({ version, write, snapshot }) => {
+        const isFirst = this.shared.version === 0 && this.shared.ids.length === 0
         this.write = write
         this.hasFailed = false
         if (snapshot || this.shared.ids.length === 0) this.told.onArrived(this.shared.start(snapshot?.version ?? version, snapshot?.data ?? null))
+        if (isFirst) this.catchUp(snapshot !== null && snapshot.version < version)
         this.soon()
       },
       onOps: (operations) => {
-        const arrived = operations.flatMap(({ seq, by, batch, data }) => {
-          this.shared.wrote(by, seq)
+        const arrived = operations.flatMap(({ seq, batch, data }) => {
           if (seq <= this.shared.version) return []
           const one = this.shared.receive({ batch, data })
           this.shared.version = seq
@@ -104,11 +109,13 @@ export class Room {
 
   drop(file: string): void {
     this.shared.drop(file)
+    this.touched.delete(file)
   }
 
   edit(file: string, changes: ChangeSet): void {
     this.shared.edit(file, changes)
     this.touched.add(file)
+    this.written += 1
     this.isUnsettled = true
     this.hold()
     this.soon()
@@ -124,6 +131,7 @@ export class Room {
     this.soon()
     const how = await answer
     if (how === 'done') {
+      this.written += 1
       this.isUnsettled = true
       this.touched.add(decision.file)
       this.after()
@@ -165,10 +173,7 @@ export class Room {
     this.isAsking = true
     try {
       const { outcome, version } = await this.room.send(operations, { after, batch })
-      if (outcome === 'stored') {
-        this.shared.stored(batch, version)
-        this.shared.wrote(this.told.me(), version)
-      }
+      if (outcome === 'stored') this.shared.stored(batch, version)
       if (outcome !== 'stored' && this.shared.isSending(batch)) this.shared.refused()
       if (outcome === 'full') await this.room.snapshot(this.shared.version, this.shared.snapshot())
       this.hasFailed = false
@@ -200,25 +205,49 @@ export class Room {
     this.told.onState()
   }
 
+  private catchUp(isBehind: boolean): void {
+    if (!this.write) return
+    if (!isBehind) return this.told.onSettled(false)
+    this.isUnsettled = true
+    this.after()
+  }
+
   private after(): void {
+    this.since ??= Date.now()
+    const rest = Math.max(0, this.since + LATEST_MS - Date.now())
+    if (rest === 0) void this.settle()
     if (this.shared.hasMore || this.deciding.isWaiting) return this.soon()
+    if (rest === 0) return
     if (this.settling) clearTimeout(this.settling)
     const size = this.shared.ids.reduce((sum, id) => sum + (this.shared.text(id)?.length ?? 0), 0)
-    this.settling = setTimeout(() => void this.settle(), SETTLE_MS + size * SETTLE_MS_PER_CHAR)
+    this.settling = setTimeout(() => void this.settle(), Math.min(rest, SETTLE_MS + size * SETTLE_MS_PER_CHAR))
   }
 
   private async settle(): Promise<void> {
-    if (!this.room || this.shared.isWaiting || this.shared.hasMore) return
+    if (!this.room || !this.write || this.shared.isWaiting) return
     const { touched } = this
-    this.touched = new Set()
+    this.touched = new Set(this.shared.unsent)
+    this.since = null
     try {
       await this.room.snapshot(this.shared.version, this.shared.snapshot())
-      this.isUnsettled = false
-      this.told.onSettled()
+      this.isUnsettled = this.touched.size > 0
+      this.claimed = this.written
+      this.told.onSettled(this.claimed > 0)
     } catch (cause) {
       for (const file of touched) this.touched.add(file)
       this.hasFailed = !isBusy(cause)
       this.after()
+    }
+    this.told.onState()
+  }
+
+  saved(how: string): void {
+    this.isLong = how === 'long'
+    if (how === 'done') this.written -= this.claimed
+    this.claimed = 0
+    if (how === 'failed') {
+      this.isUnsettled = true
+      setTimeout(() => this.after(), AGAIN_MS)
     }
     this.told.onState()
   }

@@ -60,12 +60,20 @@ export class Past {
     return (await this.asking.ask('past', { do: 'label', version, label })).done
   }
 
-  async restore(version: string, path: string | null, still: () => Promise<void>): Promise<boolean> {
+  private async quietly(wish: Record<string, Json>, still: () => Promise<void>): Promise<boolean> {
     for (let turn = 1; ; turn += 1) {
       await still()
-      const { done, data } = await this.asking.ask('past', { do: 'restore', version, path, anyway: turn === MOST_TURNS })
+      const { done, data } = await this.asking.ask('past', { ...wish, anyway: turn === MOST_TURNS })
       if (done || data !== 'busy') return done
     }
+  }
+
+  restore(version: string, path: string | null, still: () => Promise<void>): Promise<boolean> {
+    return this.quietly({ do: 'restore', version, path }, still)
+  }
+
+  keep(still: () => Promise<void>): Promise<boolean> {
+    return this.quietly({ do: 'keep' }, still)
   }
 
   async left(path: string, words: string): Promise<boolean> {

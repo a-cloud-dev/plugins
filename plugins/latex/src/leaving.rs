@@ -3,8 +3,9 @@ use acloud::db::statement;
 use acloud::farewell::{Farewell, GivenTo, Thing};
 use acloud::prelude::*;
 
-use crate::access::{Role, belongs_to};
+use crate::access::belongs_to;
 use crate::tables::Project;
+use crate::tidying;
 
 const OWN: [&str; 4] = [
     "DELETE FROM mentioned WHERE person = $1",
@@ -28,7 +29,7 @@ mod heard {
 fn settle(gone: &Farewell) -> Result<()> {
     let given_to = gone.given_to()?;
     for thing in gone.things()? {
-        let mut heirs = heirs(&thing, &given_to).into_iter();
+        let mut heirs = heirs(&thing, &given_to)?.into_iter();
         let is_given = loop {
             match heirs.next() {
                 None => break false,
@@ -36,9 +37,10 @@ fn settle(gone: &Farewell) -> Result<()> {
                 Some(_) => {}
             }
         };
-        if !is_given && thing.shares.is_empty() && !matches!(given_to, GivenTo::Person(_)) {
+        if !is_given && thing.shares.is_empty() && given_to == GivenTo::Nobody {
             gone.unregister(&thing)?;
             Project::delete(thing.id.parse()?)?;
+            tidying::soon()?;
         }
     }
     for own in OWN {
@@ -47,19 +49,32 @@ fn settle(gone: &Farewell) -> Result<()> {
     Ok(())
 }
 
-fn heirs(thing: &Thing, given_to: &GivenTo) -> Vec<String> {
-    let chosen = match given_to {
-        GivenTo::Person(id) => Some(id.clone()),
-        _ => None,
+fn heirs(thing: &Thing, given_to: &GivenTo) -> Result<Vec<String>> {
+    let mut heirs = match given_to {
+        GivenTo::Person(id) => vec![id.clone()],
+        _ => Vec::new(),
     };
-    let others = thing.shares.iter().filter_map(|share| {
-        let may_share = Role::of(&share.actions) == Some(Role::Owner);
-        match &share.grantee {
-            Grantee::User(id) if may_share => Some(id.clone()),
-            _ => None,
-        }
-    });
-    chosen.into_iter().chain(others).collect()
+    if thing.shares.is_empty() {
+        return Ok(heirs);
+    }
+    let project: Id = thing.id.parse()?;
+    let writing: Vec<String> = Project::item(project).people("share")?;
+    let wrote: Vec<(String,)> = statement(
+        "SELECT person FROM (
+             SELECT changed_by AS person, changed_at AS at FROM project WHERE id = $1
+             UNION ALL
+             SELECT one, made_at FROM version, jsonb_array_elements_text(people) AS one
+             WHERE project = $1) AS held
+         GROUP BY person ORDER BY max(at) DESC",
+    )
+    .bind(project)
+    .rows()?;
+    let last = wrote.into_iter().map(|(person,)| person);
+    heirs.extend(last.filter(|person| writing.contains(person)));
+    let rest = writing.iter().filter(|person| !heirs.contains(person));
+    let rest: Vec<String> = rest.cloned().collect();
+    heirs.extend(rest);
+    Ok(heirs)
 }
 
 fn hand_over(gone: &Farewell, thing: &Thing, to: &str) -> Result<bool> {

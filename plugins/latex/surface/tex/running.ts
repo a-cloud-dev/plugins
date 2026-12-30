@@ -17,7 +17,7 @@ export type Running = {
   isOld: boolean
   log: string
   troubles: readonly Trouble[]
-  fault: 'unloaded' | 'broken' | 'short' | null
+  fault: 'unloaded' | 'broken' | 'short' | 'long' | null
   took: number
   isAuto: boolean
   isDraft: boolean
@@ -28,6 +28,7 @@ export type Running = {
 const START: Running = { isBusy: false, step: '', load: null, pdf: null, isOld: false, log: '', troubles: [], fault: null, took: 0, isAuto: true, isDraft: false, spots: [], turn: 0 }
 const PAUSE_MS = 1200
 const LONGEST_MS = 900_000
+const LONGEST_ALONE_MS = 120_000
 const ORDER = { error: 0, warning: 1, hint: 2 }
 
 export class Runner {
@@ -37,6 +38,8 @@ export class Runner {
   private timer: ReturnType<typeof setTimeout> | null = null
   private isWanted = false
   private isStopping = false
+  private isLate = false
+  private end: ReturnType<typeof setTimeout> | null = null
   private last: readonly Source[] = []
   private lastOrder = ''
 
@@ -54,7 +57,7 @@ export class Runner {
   }
 
   private again(): void {
-    if (JSON.stringify(this.order()) !== this.lastOrder || !areSame(this.last, this.work.sources())) void this.run()
+    if (JSON.stringify(this.order()) !== this.lastOrder || !areSame(this.last, this.work.sources())) void this.run(false, false)
   }
 
   private order(): Order {
@@ -62,11 +65,20 @@ export class Runner {
     return { main, format: program === 'xetex' ? 'xelatex' : 'pdflatex', isDraft: this.state.get().isDraft, stopsAtFirst: false }
   }
 
-  async run(isFresh = false): Promise<void> {
+  private endAfter(ms: number): void {
+    if (this.end) clearTimeout(this.end)
+    this.end = setTimeout(() => {
+      this.isLate = true
+      this.typesetter.stop()
+    }, ms)
+  }
+
+  async run(isFresh = false, isAsked = true): Promise<void> {
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
     if (this.state.get().isBusy) {
       this.isWanted = true
+      if (isAsked) this.endAfter(LONGEST_MS)
       return
     }
     const { main, isReady } = this.work.seen.get()
@@ -78,16 +90,17 @@ export class Runner {
     const sources = this.work.sources()
     this.last = sources
     const start = performance.now()
-    const end = setTimeout(() => this.typesetter.stop(), LONGEST_MS)
+    this.endAfter(isAsked ? LONGEST_MS : LONGEST_ALONE_MS)
     try {
       this.finished(await this.typesetter.typeset(sources, { ...order, isFirst: this.state.get().pdf === null }, isFresh, (told) => this.told(told)), performance.now() - start)
     } catch (cause) {
-      const fault = this.isStopping ? null : wasShort(cause) ? 'short' : this.state.get().step === '' && !wasStopped(cause) ? 'unloaded' : 'broken'
+      const fault = this.isLate ? 'long' : this.isStopping ? null : wasShort(cause) ? 'short' : this.state.get().step === '' && !wasStopped(cause) ? 'unloaded' : 'broken'
       if (fault === 'short') this.typesetter.stop()
-      this.state.change({ isBusy: false, fault, isOld: this.state.get().pdf !== null })
+      this.state.change({ isBusy: false, fault, isOld: this.state.get().pdf !== null, ...(fault === 'long' ? { isAuto: false } : {}) })
     } finally {
-      clearTimeout(end)
+      if (this.end) clearTimeout(this.end)
       this.isStopping = false
+      this.isLate = false
     }
     if (this.isWanted) this.again()
   }

@@ -2,7 +2,8 @@ import { Page, Surface, Tabs, Toast, useCall, useEffect, useNarrow, useState, us
 import { get, post, put, remove, type Desk as Props } from '../generated.ts'
 import { Bar, UNTOLD, type Told } from './Bar.tsx'
 import { useDrive } from './Drive.tsx'
-import { hereIn, newsIn, NOWHERE, toldIn, wishIn, type Wish } from './heard.ts'
+import { useBring } from './bring.ts'
+import { hasWritten, hereIn, isTooLong, newsIn, NOWHERE, toldIn, wishIn, type Wish } from './heard.ts'
 import { Settings } from './Settings.tsx'
 import { Sharing } from './Sharing.tsx'
 import { useTalk } from './talk.ts'
@@ -14,13 +15,14 @@ type Message = { type: string; data: unknown }
 const PANES = ['files', 'text', 'page', 'remarks'] as const
 const FEW = { only: ['entries', 'main', 'title', 'program'] }
 
-function useEntries(id: string, tell: (wrong: string) => void) {
+function useEntries(id: string, surface: ReturnType<typeof useSurface>, tell: (wrong: string) => void) {
   const t = useT()
   const visit = useVisit()
+  const bring = useBring(id, surface)
   const send = ({ kind, id: entry, path, folder, text, uploads }: Wish): Promise<Record<string, string>> => {
     const at = `/projects/${id}/entries` as const
     if (kind === 'add') return visit('post', post(at), { path, folder, text }, FEW)
-    if (kind === 'files') return visit('post', post(`/projects/${id}/files`), { folder: path }, { ...FEW, files: uploads })
+    if (kind === 'files') return bring('files', { folder: path }, uploads)
     if (kind === 'rename') return visit('put', put(`${at}/${entry}`), { path }, FEW)
     if (kind === 'remove') return visit('delete', remove(`${at}/${entry}`), {}, FEW)
     return Promise.resolve({})
@@ -44,14 +46,14 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
   const [here, setHere] = useState(NOWHERE)
   const [news, setNews] = useState<News | null>(left > 0 ? { words: t(left === 1 ? 'left.one' : 'left.many').replace('{count}', String(left)), undo: false } : null)
   const say = (words: string) => setNews({ words, undo: false })
-  const change = useEntries(id, say)
+  const change = useEntries(id, surface, say)
   const isNarrow = useNarrow()
   const [pane, setPane] = useState('text')
   const mayWrite = role === 'edit' || role === 'owner'
   useEffect(() => void (open === 'share' && visit('get', get(`/projects/${id}`), {}, { only: ['sharing'], background: true })), [open])
-  const save = async () => {
-    const { errors } = await call('post', post(`/projects/${id}/save`))
-    surface.send('saved', Object.keys(errors).length === 0)
+  const save = async (wrote: boolean) => {
+    const { errors, data } = await call('post', post(`/projects/${id}/save`), { wrote })
+    surface.send('saved', Object.keys(errors).length > 0 ? 'failed' : isTooLong(data) ? 'long' : 'done')
   }
   const set = async (wanted: { title?: string; main?: string; program?: string }) => {
     const wrong = Object.values(await visit('put', put(`/projects/${id}`), wanted, FEW))[0]
@@ -66,7 +68,7 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
   const goal = remark != null ? `remark:${remark}` : file != null ? `file:${file}` : ''
   const hear = ({ type, data }: Message) => {
     if (type === 'bar') setTold(toldIn(data))
-    if (type === 'save') void save()
+    if (type === 'save') void save(hasWritten(data))
     if (type === 'entry') void change(wishIn(data)).then((isDone) => surface.send('changed', isDone))
     if (type === 'remark') void talk.remark(data)
     if (type === 'readers') void talk.readers(data)

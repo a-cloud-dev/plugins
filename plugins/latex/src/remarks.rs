@@ -8,7 +8,7 @@ use crate::entries;
 use crate::language::refuse;
 use crate::notify;
 use crate::people::Names;
-use crate::tables::{NewRemark, Remark};
+use crate::tables::{Entry, NewRemark, Remark};
 
 const MOST_LETTERS: usize = 5000;
 const MOST_PUT: usize = 100_000;
@@ -77,23 +77,49 @@ pub fn list(project: Id) -> Result<Vec<Said>> {
         .order_by(Remark::ID)
         .all()?;
     let names = Names::of(found.iter().map(|one| &one.author))?;
-    let shown = found.into_iter().map(|one| Said {
-        id: one.id,
-        entry: one.entry,
-        parent: one.parent,
-        kind: one.kind,
-        name: names.name(&one.author),
-        author: one.author,
-        body: one.body,
-        put: one.put,
-        quote: one.quote,
-        from: one.from_at,
-        to: one.to_at,
-        state: one.state,
-        created_at: one.created_at,
-        edited: one.changed_at.is_some(),
+    let shown = found.into_iter().filter_map(|one| {
+        let entry = one.entry?;
+        Some(Said {
+            id: one.id,
+            entry,
+            parent: one.parent,
+            kind: one.kind,
+            name: names.name(&one.author),
+            author: one.author,
+            body: one.body,
+            put: one.put,
+            quote: one.quote,
+            from: one.from_at,
+            to: one.to_at,
+            state: one.state,
+            created_at: one.created_at,
+            edited: one.changed_at.is_some(),
+        })
     });
     Ok(shown.collect())
+}
+
+pub fn park(project: Id, path: &str) -> Result<()> {
+    statement(
+        "UPDATE remark SET entry = NULL, gone_from = e.path FROM entry e
+         WHERE remark.entry = e.id AND e.project = $1
+           AND (e.path = $2 OR starts_with(e.path, $2 || '/'))",
+    )
+    .bind(project)
+    .bind(path.to_owned())
+    .execute()?;
+    Ok(())
+}
+
+pub fn bring_back(entry: &Entry) -> Result<()> {
+    statement(
+        "UPDATE remark SET entry = $1, gone_from = NULL WHERE project = $2 AND gone_from = $3",
+    )
+    .bind(entry.id)
+    .bind(entry.project)
+    .bind(entry.path.clone())
+    .execute()?;
+    Ok(())
 }
 
 fn told(project: Id) -> Result<()> {
@@ -135,7 +161,7 @@ pub fn add(held: &Held, input: RemarkInput) -> Result<Id> {
     let project = held.project.id;
     let above = input.parent.map(|id| get(project, id)).transpose()?;
     let entry = match (&above, input.entry) {
-        (Some(above), _) => above.entry,
+        (Some(above), _) => above.entry.ok_or_else(Error::not_found)?,
         (None, Some(entry)) => entries::get(project, entry)?.id,
         (None, None) => return Err(Error::not_found()),
     };
@@ -147,7 +173,8 @@ pub fn add(held: &Held, input: RemarkInput) -> Result<Id> {
     let thread = above.as_ref().map(|above| above.parent.unwrap_or(above.id));
     let made = Remark::insert(NewRemark {
         project,
-        entry,
+        entry: Some(entry),
+        gone_from: None,
         parent: thread,
         kind: if is_change { "change" } else { "comment" }.to_owned(),
         author: held.me.clone(),

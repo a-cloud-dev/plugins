@@ -44,14 +44,15 @@ pub struct Past {
 
 #[acloud::pages]
 mod handlers {
+    use acloud::blobs::Blob;
     use acloud::pages::{Answer, Presentation, data, done, files, invalid, redirect, show, wants};
     use acloud::prelude::*;
 
     use super::{Desk, Open, Past, Projects};
     use crate::access::{Role, any, current};
     use crate::asked::{
-        At, Before, FolderInput, FromFiles, LabelInput, NewInput, On, Own, PathInput, PdfInput,
-        RestoreInput, ShareInput, TextQuery, Words,
+        At, Before, FolderInput, FromFiles, KeepInput, LabelInput, NewInput, On, Own, PathInput,
+        PdfInput, RestoreInput, SaveInput, ShareInput, TextQuery, Words,
     };
     use crate::entries::{self, Holds};
     use crate::history::Late;
@@ -60,7 +61,7 @@ mod handlers {
     use crate::projects::{self, ProjectInput};
     use crate::remarks::{self, RemarkInput, StateInput};
     use crate::tables::Project;
-    use crate::{changes, drive, history, notify, room};
+    use crate::{changes, drive, history, notify, room, taking};
 
     fn to(project: &Project) -> Answer {
         redirect(format!("/projects/{}", project.id))
@@ -191,8 +192,29 @@ mod handlers {
     }
 
     #[post("/projects/{id}/save")]
-    fn save(id: Id) -> Result<Answer> {
-        data(&room::save(&current(id, Role::Edit)?)?)
+    fn save(id: Id, input: Json<SaveInput>) -> Result<Answer> {
+        data(&room::save(&current(id, Role::Edit)?, input.wrote)?)
+    }
+
+    #[post("/projects/{id}/keep")]
+    fn keep(id: Id, input: Json<KeepInput>) -> Result<Answer> {
+        room::settled(&current(id, Role::Edit)?, input.anyway)?;
+        history::keep(&current(id, Role::Edit)?.project, "")?;
+        Ok(done())
+    }
+
+    fn take(id: Id, folder: &str, blobs: Vec<Blob>) -> Result<Answer> {
+        room::save(&current(id, Role::Edit)?, false)?;
+        let project = changing(id)?;
+        let count = blobs.len();
+        let mut fresh = Vec::new();
+        for blob in blobs {
+            fresh.extend(taking::take(&project, folder, blob)?);
+        }
+        if fresh.len() < count {
+            wrote(id)?;
+        }
+        data(&fresh)
     }
 
     #[post("/projects/{id}/entries")]
@@ -211,21 +233,15 @@ mod handlers {
 
     #[post("/projects/{id}/files")]
     fn add_files(id: Id, input: Json<FolderInput>) -> Result<Answer> {
-        let project = changing(id)?;
-        for blob in files() {
-            entries::upload(&project, &input.folder, blob)?;
-        }
-        wrote(id)?;
-        Ok(done())
+        current(id, Role::Edit)?;
+        take(id, &input.folder, files())
     }
 
     #[post("/projects/{id}/from-files")]
     fn take_file(id: Id, input: Json<FromFiles>) -> Result<Answer> {
         current(id, Role::Edit)?;
         let blob = drive::copied(&input.file)?;
-        entries::upload(&changing(id)?, &input.folder, blob)?;
-        wrote(id)?;
-        Ok(done())
+        take(id, &input.folder, vec![blob])
     }
 
     #[post("/projects/{id}/pdf")]
@@ -263,9 +279,8 @@ mod handlers {
 
     #[delete("/projects/{id}/entries/{entry}")]
     fn remove_entry(id: Id, entry: Id) -> Result<Answer> {
-        let project = current(id, Role::Edit)?.project;
-        history::keep(&project, "")?;
-        entries::remove(&project, entry)?;
+        room::save(&current(id, Role::Edit)?, false)?;
+        entries::remove(&current(id, Role::Edit)?.project, entry)?;
         wrote(id)?;
         Ok(done())
     }
@@ -316,10 +331,7 @@ mod handlers {
 
     #[post("/projects/{id}/restore")]
     fn restore(id: Id, input: Json<RestoreInput>) -> Result<Answer> {
-        room::save(&current(id, Role::Edit)?)?;
-        if !input.anyway && room::has_more(id)? {
-            return Err(Error::conflict("busy"));
-        }
+        room::settled(&current(id, Role::Edit)?, input.anyway)?;
         let project = current(id, Role::Edit)?.project;
         history::restore(&project, input.version, input.path.as_deref())?;
         Ok(done())

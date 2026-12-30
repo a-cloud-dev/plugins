@@ -5,7 +5,6 @@ import type { Entry } from '../core/given.ts'
 import type { Around } from './around.ts'
 import { folderOf, joinedPath, nameOf } from './tree.ts'
 
-const TEXTS = /\.(tex|ltx|bib|cls|sty|bst|bbx|cbx|lbx|def|cfg|clo|fd|txt|md|csv|dat|tikz|r|py|m|json|xml|yml|yaml|latexmkrc)$/i
 const MOST_AT_ONCE = 20
 const encoder = new TextEncoder()
 
@@ -57,18 +56,16 @@ export class Filing {
       danger: true,
       fields: {},
     })
-    if (answer) this.send({ kind: 'remove', id: entry.id })
+    if (!answer) return
+    await this.around.work.room.still()
+    this.send({ kind: 'remove', id: entry.id })
   }
 
   async bring(files: readonly File[], folder: string): Promise<void> {
     const { work, tell } = this.around
     const uploads: string[] = []
     try {
-      for (const file of files.slice(0, MOST_AT_ONCE)) {
-        const there = work.at(joinedPath(folder, file.name))
-        if (there?.kind === 'text' && TEXTS.test(file.name)) work.overwrite(there.id, await file.text())
-        else uploads.push(await work.surface.upload(file.name, file))
-      }
+      for (const file of files.slice(0, MOST_AT_ONCE)) uploads.push(await work.surface.upload(file.name, file))
       if (uploads.length > 0) this.send({ kind: 'files', path: folder, uploads })
       if (files.length > MOST_AT_ONCE) tell(this.say([`Only the first ${MOST_AT_ONCE} files were taken. Bring the others afterwards.`, `Nur die ersten ${MOST_AT_ONCE} Dateien wurden übernommen. Bring die anderen danach.`]))
     } catch {

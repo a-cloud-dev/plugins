@@ -8,7 +8,7 @@ use crate::access::Held;
 use crate::entries::{self, Holds};
 use crate::people::Names;
 use crate::tables::{Entry, Kept, NewVersion, Project, Version};
-use crate::{people, room};
+use crate::{anchors, people, remarks, room};
 
 type Row = (Id, i32, String, String, Json<Vec<String>>, Timestamp);
 
@@ -38,6 +38,13 @@ pub struct Late {
 }
 
 const LEFT: &str = "left";
+
+pub fn hold(project: Id) -> Result<()> {
+    let _: Vec<(Id,)> = statement("SELECT id FROM project WHERE id = $1 FOR UPDATE")
+        .bind(project)
+        .rows()?;
+    Ok(())
+}
 
 fn latest(project: Id) -> Result<Option<Version>> {
     Version::query()
@@ -87,6 +94,7 @@ fn kept(project: Id) -> Result<Vec<Kept>> {
 }
 
 pub fn keep(project: &Project, reason: &str) -> Result<Id> {
+    hold(project.id)?;
     let last = latest(project.id)?;
     let kept = kept(project.id)?;
     if let Some(last) = &last {
@@ -118,9 +126,7 @@ pub fn left(held: &Held, input: &Late) -> Result<Option<Id>> {
     if let Some(id) = input.after {
         return more_left(held, id, input).map(Some);
     }
-    let _: Vec<(Id,)> = statement("SELECT id FROM project WHERE id = $1 FOR UPDATE")
-        .bind(project)
-        .rows()?;
+    hold(project)?;
     let Some(last) = latest(project)? else {
         return Ok(None);
     };
@@ -265,7 +271,7 @@ pub fn restore(project: &Project, version: Id, path: Option<&str>) -> Result<()>
     } else {
         for entry in entries::of(project.id)? {
             if !version.kept.0.iter().any(|kept| kept.path == entry.path) {
-                Entry::delete(entry.id)?;
+                entries::take_out(&entry)?;
             }
         }
         for kept in &version.kept.0 {
@@ -281,18 +287,35 @@ pub fn restore(project: &Project, version: Id, path: Option<&str>) -> Result<()>
     room::start_again(project.id)
 }
 
+fn anew(project: &Project, kept: &Kept, holds: Holds) -> Result<()> {
+    let entry = entries::add(project, &kept.path, holds)?;
+    remarks::bring_back(&entry)?;
+    let last: Option<(Option<Id>,)> = statement(
+        "SELECT (one ->> 'content')::bigint FROM version, jsonb_array_elements(kept) AS one
+         WHERE project = $1 AND one ->> 'path' = $2 ORDER BY number DESC LIMIT 1",
+    )
+    .bind(project.id)
+    .bind(kept.path.clone())
+    .one()?;
+    match last {
+        Some((Some(last),)) if entry.kind == "text" => {
+            anchors::follow(entry.id, &body(project.id, last)?, &entry.body)
+        }
+        _ => Ok(()),
+    }
+}
+
 fn put_back(project: &Project, kept: &Kept) -> Result<()> {
     let holds = holding(project.id, kept)?;
     let Some(entry) = entries::at(project.id, &kept.path)? else {
-        entries::add(project, &kept.path, holds)?;
-        return Ok(());
+        return anew(project, kept, holds);
     };
     let body = match holds {
         Holds::Text(body) => body,
         _ => String::new(),
     };
     if entry.kind == "text" && kept.kind == "text" {
-        crate::anchors::follow(entry.id, &entry.body, &body)?;
+        anchors::follow(entry.id, &entry.body, &body)?;
     }
     let back = Entry {
         kind: kept.kind.clone(),

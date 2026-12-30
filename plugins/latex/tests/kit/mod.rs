@@ -1,5 +1,6 @@
 use std::io::{Cursor, Write};
 
+use acloud::db::statement;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, from_str, json, to_string};
@@ -83,6 +84,26 @@ impl Desk {
     }
 
     #[track_caller]
+    pub fn answered(answer: &Answer) -> Value {
+        match answer {
+            Answer::Data(value) => from_str(value).expect("data is JSON"),
+            other => panic!("no data: {other:?}"),
+        }
+    }
+
+    pub fn count(&mut self, text: &'static str) -> i64 {
+        let found = self.app.run(|| statement(text).one::<(i64,)>());
+        found.expect("it is counted").expect("a row").0
+    }
+
+    #[track_caller]
+    pub fn shared(&mut self, project: i64, person: &str, role: &str) {
+        let input = json!({"id": format!("user:{person}"), "role": role});
+        let answer = self.put(&format!("/projects/{project}/sharing"), input);
+        assert_eq!(answer, Answer::Done);
+    }
+
+    #[track_caller]
     pub fn project(&mut self, template: &str) -> i64 {
         let answer = self.post(
             "/projects",
@@ -137,11 +158,15 @@ impl Desk {
         self.stored(project, "1", json!({"files": files, "decided": decided}));
     }
 
-    pub fn stored(&mut self, project: i64, person: &str, state: Value) {
+    pub fn waiting(&mut self, project: i64, person: &str, state: Value) {
         let state = to_string(&state).expect("a state");
         let item = Project::item(project);
         self.app.stand_ins().page_stored(&item, person, &state);
-        let answer = self.post(&format!("/projects/{project}/save"), json!({}));
+    }
+
+    pub fn stored(&mut self, project: i64, person: &str, state: Value) {
+        self.waiting(project, person, state);
+        let answer = self.post(&format!("/projects/{project}/save"), json!({"wrote": true}));
         assert!(matches!(answer, Answer::Data(_)), "{answer:?}");
     }
 }

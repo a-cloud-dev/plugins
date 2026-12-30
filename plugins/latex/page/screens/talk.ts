@@ -37,6 +37,10 @@ export function useTalk(id: string, tell: (wrong: string) => void, surface: Surf
     if (act === 'text') await read(`${at}/${version}/text`, { path })
     if (act === 'label') answer(key, await visit('post', post(at), { label, ...(version ? { version: Number(version) } : {}) }, { only: [] }))
     if (act === 'restore') answer(key, await visit('post', post(`/projects/${id}/restore`), { version: Number(version), anyway, ...(path ? { path } : {}) }))
+    if (act === 'keep') {
+      const found = await call('post', post(`/projects/${id}/keep`), { anyway })
+      answer(key, found.errors)
+    }
     if (act === 'left') {
       const found = await call('post', post(`/projects/${id}/late`), { path, text, more, ...(after ? { after: Number(after) } : {}) })
       answer(key, found.errors, found.data)

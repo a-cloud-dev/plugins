@@ -19,7 +19,7 @@ impl Role {
         match self {
             Self::View => &["view"],
             Self::Comment => &["view", "comment"],
-            Self::Edit => &["view", "comment", "edit"],
+            Self::Edit => &["view", "comment", "edit", "share"],
             Self::Owner => &["view", "comment", "edit", "delete", "share"],
         }
     }
@@ -27,7 +27,7 @@ impl Role {
     pub fn of(actions: &[String]) -> Option<Self> {
         let has = |name: &str| actions.iter().any(|action| action == name);
         let named = [
-            (Self::Owner, "share"),
+            (Self::Owner, "delete"),
             (Self::Edit, "edit"),
             (Self::Comment, "comment"),
             (Self::View, "view"),

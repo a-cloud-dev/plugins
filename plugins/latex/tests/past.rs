@@ -1,4 +1,5 @@
 use acloud::db::statement;
+use acloud::pages::Answer;
 use acloud::serde_json::json;
 
 use crate::kit::Desk;
@@ -148,14 +149,83 @@ fn words_that_came_too_late_become_a_version_of_their_own() {
 }
 
 #[test]
-fn a_version_names_who_wrote_not_who_stored() {
+fn a_version_names_who_says_so_of_themselves_and_nobody_else() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    desk.shared(project, "2", "edit");
+    let main = desk.entry(project, "main.tex").to_string();
+    let path = format!("/projects/{project}");
+    let label = |desk: &mut Desk, words: &str| {
+        desk.post(&format!("{path}/versions"), json!({"label": words}));
+        desk.data(&format!("{path}/versions"))["versions"][0]["people"].clone()
+    };
+    label(&mut desk, "Begun");
+    let state = json!({"files": {main: "Ben was here"}, "writers": {"3": 1_000_000}});
+    desk.ben().stored(project, "2", state);
+    desk.ada()
+        .post(&format!("{path}/save"), json!({"wrote": false}));
+    assert_eq!(label(&mut desk, "First"), json!(["Ben Cole"]));
+}
+
+#[test]
+fn comments_of_a_deleted_file_come_back_with_it() {
+    let mut desk = Desk::start();
+    let project = desk.project("article");
+    let path = format!("/projects/{project}");
+    let sources = desk.entry(project, "sources.bib");
+    let remark = json!({"entry": sources, "body": "Which year?", "from": 2, "to": 6, "quote": "x"});
+    desk.post(&format!("{path}/remarks"), remark);
+    desk.delete(&format!("{path}/entries/{sources}"));
+    assert_eq!(desk.props(&path)["remarks"], json!([]));
+    let past = desk.data(&format!("{path}/versions"));
+    let version = past["versions"][0]["id"].clone();
+    let input = json!({"version": version, "path": "sources.bib"});
+    assert_eq!(desk.post(&format!("{path}/restore"), input), Answer::Done);
+    let back = desk.props(&path)["remarks"][0].clone();
+    assert_eq!(back["body"], "Which year?");
+    assert_eq!(back["entry"], desk.entry(project, "sources.bib"));
+    assert_eq!((&back["from"], &back["to"]), (&json!(2), &json!(6)));
+}
+
+#[test]
+fn old_versions_get_fewer_and_named_ones_stay() {
     let mut desk = Desk::start();
     let project = desk.project("blank");
     let main = desk.entry(project, "main.tex").to_string();
     let path = format!("/projects/{project}");
-    let state = |words: &str, writers| json!({"files": {main.clone(): words}, "writers": writers});
-    desk.stored(project, "1", state("Ben was here", json!({"2": 1_000_000})));
-    desk.post(&format!("{path}/versions"), json!({"label": "First"}));
-    let past = desk.data(&format!("{path}/versions"));
-    assert_eq!(past["versions"][0]["people"], json!(["Ben Cole"]));
+    for at in 0..6 {
+        desk.typed(project, "1", json!({main.clone(): format!("Text {at}")}));
+        let label = if at == 1 { "Named" } else { "" };
+        desk.post(&format!("{path}/versions"), json!({"label": label}));
+    }
+    let work = || {
+        statement(
+            "UPDATE version SET made_at = date_trunc('day', now()) - interval '3 days'
+             + number * interval '1 minute'",
+        )
+        .execute()
+    };
+    desk.app.run(work).expect("time passes");
+    desk.app
+        .run(|| latex::tidying::thin(project.into()))
+        .expect("it is tidied");
+    let past = desk.data(&format!("{path}/versions"))["versions"].clone();
+    let kept: Vec<_> = past
+        .as_array()
+        .expect("versions")
+        .iter()
+        .map(|one| (one["label"].clone(), one["reason"].clone()))
+        .collect();
+    assert_eq!(
+        kept,
+        [
+            (json!(""), json!("")),
+            (json!("Named"), json!("")),
+            (json!(""), json!("start"))
+        ]
+    );
+    assert_eq!(desk.count("SELECT count(*) FROM content"), 3);
+    let last = &past[0]["id"];
+    let text = desk.data(&format!("{path}/versions/{last}/text?path=main.tex"));
+    assert_eq!(text, "Text 5");
 }

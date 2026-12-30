@@ -86,3 +86,34 @@ fn what_is_no_zip_is_refused_in_plain_words() {
         "{answer:?}"
     );
 }
+
+#[test]
+fn umlauts_in_the_names_of_old_zip_files_are_read() {
+    let mut desk = Desk::start();
+    let mut bytes = zipped(&[("main.tex", MAIN), ("Gr#ba.tex", b"x")]);
+    for at in 0..bytes.len() - 5 {
+        if bytes[at..].starts_with(b"Gr#ba") {
+            bytes[at + 2..at + 4].copy_from_slice(b"\x81\xe1");
+        }
+    }
+    let project = Desk::made(&bring(&mut desk, "old.zip", &bytes));
+    assert_eq!(desk.paths(project), ["Grüßa.tex", "main.tex"]);
+}
+
+#[test]
+fn a_name_from_the_root_and_a_second_one_that_differs_in_case_are_counted() {
+    let mut desk = Desk::start();
+    let bytes = zipped(&[
+        ("main.tex", MAIN),
+        ("/etc/a.tex", b"x"),
+        ("b.tex", b"one"),
+        ("B.tex", b"two"),
+    ]);
+    let answer = bring(&mut desk, "odd.zip", &bytes);
+    let project = Desk::made(&answer);
+    assert_eq!(
+        answer,
+        Answer::Redirect(format!("/projects/{project}?left=2"))
+    );
+    assert_eq!(desk.paths(project), ["b.tex", "main.tex"]);
+}
