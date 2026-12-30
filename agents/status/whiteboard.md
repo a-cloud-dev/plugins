@@ -2,13 +2,38 @@
 
 ## Ready for a first release
 
-**`app/whiteboard` at commit `83039103`**, on the newest `main`; later commits there change only this file. The extra branch `app/whiteboard-ready` was not made: the order for this app allows pushing to `app/whiteboard` only. Proposal: the lead cuts it from that commit.
+**`app/whiteboard` at commit `ef531e04`**, on the newest `main`; later commits there change only this file. The extra branch `app/whiteboard-ready` was not made: the order for this app allows pushing to `app/whiteboard` only. Proposal: the lead cuts it from that commit.
 
-- **Needs** a.cloud 0.8.2 or newer (`min_acloud` in the package). It was tried with 0.8.3 only. The package is 0.95 MB, 0.34 MB of it the pictures for the store.
+- **Needs** a.cloud 0.8.2 or newer (`min_acloud` in the package). In the running app it was tried with 0.8.3 only. The tests were also run once with the SDK of 0.8.4 (`421c95cb`, kit 0.145.0), all without a fault; one type had to be made narrower for it. `sdk.commit` stands outside my folder and is not raised here: that is the lead's. The package is 0.95 MB, 0.34 MB of it the pictures for the store.
 - **In it:** drawing, working together, comments, templates, voting, timer, sorting, search on the board, presenting, links, saving as picture, SVG and PDF, printing, keys and outline.
 - **Not in it:** what stands with "no" in the table below, and `plugins/whiteboard/docs/limits.md`. Nothing of it is visible in the app.
 - **Stands in** the README, `release-please-config.json`, `.release-please-manifest.json` and under `coming` in `build.sh`, as one commit of its own (`733812d3`). For a release it moves from `coming` to `apps`.
 - **Not tested:** see "Not checked".
+
+## The reading of 18cd96db: all six points and the eleven smaller ones are cured
+
+Each has a test. For E, F and 5, 6, 7, 8, 10 and the older comments the cure was taken out again and its test failed; for A to D the same was done before.
+
+- **A. "Open again" twice.** What waits stays until it is on the board or in a copy; new unsent work is added to it, the older first. A board that cannot be shown offers "Open again" and, when there is unsent work, "Keep a copy". In the running app: loading failed twice, the third time the note was there.
+- **B. Text being typed.** The field hands over its text first, then the unsent work is collected. In the running app: a half-written note was there after closing.
+- **C. Old version, 409.** "Keep a copy" is offered while the connection is cut, and works then. Also found: a connection that never came left the board on "Opening" without a word; after six seconds it now says so and offers the copy too. The sentence still says "no connection", because the app cannot tell the two apart until the core says it.
+- **D. A server fault.** Only 400, 403, 413 and 422, three times running, give a change up. Everything else is tried again with growing pauses.
+- **E. Excalidraw.** Where the app would write a value differently from how it came, the original lies beside it and is written again as long as nobody changes that value. That holds for named, rgb and hsl colours, other links, bmp and ico pictures, the ground and the grid, long texts, corners and arrow ends, and the number that shapes the rough lines (`seed`). In the running app: all of this was the same in the file after a save. What still changes: `version`, `versionNonce`, `updated`, and the `seed` of texts, which has no effect there. A text over 10,000 characters is shown up to there, cannot be changed here, and says so.
+- **F. Missing picture and undo.** It saves.
+
+1. Older comments: a sentence in the panel says that there are more than fit.
+2. Signals of readers that claim to write are ignored for lifting and typing; a real writer begins after a few tries even when somebody else claims to lead.
+3. Readers see the file as it is; the pauses grow up to a minute.
+4. A template is laid after settling and then leaves the address. Two windows at the same moment lay the same things.
+5. A late edit or "done" changes only its own field, and only if the comment is not deleted.
+6. The counts are stored when a voting ends, and the single votes are deleted then. Migration `0005`.
+7. Points are thinned in changes too, measured in bytes.
+8. A voting takes 400 things and says so when there were more. Only the newest voting is sent to the page.
+9. Copying too many pictures for another board says so.
+10. Boards marked as gone come last in the choice, so they hide none that is there.
+11. In `docs/limits.md`, with the other new limits.
+
+**From COMMON:** the nightly job deletes only on "not found", no longer on "denied".
 
 ## The reading of 733812d3: four points, all cured
 
@@ -18,8 +43,6 @@
 4. **A closed room** is read-only at once. What was not sent goes with the board when it is opened again, or into a copy. After an update of the app only the copy is offered, because the new page begins with an empty memory. The same holds for somebody whose right to change is taken back while they were offline. Before opening again the page asks whether the board is still there.
 
 Found and cured on the way: a refused change was shown as a lost connection until the next change; opening a board again whose share was taken back led to the "not found" page and lost the unsent work.
-
-**The eleven smaller points did not arrive in this session.** Please put them into `agents/whiteboard.md` on `lead/briefs`.
 
 **Fields of people:** none are needed.
 
@@ -90,7 +113,8 @@ Sources: public help pages of Miro, FigJam and Microsoft Whiteboard and the publ
 | `gone` | since when a file is gone | names nobody |
 | `remark` | comments of a board and where they stand | stay, with "Somebody who left" |
 | `reaction` | signs on comments | goes |
-| `ballot`, `vote` | a voting and who voted for what | stay without the person |
+| `ballot` | a voting and, when it has ended, its counts | stays without the person |
+| `vote` | who voted for what while a voting runs | goes |
 | `clock` | the timer of a board | stays without the person |
 
 **Rights.** Every request asks Files for the file first. Who cannot open it gets "not found". Who may only read sees everything, may comment and vote, and changes nothing. Counts of a voting that runs are sent to nobody.
@@ -113,7 +137,7 @@ tldraw was not measured: its licence does not fit. **Decided: a small engine of 
 
 | | one pixel per point | two pixels per point |
 | --- | --- | --- |
-| Opening until the board stands | 0.66 s | 0.77 s |
+| Opening until the board stands | 0.66 s; now 0.74 to 0.78 s, with named colours 0.71 to 0.80 s | 0.77 s, not measured again |
 | Moving | 60 a second | 60 a second |
 | Zooming | 58.5 to 60 | 47.5 to 60, slowest 50 ms |
 | Drawing with the pen | 60 | 60 |
@@ -132,7 +156,8 @@ tldraw was not measured: its licence does not fit. **Decided: a small engine of 
 
 ## Checked
 
-- `./build.sh test whiteboard` on the commit above: 35 tests of the server part (31 of them against PostgreSQL), 126 of page and surface, clippy, types and `acloud-plugin check`, all without a fault.
+- `./build.sh test whiteboard` on the commit above: 40 tests of the server part (against PostgreSQL), 163 of page and surface, clippy, types and `acloud-plugin check`, all without a fault.
+- The test of the order on the commit above, 1440 and 390 px at the same time: 1,076 things in the file each, all three browsers "Saved".
 - In the running app, English and German, light and dark, 1440 and 390 px: start page, board, comments, voting, result, looked at in all eight combinations (pictures below); the closed board too.
 - In the running app: a share taken back, made read-only and given again while somebody wrote offline; the app updated meanwhile; a board with a comment put into the trash and restored.
 - By hand with a mouse: following somebody, a link set, refused (`javascript:`) and opened, everything copied to another board and undone, a list to notes, sorting by colour and person, every way out with frames and without.
@@ -144,6 +169,10 @@ Found and cured on the way: PDF and print failed on a board without frames; link
 ## Not checked
 
 - A missing picture in the running app; only by tests of the page and the server.
+- a.cloud 0.8.4 itself: only its SDK, not the running app.
+- A real update of the app during a missing connection: the 409 was put in by the browser.
+- A file written here opened in Excalidraw itself; its values were compared one by one.
+- The new sentences for long texts, copied pictures, 400 things and older comments were not looked at in the running app; tests hold when they come.
 - The 400, 30 and 3 days were not waited for; the tests move the dates in the database.
 - Real phones, tablets and pens; the keyboard of iOS; Firefox and Safari. All was measured in Chromium with emulated touch.
 - A computer with a graphics card, and a slow phone.
@@ -154,7 +183,7 @@ Found and cured on the way: PDF and print failed on a board without frames; link
 
 ## Pictures
 
-In `plugins/whiteboard/pictures/`, each as `<what>-<1440 or 390>-<light or dark>-<en or de>.png`, with made-up content: `start`, `board`, `talk` (comments), `voting`, `result`, `closed` (a board that was closed with unsent work).
+In `plugins/whiteboard/pictures/`, each as `<what>-<1440 or 390>-<light or dark>-<en or de>.png`, with made-up content: `start`, `board`, `talk` (comments), `voting`, `result`, `closed` (a board that was closed with unsent work), `cut` (no connection, with the way to a copy).
 
 ![Board](../../plugins/whiteboard/pictures/board-1440-light-en.png)
 ![Voting, German, dark](../../plugins/whiteboard/pictures/voting-1440-dark-de.png)
