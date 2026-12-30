@@ -16,7 +16,7 @@ const WHAT: Record<Change['what'], Words> = { added: ['new', 'neu'], changed: ['
 function Changed({ moment, past, looked, onLook, onOpen, onBack }: { moment: Moment; past: Past; onBack: (path: string | null) => void } & Omit<Props, 'onClose'>) {
   const { work } = useAround()
   const say = useWords()
-  const { role, turn } = useStore(work.seen)
+  const { role, turn, entries } = useStore(work.seen)
   const [isOwn, setOwn] = useState(false)
   const [found, setFound] = useState<Changes | null>(null)
   const [stored, setStored] = useState(0)
@@ -47,6 +47,7 @@ function Changed({ moment, past, looked, onLook, onOpen, onBack }: { moment: Mom
         <button type="button" className="ac-chip" aria-pressed={!isOwn} onClick={() => setOwn(false)}>{say(['Since then', 'Seitdem'])}</button>
         <button type="button" className="ac-chip" aria-pressed={isOwn} onClick={() => setOwn(true)}>{say(['In this version', 'In dieser Fassung'])}</button>
       </div>
+      {entries.some(({ kind }) => kind === 'linked') ? <p className="quiet">{say(['Files linked from Files always show their state of today, in every version.', 'Aus Dateien verknüpfte Dateien zeigen immer ihren Stand von heute, in jeder Fassung.'])}</p> : null}
       {found?.changes.length === 0 ? <p className="quiet">{say(['Nothing changed.', 'Nichts wurde geändert.'])}</p> : null}
       <ul>
         {found?.changes.map((change) => (

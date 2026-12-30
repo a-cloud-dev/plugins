@@ -255,7 +255,7 @@ mod handlers {
         current(id, Role::Edit)?;
         if links::link(&changing(id)?, &input.folder, &input.file)? {
             wrote(id)?;
-            return data(&Vec::<taking::Fresh>::new());
+            return Ok(done());
         }
         let blob = drive::copied(&input.file)?;
         take(id, &input.folder, vec![blob])

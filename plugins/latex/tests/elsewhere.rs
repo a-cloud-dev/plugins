@@ -161,7 +161,7 @@ fn files_and_zip_files_come_from_files() {
     };
     let at = format!("/projects/{project}/from-files");
     let taken = desk.post(&at, json!({"file": picture, "folder": "figures"}));
-    assert_eq!(Desk::answered(&taken), json!([]));
+    assert_eq!(taken, Answer::Done);
     assert!(desk.paths(project).contains(&"figures/quay.png".to_owned()));
     let made = desk.post("/projects/from-files", json!({"file": archive}));
     let made = Desk::made(&made);
