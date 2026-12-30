@@ -5,7 +5,8 @@ use acloud::db::statement;
 use acloud::files::{self, Entry};
 use acloud::prelude::*;
 
-use super::{FOLDERS, MOST_DOCUMENTS, PAPERS, is_pdf, keep_paper, never};
+use super::{FOLDERS, MOST_DOCUMENTS, PAPERS, SOON, is_pdf, keep_paper, never};
+use crate::inbox::{arrived, is_other};
 use crate::parts;
 
 const PAGE: u32 = 200;
@@ -24,8 +25,8 @@ impl Found<'_> {
     pub fn keep(&self, folder: &Entry, name: &str) -> Result<()> {
         statement(
             r#"INSERT INTO "place" ("source", "person", "folder", "parent", "name", "run",
-                                    "listed", "mixed", "checked")
-               VALUES ($1, $2, $3, $4, $5, $6, -1, true, $7)
+                                    "listed", "mixed", "checked", "others")
+               VALUES ($1, $2, $3, $4, $5, $6, -1, true, $7, 0)
                ON CONFLICT ("person", "folder") DO UPDATE SET
                    "source" = excluded."source", "parent" = excluded."parent",
                    "name" = excluded."name", "run" = excluded."run""#,
@@ -136,12 +137,14 @@ pub fn walk(source: i64) -> Result<()> {
     let mixed = is_mixed(&inner, parent.as_deref(), &person)?;
     statement(
         r#"UPDATE "place" SET "after" = $2, "mixed" = $4,
+               "others" = CASE WHEN $4 THEN 0 WHEN "after" IS NULL THEN $5 ELSE "others" + $5 END,
                "listed" = CASE WHEN $2::text IS NULL THEN $3 ELSE "listed" END WHERE "id" = $1"#,
     )
     .bind(place)
     .bind(listing.next)
     .bind(run)
     .bind(mixed)
+    .bind(others(&listing.entries))
     .execute()?;
     let shown = shown_name(place, &inner, &folder, &name)?;
     let found = Found {
@@ -201,13 +204,28 @@ fn is_mixed(folder: &str, parent: Option<&str>, person: &str) -> Result<bool> {
     Ok(mixed.is_none_or(|(mixed,)| mixed))
 }
 
+pub fn others(entries: &[Entry]) -> i64 {
+    let others = entries
+        .iter()
+        .filter(|entry| is_other(entry) && !is_pdf(entry));
+    i64::try_from(others.count()).unwrap_or(i64::MAX)
+}
+
+pub fn soon() -> Result<bool> {
+    let soon = statement(r#"SELECT EXISTS (SELECT 1 FROM "source" WHERE "due" < $1)"#)
+        .bind(Timestamp::now().plus(SOON).plus(SOON))
+        .one::<(bool,)>()?;
+    Ok(soon.is_some_and(|(is_soon,)| is_soon))
+}
+
 pub fn keep_all(entries: &[Entry], person: &str, (place, run): (i64, i64)) -> Result<()> {
     let held = statement(r#"SELECT count(*) FROM "document" WHERE "person" = $1"#)
         .bind(person.to_owned())
         .one::<(i64,)>()?;
-    let mut held = held.map_or(0, |(count,)| count);
+    let held = held.map_or(0, |(count,)| count);
+    let mut new = Vec::new();
     for entry in entries.iter().filter(|entry| is_pdf(entry)) {
-        if held >= MOST_DOCUMENTS {
+        if held + new.len() as i64 >= MOST_DOCUMENTS {
             break;
         }
         let Some(paper) = keep_paper(entry, person)? else {
@@ -218,16 +236,17 @@ pub fn keep_all(entries: &[Entry], person: &str, (place, run): (i64, i64)) -> Re
                VALUES ($1, $2, $3, $4, $5, true)
                ON CONFLICT ("person", "paper") DO UPDATE SET "place" = excluded."place",
                    "run" = excluded."run", "lost" = NULL
-               RETURNING "added" = $5"#,
+               RETURNING "id", "added" = $5"#,
         )
         .bind(person.to_owned())
         .bind(paper)
         .bind(place)
         .bind(run)
         .bind(Timestamp::now())
-        .one::<(bool,)>()?;
-        held += i64::from(added.is_some_and(|(is_new,)| is_new));
+        .one::<(i64, bool)>()?;
+        new.extend(added.filter(|(_, is_new)| *is_new).map(|(id, _)| id));
     }
+    arrived(person, place, &new)?;
     parts::tell(crate::order::ORDER, "")?;
     parts::tell(PAPERS, "")
 }

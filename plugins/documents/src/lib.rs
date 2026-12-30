@@ -178,6 +178,17 @@ mod screens {
         data(&filing::tried(&plan, &ids)?)
     }
 
+    #[data]
+    struct Desktop {
+        tags: bool,
+    }
+
+    #[put("/desk")]
+    fn change_desk(change: Json<Desktop>) -> Result<Answer> {
+        inbox::change(change.tags)?;
+        Ok(done())
+    }
+
     #[post("/brought")]
     fn bring() -> Result<Answer> {
         data(&inbox::bring()?)

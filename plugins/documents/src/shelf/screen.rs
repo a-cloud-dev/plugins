@@ -12,7 +12,7 @@ use super::list::{Hit, SHOWN, State, find, state};
 use super::passage::{Passage, passages};
 use super::views::{Kept, views};
 use crate::filing::{Plan, Proposal, SetUp, filing, proposals};
-use crate::inbox::desk;
+use crate::inbox::{Inbox, desk};
 use crate::order::{Rule, rules};
 use crate::source::{is_missing, look, look_again};
 use crate::words::Words;
@@ -60,7 +60,7 @@ pub struct Shelf {
     pub tags: Vec<Named>,
     pub views: Vec<Kept>,
     pub rules: Vec<Rule>,
-    pub desk: Option<String>,
+    pub desk: Option<Inbox>,
     pub filing: Option<SetUp>,
 }
 

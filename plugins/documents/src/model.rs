@@ -36,6 +36,7 @@ pub struct Place {
     pub after: Option<String>,
     pub mixed: bool,
     pub checked: Timestamp,
+    pub others: i64,
 }
 
 #[derive(Table)]
@@ -118,6 +119,7 @@ pub struct Desk {
     pub person: String,
     pub folder: String,
     pub name: String,
+    pub tags: bool,
 }
 
 #[derive(Table)]

@@ -1,5 +1,7 @@
 #[acloud::service]
 mod service {
+    use std::future::{Future, poll_fn};
+    use std::pin::pin;
     use std::time::Duration;
 
     use acloud::ErrorKind;
@@ -114,10 +116,28 @@ mod service {
         Ok(())
     }
 
+    async fn awake(news: &mut News, rest: Duration) -> Result<bool> {
+        let mut told = pin!(news.next(rest));
+        let mut nudge = pin!(breathe().into_future());
+        let mut is_nudged = false;
+        poll_fn(|context| {
+            let told = told.as_mut().poll(context);
+            is_nudged = is_nudged || nudge.as_mut().poll(context).is_ready();
+            told
+        })
+        .await
+    }
+
+    #[step]
+    fn has_folder_soon() -> Result<bool> {
+        source::soon()
+    }
+
     #[worker]
     async fn walking(mut news: News) -> Result<()> {
         news.listen(source::FOLDERS)?;
-        while news.next(LONGEST).await? {
+        let mut rest = LONGEST;
+        while awake(&mut news, rest).await? {
             while let Some(source) = next_folder().await? {
                 if let Err(error) = walk_folder(source).await {
                     acloud::log::warn!("a folder is looked at again later: {:?}", error.kind());
@@ -127,6 +147,11 @@ mod service {
                     return Ok(());
                 }
             }
+            rest = if has_folder_soon().await? {
+                SHORT
+            } else {
+                LONGEST
+            };
         }
         Ok(())
     }
@@ -154,7 +179,7 @@ mod service {
     async fn ordering(mut news: News) -> Result<()> {
         news.listen(order::ORDER)?;
         let mut rest = LONGEST;
-        while news.next(rest).await? {
+        while awake(&mut news, rest).await? {
             while order_some().await.unwrap_or_else(put_off) {
                 if news.is_ending() {
                     return Ok(());

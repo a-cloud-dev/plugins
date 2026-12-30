@@ -3,7 +3,7 @@ import { get, type Shelf, type Wanted } from '../generated.ts'
 import { queryOf } from './wanted.ts'
 
 const PAUSE = 4000
-const FRESH = ['rows', 'total', 'state', 'checking', 'folders', 'senders', 'kinds', 'tags', 'filing']
+const FRESH = ['rows', 'total', 'state', 'checking', 'folders', 'senders', 'kinds', 'tags', 'filing', 'desk']
 
 export type Browsing = ReturnType<typeof useShelf>
 

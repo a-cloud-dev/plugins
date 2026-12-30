@@ -3,7 +3,9 @@ use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 use acloud::testing::TestApp;
 
-use super::world::{FAX, LETTER, all_done, folder_with, names, props, shelf, started, written};
+use super::world::{
+    FAX, LETTER, all_done, folder_with, give, names, props, settle, shelf, started, written,
+};
 
 fn post(app: &mut TestApp, path: &str, body: &Value) -> Value {
     props(app.visit(Method::Post, path, body))
@@ -61,7 +63,7 @@ fn what_is_uploaded_lies_in_the_chosen_folder_and_waits_to_be_checked() -> aclou
         json!([{ "name": "notes.pdf", "why": "kind" }])
     );
     assert_eq!(names(&open), ["Brief (2).pdf", "Brief.pdf"]);
-    assert_eq!(open["desk"], "Post");
+    assert_eq!(open["desk"]["name"], "Post");
     Ok(())
 }
 
@@ -73,7 +75,7 @@ fn a_folder_is_a_desk_only_while_the_person_may_change_it() -> acloud::Result<()
     let before = shelf(&mut app, "")["desk"].clone();
     let folder = desk(&mut app, "1", true);
     post(&mut app, "/desk", &json!({ "folder": folder }));
-    let chosen = shelf(&mut app, "")["desk"].clone();
+    let chosen = shelf(&mut app, "")["desk"]["name"].clone();
     app.stand_ins().take_back_file("1", &folder);
     let after = upload(&mut app, &[("a.pdf", LETTER)]);
 
@@ -200,5 +202,74 @@ fn a_page_gets_only_the_files_of_its_own_rows() -> acloud::Result<()> {
     let theirs = shown(app.visit(Method::Get, "/", &json!({})));
 
     assert_eq!((before, after, theirs), (1, 0, 0));
+    Ok(())
+}
+
+#[test]
+fn what_others_put_into_the_inbox_is_taken_in_with_its_folders_as_tags() -> acloud::Result<()> {
+    let mut app = started()?;
+    let folder = desk(&mut app, "1", true);
+    let inner = app.stand_ins().add_folder(Some(&folder), "Steuer");
+    let deep = app.stand_ins().add_folder(Some(&inner), "2025");
+    app.stand_ins()
+        .add_file(Some(&inner), "old.pdf", &bill("HW-1"));
+    post(&mut app, "/desk", &json!({ "folder": folder }));
+    app.run_workers()?;
+    all_done(&mut app)?;
+    let before = shelf(&mut app, "");
+    app.visit(Method::Put, "/desk", &json!({ "tags": true }));
+    for (place, name) in [(&deep, "new.pdf"), (&folder, "top.pdf")] {
+        let content = bill(name);
+        app.stand_ins().add_file(Some(place), name, &content);
+    }
+    settle(&mut app)?;
+    let after = shelf(&mut app, "");
+    let tags = |name: &str| {
+        let rows = after["rows"].as_array().cloned().unwrap_or_default();
+        let row = rows.into_iter().find(|row| row["name"] == name);
+        row.unwrap_or_default()["tags"].as_array().map(Vec::len)
+    };
+
+    assert_eq!(
+        (&before["tags"], &before["desk"]["tags"]),
+        (&json!([]), &json!(false))
+    );
+    assert_eq!(after["desk"]["tags"], true);
+    assert_eq!(
+        [tags("old.pdf"), tags("new.pdf"), tags("top.pdf")],
+        [Some(0), Some(2), Some(0)]
+    );
+    let named: Vec<_> = after["tags"].as_array().into_iter().flatten().collect();
+    assert_eq!([&named[0]["name"], &named[1]["name"]], ["2025", "Steuer"]);
+    Ok(())
+}
+
+#[test]
+fn files_of_another_kind_in_the_inbox_are_counted_and_not_hidden() -> acloud::Result<()> {
+    let mut app = started()?;
+    let folder = desk(&mut app, "1", true);
+    let inner = app.stand_ins().add_folder(Some(&folder), "Fotos");
+    let elsewhere = app.stand_ins().add_folder(None, "Privat");
+    let files = [
+        (&folder, "a.jpg"),
+        (&folder, ".DS_Store"),
+        (&folder, "Thumbs.db"),
+        (&inner, "b.docx"),
+        (&elsewhere, "c.jpg"),
+    ];
+    for (place, name) in files {
+        app.stand_ins().add_file(Some(place), name, b"no pdf");
+    }
+    app.stand_ins()
+        .add_file(Some(&folder), "d.pdf", &bill("HW-1"));
+    give(&mut app, "1", &elsewhere);
+    post(&mut app, "/desk", &json!({ "folder": folder }));
+    app.run_workers()?;
+    all_done(&mut app)?;
+    let first = shelf(&mut app, "")["desk"]["others"].clone();
+    settle(&mut app)?;
+    let second = shelf(&mut app, "")["desk"]["others"].clone();
+
+    assert_eq!((first, second), (json!(2), json!(2)));
     Ok(())
 }

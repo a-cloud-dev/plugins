@@ -14,8 +14,8 @@ use acloud::prelude::*;
 use crate::facts::Class;
 
 pub use about::{About, Field, about};
-pub use fields::{Fields, NewRule, confirm, keep_rule, set_fields, tag};
-pub use labels::{change_label, drop_label};
+pub use fields::{Fields, NewRule, confirm, keep_rule, put_tag, set_fields, tag};
+pub use labels::{Group, change_label, drop_label, label};
 pub use screen::{Shelf, screen};
 #[cfg(feature = "assistants")]
 pub(crate) use text::paper_of;

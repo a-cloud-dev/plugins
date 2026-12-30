@@ -1,30 +1,9 @@
 import { openPage } from '@a-cloud/ui/testing'
 import { afterEach, expect, test, vi } from 'vitest'
-import type { Row, Shelf } from './generated.ts'
+import type { Shelf } from './generated.ts'
 import './index.tsx'
+import { ABOUT, row, shelf } from './sample.ts'
 import { addressOf, NOTHING } from './screens/wanted.ts'
-
-const ABOUT = { amount: null, currency: null, number: null, named: null, class: null, maybe: [], proposed: [], doubted: [], checked: false, dated: true }
-
-const row = (id: number, more: Partial<Row> = {}): Row => ({ id, file: String(id + 100), version: 'v1', name: `Letter ${id}.pdf`, date: '2026-03-01', state: 'read', reason: null, pages: 2, sender: null, kind: null, tags: [], about: ABOUT, copies: 1, passage: null, filing: null, ...more })
-
-const shelf = (more: Partial<Shelf> = {}): Shelf => ({
-  wanted: NOTHING,
-  rows: [row(1), row(2)],
-  total: 2,
-  shown: 50,
-  state: { all: 2, waiting: 0, unread: 0, twice: 0, open: 0, aside: 0, looking: false, ordering: false },
-  checking: false,
-  folders: [{ id: 5, source: 9, name: 'Post', root: true }],
-  senders: [{ id: 3, name: 'Hafenwerk', code: null }],
-  kinds: [],
-  tags: [{ id: 4, name: 'Tax', code: null }, { id: 6, name: 'House', code: null }],
-  views: [],
-  rules: [],
-  desk: null,
-  filing: null,
-  ...more,
-})
 
 const open = (data: Shelf, narrow = false) => openPage({ view: 'Shelf', data, narrow })
 
@@ -249,7 +228,7 @@ test('the first upload asks for a folder', async () => {
   await page.fire(page.find('DropArea'), 'drop', [{ id: 'u1', name: 'a.pdf', size: 3 }])
 
   expect(page.visits).toEqual([])
-  expect(page.find('FilePicker', 'Folder for uploads').props).toMatchObject({ open: true, write: 'needed' })
+  expect(page.find('FilePicker', 'Inbox folder').props).toMatchObject({ open: true, write: 'needed' })
   page.close()
 })
 

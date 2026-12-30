@@ -1,5 +1,5 @@
 {
-  "migration": 4,
+  "migration": 5,
   "floor": 0,
   "tables": [
     {
@@ -24,6 +24,14 @@
         {
           "name": "name",
           "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "tags",
+          "type": "bool",
           "nullable": false,
           "unique": false,
           "index": false,
@@ -549,6 +557,14 @@
         {
           "name": "checked",
           "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "others",
+          "type": "i64",
           "nullable": false,
           "unique": false,
           "index": false,

@@ -214,7 +214,7 @@ fn put_tags(person: &str, document: i64, tags: &[i64]) -> Result<Vec<i64>> {
     Ok(put)
 }
 
-fn put_tag(person: &str, ids: &[i64], tag: i64) -> Result<u64> {
+pub fn put_tag(person: &str, ids: &[i64], tag: i64) -> Result<u64> {
     statement(
         r#"INSERT INTO "tagged" ("document", "label")
            SELECT d."id", l."id" FROM "document" d JOIN "label" l ON l."person" = d."person"

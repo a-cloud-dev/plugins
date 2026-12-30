@@ -4,7 +4,7 @@ use acloud::db::statement;
 use acloud::files;
 use acloud::prelude::*;
 
-use super::walk::{is_missing, keep_all, lose};
+use super::walk::{is_missing, keep_all, lose, others};
 use super::{drop_source, never};
 
 const FRESH: Duration = Duration::from_secs(60);
@@ -64,13 +64,14 @@ fn check(person: &str, (place, run): (i64, i64), folder: &str) -> Result<()> {
     ))
     .rows::<(i64, String)>()?;
     lose(&gone)?;
-    statement(r#"UPDATE "place" SET "checked" = $2 WHERE "id" = $1"#)
+    statement(r#"UPDATE "place" SET "checked" = $2, "others" = $3 WHERE "id" = $1"#)
         .bind(place)
         .bind(if is_there {
             Timestamp::now()
         } else {
             never().plus(FRESH)
         })
+        .bind(others(&entries))
         .execute()
         .map(|_| ())
 }

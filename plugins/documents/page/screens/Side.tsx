@@ -1,5 +1,6 @@
 import { Dialog, NavAction, NavItem, NavSection, Text, useFormat, useState, useT } from '@a-cloud/ui'
 import { remove, type Shelf } from '../generated.ts'
+import { Desk, useOthers } from './Desk.tsx'
 import { FilingSetup } from './Filing.tsx'
 import { BLANK, Rule } from './Rule.tsx'
 import { nameOf } from './said.ts'
@@ -15,6 +16,7 @@ function Adding({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsing: B
   const t = useT()
   const { fill } = useFormat()
   const [isFiling, setFiling] = useState(false)
+  const [isDesk, setDesk] = useState(false)
   return (
     <>
       <NavAction
@@ -23,12 +25,13 @@ function Adding({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsing: B
         items={[
           { id: 'upload', label: t('upload'), icon: 'upload', file: { accept: PDFS, multiple: true } },
           { id: 'folder', label: t('folder.add'), icon: 'folder' },
-          { id: 'desk', label: shelf.desk === null ? t('desk') : fill('desk.now', { name: shelf.desk }), icon: 'settings', separator: true },
+          { id: 'desk', label: shelf.desk === null ? t('desk') : fill('desk.now', { name: shelf.desk.name }), icon: 'inbox', separator: true },
           { id: 'filing', label: t('filing'), icon: 'archive' },
         ]}
-        onChoose={(id) => (id === 'folder' ? onAdd() : id === 'filing' ? setFiling(true) : uploads.ask())}
+        onChoose={(id) => (id === 'folder' ? onAdd() : id === 'filing' ? setFiling(true) : setDesk(true))}
         onFile={({ files }) => uploads.take(files)}
       />
+      {isDesk ? <Desk shelf={shelf} browsing={browsing} uploads={uploads} onClose={() => setDesk(false)} /> : null}
       {isFiling ? <FilingSetup shelf={shelf} browsing={browsing} onClose={() => setFiling(false)} /> : null}
     </>
   )
@@ -58,6 +61,7 @@ function Rules({ shelf, entry, onAsk, onAdd }: { shelf: Shelf; entry: Entry; onA
 export function Side({ shelf, browsing, uploads, isChecking, onAdd }: { shelf: Shelf; browsing: Browsing; uploads: Uploads; isChecking: boolean; onAdd: () => void }) {
   const t = useT()
   const { wanted, state, folders, views } = shelf
+  const others = useOthers(shelf)
   const [isRuling, setRule] = useState(false)
   const [asking, setAsking] = useState<Asking | null>(null)
   const entry: Entry = (next) => ({ to: addressOf(next), active: isSame({ ...wanted, order: null }, { ...next, order: null }), onPress: () => browsing.show(next) })
@@ -92,13 +96,14 @@ export function Side({ shelf, browsing, uploads, isChecking, onAdd }: { shelf: S
       <Rules shelf={shelf} entry={entry} onAsk={setAsking} onAdd={() => setRule(true)} />
       {folders.length > 0 ? (
         <NavSection title={t('folders')}>
-          {folders.filter(({ root }) => root).map((folder) => (
+          {folders.filter(({ id, root }) => root || id === shelf.desk?.place).map((folder) => (
             <NavItem
               key={folder.id}
               label={folder.name}
-              icon="folder"
+              icon={folder.id === shelf.desk?.place ? 'inbox' : 'folder'}
+              problem={folder.id === shelf.desk?.place && others ? { text: others } : undefined}
               {...entry({ ...NOTHING, place: folder.id })}
-              menu={[{ id: 'remove', label: t('folder.remove'), icon: 'close', danger: true }]}
+              menu={folder.root ? [{ id: 'remove', label: t('folder.remove'), icon: 'close', danger: true }] : undefined}
               onChoose={() => setAsking({ path: `/folders/${folder.source}`, title: folder.name, text: t('folder.remove.text'), label: t('remove') })}
             />
           ))}

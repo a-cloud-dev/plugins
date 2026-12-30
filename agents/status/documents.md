@@ -1,6 +1,23 @@
 # Documents: status
 
-Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there.**
+Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2).**
+
+## Ways in (2): a folder in Files as inbox
+
+The folder for uploads is now the inbox folder: whatever is put there by a scanner, a phone or a sync program is read and waits under "To check". It is chosen under "Add", "Inbox folder".
+
+| Setting it up, German | On a phone, dark, English |
+|---|---|
+| ![The inbox folder](documents/inbox-folder.webp) | <img src="documents/phone-inbox-folder-dark.webp" width="260" alt="The inbox folder on a phone"> |
+
+- **A new file is there after 2 to 5 seconds**, before it took up to a minute. Measured in the real a.cloud 0.8.3 with files of two pages put there over WebDAV, five in a row. The reason was a fault in the SDK, need 11; the app goes around it until then, and so learning is quicker too.
+- **Folders inside become tags**, off until switched on: a new PDF in "Tax / 2025" gets "Tax" and "2025". Only when it arrives, so a tag taken away stays away. Not in folders several people use, because the name of a folder one of them may not see could show there.
+- **Nothing is passed over in silence:** the page says how many files in the inbox folder are not PDFs. Files such as `.DS_Store` do not count.
+- **Not yet:** filing what was taken in (need 7), attachments of Mail (general way of the platform), several pages by camera into one PDF. Pictures come with 3.
+
+**Found: colour scans saved without loss are not read in the real a.cloud**, already at 200 dpi. They appear under "Not read" with "Some pages could not be read". My tests are green there, because they know no limit of computing; most likely it is that limit, I have not measured it. Tried in the real cloud with the same page: black and white as fax (200, 300 dpi) and without loss (300), grey without loss (200, 300) and colour as JPEG (300) are read; colour without loss (200, 300) is not. I will unpack them in parts, as I do with large photos, when I return to the reading.
+
+Checked: 2 new tests against PostgreSQL, 2 of the page, by hand over WebDAV with folders inside. Not checked: a real scanner, a real sync program, hundreds of files at once.
 
 ## Filing (1): the proposal
 
@@ -21,7 +38,7 @@ Off until a person sets it up under "Add", "Filing in Files": a folder and a pat
 
 Checked: 5 tests against PostgreSQL, 4 of the pattern, 3 of the page; by eye in the real a.cloud 0.8.3 at 1440 and 390 px, light German and dark English. The list with 50 of about 500 documents takes 0.60 to 0.78 s with filing on, 0.61 to 0.69 s before: no difference that I could measure. Not checked: thousands of documents in one target folder; a name with accents written in two parts.
 
-**The server part is now 7.91 MB of the 8.39 MB a.cloud accepts, 0.12 MB of it from this step.** Pictures and Office (3) will not fit without making it smaller. I will look at that before I begin with them; if the limit can be higher, tell me.
+**The server part was 7.91 MB after this step of the 8.39 MB a.cloud accepts, 0.12 MB of it from filing. After the inbox folder it is 7.93 MB.** Pictures and Office (3) will not fit without making it smaller. I will look at that before I begin with them; if the limit can be higher, tell me.
 
 ## Tools for assistants (15)
 
@@ -60,7 +77,7 @@ From its public documentation, ordered by how often I think people need it. "Ord
 | Learns from what was confirmed | yes | how much it helps is not measured |
 | Inbox: go through what is new | yes | |
 | Upload and drop | yes, PDF only | pictures and Office: order 3 |
-| Watched folder | partly: every folder a person added is watched | one folder as inbox with filing: order 2 |
+| Watched folder | yes, with folders inside as tags | filing what arrives needs 7 below |
 | Views kept | partly: in the side bar | columns of one's own, on the start page: order 5 and 11 |
 | Matching: any word, all words, exact, pattern, similar | partly: all words, plus the sender | grows into workflows: order 4 |
 | Several documents at once | partly: confirm, set aside, tag, sender, kind; by keys also day, amount, number | the rest: order 9 |
@@ -304,6 +321,8 @@ From its public documentation. The documentation counts nothing, so the order is
 
 10. **What an assistant may read has to hold in apps too.** Smallest general form: while a tool runs for a key, `files::get`, `granted` and `open` answer only for files inside the folders of that key, as if the others were not there. My tools ask `files::get` for every document they name, so finding, reading and changing would be right without another line. The list of senders and tags needs need 2 as well, to be made only of documents that are allowed.
 
+11. **A worker oversleeps (SDK).** `Runner::turn` in `crates/acloud/src/service/runner.rs` asks `hall::ring()` for the next timer before the workers go on. A timer a worker sets in that turn is not seen, so `news.next(2 seconds)` came back after 4 and 14 seconds here, and at worst after the longest wait of another worker. Smallest repair: ask for the next timer after the workers have gone on. Until then `awake` in `src/parts.rs` takes an empty step beside every wait, which starts another turn.
+
 ## Needs from the kit
 
 1. **The test stand-in for files should refuse an answer of 1 MiB or more**, as a.cloud does. Tests were green while the real reading failed.
@@ -318,4 +337,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-Ways in (2): a folder in Files as inbox, attachments of Mail, several pages by camera. The moving of filing as soon as need 7 is there. Amounts come first when I return to the reading.
+Of ways in (2) the camera with several pages into one PDF, if you agree that it comes before the programs (14); Mail waits for the platform. When I return to the reading: colour scans without loss, then amounts.

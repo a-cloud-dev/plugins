@@ -13,7 +13,7 @@ use crate::parts;
 
 pub use heard::{changed, person_gone, removed, withdrawn};
 pub use mine::{fresh, look};
-pub use walk::{is_missing, keep_all, next, put_off, walk};
+pub use walk::{is_missing, keep_all, next, put_off, soon, walk};
 
 pub const FOLDERS: &str = "folders";
 pub const PAPERS: &str = "papers";
