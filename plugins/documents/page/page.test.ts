@@ -287,3 +287,11 @@ test('an Office file is shown as its text and a picture as a picture', async () 
   expect(paperOf(page)).toMatchObject({ data: { look: 'picture', text: null } })
   page.close()
 })
+
+test('only a file with a picture is asked for one', async () => {
+  const page = await open(shelf({ rows: [row(1), row(2, { look: 'words' }), row(3, { state: 'failed', reason: 'damaged' })] }))
+
+  const kinds = [1, 2, 3].map((id) => page.all('ListItem').find(({ props }) => props.id === String(id))?.props.leading?.[0]?.kind)
+  expect(kinds).toEqual(['preview', 'sign', 'sign'])
+  page.close()
+})
