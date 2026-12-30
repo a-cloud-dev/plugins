@@ -33,7 +33,7 @@ test('two numbers of a new contact reach the server with their types', async () 
 })
 
 test('the picture of a person is large enough on a phone', async () => {
-  const page = await openPage({ view: 'People', narrow: true, data: JSON.parse(JSON.stringify({ frame, query: { q: '', label: '', book: '', view: '', page: 0 }, found: { rows: [row], total: 1, page: 0, pages: 1, letters: [] } })) })
+  const page = await openPage({ view: 'People', narrow: true, data: JSON.parse(JSON.stringify({ colleagues: [], frame, query: { q: '', label: '', book: '', view: '', page: 0 }, found: { rows: [row], total: 1, page: 0, pages: 1, letters: [] } })) })
   expect(page.find('ListItem', 'Ida Lund').props.leading).toMatchObject([{ kind: 'avatar', size: 'medium' }])
 })
 

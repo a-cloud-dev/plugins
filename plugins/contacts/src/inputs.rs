@@ -179,6 +179,12 @@ pub struct NewQuery {
 }
 
 #[data]
+pub struct DirectoryQuery {
+    #[serde(default)]
+    pub q: String,
+}
+
+#[data]
 pub struct PictureQuery {
     #[serde(default)]
     pub picture: String,

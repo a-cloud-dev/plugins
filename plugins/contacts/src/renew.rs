@@ -12,9 +12,9 @@ use crate::shelf;
 use crate::vcard;
 
 pub const RENEWED: i64 = i64::MAX;
-const AT_ONCE: i64 = 200;
-const WORK_FOR: Duration = Duration::from_secs(5);
-const CARDS_A_STEP: usize = 4_000;
+const AT_ONCE: i64 = 100;
+const WORK_FOR: Duration = Duration::from_secs(2);
+const CARDS_A_STEP: usize = 500;
 
 fn next_ids(book: Id, after: i64) -> Result<Vec<Id>> {
     let rows: Vec<(Id,)> =
@@ -26,8 +26,9 @@ fn next_ids(book: Id, after: i64) -> Result<Vec<Id>> {
     Ok(rows.into_iter().map(|(id,)| id).collect())
 }
 
-fn reword(ids: &[Id]) -> Result<()> {
+fn reword(ids: &[Id]) -> Result<usize> {
     let held = shelf::held(ids)?;
+    let bytes = held.iter().map(|one| one.data.len()).sum();
     let rows = held.iter().filter_map(|one| {
         let words = record::haystack(&vcard::fields(&one.node().ok()?));
         Some(json!({"id": one.id, "etag": one.etag, "words": words}))
@@ -39,7 +40,8 @@ fn reword(ids: &[Id]) -> Result<()> {
     )
     .bind(Json(json!(rows)))
     .execute()?;
-    finding::write(ids)
+    finding::write(ids)?;
+    Ok(bytes)
 }
 
 pub fn proceed() -> Result<()> {
@@ -53,14 +55,12 @@ pub fn proceed() -> Result<()> {
             return Ok(());
         };
         let ids = next_ids(book, after)?;
-        if !ids.is_empty() {
-            reword(&ids)?;
-        }
+        let bytes = if ids.is_empty() { 0 } else { reword(&ids)? };
         statement("UPDATE address_book SET noted = $2 WHERE id = $1")
             .bind(book)
             .bind(ids.last().map_or(RENEWED, |last| last.get()))
             .execute()?;
-        budget.spend(ids.len().max(1), 0);
+        budget.spend(ids.len().max(1), bytes);
         save()?;
     }
     RENEW.enqueue(&())

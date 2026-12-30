@@ -6,6 +6,7 @@ mod handlers {
 
     use crate::books::Books;
     use crate::change;
+    use crate::colleagues;
     use crate::contacted;
     use crate::details;
     use crate::events;
@@ -36,6 +37,7 @@ mod handlers {
         let seen = found.rows.iter().filter(|row| row.photo).map(|row| row.id);
         let faces = photos::faces(&seen.collect::<Vec<Id>>())?;
         let page = views::People {
+            colleagues: colleagues::beside(&query)?,
             found,
             query,
             frame,
@@ -66,6 +68,24 @@ mod handlers {
         show(&views::Others {
             frame: Frame::load(&books, &me()?.id)?,
             circle: contacted::others(&books, &me()?.id)?,
+        })
+    }
+
+    #[get("/directory")]
+    fn directory(query: Query<DirectoryQuery>) -> Result<Answer> {
+        show(&views::Directory {
+            frame: Frame::load(&Books::load()?, &me()?.id)?,
+            people: colleagues::listed(&query.q)?,
+            q: query.0.q,
+        })
+    }
+
+    #[get("/directory/{id}")]
+    fn directory_card(id: String) -> Result<Answer> {
+        let books = Books::load()?;
+        show(&views::DirectoryCard {
+            frame: Frame::load(&books, &me()?.id)?,
+            card: colleagues::card(&books, &id)?,
         })
     }
 
@@ -114,7 +134,15 @@ mod handlers {
 
     fn opened(books: &Books, person: Option<person::Shown>) -> Result<Answer> {
         let frame = Frame::load(books, &me()?.id)?;
-        let page = views::Person { frame, person };
+        let colleague = match &person {
+            Some(person) => colleagues::behind(&person.addresses())?,
+            None => None,
+        };
+        let page = views::Person {
+            frame,
+            person,
+            colleague,
+        };
         let answer = show(&page)?;
         let (book, answer) = match &page.person {
             Some(person) => (person.book.as_str(), with_photo(books, person.id, answer)?),

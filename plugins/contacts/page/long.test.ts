@@ -30,8 +30,8 @@ const pages = { page: 0, pages: 1, total: 1 }
 const mailed = { contact: 1, name: long, address: long.slice(0, 254), count: 2, last: at, suits: null, photo: true }
 
 const views: [string, object][] = [
-  ['People', { query: { q: long, label: '', book: '', view: '', page: 0 }, found: { rows: [row], total: 1, page: 0, pages: 1, letters: [{ letter: '一', page: 0 }, { letter: '丁', page: 0 }] } }],
-  ['People', { query: { q: long, label: '', book: '', view: '', page: 0 }, found: { rows: [], total: 0, page: 0, pages: 0, letters: [] } }],
+  ['People', { colleagues: [{ id: '1', name: long, account: long }], query: { q: long, label: '', book: '', view: '', page: 0 }, found: { rows: [row], total: 1, page: 0, pages: 1, letters: [{ letter: '一', page: 0 }, { letter: '丁', page: 0 }] } }],
+  ['People', { colleagues: [{ id: '1', name: long, account: long }], query: { q: long, label: '', book: '', view: '', page: 0 }, found: { rows: [], total: 0, page: 0, pages: 0, letters: [] } }],
   ['Person', { person }],
   ['Person', { person: { ...person, fields: { ...NOTHING, name: endless, notes: endless } } }],
   ['EditPerson', { person: { ...person, fields: { ...NOTHING, name: endless, notes: endless } }, label: '', book: '', name: '', picture: '' }],

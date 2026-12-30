@@ -1,4 +1,7 @@
 #[cfg(test)]
+mod colleagues;
+
+#[cfg(test)]
 mod drive;
 
 #[cfg(test)]

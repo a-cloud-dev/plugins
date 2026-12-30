@@ -68,3 +68,20 @@ test('an opened pair says on a phone in full why both are suggested', async () =
   await page.press(page.find('ListItem'))
   expect(page.all('Text').map((one) => one.children.join(''))).toContain('Same email: a.whole.family@example.org')
 })
+
+const anna = { id: '7', name: 'Anna Berg', account: 'anna' }
+
+test('the directory lists people of the cloud and searches among them', async () => {
+  const page = await openPage({ view: 'Directory', data: JSON.parse(JSON.stringify({ frame, q: '', people: [anna] })) })
+  expect(page.find('ListItem', 'Anna Berg').props).toMatchObject({ description: 'anna', to: '/directory/7' })
+  await page.fire(page.find('Page'), 'searchchange', 'ber')
+  expect(page.visits.at(-1)).toMatchObject({ method: 'get', path: '/directory?q=ber' })
+})
+
+test('the card of a colleague shows what the directory knows and leads to the saved contact', async () => {
+  const card = { colleague: anna, time_zone: 'Asia/Tokyo', saved: [{ id: 4, name: 'Anna Berg' }] }
+  const page = await openPage({ view: 'DirectoryCard', data: JSON.parse(JSON.stringify({ frame, card })) })
+  expect(page.find('Property', 'User name').props.copy).toBe('anna')
+  expect(page.find('Property', 'Local time')).toBeTruthy()
+  expect(page.find('ListItem', 'Anna Berg').props.to).toBe('/c/4')
+})

@@ -5,6 +5,7 @@ mod birthdays;
 mod books;
 mod budget;
 mod change;
+mod colleagues;
 mod contacted;
 mod dates;
 pub mod dav;

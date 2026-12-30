@@ -135,5 +135,8 @@ export const canManage = (book: Book): boolean => book.role === 'manage' || book
 export const bookTitle = (book: Book): string => (book.role === 'owner' ? book.name : `${book.name} · ${book.owner}`)
 export const usual = (books: Book[]): Book | undefined => books.find((book) => book.usual && book.role === 'owner') ?? books.find(canWrite)
 
+export type Colleague = { id: string; name: string; account: string }
+export type ColleagueCard = { colleague: Colleague; time_zone: string; saved: { id: number; name: string }[] }
+
 export type Mailed = { contact: number | null; name: string; address: string; count: number; last: string; suits: { id: number; name: string } | null; photo: boolean }
 export type Circle = { people: Mailed[] }
