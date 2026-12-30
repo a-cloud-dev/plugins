@@ -199,3 +199,41 @@ fn a_picture_closed_before_it_is_looked_at_waits_and_is_looked_at_later() -> acl
     assert_eq!(app.run(|| statement(looked).one::<(i64,)>())?, Some((1,)));
     Ok(())
 }
+
+#[test]
+fn a_picture_put_into_the_trash_leaves_at_once_and_keeps_its_marks() -> acloud::Result<()> {
+    let mut app = started()?;
+    let trip = trip(&mut app)?;
+    let marked = json!({ "ids": [trip.beach_id], "on": true });
+    act(&mut app, "/favourite", &marked);
+    let check = format!("/photos/{}/check", trip.beach_id);
+    act(&mut app, &check, &json!({}));
+    assert_eq!(see(&mut app, "/")["total"], 2);
+
+    app.sign_in("2", "Ben");
+    act(&mut app, &check, &json!({}));
+    app.sign_in("1", "Ada");
+    assert_eq!(see(&mut app, "/")["total"], 2);
+
+    app.stand_ins().remove_file(&trip.beach);
+    act(&mut app, &check, &json!({}));
+    let gone = r#"SELECT count(*) FROM "photo" WHERE "gone" IS NOT NULL AND "favourite""#;
+    assert_eq!(app.run(|| statement(gone).one::<(i64,)>())?, Some((1,)));
+    assert_eq!(names(&see(&mut app, "/")), ["plain.png"]);
+    Ok(())
+}
+
+#[test]
+fn a_picture_taken_out_of_the_trash_again_is_back_at_the_next_look() -> acloud::Result<()> {
+    let mut app = started()?;
+    let (folder, beach, _) = marked(&mut app)?;
+    let check = format!("/photos/{beach}/check");
+    app.stand_ins().take_back_file("1", &folder);
+    act(&mut app, &check, &json!({}));
+    assert_eq!(names(&see(&mut app, "/favourites")), Vec::<String>::new());
+
+    app.stand_ins().give_file("1", &folder, false);
+    act(&mut app, &check, &json!({}));
+    assert_eq!(names(&see(&mut app, "/favourites")), ["beach.jpg"]);
+    Ok(())
+}

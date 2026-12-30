@@ -5,7 +5,7 @@ Branch `app/photos`. Written 30 December 2026. The branch pins the SDK of a.clou
 | Step | State |
 | --- | --- |
 | Proof of the models | decided for faces and the picture side of search; the word side is trained and **not good enough to show** |
-| 1 See everything | usable; deleting is missing because the platform has no way for it (see Needs) |
+| 1 See everything | usable, deleting too, picture by picture |
 | 2 Albums and sharing | usable; a shared picture needs its file shared in Files too (see Needs) |
 | 3 People | usable, off until a person switches it on; see "Ready for a first release" |
 | 4 Search | by person, day, camera, place, folder and file name: usable. Duplicates and almost the same pictures: usable |
@@ -33,7 +33,7 @@ From their public documentation as I know it; Immich's list of functions looked 
 | Search by what is in the picture | no | later, quality too low |
 | Search by person, day, camera, place, file name | yes | |
 | Favourites, archive | yes | |
-| Delete, bin | partly: the way to the file in Files | needs the core (1) |
+| Delete, bin | yes, one picture at a time, with "Undo" | several at once: needs the core (1) |
 | Albums, shared albums | yes; the file has to be shared too | needs the core (5) |
 | Download, several as a zip | yes, 100 files and 400 MB at most | |
 | The same week in earlier years | yes | |
@@ -303,7 +303,7 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 
 ## Needs from the core
 0. **Tell closed from deleted.** `NotFound`, `granted` and `folder.withdrawn` are the same for a rule, a folder taken back and a deleted file. Smallest form: a reason in the event (`closed`, `taken_back`, `deleted`), or `Denied` for the running part when the file still exists.
-1. **Move a file into the bin**, by a person who may. Step 1 asks for it, the files interface has no such call.
+1. **Several files into the trash at once.** `FileActions` does it for one file, with one question each. For a cleaning up of duplicates or a choice in the timeline it takes a list of nodes (say 500), one question with the number, one "Undo". And an event for the page when it happened: today the app has to ask every two seconds while the details are open, since `file.removed` came after about 30 s.
 2. **Large files beside an app**: files in the package came with 0.8.4 and the weights of the faces use it. A package of its own, fetched once, is still wished for the search by content, which would pass 50 MB.
 3. **A small picture of a file as bytes for the component** (longest side 1024). Saves decoding 48 megapixels in 64 MiB, and brings HEIC wherever the platform can.
 4. **Many files at once:** `files::still` does it for the folders of the person. Missing: the same for files that others shared with the person, in the album of an app. Smallest form: `still` also names files of ids the plugin holds which lie in a folder somebody else gave to the app and which this person may open, exactly as `files::get` answers them. If the real server does that already, only the test kit differs.
@@ -383,6 +383,20 @@ By test on a real PostgreSQL: a picture taken out and one like it that comes lat
 - **Limit:** if two groups are joined that look completely different, later pictures may start a group of their own again.
 - Not checked: that the pass really runs in a night on a real server (the hours are tested with the database only), a deleted account on a running server, Safari, Firefox, real phones, small children.
 
+## Deleting (on `app/photos`, not in `app/photos-ready`)
+The details of a picture offer "Move to trash" of a.cloud: in the timeline, albums, people, map and duplicates. The app itself cannot delete anything. Seen on the server of 0.8.4 with "Undo", in English at 1440 px and in German, dark, at 390 px:
+
+| What | Result |
+| --- | --- |
+| Out of sight after the question is answered | 0.6 and 1.0 s; the view goes on to the next picture and the details with it |
+| "Undo" | back in 0.65 and 0.71 s, favourite and faces still there |
+| Taken out of the trash in Files | back with everything |
+
+- **Repaired on the way:** whoever moved on with the details open still saw the details of the picture before, and would have shared, renamed or deleted that one. Now they follow. **This fault is still in `app/photos-ready`** (share, versions, rename); say if you want the repair there.
+- The page asks every 2 s whether the picture is still there, only while its details are open; tested that this tells a stranger nothing and changes nothing for them.
+- An AVIF picture that was in the trash has lost its preview; the first device that opens it makes it again, with a 404 in the console that once.
+- Not tried: deleting from the page of duplicates and from a shared album, in somebody else's folder with the right to change it, real phones.
+
 ## Next
-Your reading of `app/photos-ready`. Then, on `app/photos`: deleting with the new `FileActions` of 0.8.4, and what comes out of the list "Not tested".
+Your reading of `app/photos-ready`. Then what comes out of the list "Not tested".
 

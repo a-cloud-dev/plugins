@@ -84,7 +84,7 @@ export function Duplicates({ groups = [], total = 0, copies = 0, waiting = 0, so
         </Stack>
       )}
       <Dialog title={many('twins.tidy', Number(copies))} description={t('twins.ask')} open={isAsked} confirm={{ label: t('twins.do') }} onConfirm={() => void tidy()} onClose={() => setAsked(false)} />
-      {picture ? <Details picture={picture} onClose={() => setPicture(null)} /> : null}
+      {picture && groups.some(({ pictures }) => idsIn(pictures).includes(Number(picture.id))) ? <Details picture={picture} onClose={() => setPicture(null)} /> : null}
       {told ? <Toast key={told.key} message={told.message} {...(told.undo ? { action: t('undo'), onAction: told.undo } : {})} /> : null}
     </Page>
   )

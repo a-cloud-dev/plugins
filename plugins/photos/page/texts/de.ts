@@ -163,7 +163,7 @@ export const de: Record<keyof typeof en, string> = {
   'bring.failed': 'Das ging nicht. Fotos braucht einen Ordner, den es ändern darf, und nur Fotos und Videos.',
   folder: 'Ordner',
   'files.show': 'In Dateien zeigen',
-  'files.hint': 'Zum Löschen oder Verschieben die Datei in Dateien öffnen.',
+  'files.hint': 'Löschen geht unter „Dateiaktionen“, das Bild kommt in den Papierkorb von Dateien. Zum Verschieben dort öffnen.',
   'album.store': 'In einem Ordner speichern',
   'store.title': '„{name}“ wird gespeichert',
   'store.text': 'Der Ordner bekommt Kopien. Was schon dort liegt, wird ausgelassen. Das Fenster zu schließen hält es nicht an.',

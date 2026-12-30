@@ -161,7 +161,7 @@ export const en = {
   'bring.failed': 'That did not work. Photos needs a folder it may change, and only photos and videos.',
   folder: 'Folder',
   'files.show': 'Show in Files',
-  'files.hint': 'To delete or move the file, open it in Files.',
+  'files.hint': 'Delete it under “File actions”: it goes to the trash of Files. To move it, open it in Files.',
   'album.store': 'Save to a folder',
   'store.title': 'Saving “{name}”',
   'store.text': 'The folder gets copies. What is already there is left out. Closing this window does not stop it.',

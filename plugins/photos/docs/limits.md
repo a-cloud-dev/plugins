@@ -1,6 +1,6 @@
 # Known limits
 
-- **Deleting** a picture is done in Files; the details of a picture lead there.
+- **Deleting** is done picture by picture, in its details. It goes to the trash of Files and can be taken out of there; it comes back with its albums, favourite and faces within 30 days.
 - **HEIC**, the format of iPhones, is shown once a device that can read it, such as an iPhone or a Mac with Safari, has seen the picture. Before that there is a grey tile. RAW pictures are not shown.
 - **Videos** are loaded whole before they play.
 - **Turning, cropping, light and colour** work for JPEG, PNG and WebP and make a new version of the file.
