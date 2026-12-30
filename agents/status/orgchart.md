@@ -4,12 +4,28 @@ Branch `app/orgchart`, folder `plugins/orgchart`. Order: `agents/orgchart.md` on
 
 ## State
 
-**The ten points of the reading are mended, and steps 1 to 5 are built.** Ready to be read again.
+**Ready for a first release.** The five points of the reading of bbf28d9c are mended.
+
+- Commit: the newest one of `app/orgchart`, with `main` (71442e67) merged in. Nothing in it is half done, so I made no `app/orgchart-ready`.
+- In it: steps 1 to 5 of the brief. Not in it: what the table of functions calls "later" or "no".
+- It needs a.cloud 0.8.3 or newer. Known limits: `plugins/orgchart/docs/limits.md`.
+- What I did not test: see "Not checked".
+
+### The five points of bbf28d9c
+
+| | What is so now | Tests in |
+| --- | --- | --- |
+| 1 | A waiting change is seen only by those who may change that position now. A former editor sees neither the change nor its values, on the page and on the card | `later` |
+| 2 | Only .csv and .xlsx are offered | by eye |
+| 3 | The app reads its own list of 5,000 people from Excel. Larger lists: the page says before that CSV is needed | `large`, `reading` |
+| 4 | An account with the same name and no address that fits is named in the preview, with a box "the same person". Without a tick it is new. Never offered when the row belongs to another account | `importing` |
+| 5 | `move_over` is gone | |
 
 | | |
 | --- | --- |
 | ![](orgchart/chart.webp) The tree with a card | ![](orgchart/moved.webp) Dragging to another lead |
 | ![](orgchart/lead.webp) What a lead may change | ![](orgchart/preview.webp) What an import will change |
+| ![](orgchart/same.webp) Perhaps the same person | ![](orgchart/same-phone-de.webp) The same on the phone |
 | ![](orgchart/export.webp) Print and export | ![](orgchart/export-dark-de.webp) The same, dark, German |
 | ![](orgchart/dark-de.webp) Dark, German | ![](orgchart/changes-de.webp) A planned change and the history, German |
 | ![](orgchart/departments.webp) Teams | ![](orgchart/big.webp) 5,000 people |
@@ -40,10 +56,17 @@ The new tests were red before the change. The points touch the same files, so mo
 
 ### Checked
 
-- `./build.sh test orgchart` passes: 99 server tests on PostgreSQL, 1 for texts, 39 for the pages.
-- `acloud-plugin package` writes 1.76 MB.
+- `./build.sh test orgchart` passes: 105 server tests on PostgreSQL, 1 for texts, 40 for the pages.
+- The same tests, types and clippy pass with the SDK of 0.8.4 (421c95cb), in a copy. `sdk.commit` lies outside of what I may change, so I left it; it can be raised without a change in this app.
+- `acloud-plugin package` writes 1.77 MB.
 
-By scripts in Chromium on a.cloud 0.8.3, with the development build:
+By scripts in Chromium on a.cloud 0.8.4, compiled as for publishing:
+
+- 5,000 people brought, saved as CSV, turned into .xlsx and brought again: "Nothing would change".
+- Two accounts put in by hand, then a list with other addresses: both named, one joined, one left new.
+- All large lists below.
+
+By scripts in Chromium on a.cloud 0.8.3, with the development build, before the five points:
 
 - **Three accounts.** A chart shared with a group of two. The lead in it saves a phone below them, sees Changes only for their part, and gets no settings and no import. The other one can only correct their own details; Changes is "not found". The third, outside the group, gets "not found" on every page and finds nobody in the search of the cloud.
 - A new position with a day waits under "Planned". An old `.xls` and a too large workbook are refused in words.
@@ -56,10 +79,10 @@ One run each, on a machine with 4 cores where server and browser run together.
 
 | | 5,000 usual rows | 6,000 usual rows | 6,000 with the longest fields, in three lists |
 | --- | --- | --- | --- |
-| Preview | 0.4 s | 0.3 s | 0.3 to 0.9 s each |
-| Taking over | 1.4 s | 1.3 s | 0.8 s each |
-| Opening the chart | 0.5 s | 0.5 s | 1.3 s |
-| Undo | 2.1 s | 1.6 s | 1.6 s (2,000 changed) |
+| Preview | 0.4 s | 0.8 s | 0.8 s each |
+| Taking over | 1.4 s | 1.9 s | 0.9 to 1.4 s each |
+| Opening the chart | 0.7 s | 0.6 s | 2.1 s |
+| Undo | 1.6 s | 2.2 s | 2.2 s (2,000 changed) |
 
 - PDF of 5,000 people: 164 pages A4, made in 2.3 s. The picture is refused in words at this size.
 - Moving and zooming with all branches open was measured at the first reading: 60 pictures a second.
@@ -68,8 +91,7 @@ One run each, on a machine with 4 cores where server and browser run together.
 ### Not checked
 
 - **Real guests.** The platform does not tell an app who is one.
-- Title and department in the core: a.cloud 0.8.4 and its SDK are not out. The step that moves them over is tested only against a stand-in.
-- Computing used by the release build. All limits were found with the development build.
+- The three accounts in the browser again after the five points; the server tests cover them.
 - Firefox, Safari, a real phone, a real screen reader, a real printer. 5,000 people on a phone.
 - A page that is open while its sharing is taken away keeps its picture until the next load.
 
@@ -120,7 +142,7 @@ Measured against the public help pages of Personio (org chart), Pingboard/Workle
 | `chart` | one company or tree: name, time zone, what is allowed |
 | `seat` | a position: title, department, place, lead, second lead, deputy, roles. Removed ones are only marked, so undo brings them back |
 | `holder` | who sits there: account or only a name, address, phone, place, first day |
-| `profile` | title and department of people with an account, by chart, until the core keeps them. Only `src/profile.rs` knows this table |
+| `profile` | title and department of people with an account, by chart. Only `src/profile.rs` knows this table |
 | `change` | who changed what and when, with the position before and after. Undo and history are made of it |
 | `planned` | a change that waits for its day: only what was changed, and by whom |
 | `import` | a list that was read and not yet taken over |
@@ -144,17 +166,27 @@ Every change, by form, by dragging, by import, by its day or by undo, goes one w
 - **An import matches by account or address first.** A name alone matches only somebody without an account, and only if the name is there once.
 - **Old `.xls` files are refused in words.** Their size cannot be limited before they are read.
 - **A lead calls off only their own planned changes.**
-- **Departments are words, not things of their own**, as in the profile of the core. The lead of a department is who stands highest in it.
+- **Departments are words, not things of their own**. The lead of a department is who stands highest in it.
 
 ## For the lead when merging
 
 - `build.sh` names the app under `coming`, as LaTeX is. The test in `.github` compares this with `COMING` in `.github/release.py`, which I may not change: it needs `COMING = ("latex", "orgchart")`, otherwise that test fails.
 - `release-please-config.json` and `.release-please-manifest.json` are unchanged: the same test allows only released apps there. They follow with the first release.
 
+## Fields of people
+
+The app declares these once a.cloud has the interface. Until then they are in the table `profile`, behind `src/profile.rs`.
+
+| Name | Value | Who sees it | Who changes it |
+| --- | --- | --- | --- |
+| Title | a line of up to 120 letters | whoever may see the chart | who may edit the whole chart |
+| Department | a line of up to 120 letters | whoever may see the chart | who may edit the whole chart |
+
+Open question for the interface: a person can have a title in each of several charts. Proposal: an administrator names one chart whose titles count for the whole cloud.
+
 ## Needs from the core
 
-- `directory.positions` and `profiles.set-position` in the SDK (known, comes with 0.8.4).
-- **Who is a guest.** Neither the SDK nor a.cloud 0.8.3 tells an app that an account is a guest, and "everyone" means every account. So "everyone" is refused until then. Smallest general form: a mark on the person who asks, and a grantee "everyone but guests". The app would use both in `src/charts.rs` and `src/access.rs` only.
+- **Who is a guest.** Neither the SDK nor a.cloud 0.8.4 tells an app that an account is a guest, and "everyone" means every account. So "everyone" is refused until then. Smallest general form: a mark on the person who asks, and a grantee "everyone but guests". The app would use both in `src/charts.rs` and `src/access.rs` only.
 - **Computing used, in the test kit.** `TestApp` counts calls but not computing, so an app learns only in a real cloud that a request is too heavy. The same goes for the 1 MiB a page may answer. A number to ask for after a visit would do for both.
 - **The picture of a person** by their id, for `Avatar`, avatar marks and a surface. Now only initials can be drawn. Also for Chat, Contacts, Projects.
 
