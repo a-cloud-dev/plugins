@@ -1,5 +1,5 @@
 import { openPage } from '@a-cloud/ui/testing'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import './index.tsx'
 import type { Frame, MemberView, RoomHead, RoomLine } from './generated.ts'
 
@@ -88,4 +88,23 @@ test('a running call takes the place of the faces on a phone', async () => {
   const page = await open(null, true, { call })
   expect(page.all('Avatar')).toEqual([])
   expect(page.all('Button').map((one) => one.children.join(''))).toEqual(['Join · 1'])
+})
+
+test('a member who is not shown is searched for on the server and can be made to lead or be removed', async () => {
+  const kim = { ...member('9', 'Kim'), role: 'member' }
+  const page = await openPage({
+    view: 'Talk',
+    data: JSON.parse(JSON.stringify({ frame, room, head: { ...head, people: 700, can_manage: true }, messages: [], older: null, newer: null, at: null, panel: 'members', find: null, resting: false, list: null, notices: [], thread: null, pins: [], seen: [], typing: [], answers: [], files: null, call: null, meeting: null, planned_by_me: false })),
+    visit: ({ path }) => (path === '/c/r/find-members' ? { value: JSON.parse(JSON.stringify([kim])) } : {}),
+  })
+  await page.fire(page.find('SearchField'), 'change', 'Kim')
+  await vi.waitFor(() => expect(page.all('ListItem').map((one) => one.props.title)).toEqual(['Kim']))
+  const [found] = page.all('ListItem')
+  expect(found?.props.actions?.map((one) => one.id)).toEqual(['talk', 'role', 'expel'])
+})
+
+test('namesakes from a command are already searched for when the members open', async () => {
+  const page = await open('members', false, { find: 'Kim' })
+  expect(page.find('SearchField').props.value).toBe('Kim')
+  await vi.waitFor(() => expect(page.visits.some((visit) => visit.path === '/c/r/find-members')).toBe(true))
 })

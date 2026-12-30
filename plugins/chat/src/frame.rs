@@ -5,7 +5,7 @@ use acloud::prelude::*;
 
 use crate::calls::{self, Ringing};
 use crate::company::{self, Companion};
-use crate::context::{Caller, shortened};
+use crate::context::{Caller, shortened, within};
 use crate::datebook;
 use crate::here;
 use crate::sealing;
@@ -15,6 +15,7 @@ use crate::urgency;
 
 const PER_PAGE: u32 = 250;
 const MOST_PAGES: usize = 2;
+const LONGEST_TOPIC: usize = 120;
 
 #[data]
 #[derive(Clone)]
@@ -249,7 +250,7 @@ fn line(room: Room, own: &Own) -> RoomLine {
         general: channel.is_some_and(|found| found.general),
         posts: channel.is_some_and(|found| found.posts),
         team,
-        topic: room.topic,
+        topic: within(&room.topic, LONGEST_TOPIC),
         name: room.name,
         id: room.id,
     }

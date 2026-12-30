@@ -1,12 +1,11 @@
-use std::cmp::Reverse;
 use std::collections::HashMap;
 
-use crate::messenger::{self as chat, Details, Entry, Member, Notify, Position, Timeline};
+use crate::messenger::{self as chat, Details, Entry, Notify, Position, Timeline};
 use acloud::prelude::*;
 
-use crate::context::{Caller, shortened};
-use crate::frame::{Status, statuses};
+use crate::context::{Caller, shortened, within};
 use crate::messages::{Around, MessageView, Quote, quote_of, shown};
+use crate::roster::{MemberView, members};
 use crate::sealing::{self, SealedRoom};
 use crate::tables::{Bookmark, Draft, Follow, Placement};
 use crate::tags::{self, TagLine};
@@ -14,10 +13,9 @@ use crate::tags::{self, TagLine};
 const PER_VIEW: u32 = 50;
 const PER_THREAD: u32 = 100;
 const LONGEST_PIN: usize = 2000;
-const LETTERS_OF_PINS: usize = 50_000;
+const BYTES_OF_PINS: usize = 50_000;
 const HEAVIEST: usize = 120_000;
 const WEIGHT_OF_A_MESSAGE: usize = 600;
-const MOST_MEMBERS: usize = 500;
 const MOST_SEEN: usize = 300;
 const MOST_PAGES: u8 = 5;
 
@@ -36,16 +34,7 @@ pub struct Place {
     pub sort: Option<String>,
     pub down: Option<bool>,
     pub skip: Option<i64>,
-}
-
-#[data]
-#[derive(Clone)]
-pub struct MemberView {
-    pub person: String,
-    pub name: String,
-    pub role: String,
-    pub membership: String,
-    pub status: Status,
+    pub find: Option<String>,
 }
 
 #[data]
@@ -146,32 +135,6 @@ pub fn role_of(power: i32) -> &'static str {
     }
 }
 
-fn members(me: &str, details: &Details) -> Result<Vec<MemberView>> {
-    let mut first: Vec<&Member> = details.members.iter().collect();
-    first.sort_by_cached_key(|member| {
-        let turn = (member.person != me, Reverse(member.power));
-        (turn, member.name.to_lowercase())
-    });
-    first.truncate(MOST_MEMBERS);
-    let ids: Vec<String> = first.iter().map(|member| member.person.clone()).collect();
-    let mut known = statuses(&ids)?;
-    let mut found: Vec<MemberView> = first
-        .into_iter()
-        .map(|member| {
-            let person = member.person.clone();
-            MemberView {
-                status: known.remove(&person).unwrap_or_default(),
-                person,
-                name: member.name.clone(),
-                role: role_of(member.power).to_owned(),
-                membership: member.membership.clone(),
-            }
-        })
-        .collect();
-    found.sort_by_key(|member| member.name.to_lowercase());
-    Ok(found)
-}
-
 fn position(place: &Place) -> Position {
     match (&place.at, &place.before, &place.after) {
         (Some(event), _, _) => Position::Around(event.clone()),
@@ -232,9 +195,9 @@ fn thread(
     })
 }
 
-pub fn brief(mut entry: Entry, letters: usize) -> Entry {
+pub fn brief(mut entry: Entry, bytes: usize) -> Entry {
     if entry.kind != "encrypted" {
-        entry.text = shortened(&entry.text, letters);
+        entry.text = within(&shortened(&entry.text, bytes), bytes);
     }
     entry
 }
@@ -244,8 +207,8 @@ fn pinned(caller: &Caller, room: &str, around: &Around) -> Result<Vec<MessageVie
     if ids.is_empty() {
         return Ok(Vec::new());
     }
-    let letters = LONGEST_PIN.min(LETTERS_OF_PINS / ids.len());
-    let mut found = chat::named(caller, &ids, |entry| brief(entry, letters))?;
+    let bytes = LONGEST_PIN.min(BYTES_OF_PINS / ids.len());
+    let mut found = chat::named(caller, &ids, |entry| brief(entry, bytes))?;
     found.retain(|entry| entry.room == room && !entry.redacted);
     found.sort_by_key(|entry| ids.iter().position(|id| *id == entry.id));
     Ok(found
@@ -287,7 +250,7 @@ fn head(caller: &Caller, details: &Details, draft: String) -> Result<RoomHead> {
         draft,
         drawn: Timestamp::now(),
         lookout: crate::lookout::is_on(&caller.id, room)?,
-        people: details.members.iter().filter(|one| one.is_inside()).count(),
+        people: details.members.len(),
         members: members(&caller.id, details)?,
         bookmarks: bookmarks
             .into_iter()

@@ -3,6 +3,7 @@ use acloud::prelude::*;
 
 use crate::channels::{self, Talking, channel_name};
 use crate::context::Caller;
+use crate::linked::encoded;
 use crate::writing::{Outcome, Words, say};
 use crate::{live, shelf};
 use crate::{meetings, people};
@@ -51,17 +52,18 @@ pub fn emote(caller: &Caller, room: &str, words: &Words, text: &str) -> Result<O
     })
 }
 
-fn member_named(caller: &Caller, room: &str, name: &str) -> Result<String> {
+fn members_named(caller: &Caller, room: &str, name: &str) -> Result<Vec<String>> {
     let wanted = name.trim().trim_start_matches('@').to_lowercase();
-    let details = chat::open(caller, room)?;
-    let mut found = details
-        .members
-        .iter()
-        .filter(|member| member.name.to_lowercase().starts_with(&wanted));
-    match (found.next(), found.next()) {
-        (Some(one), None) => Ok(one.person.clone()),
-        _ => Err(Error::invalid("problem.unknownPerson")),
+    let members = chat::open(caller, room)?.members;
+    let of = |fits: &dyn Fn(&str) -> bool| -> Vec<String> {
+        let found = members.iter().filter(|one| fits(&one.name.to_lowercase()));
+        found.map(|one| one.person.clone()).collect()
+    };
+    let exact = of(&|name| name == wanted);
+    if exact.is_empty() && !wanted.is_empty() {
+        return Ok(of(&|name| name.starts_with(&wanted)));
     }
+    Ok(exact)
 }
 
 fn change_room(caller: &Caller, room: &str, changes: &Settings) -> Result<()> {
@@ -175,9 +177,17 @@ fn invite(caller: &Caller, room: &str, name: &str) -> Result<Outcome> {
 }
 
 fn remove(caller: &Caller, room: &str, name: &str) -> Result<Outcome> {
-    let person = member_named(caller, room, name)?;
-    crate::members::remove(caller, room, &person)?;
-    Ok(noted("note.removed"))
+    match members_named(caller, room, name)?.as_slice() {
+        [] => Err(Error::invalid("problem.unknownPerson")),
+        [person] => {
+            crate::members::remove(caller, room, person)?;
+            Ok(noted("note.removed"))
+        }
+        _ => {
+            let name = encoded(name.trim().trim_start_matches('@'));
+            Ok(going(&format!("/c/{room}?panel=members&find={name}")))
+        }
+    }
 }
 
 fn shrug(caller: &Caller, room: &str, words: &Words, rest: &str) -> Result<Outcome> {

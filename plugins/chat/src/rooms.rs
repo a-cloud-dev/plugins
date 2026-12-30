@@ -165,6 +165,15 @@ pub mod kept {
         Ok(done())
     }
 
+    #[post("/c/{room}/find-members")]
+    fn find_members(room: String, wanted: Json<Named>) -> Result<Answer> {
+        data(&crate::roster::members_named(
+            &caller()?,
+            &room,
+            &wanted.name,
+        )?)
+    }
+
     #[post("/c/{room}/expel")]
     fn expel(room: String, wanted: Json<Person>) -> Result<Answer> {
         let caller = caller()?;

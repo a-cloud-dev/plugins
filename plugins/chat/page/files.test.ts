@@ -75,3 +75,9 @@ test('files that are too large stay out, and the others are shared', async () =>
   expect(page.visits.find((visit) => visit.path === '/c/r/say')?.files).toEqual(['small'])
   expect(page.find('Toast').props.message).toBe('A file may have up to 20 MB.')
 })
+
+test('the day of a file has room beside its name on a phone', async () => {
+  const columns = async (narrow: boolean) => (await open(view, narrow)).find('Table').props.columns
+  expect((await columns(true))[0]).toMatchObject({ key: 'name', grow: 'small' })
+  expect((await columns(false))[0]).toMatchObject({ key: 'name', grow: true })
+})

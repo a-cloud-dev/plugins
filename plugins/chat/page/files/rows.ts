@@ -18,9 +18,9 @@ const cut = (text: string): string => {
 }
 
 export const columnsOf = (t: Say, isNarrow = false): Look['columns'] => [
-  { key: 'name', title: t('files.name'), grow: true, sortable: true },
+  { key: 'name', title: t('files.name'), grow: isNarrow ? 'small' : true, sortable: true },
   { key: 'by', title: t('files.by'), sortable: true, hideOnNarrow: true },
-  { key: 'when', title: isNarrow ? '' : t('files.when'), sortable: !isNarrow },
+  { key: 'when', title: t('files.when'), sortable: true },
   { key: 'size', title: t('files.size'), align: 'end', sortable: true, hideOnNarrow: true },
 ]
 

@@ -39,7 +39,7 @@ impl Office {
     }
 
     fn in_many_chats(&mut self) {
-        let topic = "Boats and ropes ".repeat(120);
+        let topic = "🚢".repeat(1900);
         self.does_sql(
         r#"INSERT INTO "conversation" ("room", "kind", "name", "topic", "encrypted", "past", "led", "shut", "person", "made_at", "last", "heard", "key")
             SELECT 'many' || n, 'room', 'Chat ' || n, $1, false, true, false, false, 'ada', now(), 1, now(), 'many' || n
@@ -218,7 +218,7 @@ fn many_heavy_chats_reach_other_programs_in_one_answer_that_fits() {
 #[test]
 fn a_page_with_everything_at_its_largest_still_fits_into_one_answer() {
     let mut office = Office::start();
-    let words = "Möwen \"über\" dem Kai\n".repeat(170);
+    let words = "🚢🚢 \"über\" 🚢🚢🚢\n".repeat(120);
     office.filled_with(700, &words);
     office.in_many_chats();
     office.does_sql(
@@ -248,7 +248,7 @@ fn a_page_with_everything_at_its_largest_still_fits_into_one_answer() {
     let shown = office.props(&path);
     let parts = ["frame", "messages", "thread", "pins", "head"];
     let sizes = parts.map(|part| (part, shown[part].to_string().len()));
-    assert!(shown.to_string().len() < 900_000, "{sizes:?}");
+    assert!(shown.to_string().len() < 800_000, "{sizes:?}");
     assert_eq!(shown["pins"].as_array().map(Vec::len), Some(100));
     assert_eq!(shown["head"]["people"], 2002);
     let members = shown["head"]["members"].as_array().expect("members");

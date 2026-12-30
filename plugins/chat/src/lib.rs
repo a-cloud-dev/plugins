@@ -39,6 +39,7 @@ pub mod programs;
 mod replan;
 mod room;
 mod rooms;
+mod roster;
 mod screens;
 mod sealing;
 mod search;

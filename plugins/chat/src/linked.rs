@@ -57,8 +57,12 @@ pub fn way(cloud: &str, entry: &Entry) -> String {
     if !cloud.starts_with("https://") {
         return String::new();
     }
-    let name: String = entry.name.bytes().map(written).collect();
+    let name = encoded(&entry.name);
     format!("{cloud}/files/search?q={name}&open={}", entry.id)
+}
+
+pub fn encoded(text: &str) -> String {
+    text.bytes().map(written).collect()
 }
 
 fn written(byte: u8) -> String {
