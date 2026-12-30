@@ -2,6 +2,20 @@
 
 Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 2026-12-30. **On `main` since 2e29489f.** What came after stands in the first section below. Newest section first.
 
+## Your reading of c82a6dd9 is done, 2026-12-30
+
+**Take 06f3d021 for the release** (only this status comes after it). Each point with a test that was red first.
+
+1. **Quotes** after code, a formula and a `\cite` close; at the start of a cell and after a line break they open.
+2. **A raw `"` in a formula** goes, also before A to F. It stays only where TeX reads a number: after `\mathchar`, `\delimiter`, `\mathcode`, `\mathchardef` and the like.
+3. **One damaged file in a zip** is named, the others come.
+4. **An address alone starts nothing.** `?fetches=true` and `?unpack=<id>` count only for the person who made the project, in its first ten minutes. Later there are "Unpack here" and "Fetch changes". A version is kept before the zip goes.
+5. **`./build.sh test latex` on 06f3d021: exit 0.** Run on `main` (de431b35) with this folder and `latex` added to the list in `build.sh`. 260 tests of the web part, one skipped as it needs the engine (it passes in my folder); 153 of the Rust part; "Everything fits." Package: 49,986,435 bytes, so 13.5 KB are left below 50 MB.
+
+From "later": a Zotero group the key may not read is left out and the rest is shown. The other three stand in `docs/limits.md`.
+
+**Sending, tried against a real server.** Gitea 1.25.2 with its own certificate, entered as a server in the network of the administrator, used through the page in the real a.cloud: connecting with a key; the first fetch; sending three files, one of 5 MB with an umlaut in its name, all with the right mark there; a changed and a deleted file; "somebody sent something there meanwhile", with nothing sent; a conflict, both kept and sent. No fault found. I entered the server in the database, not on the page of the administrator.
+
 ## Ready for a first release, 2026-12-30
 
 **Take the head of `app/latex` as a whole.** Your five points of 13:00 are cured, so nothing has to be left out and there is no branch `app/latex-ready`: the owner said on 30 December that it is not needed.
@@ -54,7 +68,7 @@ A person enters an own key; it is tried first and kept only if Zotero takes it. 
 
 ### Not checked
 
-- **Sending** to a real GitHub, GitLab or Gitea, and fetching from a real GitHub or Gitea: I have no account there. Tests with stand-ins only.
+- **Sending** to a real GitHub or GitLab, and fetching from a real GitHub: I have no account there. Tests with stand-ins only. Gitea was tried later, see the top. Forgejo itself was not.
 - A real key of Zotero, and so a real list through the app. The form of the answers I took from a public group.
 - Files written by Microsoft Word itself, Safari, a real phone, a screen reader.
 - One message stays in the console: 409 for `live/project/…/snapshot`, when two pages save the same state. It comes from the live part of the kit, see below.
