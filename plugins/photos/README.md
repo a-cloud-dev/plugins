@@ -71,6 +71,6 @@ It copies the file out of `node_modules` and checks its sum. Without it the map 
 
 ## Data behind the faces
 
-The weights lie outside git. `models/models.sh` fetches them from pinned sources, makes them smaller and checks the sums; run it before a package is built. What people are told stands in [docs/faces.md](docs/faces.md), what the app cannot do in [docs/limits.md](docs/limits.md).
+The weights lie outside git, in `data/`, and come in the package. `models/models.sh` fetches them from pinned sources, makes them smaller and checks the sums; run it before a package is built or the tests run. What people are told stands in [docs/faces.md](docs/faces.md), what the app cannot do in [docs/limits.md](docs/limits.md).
 
 `src/eyes/child.txt` was learnt from FairFace by Kimmo Kärkkäinen and Jungseock Joo, CC BY 4.0.

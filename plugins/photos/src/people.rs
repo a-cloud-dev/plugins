@@ -4,8 +4,8 @@ use acloud::prelude::*;
 
 use crate::eyes::Group;
 use crate::grouping::{self, Crowd};
-use crate::sources::{self, Place};
-use crate::{consent, knowledge, looking, ruling};
+use crate::sources::{self, Lost, Place, Reach};
+use crate::{consent, looking, ruling};
 
 const MOST: i64 = 300;
 const FEW: i64 = 3;
@@ -43,7 +43,6 @@ pub struct Alike {
 #[acloud::view]
 pub struct People {
     pub on: bool,
-    pub ready: bool,
     pub every: bool,
     pub waiting: i64,
     pub nightly: bool,
@@ -66,7 +65,7 @@ type Row = (
     f64,
 );
 
-fn rows(every: bool, lost: &[i64], only: &[i64]) -> Result<Vec<PersonRow>> {
+fn rows(every: bool, lost: &Lost, only: &[i64]) -> Result<Vec<PersonRow>> {
     let rows: Vec<Row> = statement(
         r#"SELECT "id", "name", "hidden", "seen", "photo", "file", "version",
                   "left", "top", "width", "height" FROM (
@@ -75,10 +74,11 @@ fn rows(every: bool, lost: &[i64], only: &[i64]) -> Result<Vec<PersonRow>> {
                       count(*) OVER (PARTITION BY s."id") AS "seen"
                FROM "someone" s JOIN "face" f ON f."someone" = s."id"
                JOIN "photo" p ON p."id" = f."photo"
-               WHERE s."owner" = $1 AND p."person" = $1 AND NOT p."archived"
-                 AND (jsonb_array_length($2) = 0 OR EXISTS (
+               WHERE s."owner" = $1 AND p."person" = $1 AND NOT p."archived" AND NOT p."shut"
+                 AND p."id" NOT IN (SELECT cast(jsonb_array_elements_text($2 -> 'photos') AS bigint))
+                 AND (jsonb_array_length($2 -> 'sources') = 0 OR EXISTS (
                      SELECT 1 FROM "within" w WHERE w."photo" = p."id" AND w."source" NOT IN (
-                         SELECT cast(jsonb_array_elements_text($2) AS bigint))))
+                         SELECT cast(jsonb_array_elements_text($2 -> 'sources') AS bigint))))
                  AND (jsonb_array_length($6) = 0 OR s."id" IN (
                      SELECT cast(jsonb_array_elements_text($6) AS bigint)))
                ORDER BY s."id", f."width" * f."height" * p."width" * p."height" DESC) AS "all"
@@ -86,7 +86,7 @@ fn rows(every: bool, lost: &[i64], only: &[i64]) -> Result<Vec<PersonRow>> {
            ORDER BY "hidden", "name" = '', "seen" DESC, "id" LIMIT $5"#,
     )
     .bind(me()?.id)
-    .bind(Json(lost.to_vec()))
+    .bind(Json(lost.clone()))
     .bind(every)
     .bind(FEW)
     .bind(MOST)
@@ -110,6 +110,14 @@ fn rows(every: bool, lost: &[i64], only: &[i64]) -> Result<Vec<PersonRow>> {
             },
         )
         .collect())
+}
+
+fn checked(every: bool, only: &[i64]) -> Result<(Vec<PersonRow>, Reach)> {
+    sources::checked(|reach| {
+        let rows = rows(every, &reach.lost, only)?;
+        let files = rows.iter().map(|row| row.file.clone()).collect();
+        Ok((rows, files))
+    })
 }
 
 fn waiting(person: &str) -> Result<i64> {
@@ -155,12 +163,11 @@ pub fn screen(every: bool) -> Result<Answer> {
         return Err(Error::not_found());
     }
     let person = me()?.id;
-    let reach = sources::reach()?;
     let on = consent::is_given(&person)?;
-    let people = if on {
-        rows(every, &reach.lost, &[])?
+    let (people, reach) = if on {
+        checked(every, &[])?
     } else {
-        Vec::new()
+        (Vec::new(), sources::reach()?)
     };
     let asked = match (on, every) {
         (true, false) => closest(&Crowd::of(&person)?, &people),
@@ -179,7 +186,6 @@ pub fn screen(every: bool) -> Result<Answer> {
         .collect();
     let answer = show(&People {
         on,
-        ready: !on || knowledge::is_whole()?,
         every,
         waiting: if on { waiting(&person)? } else { 0 },
         nightly: ruling::night()?.is_some(),
@@ -201,9 +207,7 @@ pub fn one(id: i64) -> Result<PersonRow> {
     if !consent::is_given(&me()?.id)? {
         return Err(Error::not_found());
     }
-    rows(true, &sources::reach()?.lost, &[id])?
-        .pop()
-        .ok_or_else(Error::not_found)
+    checked(true, &[id])?.0.pop().ok_or_else(Error::not_found)
 }
 
 pub fn known() -> Result<Vec<Known>> {

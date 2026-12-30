@@ -4,6 +4,7 @@ use acloud::prelude::*;
 use crate::asking::Asked;
 use crate::days::DAY;
 use crate::roaming::{Frame, Spot};
+use crate::sources::Lost;
 use crate::timeline::{Cell, Lens};
 
 const MOST_DAYS: i64 = 5_000;
@@ -46,9 +47,10 @@ macro_rules! narrowed {
         concat!(
             $before,
             r#" FROM "photo" WHERE "person" = $1
-                AND (jsonb_array_length($2) = 0 OR "id" IN (
+                AND NOT "shut" AND "id" NOT IN (SELECT cast(jsonb_array_elements_text($2 -> 'photos') AS bigint))
+                AND (jsonb_array_length($2 -> 'sources') = 0 OR "id" IN (
                     SELECT "photo" FROM "within" WHERE "source" NOT IN (
-                        SELECT cast(jsonb_array_elements_text($2) AS bigint))))
+                        SELECT cast(jsonb_array_elements_text($2 -> 'sources') AS bigint))))
                 AND ("archived" = $3 OR $9)
                 AND ("favourite" OR NOT $4)
                 AND (jsonb_array_length($5) = 0
@@ -85,11 +87,11 @@ macro_rules! narrowed {
     };
 }
 
-fn bound(sql: &'static str, view: &View, lost: &[i64]) -> Result<Statement> {
+fn bound(sql: &'static str, view: &View, lost: &Lost) -> Result<Statement> {
     let View { lens, one, asked } = view;
     Ok(statement(sql)
         .bind(me()?.id)
-        .bind(Json(lost.to_vec()))
+        .bind(Json(lost.clone()))
         .bind(lens.archived())
         .bind(lens.favourites())
         .bind(lens.days()?)
@@ -100,7 +102,7 @@ fn bound(sql: &'static str, view: &View, lost: &[i64]) -> Result<Statement> {
         .bind(Json(asked.clone())))
 }
 
-pub fn days(view: &View, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
+pub fn days(view: &View, lost: &Lost) -> Result<Vec<(i64, i64)>> {
     let mut all = Vec::new();
     let mut before = i64::MAX;
     loop {
@@ -123,7 +125,7 @@ pub fn days(view: &View, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
 
 type Row = (Id, String, String, String, String, i32, i64, bool, String);
 
-pub fn cells(view: &View, lost: &[i64], (start, most): (i64, i64)) -> Result<Vec<Cell>> {
+pub fn cells(view: &View, lost: &Lost, (start, most): (i64, i64)) -> Result<Vec<Cell>> {
     let sql = narrowed!(
         r#"SELECT "id", "file", "version", "name", "media_type", "seconds", "taken", "favourite", "glance""#,
         r#"ORDER BY "taken" DESC, "id" DESC OFFSET $11 LIMIT $12"#
@@ -147,7 +149,7 @@ pub fn cells(view: &View, lost: &[i64], (start, most): (i64, i64)) -> Result<Vec
         .collect())
 }
 
-pub fn range(view: &View, lost: &[i64], from: i64, to: i64) -> Result<Vec<i64>> {
+pub fn range(view: &View, lost: &Lost, from: i64, to: i64) -> Result<Vec<i64>> {
     let sql = narrowed!(
         r#"SELECT "id""#,
         r#"ORDER BY "taken" DESC, "id" DESC OFFSET $11 LIMIT $12"#
@@ -168,7 +170,7 @@ pub struct Extent {
 type Sides = (Option<f64>, Option<f64>, Option<f64>, Option<f64>);
 type Ends = (i64, i64, Option<f64>, Option<f64>, Option<f64>, Option<f64>);
 
-pub fn extent(view: &View, lost: &[i64]) -> Result<Extent> {
+pub fn extent(view: &View, lost: &Lost) -> Result<Extent> {
     let sql = narrowed!(
         r#"SELECT count("latitude"), count(*), min("latitude"), min("longitude"), max("latitude"), max("longitude")"#,
         ""
@@ -195,7 +197,7 @@ pub fn extent(view: &View, lost: &[i64]) -> Result<Extent> {
 
 type Group = (Id, String, String, i64, f64, f64, f64, f64, f64, f64);
 
-pub fn spots(view: &View, lost: &[i64], frame: Frame, side: f64) -> Result<Vec<Spot>> {
+pub fn spots(view: &View, lost: &Lost, frame: Frame, side: f64) -> Result<Vec<Spot>> {
     let sql = narrowed!(
         r#"SELECT "id", "file", "version", "many", "middle", "across", "south", "west", "north", "east" FROM (
              SELECT "id", "file", "version", count(*) OVER "all" AS "many",
@@ -236,11 +238,11 @@ pub fn spots(view: &View, lost: &[i64], frame: Frame, side: f64) -> Result<Vec<S
         .collect())
 }
 
-pub fn commonest(view: &View, lost: &[i64]) -> Result<Option<Around>> {
+pub fn commonest(view: &View, lost: &Lost) -> Result<Option<(Around, String)>> {
     let sql = narrowed!(
-        r#"SELECT "place", "place_de""#,
+        r#"SELECT "place", "place_de", min("file")"#,
         r#"AND "place" <> '' GROUP BY "place", "place_de" ORDER BY count(*) DESC, "place" LIMIT 1"#
     );
-    let found: Option<(String, String)> = bound(sql, view, lost)?.one()?;
-    Ok(found.map(|(english, german)| Around { english, german }))
+    let found: Option<(String, String, String)> = bound(sql, view, lost)?.one()?;
+    Ok(found.map(|(english, german, file)| (Around { english, german }, file)))
 }

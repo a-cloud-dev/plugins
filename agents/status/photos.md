@@ -1,6 +1,6 @@
 # Photos: status
 
-Branch `app/photos`. Written 30 December 2026. SDK of a.cloud 0.8.3 (62e178d3) is in, with the marks for people who are gone: an album stays for those it was shared with, everything else of the person goes.
+Branch `app/photos`. Written 30 December 2026. **From the commit "ask for every file before it is shown" on, the branch needs the SDK of a.cloud 0.8.4 (421c95c) and does not build with the `sdk.commit` of `main`; f4512f48 is the last one for 0.8.3.** The marks for people who are gone are in: an album stays for those it was shared with, everything else of the person goes.
 
 | Step | State |
 | --- | --- |
@@ -148,7 +148,7 @@ a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the mid
 - **The same models outside the component,** ONNX Runtime 1.32, one thread, against `rten` in wasmtime: finding 9 ms against 151 ms (the 151 include about 10 ms of preparing the picture); telling one face apart 39 ms with the full weights and 112 ms with the 8 bit ones, against 147 ms.
 - **Grouping in the app's own code,** the same NASA faces in four random orders: 92 to 96 % of a person in the main group, groups 93 to 95 % pure, 1.4 to 1.5 groups per person. The names still come from AuraFace, not from a person who checked.
 - **Small children are not grouped by the app itself.** A small sum over the face numbers says "child", learnt from one half of FairFace (CC BY 4.0) and measured on the other: right for 98 % at 0 to 2 years and 91 % at 3 to 9. It also says so for 31 % at 10 to 19 and 0.5 to 2.5 % of adults. Among people of 20 and over it differs by group of origin, 0.4 % to 4.5 %, highest for Black faces. For them the app asks more often; it does not group wrongly because of it.
-- **Weights:** 10 MB, not in git, fetched from pinned sources with checksums by `models/models.sh`. A component cannot read its own package, so the page hands them over when somebody switches faces on; the server takes only files with the right checksum. To be replaced by the package of data.
+- **Weights:** 10 MB, not in git, fetched from pinned sources with checksums by `models/models.sh`. They lie in the package and the component reads them from there; the page no longer hands them over.
 - **The switch at building time is gone** (30 December). In its place a test holds that a new person has faces off and that nothing is claimed or stored before they agree, also not by the job at night.
 - Only JPEG so far.
 
@@ -288,9 +288,9 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - **An album holds references, no copies.** Each reader sees only pictures whose files they may open. Of the others the app says nothing, not even that there are any. Favourite and archive marks of the owner are not shown to readers.
 - Tested: a reader without the files gets no days, count, name, detail, range or download; a stranger gets the same answer for a real album as for none, at eight addresses; a reader cannot change, an editor cannot add pictures of others or share on; taking back the folder empties the album.
 - Tried on the real server with two accounts: before the folder was shared in Files the second person saw an empty album with a sentence, afterwards all ten pictures.
-- **Each picture is asked for, as you wrote.** The check is one function (`src/open.rs`), ready for `files::still`. An album gives out days, names and the total only of pictures that were checked, 60 at first and more while scrolling. Until the new call is there this costs about 11 ms per picture: reckoned 0.7 s for the first 60, 11 s for a whole album of 1,000. I have not measured it on the server.
+- **Each picture is asked for, as you wrote**, in one function (`src/open.rs`). `files::still` answers for up to 500 files at once, but only for folders the person gave to the app themselves. For a reader of somebody else's album it names nothing, although the file is shared with them, so the app asks for those files one by one as before: about 11 ms each, reckoned 0.7 s for the first 60 and 11 s for a whole album of 1,000 (see Needs, 4). Not measured on the server.
 - The test of a closed file below a shared folder ties the file to the folder by hand, because the test kit knows no rule that forbids. A real rule on a real server is not tried.
-- **The timeline of a person's own folders still asks per folder**, not per picture. A rule that closes a part of an own folder later is not seen there until `files::still` is used.
+- **The timeline of a person's own folders asks per file too** since `files::still` is in, see "Towards the first version".
 - The share dialog names the folders of the pictures and leads to them in Files. The app cannot find out who may already see a folder, so it names all of them and does not say which is still missing. Seen in the browser; the link leads to the folder in Files.
 - Limit: 1,000 pictures in an album.
 - Not checked: groups and "everyone" on the real server, two people changing one album at the same time.
@@ -299,13 +299,13 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - Deleting inside the app. Swiping and zooming with real fingers. Firefox and Safari. A real phone. Real photos of 12 to 48 megapixels in the app.
 - A HEIC picture that is cut to size in the file is noted with its coded size.
 - A video has a small picture only after somebody opened it, and is read whole before they play (at most 256 MB).
-- The line in the README and in `release-please-config.json` follow when `files::still` is used in the timeline, as you decided that no version goes out before.
+- The line in the README and in `release-please-config.json` follow with `app/photos-ready`.
 
 ## Needs from the core
 1. **Move a file into the bin**, by a person who may. Step 1 asks for it, the files interface has no such call.
-2. **A package of data beside an app**, fetched once by the administrator, named with version and checksum, readable from the component in pieces. LaTeX wishes for the same. Until then: read a file of the own package from the component.
+2. **Large files beside an app**: files in the package came with 0.8.4 and the weights of the faces use it. A package of its own, fetched once, is still wished for the search by content, which would pass 50 MB.
 3. **A small picture of a file as bytes for the component** (longest side 1024). Saves decoding 48 megapixels in 64 MiB, and brings HEIC wherever the platform can.
-4. **Many files at once:** "which of these may this person see", and the folder a file lies in. One question per file costs about 11 ms.
+4. **Many files at once:** `files::still` does it for the folders of the person. Missing: the same for files that others shared with the person, in the album of an app. Smallest form: `still` also names files of ids the plugin holds which lie in a folder somebody else gave to the app and which this person may open, exactly as `files::get` answers them. If the real server does that already, only the test kit differs.
 5. **Share files with the people of a thing**, asked by a person who may share them. Without it sharing an album means sharing the folder in Files as well.
 6. **An address for a large video in a surface** that loads in parts.
 7. **"This app may read all my photos"**, as planned.
@@ -320,13 +320,22 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 ## Needs from the kit
 - An icon for a place, one for a map and one for a camera; the app uses a flag, an arrow and an eye.
 - `surface.preview(file, { size })`: the large view loads the whole file today.
+- **`build.sh`, `engine_of_app`:** Photos needs `models/models.sh` and `places/coast.sh` of `plugins/photos` before tests and package, as Office has its engine. Without it `data/` is empty and the build stops.
 - `build.sh` lists the apps by name (`apps=…`); `photos` has to be added by the lead.
 
 ## The sign of the app
 Taken unchanged from `agents/icons/photos.svg`. The four pictures of the catalog are made anew with it and show the app as it is delivered, without people. The other pictures in this file are older and still show the sign before.
 
 ## Towards the first version
-**Not ready yet.** It waits for a.cloud 0.8.4: `main` pins 0.8.3, and no image or SDK of 0.8.4 can be fetched from here. Two things hang on it: `files::still` in the timeline, and the weights read from the package. `app/photos-ready` is cut when both are in.
+**Not ready yet, but both missing parts are built** against the SDK of 0.8.4 (421c95c) and tested with its test kit on a real PostgreSQL: 51 and 67 tests in Rust, 64 of page and surfaces, all pass; "Everything fits."; the package is 11.6 MB with the weights in it.
+
+**Never run on a server of 0.8.4:** there is no image of 0.8.4, 0.8.5 or 0.9.0 to fetch (asked on 30 December). So `app/photos-ready` is not cut. To do as soon as there is one, about in this order: a picked folder shows its pictures; the hourly look leaves them there; a rule that closes a folder hides them; faces are found with the weights from the package.
+
+- **Files closed later.** Before a page of the timeline, an album, a search, the map, the people, the duplicates or the search proposals is answered, every file on it is asked for with `files::still`. If one is closed, all files of the person are asked for and the page is made anew without the closed ones, counts and days included.
+- **Once an hour** the permanent part asks for all files in portions of 500 and marks what is closed, so that counts are right even if the closed file is not on the page. Until then, up to an hour, a count or a day out of sight can still include it. That stands in `docs/limits.md`. Marks and corrections are kept, in case the file is opened again.
+- Tested by a file that is gone in Files without the app having been told: eight addresses say nothing of it, neither name, count, day, place, person nor proposal. The test kit knows no rule that forbids, so a real rule is not tried.
+- **To look at first on the server:** the hourly look asks for a person from the background. In the test kit a given folder is enough for that. If the server wants the consent of "read all files" instead, it would call every file closed and the timelines would be empty; then the hourly look has to go another way.
+- **Weights from the package**, with a test that compares their checksums. The table, the address and the code of the page that handed them over are gone.
 
 Done on `app/photos`, 30 December:
 - **Settings of the administrator:** forbid faces for the whole cloud; go through many photos "at any time" or "only at night", with the hours. Forbidding hides them everywhere at once and deletes them in the following night, so that a wrong click can be taken back. Decided by the owner on 30 December: it stays that way.
@@ -353,4 +362,4 @@ By test on a real PostgreSQL: a picture taken out and one like it that comes lat
 - Not checked: that the pass really runs in a night on a real server (the hours are tested with the database only), a deleted account on a running server, Safari, Firefox, real phones, small children.
 
 ## Next
-With 0.8.4: `files::still`, `package_files`, then `app/photos-ready` with the README line and `release-please-config.json`.
+As soon as a server of 0.8.4 can be fetched: the points above on it, then `app/photos-ready` with the README line and `release-please-config.json`.

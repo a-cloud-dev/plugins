@@ -5,7 +5,7 @@ pub mod handlers {
 
     use crate::sight::Seen;
 
-    use crate::{FACES, consent, knowledge, parts, people, timeline};
+    use crate::{FACES, consent, parts, people, timeline};
 
     #[data]
     struct Name {
@@ -47,15 +47,6 @@ pub mod handlers {
     #[get("/people/{id}", read_only)]
     fn person(id: i64, seen: Query<Seen>) -> Result<Answer> {
         seen.on(format!("/people/{id}"), |view| timeline::person(id, view))
-    }
-
-    #[post("/people/knowledge")]
-    fn learn() -> Result<Answer> {
-        for file in acloud::pages::files() {
-            knowledge::take(&file)?;
-        }
-        parts::tell(FACES, "")?;
-        Ok(done())
     }
 
     #[post("/people/on")]

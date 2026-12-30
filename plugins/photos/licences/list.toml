@@ -68,14 +68,14 @@ why = "The package carries none; from LICENSE.md of its repository, github.com/e
 name = "YuNet, finds faces, made ready for the app by plugins/photos/models/small.py"
 source = "https://huggingface.co/opencv/face_detection_yunet at 3cc26e7f1014a5ee5d74a42acee58bafc9d0a310"
 licence = "MIT"
-files = ["../surface/assets/finder.bin"]
+files = ["../data/finder.bin"]
 text = "yunet.txt"
 
 [[data]]
 name = "SFace, tells faces apart. Changed: its numbers are stored with 8 bits by plugins/photos/models/small.py"
 source = "https://huggingface.co/opencv/face_recognition_sface at 3d7082438a6e4551e840c9b2bb60b71e8da4b524"
 licence = "Apache-2.0"
-files = ["../surface/assets/knower.bin"]
+files = ["../data/knower.bin"]
 text = "sface.txt"
 
 [[data]]

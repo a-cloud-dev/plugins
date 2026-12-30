@@ -1,12 +1,52 @@
 use std::collections::HashSet;
 
+use acloud::db::statement;
 use acloud::files;
 use acloud::prelude::*;
 
 use crate::walking;
 
-fn may_open(file: &str) -> Result<bool> {
-    match files::get(file) {
+pub const AT_ONCE: usize = 500;
+const PAGE: i64 = 10_000;
+
+pub fn still(person: Option<&str>, ids: &[String]) -> Result<HashSet<String>> {
+    let mut open = HashSet::new();
+    for ids in ids.chunks(AT_ONCE) {
+        open.extend(files::still(person, ids)?);
+    }
+    Ok(open)
+}
+
+pub fn are_all(ids: &[String]) -> Result<bool> {
+    let open = still(None, ids)?;
+    Ok(ids.iter().all(|id| open.contains(id)))
+}
+
+pub fn shut(person: &str) -> Result<Vec<i64>> {
+    let mut shut = Vec::new();
+    let mut last = 0;
+    loop {
+        let rows: Vec<(i64, String)> = statement(
+            r#"SELECT "id", "file" FROM "photo" WHERE "person" = $1 AND "id" > $2
+               ORDER BY "id" LIMIT $3"#,
+        )
+        .bind(person.to_owned())
+        .bind(last)
+        .bind(PAGE)
+        .rows()?;
+        let Some((newest, _)) = rows.last() else {
+            return Ok(shut);
+        };
+        last = *newest;
+        let (ids, files): (Vec<i64>, Vec<String>) = rows.into_iter().unzip();
+        let open = still(None, &files)?;
+        let all = ids.into_iter().zip(files);
+        shut.extend(all.filter_map(|(id, file)| (!open.contains(&file)).then_some(id)));
+    }
+}
+
+fn is_open(id: &str) -> Result<bool> {
+    match files::get(id) {
         Ok(_) => Ok(true),
         Err(error) if walking::is_gone(&error) => Ok(false),
         Err(error) => Err(error),
@@ -14,16 +54,18 @@ fn may_open(file: &str) -> Result<bool> {
 }
 
 pub fn first<T>(all: Vec<T>, file: impl Fn(&T) -> &str, most: usize) -> Result<Vec<T>> {
-    let mut open = Vec::new();
+    let ids: Vec<String> = all.iter().map(|one| file(one).to_owned()).collect();
+    let known = still(None, &ids)?;
+    let mut found = Vec::new();
     for one in all {
-        if open.len() >= most {
+        if found.len() >= most {
             break;
         }
-        if may_open(file(&one))? {
-            open.push(one);
+        if known.contains(file(&one)) || is_open(file(&one))? {
+            found.push(one);
         }
     }
-    Ok(open)
+    Ok(found)
 }
 
 pub fn of(photos: &[(i64, String)]) -> Result<HashSet<i64>> {

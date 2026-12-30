@@ -6,7 +6,7 @@ use acloud::pages::{Answer, show};
 use acloud::prelude::*;
 
 use crate::likeness;
-use crate::sources::{self, Place};
+use crate::sources::{self, Lost, Place};
 use crate::{albums, marks, ruling};
 
 const AT_ONCE: i64 = 4_000;
@@ -90,15 +90,16 @@ macro_rules! own {
         concat!(
             $before,
             r#" FROM "photo" WHERE "person" = $1 AND "state" = 'read' AND NOT "archived"
-                AND (jsonb_array_length($2) = 0 OR "id" IN (
+                AND NOT "shut" AND "id" NOT IN (SELECT cast(jsonb_array_elements_text($2 -> 'photos') AS bigint))
+                AND (jsonb_array_length($2 -> 'sources') = 0 OR "id" IN (
                     SELECT "photo" FROM "within" WHERE "source" NOT IN (
-                        SELECT cast(jsonb_array_elements_text($2) AS bigint)))) "#,
+                        SELECT cast(jsonb_array_elements_text($2 -> 'sources') AS bigint)))) "#,
             $after
         )
     };
 }
 
-fn near(person: &str, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
+fn near(person: &str, lost: &Lost) -> Result<Vec<(i64, i64)>> {
     let (mut ids, mut hashes) = (Vec::new(), Vec::new());
     loop {
         let page: Vec<(i64, Vec<u8>)> = statement(own!(
@@ -106,7 +107,7 @@ fn near(person: &str, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
             r#"AND "id" > $3 AND length("print") > 0 ORDER BY "id" LIMIT $4"#
         ))
         .bind(person.to_owned())
-        .bind(Json(lost.to_vec()))
+        .bind(Json(lost.clone()))
         .bind(ids.last().copied().unwrap_or_default())
         .bind(AT_ONCE)
         .rows()?;
@@ -123,13 +124,13 @@ fn near(person: &str, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
     Ok(pairs.map(|(one, other)| (ids[one], ids[other])).collect())
 }
 
-fn exact(person: &str, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
+fn exact(person: &str, lost: &Lost) -> Result<Vec<(i64, i64)>> {
     let rows: Vec<(i64, i64)> = statement(own!(
         r#"SELECT "first", "id" FROM (SELECT "id", min("id") OVER (PARTITION BY "sum", "size") AS "first""#,
         r#"AND "sum" <> '') AS "all" WHERE "first" <> "id" ORDER BY "first", "id" LIMIT $3"#
     ))
     .bind(person.to_owned())
-    .bind(Json(lost.to_vec()))
+    .bind(Json(lost.clone()))
     .bind(AT_ONCE)
     .rows()?;
     Ok(rows)
@@ -241,7 +242,7 @@ fn gathered(copies: &[Copy], sames: &[(i64, i64)], parted: &HashSet<(i64, i64)>)
     groups
 }
 
-fn groups(person: &str, lost: &[i64]) -> Result<Vec<Twins>> {
+fn groups(person: &str, lost: &Lost) -> Result<Vec<Twins>> {
     let mut sames = with_common_first(&exact(person, lost)?);
     sames.extend(near(person, lost)?);
     let mut ids: Vec<i64> = Vec::new();
@@ -284,8 +285,13 @@ fn waiting(person: &str) -> Result<i64> {
 
 pub fn screen() -> Result<Answer> {
     let person = me()?.id;
-    let reach = sources::reach()?;
-    let all = groups(&person, &reach.lost)?;
+    let (all, reach) = sources::checked(|reach| {
+        let all = groups(&person, &reach.lost)?;
+        let shown = all.iter().take(MOST_GROUPS);
+        let files = shown.flat_map(|group| group.pictures.iter().map(|one| one.file.clone()));
+        let files = files.collect();
+        Ok((all, files))
+    })?;
     let spare = |group: &Twins| i64::try_from(group.pictures.len() - 1).unwrap_or_default();
     let answer = show(&Duplicates {
         total: i64::try_from(all.len()).unwrap_or(i64::MAX),

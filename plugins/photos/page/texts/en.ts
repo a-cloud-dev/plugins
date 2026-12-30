@@ -129,7 +129,6 @@ export const en = {
   'people.waiting.one': 'Looking through 1 picture',
   'people.nightly': '{n} pictures are looked through at night',
   'people.nightly.one': '1 picture is looked through at night',
-  'people.unready': 'Faces cannot be looked for right now. Open this page again later.',
   person: 'Person',
   'person.unnamed': 'Somebody',
   'person.name': 'Who is this?',

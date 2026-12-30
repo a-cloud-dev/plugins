@@ -3,7 +3,8 @@ use acloud::pages::{Answer, Presentation, redirect};
 use acloud::prelude::*;
 
 use crate::roaming::Frame;
-use crate::{albums, marks};
+use crate::sources::Lost;
+use crate::{albums, marks, open};
 
 const FIRST: i64 = 60;
 const MOST_CELLS: i64 = 400;
@@ -145,20 +146,21 @@ fn forget_old() -> Result<()> {
     Ok(())
 }
 
-pub fn files_of(ids: &[i64], lost: &[i64]) -> Result<Vec<(i64, String)>> {
+pub fn files_of(ids: &[i64], lost: &Lost) -> Result<Vec<(i64, String)>> {
     if ids.is_empty() {
         return Ok(Vec::new());
     }
     let rows: Vec<(Id, String)> = statement(
         r#"SELECT "id", "file" FROM "photo" WHERE "person" = $1
-           AND (jsonb_array_length($2) = 0 OR EXISTS (
+           AND (jsonb_array_length($2 -> 'sources') = 0 OR EXISTS (
                SELECT 1 FROM "within" WHERE "within"."photo" = "photo"."id"
                AND "within"."source" NOT IN (
-                   SELECT cast(jsonb_array_elements_text($2) AS bigint))))
+                   SELECT cast(jsonb_array_elements_text($2 -> 'sources') AS bigint))))
+           AND NOT "shut" AND "id" NOT IN (SELECT cast(jsonb_array_elements_text($2 -> 'photos') AS bigint))
            AND "id" IN (SELECT cast(jsonb_array_elements_text($3) AS bigint))"#,
     )
     .bind(me()?.id)
-    .bind(Json(lost.to_vec()))
+    .bind(Json(lost.clone()))
     .bind(Json(ids.to_vec()))
     .rows()?;
     let mut found: Vec<(i64, String)> = rows
@@ -170,11 +172,13 @@ pub fn files_of(ids: &[i64], lost: &[i64]) -> Result<Vec<(i64, String)>> {
         .copied()
         .filter(|id| found.iter().all(|(known, _)| known != id))
         .collect();
+    let open = open::of(&found)?;
+    found.retain(|(id, _)| open.contains(id));
     found.extend(albums::reachable(&others)?);
     Ok(found)
 }
 
-pub fn named(ids: &[i64], lost: &[i64]) -> Result<Vec<Named>> {
+pub fn named(ids: &[i64], lost: &Lost) -> Result<Vec<Named>> {
     if ids.len() > MOST_WHOLE {
         return Err(Error::invalid("choose 100 pictures at most"));
     }

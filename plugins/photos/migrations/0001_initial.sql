@@ -6,6 +6,16 @@ CREATE TABLE "album" (
     PRIMARY KEY ("tenant", "id")
 );
 
+CREATE TABLE "audit" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "person" text NOT NULL,
+    "after" bigint NOT NULL,
+    "due" timestamptz NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "audit_person_key" UNIQUE ("tenant", "person")
+);
+
 CREATE TABLE "consent" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
@@ -15,16 +25,6 @@ CREATE TABLE "consent" (
     "last" bigint NOT NULL,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "consent_person_key" UNIQUE ("tenant", "person")
-);
-
-CREATE TABLE "knowledge" (
-    "tenant" text NOT NULL,
-    "id" bigint GENERATED ALWAYS AS IDENTITY,
-    "name" text NOT NULL,
-    "sum" text NOT NULL,
-    "blob" text NOT NULL,
-    PRIMARY KEY ("tenant", "id"),
-    CONSTRAINT "knowledge_name_key" UNIQUE ("tenant", "name")
 );
 
 CREATE TABLE "photo" (
@@ -56,6 +56,7 @@ CREATE TABLE "photo" (
     "favourite" boolean NOT NULL,
     "archived" boolean NOT NULL,
     "single" boolean NOT NULL,
+    "shut" boolean NOT NULL,
     "compared" boolean NOT NULL,
     "print" bytea NOT NULL,
     "sum" text NOT NULL,

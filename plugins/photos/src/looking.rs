@@ -3,9 +3,12 @@ use std::time::Duration;
 use acloud::db::statement;
 use acloud::files;
 use acloud::prelude::*;
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 
 use crate::eyes::{self, Picture};
-use crate::{consent, grouping, knowledge, people, ruling};
+use crate::knowledge::PIECE;
+use crate::{consent, grouping, people, ruling};
 
 const CLAIM: Duration = Duration::from_secs(300);
 pub const MOST_TRIES: i32 = 3;
@@ -108,7 +111,12 @@ pub fn put_back() -> Result<()> {
 }
 
 pub fn piece(file: &str, number: u64) -> Result<String> {
-    knowledge::piece_of(&files::open(file)?, number)
+    let blob = files::open(file)?;
+    let at = number * u64::from(PIECE);
+    if at >= blob.size {
+        return Ok(String::new());
+    }
+    Ok(STANDARD.encode(blob.read(at, PIECE)?))
 }
 
 pub fn keep(task: &Task, faces: Vec<Seen>) -> Result<()> {

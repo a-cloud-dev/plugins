@@ -1,11 +1,11 @@
-use acloud::blobs;
 use acloud::db::statement;
 use acloud::host::SettingValue;
 use acloud::prelude::*;
 use acloud::testing::TestApp;
+use sha2::{Digest, Sha256};
 
 use crate::looking::{self, Seen, Task};
-use crate::{consent, knowledge, people};
+use crate::{consent, people};
 
 fn started() -> acloud::Result<TestApp> {
     let mut app = TestApp::start(env!("CARGO_MANIFEST_DIR"))?;
@@ -19,9 +19,9 @@ fn photo(app: &mut TestApp, name: &'static str) -> acloud::Result<i64> {
             r#"INSERT INTO "photo" ("person", "file", "version", "name", "media_type", "size",
                    "state", "tries", "due", "taken", "width", "height", "seconds", "camera",
                    "lens", "exposure", "glance", "favourite", "archived", "title", "place", "place_de", "words",
-                           "single", "compared", "print", "sum")
+                           "single", "shut", "compared", "print", "sum")
                VALUES ('1', $1, '1', $1, 'image/jpeg', 9, 'read', 0, now(), 0, 9, 9, 0,
-                   '', '', '', '', false, false, '', '', '', '', false, false, '', '') RETURNING "id""#,
+                   '', '', '', '', false, false, '', '', '', '', false, false, false, '', '') RETURNING "id""#,
         )
         .bind(name.to_owned())
         .one()?;
@@ -136,17 +136,15 @@ fn a_face_finds_its_person_but_two_faces_of_one_picture_stay_two() -> acloud::Re
 }
 
 #[test]
-fn only_the_known_weights_are_taken() -> acloud::Result<()> {
+fn the_weights_of_the_package_are_the_ones_we_made() -> acloud::Result<()> {
     let mut app = started()?;
-
-    let taken = app.run(|| {
-        let mut upload = blobs::create("finder.bin", "application/octet-stream")?;
-        upload.write(b"something else")?;
-        knowledge::take(&upload.finish()?)
-    });
-
-    assert!(taken.is_err());
-    assert!(!app.run(knowledge::is_whole)?);
+    for line in include_str!("../models/models.sha256").lines() {
+        let (sum, name) = line.split_once("  ").unwrap_or_default();
+        let bytes = app.run(|| acloud::package::file(name)?.bytes())?;
+        let found = Sha256::digest(&bytes);
+        let found: String = found.iter().map(|byte| format!("{byte:02x}")).collect();
+        assert_eq!(found, sum, "{name}");
+    }
     Ok(())
 }
 
@@ -283,15 +281,6 @@ fn a_new_picture_is_looked_at_without_anybody_asking() -> acloud::Result<()> {
     let input = acloud::serde_json::json!({ "folder": trip });
     app.visit(acloud::http::Method::Post, "/folders", &input);
     app.run(consent::give)?;
-    app.run(|| {
-        for (name, sum) in knowledge::wanted() {
-            statement(r#"INSERT INTO "knowledge" ("name", "sum", "blob") VALUES ($1, $2, '')"#)
-                .bind(name.to_owned())
-                .bind(sum.to_owned())
-                .execute()?;
-        }
-        Ok(())
-    })?;
     let rest = |app: &mut TestApp| {
         app.run_workers()?;
         (0..4).try_for_each(|_| app.let_pass(std::time::Duration::from_secs(31)))

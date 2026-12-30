@@ -19,10 +19,11 @@ macro_rules! seen {
         concat!(
             $before,
             r#" FROM "photo" WHERE "person" = $1
-                AND (jsonb_array_length($2) = 0 OR EXISTS (
+                AND NOT "shut" AND "id" NOT IN (SELECT cast(jsonb_array_elements_text($2 -> 'photos') AS bigint))
+                AND (jsonb_array_length($2 -> 'sources') = 0 OR EXISTS (
                     SELECT 1 FROM "within" WHERE "within"."photo" = "photo"."id"
                     AND "within"."source" NOT IN (
-                        SELECT cast(jsonb_array_elements_text($2) AS bigint)))) "#,
+                        SELECT cast(jsonb_array_elements_text($2 -> 'sources') AS bigint)))) "#,
             $after
         )
     };
@@ -230,23 +231,67 @@ enum Only {
     Folder(i64),
 }
 
-type Parts = (Option<i64>, Option<PersonRow>, Option<Place>);
+struct Found {
+    part: Part,
+    whole: Vec<(i64, String)>,
+    around: Option<Around>,
+    folder: Option<Place>,
+}
 
 impl Only {
-    fn parts(self, reach: &Reach) -> Result<Parts> {
-        Ok(match self {
-            Self::Nothing | Self::Words(_) => (None, None, None),
-            Self::Album(id) => (Some(id), None, None),
-            Self::Person(person) => (None, Some(person), None),
+    fn album(&self) -> Option<i64> {
+        match self {
+            Self::Album(id) => Some(*id),
+            _ => None,
+        }
+    }
+
+    fn person(self) -> Option<PersonRow> {
+        match self {
+            Self::Person(person) => Some(person),
+            _ => None,
+        }
+    }
+
+    fn found(
+        &self,
+        lens: Lens,
+        query: &str,
+        wanted: &InSight,
+        reach: &Reach,
+    ) -> Result<(Found, Vec<String>)> {
+        let folder = match self {
             Self::Folder(id) => {
-                let found = reach.open.iter().find(|place| place.id == id).cloned();
-                (None, None, Some(found.ok_or_else(Error::not_found)?))
+                let found = reach.open.iter().find(|place| place.id == *id).cloned();
+                Some(found.ok_or_else(Error::not_found)?)
             }
-        })
+            _ => None,
+        };
+        let one = match self {
+            Self::Person(person) => Some(person.id),
+            Self::Folder(id) => Some(*id),
+            _ => None,
+        };
+        let part = match self {
+            Self::Album(id) => album_part(*id, wanted)?,
+            _ => own_part(&view(lens, one, query, reach)?, reach, wanted)?,
+        };
+        let whole = sight::files_of(&wanted.whole, &reach.lost)?;
+        let (around, sample) = around(lens, query, reach)?.unzip();
+        let cells = part.cells.iter().filter(|_| self.album().is_none());
+        let cells = cells.map(|cell| cell.file.clone());
+        let files = cells.chain(sample).collect();
+        let found = Found {
+            part,
+            whole,
+            around,
+            folder,
+        };
+        Ok((found, files))
     }
 }
 
-fn around(lens: Lens, sides: &str, reach: &Reach) -> Result<Option<Around>> {
+fn around(lens: Lens, sides: &str, reach: &Reach) -> Result<Option<(Around, String)>> {
     let area = roaming::area_of(sides).filter(|_| lens == Lens::Area);
     if area.is_some_and(roaming::is_one_region) {
         narrowing::commonest(&view(lens, None, sides, reach)?, &reach.lost)
@@ -256,23 +301,20 @@ fn around(lens: Lens, sides: &str, reach: &Reach) -> Result<Option<Around>> {
 }
 
 fn shown(lens: Lens, only: Only, seen: &str) -> Result<Answer> {
-    let reach = sources::reach()?;
     let query = match &only {
         Only::Words(words) => words.clone(),
         _ => String::new(),
     };
-    let (album, person, folder) = only.parts(&reach)?;
-    let one = person
-        .as_ref()
-        .map(|one| one.id)
-        .or(folder.as_ref().map(|one| one.id));
-    let wanted = sight::kept(seen, album)?;
-    let part = match album {
-        Some(id) => album_part(id, &wanted)?,
-        None => own_part(&view(lens, one, &query, &reach)?, &reach, &wanted)?,
-    };
-    let whole = sight::files_of(&wanted.whole, &reach.lost)?;
-    let around = around(lens, &query, &reach)?;
+    let wanted = sight::kept(seen, only.album())?;
+    let (found, reach) = sources::checked(|reach| only.found(lens, &query, &wanted, reach))?;
+    let Found {
+        part,
+        whole,
+        around,
+        folder,
+    } = found;
+    let album = only.album();
+    let person = only.person();
     let work = work(&reach)?;
     let albums = albums::all()?;
     let answer = show(&Timeline {

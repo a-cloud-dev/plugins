@@ -1,3 +1,4 @@
+package_files = "data"
 
 [settings.faces]
 name = { en = "Find people by their faces", de = "Personen an Gesichtern finden" }

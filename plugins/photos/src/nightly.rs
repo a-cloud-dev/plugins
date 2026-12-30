@@ -2,7 +2,7 @@
 pub mod jobs {
     use acloud::prelude::*;
 
-    use crate::{FACES, WORK, consent, indexing, looking, parts, ruling, sources};
+    use crate::{FACES, WORK, consent, indexing, looking, parts, ruling, shutting, sources};
 
     #[job(daily = "03:20")]
     fn look_after() -> Result<()> {
@@ -14,6 +14,12 @@ pub mod jobs {
         looking::put_back()?;
         parts::tell(WORK, "")?;
         parts::tell(FACES, "")
+    }
+
+    #[job(every = "1h")]
+    fn look_for_shut() -> Result<()> {
+        shutting::begin()?;
+        parts::tell(WORK, "")
     }
 
     #[job(every = "1h")]

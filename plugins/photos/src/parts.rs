@@ -9,14 +9,14 @@ mod service {
 
     use crate::eyes::{Face, Finder, Knower, Picture, Unfolding};
     use crate::looking::{self, Seen, Task};
-    use crate::{FACES, WORK, comparing, grouping, indexing, knowledge, walking};
+    use crate::{FACES, WORK, comparing, grouping, indexing, knowledge, shutting, walking};
 
     const ROUNDS_BETWEEN_NEWS: u32 = 10;
     const PAUSE: Duration = Duration::from_secs(5);
 
     #[step]
     fn walk_on() -> Result<bool> {
-        walking::go_on()
+        Ok(walking::go_on()? || shutting::go_on()?)
     }
 
     #[step]
@@ -152,11 +152,6 @@ mod service {
     }
 
     #[step]
-    fn has_knowledge() -> Result<bool> {
-        knowledge::is_whole()
-    }
-
-    #[step]
     fn fetch_knowledge(name: String, number: u64) -> Result<String> {
         knowledge::piece(&name, number)
     }
@@ -271,9 +266,6 @@ mod service {
         news.listen(FACES)?;
         while news.next(PAUSE).await? {
             while count_some_again().await? {}
-            if !has_knowledge().await? {
-                continue;
-            }
             let mut eyes = None;
             while let Some(task) = next_photo().await? {
                 let open = match eyes.take() {

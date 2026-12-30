@@ -6,32 +6,15 @@ import { make } from './timeline/types.ts'
 
 type Person = Region & { id: number; name: string; hidden: boolean; count: number; photo: number; version: string }
 type Words = Record<'unnamed' | 'pictures' | 'picture' | 'question' | 'yes' | 'no' | 'none' | 'looking' | 'tonight', string>
-type Shown = { people: Person[]; alike: { one: Person; other: Person } | null; ready: boolean; waiting: string; nightly: boolean; words: Words }
+type Shown = { people: Person[]; alike: { one: Person; other: Person } | null; waiting: string; nightly: boolean; words: Words }
 
-const PARTS = ['finder', 'knower']
 const SIDE = 112
-
-async function learn(surface: SurfaceArea<Shown>): Promise<void> {
-  try {
-    const ids = await Promise.all(
-      PARTS.map(async (name) => {
-        const answer = await fetch(new URL(`${name}.bin`, surface.assets))
-        if (!answer.ok) throw new Error(name)
-        return surface.upload(`${name}.bin`, await answer.blob())
-      }),
-    )
-    surface.send('learned', ids)
-  } catch {
-    surface.send('failed', null)
-  }
-}
 
 export default function draw(surface: SurfaceArea<Shown>): void {
   const [waiting, question, grid] = [make('p', 'waiting'), make('section', 'question'), make('div', 'people')]
   waiting.setAttribute('role', 'status')
   document.body.append(waiting, question, grid)
   const pictures = new Map<string, Promise<ImageBitmap>>()
-  let isLearning = false
 
   const pictureOf = ({ photo, version }: Person) => {
     const key = `${photo}.${version}`
@@ -83,13 +66,9 @@ export default function draw(surface: SurfaceArea<Shown>): void {
     waiting.hidden = shown.waiting === ''
     ask(shown)
     grid.replaceChildren(...shown.people.map(cardOf))
-    if (shown.people.length === 0) grid.append(make('p', 'nobody', shown.waiting === '' && shown.ready ? shown.words.none : shown.nightly ? shown.words.tonight : shown.words.looking))
+    if (shown.people.length === 0) grid.append(make('p', 'nobody', shown.waiting === '' ? shown.words.none : shown.nightly ? shown.words.tonight : shown.words.looking))
     const focused = grid.children[at]
     if (focused instanceof HTMLElement) focused.focus()
-    if (!shown.ready && !isLearning) {
-      isLearning = true
-      void learn(surface)
-    }
   }
   surface.onData(take)
   surface.onFiles(() => take(surface.data))

@@ -53,6 +53,35 @@
       ]
     },
     {
+      "name": "audit",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "after",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "due",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
       "name": "consent",
       "columns": [
         {
@@ -179,35 +208,6 @@
           "album",
           "photo"
         ]
-      ]
-    },
-    {
-      "name": "knowledge",
-      "columns": [
-        {
-          "name": "name",
-          "type": "text",
-          "nullable": false,
-          "unique": true,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "sum",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "blob",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        }
       ]
     },
     {
@@ -488,6 +488,14 @@
         },
         {
           "name": "single",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "shut",
           "type": "bool",
           "nullable": false,
           "unique": false,

@@ -36,6 +36,7 @@ mod roaming;
 mod ruling;
 mod seeking;
 mod shelf;
+mod shutting;
 mod sight;
 mod sources;
 mod storing;
@@ -57,8 +58,8 @@ pub use sight::Named;
 pub use sources::Place;
 pub use storing::Stored;
 pub use tables::{
-    Album, Apart, Consent, Face, Kept, Knowledge, Looked, Parted, Photo, Sight, Someone, Source,
-    Walk, Within,
+    Album, Apart, Audit, Consent, Face, Kept, Looked, Parted, Photo, Sight, Someone, Source, Walk,
+    Within,
 };
 pub use timeline::{Cell, Lens, Timeline, Work};
 pub use twins::{Duplicates, Tidied, Twin, Twins};

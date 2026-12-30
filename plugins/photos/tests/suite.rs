@@ -26,6 +26,9 @@ mod search;
 #[path = "suite/secrets.rs"]
 mod secrets;
 #[cfg(test)]
+#[path = "suite/shut.rs"]
+mod shut;
+#[cfg(test)]
 #[path = "suite/timeline.rs"]
 mod timeline;
 #[cfg(test)]

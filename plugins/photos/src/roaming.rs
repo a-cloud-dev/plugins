@@ -6,7 +6,7 @@ use acloud::prelude::*;
 use crate::albums::{self, AlbumRow};
 use crate::asking::Asked;
 use crate::atlas::{self, Town};
-use crate::narrowing::{self, View};
+use crate::narrowing::{self, Extent, View};
 use crate::sources::{self, Place, Reach};
 use crate::timeline::Lens;
 use crate::walking;
@@ -175,22 +175,43 @@ fn spots(reach: &Reach, frame: Frame) -> Result<Vec<Spot>> {
     Ok(joined(found, frame.world()))
 }
 
-pub fn screen(photo: Option<i64>, seen: &str) -> Result<Answer> {
-    let reach = sources::reach()?;
-    let frame = sight::frame(seen)?;
+struct Found {
+    extent: Extent,
+    spots: Vec<Spot>,
+    here: i64,
+}
+
+fn found(frame: Option<Frame>, reach: &Reach) -> Result<(Found, Vec<String>)> {
     let extent = narrowing::extent(&everything(), &reach.lost)?;
-    let wanted = match (photo, frame) {
-        (Some(photo), None) => frame_of(photo)?,
-        _ => None,
-    };
     let (spots, here) = match frame {
         Some(frame) => {
             let mut view = everything();
             view.asked.area = frame.sides().to_vec();
             let here = narrowing::extent(&view, &reach.lost)?.placed;
-            (spots(&reach, frame)?, here)
+            (spots(reach, frame)?, here)
         }
         None => (Vec::new(), 0),
+    };
+    let files = spots.iter().map(|spot| spot.file.clone()).collect();
+    let found = Found {
+        extent,
+        spots,
+        here,
+    };
+    Ok((found, files))
+}
+
+pub fn screen(photo: Option<i64>, seen: &str) -> Result<Answer> {
+    let frame = sight::frame(seen)?;
+    let (found, reach) = sources::checked(|reach| found(frame, reach))?;
+    let Found {
+        extent,
+        spots,
+        here,
+    } = found;
+    let wanted = match (photo, frame) {
+        (Some(photo), None) => frame_of(photo)?,
+        _ => None,
     };
     let towns = match frame.filter(|frame| frame.zoom >= TOWNS_FROM) {
         Some(frame) => atlas::towns(frame.sides(), frame.world()),

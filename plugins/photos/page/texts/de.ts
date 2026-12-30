@@ -131,7 +131,6 @@ export const de: Record<keyof typeof en, string> = {
   'people.waiting.one': '1 Bild wird durchgesehen',
   'people.nightly': '{n} Bilder werden nachts durchgesehen',
   'people.nightly.one': '1 Bild wird nachts durchgesehen',
-  'people.unready': 'Gesichter können gerade nicht gesucht werden. Öffne diese Seite später noch einmal.',
   person: 'Person',
   'person.unnamed': 'Jemand',
   'person.name': 'Wer ist das?',

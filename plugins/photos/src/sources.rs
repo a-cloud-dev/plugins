@@ -3,9 +3,9 @@ use acloud::farewell::Farewell;
 use acloud::files;
 use acloud::prelude::*;
 
-use crate::seeking;
 use crate::tables::Source;
 use crate::{grouping, walking};
+use crate::{open, seeking};
 
 const MOST: usize = 50;
 
@@ -24,9 +24,16 @@ pub fn subject(person: &str) -> Subject {
     Subject::new("timeline", person)
 }
 
+#[data]
+#[derive(Clone, Default)]
+pub struct Lost {
+    pub sources: Vec<i64>,
+    pub photos: Vec<i64>,
+}
+
 pub struct Reach {
     pub open: Vec<Place>,
-    pub lost: Vec<i64>,
+    pub lost: Lost,
 }
 
 fn of_person() -> Result<Vec<Source>> {
@@ -39,7 +46,7 @@ fn of_person() -> Result<Vec<Source>> {
 pub fn reach() -> Result<Reach> {
     let mut reach = Reach {
         open: Vec::new(),
-        lost: Vec::new(),
+        lost: Lost::default(),
     };
     let all = of_person()?;
     let recent = all.iter().filter_map(|source| source.used).max();
@@ -53,15 +60,26 @@ pub fn reach() -> Result<Reach> {
                 writable: folder.writable,
                 recent: recent.is_some() && source.used == recent,
             }),
-            Err(error) if walking::is_gone(&error) => reach.lost.push(source.id.get()),
+            Err(error) if walking::is_gone(&error) => reach.lost.sources.push(source.id.get()),
             Err(error) => return Err(error),
         }
     }
     Ok(reach)
 }
 
+pub fn checked<T>(make: impl Fn(&Reach) -> Result<(T, Vec<String>)>) -> Result<(T, Reach)> {
+    let mut reach = reach()?;
+    let (made, files) = make(&reach)?;
+    if open::are_all(&files)? {
+        return Ok((made, reach));
+    }
+    reach.lost.photos = open::shut(&me()?.id)?;
+    let (made, _) = make(&reach)?;
+    Ok((made, reach))
+}
+
 pub fn forget_lost() -> Result<()> {
-    let lost = reach()?.lost;
+    let lost = reach()?.lost.sources;
     if lost.is_empty() {
         return Ok(());
     }

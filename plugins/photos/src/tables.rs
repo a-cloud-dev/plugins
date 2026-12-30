@@ -68,9 +68,20 @@ pub struct Photo {
     pub favourite: bool,
     pub archived: bool,
     pub single: bool,
+    pub shut: bool,
     pub compared: bool,
     pub print: Vec<u8>,
     pub sum: String,
+}
+
+#[derive(Table)]
+pub struct Audit {
+    pub id: Id,
+    #[unique]
+    #[person(goes)]
+    pub person: String,
+    pub after: i64,
+    pub due: Timestamp,
 }
 
 #[derive(Table)]
@@ -129,15 +140,6 @@ pub struct Sight {
     pub whole: Json<Vec<i64>>,
     pub album: Option<i64>,
     pub frame: Option<Json<Frame>>,
-}
-
-#[derive(Table)]
-pub struct Knowledge {
-    pub id: Id,
-    #[unique]
-    pub name: String,
-    pub sum: String,
-    pub blob: String,
 }
 
 #[derive(Table)]

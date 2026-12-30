@@ -4,7 +4,7 @@ use acloud::prelude::*;
 
 use crate::asking::{Asked, tokens};
 use crate::fold::fold;
-use crate::sources::{self, Reach};
+use crate::sources::{self, Lost, Reach};
 use crate::{albums, days, people, timeline};
 
 const MOST_HITS: usize = 6;
@@ -63,20 +63,21 @@ pub fn address(words: &str) -> String {
     address
 }
 
-type Group = (String, String, String, i64);
+type Group = (String, String, String, i64, String);
 
-fn groups(lost: &[i64]) -> Result<Vec<Group>> {
+fn groups(lost: &Lost) -> Result<Vec<Group>> {
     statement(
-        r#"SELECT "camera", "place", "place_de", count(*) AS "many" FROM "photo"
-           WHERE "person" = $1 AND ("camera" <> '' OR "place" <> '')
-             AND (jsonb_array_length($2) = 0 OR EXISTS (
+        r#"SELECT "camera", "place", "place_de", count(*) AS "many", min("file") FROM "photo"
+           WHERE "person" = $1 AND NOT "shut" AND "id" NOT IN (SELECT cast(jsonb_array_elements_text($2 -> 'photos') AS bigint))
+             AND ("camera" <> '' OR "place" <> '')
+             AND (jsonb_array_length($2 -> 'sources') = 0 OR EXISTS (
                  SELECT 1 FROM "within" WHERE "within"."photo" = "photo"."id"
                  AND "within"."source" NOT IN (
-                     SELECT cast(jsonb_array_elements_text($2) AS bigint))))
+                     SELECT cast(jsonb_array_elements_text($2 -> 'sources') AS bigint))))
            GROUP BY "camera", "place", "place_de" ORDER BY "many" DESC LIMIT $3"#,
     )
     .bind(me()?.id)
-    .bind(Json(lost.to_vec()))
+    .bind(Json(lost.clone()))
     .bind(MOST_GROUPS)
     .rows()
 }
@@ -113,7 +114,11 @@ pub fn hints(words: &str, german: bool) -> Result<Vec<Hint>> {
     if text.is_empty() {
         return Ok(Vec::new());
     }
-    let reach = sources::reach()?;
+    let (groups, reach) = sources::checked(|reach| {
+        let groups = groups(&reach.lost)?;
+        let files = groups.iter().map(|group| group.4.clone()).collect();
+        Ok((groups, files))
+    })?;
     let mut hints: Vec<Hint> = Vec::new();
     let has = |name: &str| fold(name).starts_with(&text) || begins(name, &text);
     for one in people::known()?.iter().filter(|one| has(&one.name)) {
@@ -126,7 +131,7 @@ pub fn hints(words: &str, german: bool) -> Result<Vec<Hint>> {
         hints.push(led("folder", &place.name, format!("/folders/{}", place.id)));
     }
     let (mut towns, mut cameras) = (Vec::new(), Vec::new());
-    for (camera, place, place_de, count) in groups(&reach.lost)? {
+    for (camera, place, place_de, count, _) in groups {
         if has(&place) || has(&place_de) {
             let name = if german { &place_de } else { &place };
             gather(&mut towns, "place", town(name), count);
