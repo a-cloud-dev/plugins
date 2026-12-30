@@ -1,4 +1,5 @@
 import { Icon } from '@a-cloud/ui/surface-react'
+import type { MouseEvent } from 'react'
 import { hiddenIn } from '../core/linked.ts'
 import { useStore } from '../core/store.ts'
 import { useWords, type Words } from '../core/words.ts'
@@ -7,10 +8,14 @@ import { plainly } from '../tex/plain.ts'
 import { loadingOf } from '../tex/loading.ts'
 import type { Running } from '../tex/running.ts'
 import { useAround } from './around.ts'
+import { Key } from './Key.tsx'
+import { nameOf } from './tree.ts'
 
 export type Shown = 'list' | 'log' | null
 type Props = { shown: Shown; onShow: (shown: Shown) => void; onOpen: () => void }
 
+const MADE: Words = ['Files of the last run', 'Dateien des letzten Laufs']
+const MOST_FILES = 30
 const STEPS: Record<string, Words> = {
   arriving: ['A file is still arriving', 'Eine Datei kommt noch an'],
   tex: ['Setting the pages', 'Die Seiten werden gesetzt'],
@@ -62,10 +67,18 @@ function Problem({ trouble, onPress }: { trouble: Trouble; onPress: () => void }
 }
 
 export function Problems({ shown, onShow, onOpen }: Props) {
-  const { work, runner } = useAround()
+  const { work, runner, tell } = useAround()
   const say = useWords()
   const running = useStore(runner.state)
   const { troubles, log, isBusy } = running
+  const files = async (at: MouseEvent) => {
+    const made = await runner.made()
+    if (made.length === 0) return tell(say(['There are no files of a run yet. Typeset first.', 'Es gibt noch keine Dateien eines Laufs. Setze zuerst.']))
+    const shown = made.toSorted(([one], [other]) => one.localeCompare(other)).slice(0, MOST_FILES)
+    const wanted = await work.surface.menu(shown.map(([path], id) => ({ id: String(id), label: path, icon: 'file' })), { at: at.nativeEvent, label: say(MADE) })
+    const [path, bytes] = (wanted === null ? undefined : shown[Number(wanted)]) ?? []
+    if (path && bytes) await work.surface.download(nameOf(path), new Blob([new Uint8Array(bytes)])).catch(() => undefined)
+  }
   const level = isBusy ? 'busy' : (troubles[0]?.level ?? 'none')
   return (
     <section className="problems" aria-label={say(['Problems', 'Probleme'])}>
@@ -75,6 +88,7 @@ export function Problems({ shown, onShow, onOpen }: Props) {
           <span role="status">{say(summary(running, work.surface.theme.locale))}</span>
         </button>
         <span className="room" />
+        <Key icon="download" words={MADE} off={isBusy || !log} onPress={(at) => void files(at)} />
         <button type="button" className="ac-button ac-quiet ac-compact" aria-pressed={shown === 'log'} disabled={!log} onClick={() => onShow(shown === 'log' ? null : 'log')}>
           {say(['Raw log', 'Rohes Protokoll'])}
         </button>

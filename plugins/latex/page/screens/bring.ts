@@ -3,7 +3,7 @@ import { get, post } from '../generated.ts'
 import { freshIn } from './heard.ts'
 import { whole } from './whole.ts'
 
-type Way = 'files' | 'from-files'
+type Way = 'files' | 'from-files' | 'zotero'
 
 export function useBring(id: string, surface: ReturnType<typeof useSurface>) {
   const call = useCall()

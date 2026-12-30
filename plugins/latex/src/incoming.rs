@@ -12,18 +12,24 @@ use rawzip::{
     ZipFileHeaderRecord, ZipLocator,
 };
 
+use crate::beginning::started;
+use crate::effort::{self, Effort, Kind};
 use crate::entries::{self, Holds, MOST_ENTRIES, MOST_TEXT, MOST_TEXTS};
 use crate::language::refuse;
 use crate::paths;
 
 const PIECE: usize = 512 * 1024;
 const MOST_UNPACKED: u64 = 512 * 1024 * 1024;
+const ATTRIBUTES: &str = ".gitattributes";
+const MOST_ATTRIBUTES: u64 = 64 * 1024;
+const SMALL: u64 = 1024;
 
 pub struct Brought {
     pub files: Vec<(String, Holds)>,
     pub main: String,
     pub program: String,
     pub left_out: usize,
+    pub waits: bool,
 }
 
 struct Disk {
@@ -49,8 +55,10 @@ impl ReaderAt for Disk {
 
 struct Packed {
     path: String,
+    order: usize,
     way: ZipArchiveEntryWayfinder,
     is_deflated: bool,
+    packed: u64,
     size: u64,
 }
 
@@ -113,15 +121,28 @@ fn path_of(entry: &ZipFileHeaderRecord) -> String {
     text.replace('\\', "/")
 }
 
-fn listed(archive: &ZipArchive<Disk>) -> Result<(Vec<Packed>, usize)> {
+struct Listed {
+    found: Vec<Packed>,
+    left_out: usize,
+    attributes: Option<Packed>,
+}
+
+fn listed(archive: &ZipArchive<Disk>) -> Result<Listed> {
     let mut buffer = vec![0; RECOMMENDED_BUFFER_SIZE];
     let mut entries = archive.entries(&mut buffer);
     let mut found = Vec::new();
     let mut left_out = 0;
     let mut size = 0;
+    let mut attributes = None;
+    let mut next = 0;
     while let Some(entry) = entries.next_entry().map_err(|_| broken())? {
         let path = path_of(&entry);
-        if entry.is_dir() || paths::is_leaving(&path) {
+        let order = next;
+        next += 1;
+        let is_told = path
+            .split_once('/')
+            .is_some_and(|(_, rest)| rest == ATTRIBUTES);
+        if entry.is_dir() || (paths::is_leaving(&path) && !is_told) {
             continue;
         }
         let method = entry.compression_method();
@@ -132,21 +153,32 @@ fn listed(archive: &ZipArchive<Disk>) -> Result<(Vec<Packed>, usize)> {
             left_out += 1;
             continue;
         }
-        size += entry.uncompressed_size_hint();
-        if found.len() >= MOST_ENTRIES || size > MOST_UNPACKED {
-            return Err(refuse(
-                "This zip file is too large: at most 2,000 files and 512 MB unpacked",
-                "Diese Zip-Datei ist zu groß: höchstens 2.000 Dateien und 512 MB entpackt",
-            ));
-        }
-        found.push(Packed {
+        let one = Packed {
             path,
+            order,
             way: entry.wayfinder(),
             is_deflated,
+            packed: entry.compressed_size_hint(),
             size: entry.uncompressed_size_hint(),
-        });
+        };
+        if is_told {
+            attributes = Some(one);
+            continue;
+        }
+        size += one.size;
+        if found.len() >= MOST_ENTRIES || size > MOST_UNPACKED {
+            return Err(refuse(
+                "This is too large: at most 2,000 files and 512 MB unpacked",
+                "Das ist zu groß: höchstens 2.000 Dateien und 512 MB entpackt",
+            ));
+        }
+        found.push(one);
     }
-    Ok((found, left_out))
+    Ok(Listed {
+        found,
+        left_out,
+        attributes,
+    })
 }
 
 fn opened(archive: &ZipArchive<Disk>, one: &Packed, room: &mut i64) -> Result<Holds> {
@@ -160,7 +192,14 @@ fn opened(archive: &ZipArchive<Disk>, one: &Packed, room: &mut i64) -> Result<Ho
     unpacked(&mut whole.by_ref().take(most), one, room)
 }
 
-pub fn from_zip(blob: Blob) -> Result<Brought> {
+pub struct Opened {
+    archive: ZipArchive<Disk>,
+    found: Vec<Packed>,
+    attributes: Option<Packed>,
+    pub left_out: usize,
+}
+
+pub fn open(blob: Blob) -> Result<Opened> {
     let size = blob.size;
     let disk = Disk {
         blob,
@@ -170,135 +209,118 @@ pub fn from_zip(blob: Blob) -> Result<Brought> {
     let locator = ZipLocator::new();
     let archive = locator.locate_in_reader(disk, &mut buffer, size);
     let archive = archive.map_err(|_| broken())?;
-    let (found, mut left_out) = listed(&archive)?;
+    let Listed {
+        mut found,
+        mut left_out,
+        attributes,
+    } = listed(&archive)?;
     let all: Vec<&str> = found.iter().map(|one| one.path.as_str()).collect();
     let above = shared_folder(&all).unwrap_or_default();
-    let mut room = MOST_TEXTS;
-    let mut files = Vec::new();
     let mut seen = BTreeSet::new();
-    for one in &found {
-        let path = one.path.strip_prefix(&above).unwrap_or(&one.path);
-        if seen.insert(path.to_lowercase()) {
-            files.push((path.to_owned(), opened(&archive, one, &mut room)?));
-        } else {
-            left_out += 1;
+    let count = found.len();
+    found.retain_mut(|one| {
+        if let Some(inner) = one.path.strip_prefix(&above) {
+            one.path = inner.to_owned();
         }
-    }
-    let (main, program) = started(&files);
-    Ok(Brought {
-        files,
-        main,
-        program,
+        seen.insert(one.path.to_lowercase())
+    });
+    left_out += count - found.len();
+    Ok(Opened {
+        archive,
+        found,
+        attributes,
         left_out,
     })
 }
 
-fn says(text: &str, wanted: &str) -> bool {
-    let plain = |line: &str| line.split('%').next().unwrap_or_default().contains(wanted);
-    text.lines().any(plain)
-}
-
-fn started(files: &[(String, Holds)]) -> (String, String) {
-    let texts = files.iter().filter_map(|(path, holds)| match holds {
-        Holds::Text(text) if paths::ending(path) == "tex" => Some((path, text)),
-        _ => None,
-    });
-    let mut mains: Vec<(&String, &String)> = texts
-        .filter(|(_, text)| says(text, "\\documentclass"))
-        .collect();
-    mains.sort_by_key(|(path, text)| {
-        let folder = path.rsplit_once('/').map_or("", |(folder, _)| folder);
-        let is_pattern = folder.to_lowercase().contains("template");
-        let is_whole = says(text, "\\begin{document}") || says(text, "\\input{");
-        let depth = path.matches('/').count();
-        (
-            is_pattern,
-            !is_whole,
-            depth,
-            *path != "main.tex",
-            path.len(),
-        )
-    });
-    let Some((path, text)) = mains.first() else {
-        return (String::new(), "pdftex".to_owned());
-    };
-    ((*path).clone(), program_of(text, files).to_owned())
-}
-
-pub fn program_of(main: &str, files: &[(String, Holds)]) -> &'static str {
-    let asked = main.lines().take(20).find_map(|line| {
-        let line = line.trim_start_matches(['%', ' ']).to_lowercase();
-        line.strip_prefix("!tex")
-            .map(|rest| rest.contains("xelatex") || rest.contains("lualatex"))
-    });
-    let is_set = files.iter().any(|(path, holds)| match holds {
-        Holds::Text(text) => {
-            paths::name(path).ends_with("latexmkrc") && says(text, "$pdf_mode = 5")
-        }
-        _ => false,
-    });
-    let needs = [
-        "{fontspec}",
-        "{unicode-math}",
-        "{polyglossia}",
-        "{xeCJK}",
-        "{mathspec}",
-    ];
-    let is_needed = needs.iter().any(|name| says(main, name));
-    if asked.unwrap_or(is_set || is_needed) {
-        "xetex"
-    } else {
-        "pdftex"
+impl Opened {
+    pub fn paths(&self) -> impl Iterator<Item = (usize, &str)> {
+        let paths = self.found.iter().map(|one| one.path.as_str());
+        paths.enumerate()
     }
+
+    pub fn holds(&self, at: usize, room: &mut i64) -> Result<Holds> {
+        let one = self.found.get(at).ok_or_else(Error::not_found)?;
+        opened(&self.archive, one, room)
+    }
+
+    pub fn may_be_text(&self, at: usize) -> bool {
+        self.found.get(at).is_some_and(|one| {
+            one.size <= MOST_TEXT as u64 && paths::may_be_text(paths::name(&one.path))
+        })
+    }
+
+    pub fn size(&self, at: usize) -> u64 {
+        self.found.get(at).map_or(0, |one| one.size)
+    }
+
+    pub fn order(&self, at: usize) -> usize {
+        self.found.get(at).map_or(0, |one| one.order)
+    }
+
+    pub fn cost(&self, at: usize) -> u64 {
+        let Some(one) = self.found.get(at) else {
+            return 0;
+        };
+        let kind = match (self.may_be_text(at), one.is_deflated) {
+            (true, _) => Kind::Text,
+            (false, true) => Kind::Packed(one.packed),
+            (false, false) => Kind::Plain,
+        };
+        effort::of(one.size, &kind)
+    }
+
+    pub fn small(&self, at: usize) -> Result<String> {
+        self.start_of(self.found.get(at).filter(|one| one.size <= SMALL))
+    }
+
+    pub fn attributes(&self) -> Result<String> {
+        let told = self.attributes.as_ref();
+        self.start_of(told.filter(|one| one.size <= MOST_ATTRIBUTES))
+    }
+
+    fn start_of(&self, one: Option<&Packed>) -> Result<String> {
+        let mut room = i64::try_from(MOST_ATTRIBUTES)?;
+        let Some(one) = one else {
+            return Ok(String::new());
+        };
+        let plain = Packed {
+            path: "text".to_owned(),
+            ..*one
+        };
+        match opened(&self.archive, &plain, &mut room)? {
+            Holds::Text(text) => Ok(text),
+            Holds::File(blob) => blobs::release(&blob.id).map(|()| String::new()),
+            _ => Ok(String::new()),
+        }
+    }
+}
+
+pub fn from_zip(zip: &Opened) -> Result<Brought> {
+    let mut room = MOST_TEXTS;
+    let mut effort = Effort::whole();
+    let mut order: Vec<(usize, &str)> = zip.paths().collect();
+    order.sort_by_key(|(at, _)| (!zip.may_be_text(*at), zip.cost(*at)));
+    let mut files = Vec::new();
+    let count = order.len();
+    for (at, path) in order {
+        if effort.spend(zip.cost(at)) {
+            files.push((path.to_owned(), zip.holds(at, &mut room)?));
+        }
+    }
+    let (main, program) = started(&files);
+    Ok(Brought {
+        waits: files.len() < count,
+        files,
+        main,
+        program,
+        left_out: zip.left_out,
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn text(path: &str, text: &str) -> (String, Holds) {
-        (path.to_owned(), Holds::Text(text.to_owned()))
-    }
-
-    #[test]
-    fn a_folder_of_templates_comes_last() {
-        let whole = "\\documentclass{article}\n\\begin{document}";
-        let files = [
-            text("templates/a.tex", whole),
-            text("reply/letter.tex", whole),
-        ];
-        assert_eq!(started(&files).0, "reply/letter.tex");
-    }
-
-    #[test]
-    fn the_main_file_is_the_one_that_begins_a_document() {
-        let files = [
-            text("a.tex", "%\\documentclass{x}"),
-            text("preamble.tex", "\\documentclass{book}"),
-            text(
-                "parts/thesis.tex",
-                "\\documentclass{book}\n\\begin{document}",
-            ),
-        ];
-        assert_eq!(
-            started(&files),
-            ("parts/thesis.tex".to_owned(), "pdftex".to_owned())
-        );
-    }
-
-    #[test]
-    fn fonts_of_the_system_ask_for_the_other_program() {
-        let files = [text(
-            "main.tex",
-            "\\documentclass{article}\n\\usepackage{fontspec}\n\\begin{document}",
-        )];
-        assert_eq!(started(&files).1, "xetex");
-        let files = [text(
-            "main.tex",
-            "% !TeX program = xelatex\n\\documentclass{article}\n\\begin{document}",
-        )];
-        assert_eq!(started(&files).1, "xetex");
-    }
 
     #[test]
     fn one_folder_around_everything_is_taken_off() {

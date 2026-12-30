@@ -263,3 +263,64 @@ fn what_was_kept_before_a_deletion_stays_when_versions_get_fewer() {
     let at = format!("{path}/versions/{before}/text?path=sources.bib&part={{part}}");
     assert_eq!(desk.whole(&at), "Last words");
 }
+
+#[test]
+fn a_version_opens_its_pictures_also_after_they_are_deleted() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let path = format!("/projects/{project}");
+    desk.send(
+        &format!("{path}/files"),
+        json!({}),
+        "quay.png",
+        b"\x89PNG\0",
+    );
+    desk.post(&format!("{path}/versions"), json!({"label": "With it"}));
+    let version = desk.data(&format!("{path}/versions"))["versions"][0]["id"].clone();
+    let picture = desk.entry(project, "quay.png");
+    desk.delete(&format!("{path}/entries/{picture}"));
+    assert_eq!(desk.props(&path)["past"], json!([]));
+    let past = desk.props(&format!("{path}?past={version}"))["past"].clone();
+    assert_eq!(past.as_array().map(Vec::len), Some(1));
+    let other = desk.project("blank");
+    let strange = desk.get(&format!("/projects/{other}?past={version}"));
+    assert_eq!(strange, Answer::NotFound);
+}
+
+#[test]
+fn only_the_named_versions_are_listed_when_asked_for() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let main = desk.entry(project, "main.tex").to_string();
+    let path = format!("/projects/{project}");
+    desk.post(&format!("{path}/versions"), json!({"label": "Sent"}));
+    time_passes(&mut desk, project);
+    desk.typed(project, "1", json!({main.clone(): "Second"}));
+    time_passes(&mut desk, project);
+    desk.typed(project, "1", json!({main: "Third"}));
+    let all = desk.data(&format!("{path}/versions"));
+    assert_eq!(all["versions"].as_array().map(Vec::len), Some(2));
+    let named = desk.data(&format!("{path}/versions?named=true"));
+    assert_eq!(named["versions"].as_array().map(Vec::len), Some(1));
+    assert_eq!(named["versions"][0]["label"], "Sent");
+}
+
+#[test]
+fn a_text_is_known_again_wherever_its_digest_was_made() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let id = desk.entry(project, "main.tex");
+    for text in ["Maß \\ \u{1F30A} 'quay'", "", "\n", "line\r\ttab"] {
+        desk.typed(project, "1", json!({id.to_string(): text}));
+        let label = json!({"label": "A state"});
+        desk.post(&format!("/projects/{project}/versions"), label);
+        let here = desk.count(
+            "SELECT count(*) FROM entry e JOIN content c ON c.project = e.project AND c.body = e.body
+             AND c.digest = md5(e.body) || md5(concat('#', e.body))",
+        );
+        assert_eq!(here, 1, "{text:?}");
+    }
+    let all = desk.count("SELECT count(*) FROM content");
+    let kinds = desk.count("SELECT count(DISTINCT body) FROM content");
+    assert_eq!(all, kinds);
+}

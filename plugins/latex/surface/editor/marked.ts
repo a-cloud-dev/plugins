@@ -11,7 +11,8 @@ export const lookAt = StateEffect.define<string | null>()
 function placed(doc: Text, remarks: readonly Remark[], before: Marks): Marks {
   const marks = new Map<string, Mark>()
   for (const one of remarks) {
-    const place = before.get(one.id) ?? placeOf(doc, one)
+    const known = before.get(one.id)
+    const place = known?.quote === one.quote ? known : placeOf(doc, one)
     if (place) marks.set(one.id, { id: one.id, kind: one.kind, quote: one.quote, from: place.from, to: place.to })
   }
   return marks
