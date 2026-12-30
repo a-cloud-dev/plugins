@@ -7,6 +7,7 @@ rm -rf /etc/apt/sources.list.d/*
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends --allow-downgrades build-essential curl xz-utils autoconf automake libtool pkg-config \
   biber git patch ca-certificates
+export SOURCE_DATE_EPOCH=1772323200
 export BUILD=/build PATH=$PATH:/emsdk/upstream/bin
 find "$BUILD" -mindepth 1 -maxdepth 1 ! -name got -exec rm -rf {} +
 emperl=327812babf4e9be6332919295097573852889fb1

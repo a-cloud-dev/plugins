@@ -7,8 +7,7 @@ use acloud::prelude::*;
 use crate::access::Held;
 use crate::entries;
 use crate::language::refuse;
-use crate::projects;
-use crate::tables::Project;
+use crate::projects::{self, Came};
 
 const MOST_NAMES: usize = 50;
 const PART: u32 = 1024 * 1024;
@@ -56,13 +55,13 @@ pub fn copied(file: &str) -> Result<Blob> {
     copy.finish()
 }
 
-pub fn begin(file: &str) -> Result<(Project, usize)> {
+pub fn begin(file: &str) -> Result<Came> {
     let blob = opened(file)?;
     let is_zip = blob.name.to_lowercase().ends_with(".zip");
-    if is_zip {
-        projects::from_zip(blob)
+    if is_zip || projects::is_document(&blob.name) {
+        projects::from_file(blob)
     } else {
-        projects::from_text(&blob).map(|project| (project, 0))
+        projects::from_text(&blob).map(Came::whole)
     }
 }
 

@@ -24,11 +24,21 @@ pub struct Words {
 #[data]
 pub struct At {
     #[serde(default)]
+    pub shares: bool,
+    #[serde(default)]
+    pub unpack: Option<Id>,
+    #[serde(default)]
     pub left: usize,
+    #[serde(default)]
+    pub fetches: bool,
     #[serde(default)]
     pub file: Option<Id>,
     #[serde(default)]
     pub remark: Option<Id>,
+    #[serde(default)]
+    pub past: Option<Id>,
+    #[serde(default)]
+    pub pages: bool,
 }
 
 #[data]
@@ -58,6 +68,16 @@ pub struct FolderInput {
 }
 
 #[data]
+pub struct TagsInput {
+    pub tags: Vec<String>,
+}
+
+#[data]
+pub struct OwnerInput {
+    pub id: String,
+}
+
+#[data]
 pub struct ShareInput {
     pub id: String,
     #[serde(default)]
@@ -80,6 +100,8 @@ pub struct KeepInput {
 pub struct Before {
     #[serde(default)]
     pub before: Option<i32>,
+    #[serde(default)]
+    pub named: bool,
 }
 
 #[data]

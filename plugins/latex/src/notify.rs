@@ -4,7 +4,7 @@ use acloud::db::statement;
 use acloud::notifications::Notification;
 use acloud::prelude::*;
 
-use crate::access::Held;
+use crate::access::{Held, Role};
 use crate::people::Names;
 use crate::tables::Project;
 
@@ -90,16 +90,45 @@ fn tell(held: &Held, kind: &str, thread: Id, people: &BTreeSet<String>) -> Resul
     if people.is_empty() {
         return Ok(());
     }
-    let id = held.project.id;
-    let title: String = held.project.title.chars().take(MOST_TITLE).collect();
     let people: Vec<String> = people.iter().take(MOST_PEOPLE).cloned().collect();
-    Notification::new(
-        kind,
-        Subject::new("project", id),
-        format!("/projects/{id}?remark={thread}"),
+    let path = format!("/projects/{}?remark={thread}", held.project.id);
+    send(held, kind, path, &people)
+}
+
+pub fn given(held: &Held, to: &str) -> Result<()> {
+    let path = format!("/projects/{}", held.project.id);
+    send(held, "given", path, &[to.to_owned()])
+}
+
+pub fn wish(held: &Held) -> Result<()> {
+    if held.role >= Role::Edit {
+        return Ok(());
+    }
+    let made = statement(
+        "INSERT INTO wish (project, person, at) VALUES ($1, $2, now())
+         ON CONFLICT (tenant, project, person) DO UPDATE SET at = excluded.at
+         WHERE wish.at < now() - interval '1 day'",
     )
-    .argument("person", Names::of([&held.me])?.name(&held.me))
-    .argument("title", title)
-    .send(&people)
-    .map(drop)
+    .bind(held.project.id)
+    .bind(held.me.clone())
+    .execute()?;
+    if made == 0 {
+        return Ok(());
+    }
+    let path = format!("/projects/{}?shares=true", held.project.id);
+    send(
+        held,
+        "wish",
+        path,
+        std::slice::from_ref(&held.project.owner),
+    )
+}
+
+fn send(held: &Held, kind: &str, path: String, people: &[String]) -> Result<()> {
+    let title: String = held.project.title.chars().take(MOST_TITLE).collect();
+    Notification::new(kind, Subject::new("project", held.project.id), path)
+        .argument("person", Names::of([&held.me])?.name(&held.me))
+        .argument("title", title)
+        .send(people)
+        .map(drop)
 }

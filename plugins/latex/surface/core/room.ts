@@ -1,10 +1,14 @@
-import type { LiveMember, LiveRoom, SurfaceArea } from '@a-cloud/ui/surface'
+import type { Json } from '@a-cloud/ui/protocol'
+import type { LiveRoom, SurfaceArea } from '@a-cloud/ui/surface'
 import type { ChangeSet, Text } from '@codemirror/state'
 import { Deciding, type Decided, type Decision } from './deciding.ts'
+import { named } from './named.ts'
 import { paced } from './pace.ts'
 import { bytesOf } from './pieces.ts'
+import { isBusy, isFine, wasRefused } from './refusals.ts'
 import { settlesIn } from './settling.ts'
-import { Shared, type Arrived } from './shared.ts'
+import { Shared } from './shared.ts'
+import type { Place, Told } from './told.ts'
 
 const PAUSE_MS = 400
 const PIECE_MS = 520
@@ -13,21 +17,6 @@ const HOLD_MS = 150
 const STILL_MS = 5000
 const AGAIN_MS = 3000
 const MOST_LAST = 55_000
-
-type Place = { file: string; from: number; to: number } | null
-
-type Told = {
-  onArrived: (arrived: readonly Arrived[]) => void
-  onState: () => void
-  onPeople: (members: readonly LiveMember[]) => void
-  onSettled: (hasWritten: boolean) => void
-  onClosed: (reason: string) => void
-}
-
-const named = (): string => Array.from(crypto.getRandomValues(new Uint32Array(3)), (part) => part.toString(36)).join('')
-
-const isBusy = (cause: unknown): boolean => cause instanceof Error && cause.message.includes('too many')
-const wasRefused = (cause: unknown): boolean => cause instanceof Error && cause.message.includes('status 422')
 
 export class Room {
   readonly seat = named()
@@ -44,6 +33,7 @@ export class Room {
   private claimed = 0
   isLong = false
   isRefused = false
+  isAway = false
   private touched = new Set<string>()
   private hasFailed = false
   private write = false
@@ -76,7 +66,7 @@ export class Room {
       onSnapshot: ({ version, write, snapshot }) => {
         const isFirst = this.shared.version === 0 && this.shared.ids.length === 0
         this.write = write
-        this.hasFailed = false
+        this.hasFailed = this.isAway = false
         if (snapshot || this.shared.ids.length === 0) this.told.onArrived(this.shared.start(snapshot?.version ?? version, snapshot?.data ?? null))
         if (isFirst) this.catchUp(snapshot !== null && snapshot.version < version)
         this.soon()
@@ -94,6 +84,7 @@ export class Room {
         if (this.deciding.isWaiting) this.soon()
       },
       onPresence: (members) => this.told.onPeople(members),
+      onSignal: (from, data) => this.told.onSignal?.(from, data),
       onRights: (write) => {
         this.write = write
         this.told.onState()
@@ -161,7 +152,13 @@ export class Room {
     this.tellPlace()
   }
 
-  private readonly tellPlace = paced(() => void this.room?.presence(this.place && { ...this.place, seat: this.seat }).catch(() => undefined), PLACE_MS)
+  readonly signal = (data: Json): void => void this.room?.signal(data).catch(() => undefined)
+
+  private readonly tellPlace = paced(() => void this.room?.presence({ ...this.place, seat: this.seat }).then(() => this.reached(true), (cause) => this.reached(isBusy(cause))), PLACE_MS)
+
+  private reached(isThere: boolean): void {
+    if (this.isAway === isThere) (this.isAway = !isThere, this.told.onState())
+  }
 
   private readonly hold = paced(() => this.holdNow(), HOLD_MS)
 
@@ -199,7 +196,7 @@ export class Room {
       const own = outcome === 'stored' ? this.shared.stored(batch, version) : []
       if (own.length > 0) this.told.onArrived(own)
       if (outcome !== 'stored' && this.shared.isSending(batch)) this.shared.refused()
-      if (outcome === 'full') await this.room.snapshot(this.shared.version, this.shared.snapshot())
+      if (outcome === 'full') await this.room.snapshot(this.shared.version, this.shared.snapshot()).catch(isFine)
       this.hasFailed = false
       this.after()
     } catch (cause) {
@@ -220,7 +217,7 @@ export class Room {
     this.isAsking = true
     try {
       const how = await this.deciding.next((operations, options) => room.send(operations, options), named)
-      if (how === 'full') await room.snapshot(this.shared.version, this.shared.snapshot())
+      if (how === 'full') await room.snapshot(this.shared.version, this.shared.snapshot()).catch(isFine)
       this.hasFailed = false
       if (this.deciding.isWaiting) this.soon()
     } catch (cause) {
@@ -257,7 +254,7 @@ export class Room {
     this.touched = new Set(this.shared.unsent)
     this.since = null
     try {
-      await this.room.snapshot(this.shared.version, this.shared.snapshot())
+      await this.room.snapshot(this.shared.version, this.shared.snapshot()).catch(isFine)
       this.isUnsettled = this.touched.size > 0
       this.claimed = this.written
       this.told.onSettled(this.claimed > 0)

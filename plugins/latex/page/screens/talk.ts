@@ -1,6 +1,6 @@
 import { useCall, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { get, post, put, remove } from '../generated.ts'
-import { noteIn, pastIn } from './heard.ts'
+import { noteIn, packedIn, pastIn, pictureIn, sourceIn } from './heard.ts'
 import { whole } from './whole.ts'
 
 const BUSY = 'busy'
@@ -27,13 +27,18 @@ export function useTalk(id: string, tell: (wrong: string) => void, surface: Surf
     if (act === 'delete') answer(key, await visit('delete', remove(`${at}/${one}`), {}, more))
   }
   const past = async (data: unknown) => {
-    const { key, act, version, path, before, own, label, text, after, more, anyway } = pastIn(data)
+    const { key, act, version, path, before, own, label, text, after, more, anyway, named } = pastIn(data)
     const at = `/projects/${id}/versions` as const
     const read = async (address: Address, query: Record<string, string>) => {
       const found = await call('get', get(address), query)
       answer(key, found.errors, found.data)
     }
-    if (act === 'list') await read(at, before > 0 ? { before: String(before) } : {})
+    if (act === 'list') await read(at, { named: String(named), ...(before > 0 ? { before: String(before) } : {}) })
+    if (act === 'files') {
+      const wrong = await visit('get', get(`/projects/${id}`), { past: version }, { only: ['past'], background: true })
+      if (Object.keys(wrong).length > 0) answer(key, wrong)
+      else await read(`${at}/${version}`, {})
+    }
     if (act === 'changes') await read(`${at}/${version}/changes`, { own: String(own) })
     if (act === 'text') {
       const found = await whole(call, () => `${at}/${version}/text`, { path })
@@ -58,5 +63,32 @@ export function useTalk(id: string, tell: (wrong: string) => void, surface: Surf
     const found = await call('get', get(`/projects/${id}/people`))
     answer(noteIn(data).key, found.errors, found.data)
   }
-  return { remark, past, readers }
+  const picture = async (data: unknown) => {
+    const { key, folder, upload } = pictureIn(data)
+    const found = await call('post', post(`/projects/${id}/pictures`), { folder }, { files: [upload] })
+    if (Object.keys(found.errors).length === 0) await visit('get', get(`/projects/${id}`), {}, { only: ['entries'], background: true })
+    answer(key, found.errors, found.data)
+  }
+  const unpack = async (data: unknown) => {
+    const { key, id: entry } = packedIn(data)
+    const found = await call('get', get(`/projects/${id}/zip/${entry}`))
+    answer(key, found.errors, found.data)
+  }
+  const unpacked = async (data: unknown) => {
+    const { key, id: entry, away } = packedIn(data)
+    const found = await call('post', post(`/projects/${id}/zip/${entry}`), { on: away })
+    await visit('get', get(`/projects/${id}`), {}, { only: ['entries', 'main', 'program'] })
+    answer(key, found.errors)
+  }
+  const source = async (data: unknown) => {
+    const { key, doi } = sourceIn(data)
+    const found = await call('get', get(`/projects/${id}/doi`), { q: doi })
+    answer(key, found.errors, found.data)
+  }
+  const sources = async (data: unknown) => {
+    const { key, typed } = sourceIn(data)
+    const found = await call('get', get(`/projects/${id}/sources`), { q: typed })
+    surface.send('answer', { key, done: Object.keys(found.errors).length === 0, data: found.data ?? null })
+  }
+  return { remark, past, readers, picture, unpack, unpacked, source, sources }
 }

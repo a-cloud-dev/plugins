@@ -105,3 +105,14 @@ test('a change that fits no text is left out by everybody', () => {
   shared.receive({ batch: 'good', data: change(START.length) })
   expect(String(shared.text('a'))).toBe(`x${START}`)
 })
+
+test('a state the cloud holds already is kept, not refused', async () => {
+  const { cloud, room, type } = await writing()
+  type(' one')
+  await vi.advanceTimersByTimeAsync(20_000)
+  const before = cloud.tries
+  await room.still()
+  await vi.advanceTimersByTimeAsync(20_000)
+  expect(cloud.tries).toBe(before + 1)
+  expect(room.state.isOffline).toBe(false)
+})
