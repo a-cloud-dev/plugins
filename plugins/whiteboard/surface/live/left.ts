@@ -1,5 +1,5 @@
 import type { Board } from '../model/board.ts'
-import { after, packed, stepOf, type Change, type Changes } from '../model/change.ts'
+import { after, joined, packed, stepOf, type Change, type Changes } from '../model/change.ts'
 import { isRecord, parsed, textOf } from '../model/check.ts'
 import { byPlace } from '../model/order.ts'
 import type { Thing } from '../model/thing.ts'
@@ -8,8 +8,38 @@ import { BATCH } from './roles.ts'
 export type Left = { readonly batch: string; readonly flying: Changes; readonly waiting: Changes }
 export const NOTHING: Left = { batch: '', flying: new Map(), waiting: new Map() }
 const MOST_CARRIED = 500_000
+const REFUSED_MS = 60_000
 
 export const isLeft = ({ flying, waiting }: Left): boolean => flying.size + waiting.size > 0
+
+function together(first: Changes, second: Changes): Changes {
+  const all = new Map(first)
+  for (const [id, change] of second) all.set(id, joined(all.get(id), change))
+  return all
+}
+
+export class Refused {
+  private changes: Changes = new Map()
+  private at = 0
+
+  add(changes: Changes): void {
+    this.changes = together(this.fresh, changes)
+    this.at = Date.now()
+  }
+
+  get fresh(): Changes {
+    return Date.now() - this.at < REFUSED_MS ? this.changes : NOTHING.waiting
+  }
+
+  clear(): void {
+    this.changes = new Map()
+  }
+}
+
+export function leftOf(board: Board, batch: string, before: Changes): Left {
+  if (before.size > 0) return { ...NOTHING, waiting: together(together(before, board.sent), board.rest()) }
+  return { batch: board.sent.size > 0 ? batch : '', flying: board.sent, waiting: new Map(board.rest()) }
+}
 
 export function withLeft(things: readonly Thing[], { flying, waiting }: Left): Thing[] {
   const all = new Map(things.map((thing) => [thing.id, thing]))

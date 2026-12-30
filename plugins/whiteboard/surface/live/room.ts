@@ -2,12 +2,12 @@ import type { LiveHandlers, LiveRoom } from '@a-cloud/ui/surface'
 import { Bell, Queue } from '../core/bell.ts'
 import { Store } from '../core/store.ts'
 import type { Board } from '../model/board.ts'
-import { beginText, joined, metaText, packed, type Changes } from '../model/change.ts'
+import { beginText, metaText, packed, type Changes } from '../model/change.ts'
 import { freshId, type Plain } from '../model/thing.ts'
 import { Carrier } from './carrier.ts'
 import { Keeper } from './keeper.ts'
 import { entryOf, Log, type Entry } from './log.ts'
-import { isLeft, NOTHING, put, withLeft, type Left } from './left.ts'
+import { isLeft, leftOf, NOTHING, put, Refused, withLeft, type Left } from './left.ts'
 import { Members } from './members.ts'
 import { BATCH, type Closed, type Content, type Join, type Look, type Shared, type Shelf, type Times } from './roles.ts'
 import { Sender } from './sender.ts'
@@ -31,6 +31,7 @@ export class Room {
   private times: Times
   private begun = 0
   private isSettled = false
+  private refused = new Refused()
   left = NOTHING
 
   constructor(private parts: Parts, private content: Content) {
@@ -48,7 +49,7 @@ export class Room {
       crowd: () => this.members.others.length,
     })
     const { board, shelf } = parts
-    const shared: Shared = { board, shelf, log: this.log, bell: this.bell, members: this.members, sender: this.sender, store: this.store, times: this.times, live: () => this.live, isSettled: () => this.isSettled }
+    const shared: Shared = { board, shelf, log: this.log, bell: this.bell, members: this.members, sender: this.sender, store: this.store, times: this.times, live: () => this.live, isSettled: () => this.isSettled, refused: (changes) => this.refused.add(changes) }
     this.carrier = new Carrier(shared, this.key)
     this.keeper = new Keeper(shared, (text) => this.carrier.note(text), () => this.line.run(() => this.moved(null)), content.version)
     board.begin(content.things, content.meta)
@@ -148,19 +149,15 @@ export class Room {
   private close(reason: Closed): void {
     const { board } = this.parts
     this.sender.isShut = true
-    this.hold(reason === 'reverted' ? board.unsaved() : NOTHING.waiting)
+    this.hold(reason === 'reverted' ? board.unsaved() : this.refused.fresh)
     this.members.writes = false
     this.store.set({ state: 'closed', closed: reason, writes: false })
     this.bell.ring()
   }
 
-  private hold(unsaved: Changes = NOTHING.waiting): void {
-    const { board } = this.parts
-    const waiting = new Map(unsaved)
-    if (unsaved.size > 0) for (const [id, change] of board.sent) waiting.set(id, joined(waiting.get(id), change))
-    for (const [id, change] of board.rest()) waiting.set(id, joined(waiting.get(id), change))
-    const flying = unsaved.size > 0 ? NOTHING.flying : board.sent
-    const left = { batch: flying.size > 0 ? this.carrier.flying : '', flying, waiting }
+  private hold(unsaved: Changes = this.refused.fresh): void {
+    const left = leftOf(this.parts.board, this.carrier.flying, unsaved)
+    this.refused.clear()
     if (isLeft(left)) this.leave(left)
   }
 
@@ -181,7 +178,7 @@ export class Room {
 
   private rights(write: boolean): void {
     const { board } = this.parts
-    if (!write && board.hasWaiting) {
+    if (!write) {
       this.hold()
       board.give()
     }

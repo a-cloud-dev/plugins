@@ -2,7 +2,7 @@ import { FilePicker, Page, Surface, Toast, useCall, useEffect, useNarrow, useSta
 import { get, post, type Added, type Editor as Props } from '../generated.ts'
 import { Remarks } from '../talk/Remarks.tsx'
 import { spotOf, useTalk } from '../talk/talk.ts'
-import { useAgain } from '../work/again.ts'
+import { isThere, useAgain } from '../work/again.ts'
 import { useOut } from '../work/out.ts'
 import { Keys } from '../work/Keys.tsx'
 import { useMeeting, VotingDialog } from '../work/Meeting.tsx'
@@ -56,6 +56,7 @@ function useAnswers({ file, version, surface }: { file: string; version: string;
     answer(id, Object.keys(errors).length > 0 ? null : { kept: true })
   }
   const renew = async (id: string) => {
+    if (!(await isThere(call, file))) return answer(id, null)
     const errors = await visit('get', get(`/edit/${file}`))
     if (Object.keys(errors).length > 0) return answer(id, null)
     setFresh((held) => [...held, id])

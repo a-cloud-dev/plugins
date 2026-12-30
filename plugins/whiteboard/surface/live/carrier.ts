@@ -83,7 +83,10 @@ export class Carrier {
       board.back()
       return this.carry(Math.min(most, pack.text.length) / 2)
     }
-    if (sent === 'refused') store.set({ refused: store.get().refused + 1 })
+    if (sent === 'refused') {
+      this.shared.refused(pack.changes)
+      store.set({ refused: store.get().refused + 1 })
+    }
     if (sent === 'closed') board.back()
     else board.drop()
   }

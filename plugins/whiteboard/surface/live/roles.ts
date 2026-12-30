@@ -2,6 +2,7 @@ import type { LiveHandlers, LiveRoom } from '@a-cloud/ui/surface'
 import type { Bell } from '../core/bell.ts'
 import type { Store } from '../core/store.ts'
 import type { Board } from '../model/board.ts'
+import type { Changes } from '../model/change.ts'
 import type { Plain, Thing } from '../model/thing.ts'
 import type { Log } from './log.ts'
 import type { Members } from './members.ts'
@@ -30,5 +31,6 @@ export type Shared = {
   readonly times: Times
   readonly live: () => LiveRoom | null
   readonly isSettled: () => boolean
+  readonly refused: (changes: Changes) => void
 }
 export const BATCH = 60_000

@@ -4,6 +4,11 @@ import { get, post } from '../generated.ts'
 type Props = { file: string; surface: ReturnType<typeof useSurface>; act: Act; isReady: boolean; onTurn: () => void }
 type Kept = { id: string; message: string }
 
+export async function isThere(call: ReturnType<typeof useCall>, file: string): Promise<boolean> {
+  const { errors } = await call('post', post(`/edit/${file}/seen`))
+  return Object.keys(errors).length === 0
+}
+
 export function useAgain({ file, surface, act, isReady, onTurn }: Props) {
   const t = useT()
   const call = useCall()
@@ -16,8 +21,10 @@ export function useAgain({ file, surface, act, isReady, onTurn }: Props) {
     if (isReady && carried !== null) surface.send('carried', carried)
   }, [isReady, carried])
   const reopen = async (left: Json) => {
+    const closed = () => act.say(t('again.closed'))
+    if (!(await isThere(call, file))) return closed()
     const errors = await visit('get', get(`/edit/${file}`))
-    if (Object.keys(errors).length > 0) return act.say(t('again.closed'))
+    if (Object.keys(errors).length > 0) return closed()
     setCarried(typeof left === 'string' ? left : null)
     onTurn()
   }

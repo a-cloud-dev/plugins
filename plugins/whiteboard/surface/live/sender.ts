@@ -51,7 +51,10 @@ export class Sender {
         if (behind > 1) await this.rest(Math.random() * Math.min(behind, 8) * (10 + this.desk.crowd() * 10))
       } catch {
         missed += 1
-        if (missed >= TRIES && (await this.desk.answers())) return 'refused'
+        if (missed >= TRIES && (await this.desk.answers())) {
+          this.cut(false)
+          return 'refused'
+        }
         if (missed > 1) this.cut(true)
         await this.rest(this.desk.retry * Math.min(SLOWEST, 2 ** (missed - 1)) * (0.75 + Math.random() / 2))
       }

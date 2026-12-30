@@ -80,12 +80,16 @@ test('what was not sent goes with the board that is opened again, and the page w
 })
 
 test('a board that cannot be opened again stays as it is', async () => {
-  const page = await openPage({ view: 'Editor', data: board, visit: ({ path }) => (path === '/edit/7' ? { errors: { file: 'gone' } } : {}) })
+  const page = await openPage({ view: 'Editor', data: board, visit: ({ path }) => (path === '/edit/7/seen' ? { errors: { call: 'failed 404' } } : {}) })
+  const before = page.visits.length
   await tell(page, 'state', { ...state, state: 'closed', losing: true })
   await tell(page, 'again', '{"batch":"a.1"}')
+  await tell(page, 'fresh', { id: 'q1' })
 
   expect(page.find('Page').props.unsaved).toBe(true)
   expect(page.surfaced.filter(({ type }) => type === 'carried')).toEqual([])
+  expect(page.visits.slice(before).filter(({ method }) => method === 'get')).toEqual([])
+  expect(page.surfaced.find(({ type }) => type === 'answer')?.data).toEqual({ id: 'q1', answer: null })
   expect(page.find('Toast').props.message).toContain('keep a copy')
   page.close()
 })

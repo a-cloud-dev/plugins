@@ -128,6 +128,27 @@ describe('a right to change that was taken back', () => {
   })
 })
 
+describe('a refusal that comes before the word about it', () => {
+  it('is not taken for a lost connection', async () => {
+    const { mine } = await two()
+    mine.seat().write = false
+    mine.change(adding([box('new')]))
+    await until(() => mine.room.isQuiet)
+    expect(mine.room.store.get()).toMatchObject({ state: 'open', refused: 1, left: false })
+    expect(mine.room.isLosing).toBe(false)
+  })
+
+  it('keeps what was refused for a copy once the word comes', async () => {
+    const { hall, mine } = await two()
+    mine.seat().write = false
+    mine.change(adding([box('new'), box('more')]))
+    await until(() => mine.room.isQuiet)
+    hall.allow(mine.seat(), false)
+    expect(mine.room.store.get().left).toBe(true)
+    expect(idsOf(mine.room.whole().things)).toEqual(['gone', 'more', 'new', 'old'])
+  })
+})
+
 describe('the ways out', () => {
   it('offers to open again only where nothing is lost with it', async () => {
     const { hall, mine, other } = await two()
