@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use acloud::db;
 use acloud::prelude::*;
+use acloud::search;
 
 use super::events::{Head, of_names, of_uids};
 use super::facts::{self, Facts};
@@ -11,6 +12,7 @@ use super::roles::Sight;
 use super::tables::{Event, NewEvent};
 use super::write::{advance, finish, row, whole};
 use super::{Access, LARGEST_EVENT, MOST_EVENTS, check_name, trash};
+use crate::find;
 use crate::ical::Skipped;
 
 #[derive(Default)]
@@ -89,6 +91,18 @@ fn recall(calendar: Id, names: Vec<String>) -> Result<()> {
     .map(drop)
 }
 
+fn close(calendar: Id, rows: &[NewEvent]) -> Result<()> {
+    let closed: Vec<String> = rows
+        .iter()
+        .filter(|row| row.class != "PUBLIC")
+        .map(|row| find::entry_id(calendar, &row.name))
+        .collect();
+    if closed.is_empty() {
+        return Ok(());
+    }
+    search::remove(&closed)
+}
+
 pub fn take_in(access: &Access, all: &[&str]) -> Outcome<TakenIn> {
     access.require_write()?;
     put_all(access, all)
@@ -138,6 +152,7 @@ pub(super) fn put_all(access: &Access, all: &[&str]) -> Outcome<TakenIn> {
         let updated = old.len();
         let kept = rows.len();
         drop_old(old)?;
+        close(calendar, &rows)?;
         recall(calendar, rows.iter().map(|one| one.name.clone()).collect())?;
         trash::take_back(calendar, rows.iter().map(|one| one.uid.clone()).collect())?;
         let stored = Event::insert_all(rows)?;

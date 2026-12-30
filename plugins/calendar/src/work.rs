@@ -3,6 +3,13 @@ pub mod jobs {
     use acloud::prelude::*;
 
     #[job]
+    pub fn find(calendar: String) -> Result<()> {
+        calendar
+            .parse()
+            .map_or(Ok(()), |id: i64| crate::find::index(id.into()))
+    }
+
+    #[job]
     pub fn drop_export(file: String) -> Result<()> {
         acloud::blobs::release(&file)
     }

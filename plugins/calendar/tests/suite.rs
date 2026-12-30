@@ -58,6 +58,8 @@ mod races;
 #[cfg(test)]
 mod reached;
 #[cfg(test)]
+mod searching;
+#[cfg(test)]
 mod series;
 #[cfg(test)]
 mod standing;

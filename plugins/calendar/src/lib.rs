@@ -11,6 +11,7 @@ mod dav;
 mod events;
 mod feeds;
 mod files;
+mod find;
 mod guests;
 mod ical;
 mod importing;

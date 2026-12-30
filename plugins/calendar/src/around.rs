@@ -50,6 +50,12 @@ pub fn path(uid: &str, start: Timestamp) -> String {
     format!("/?event={encoded}&at={}", start.unix_seconds())
 }
 
+pub fn task_path(uid: &str) -> String {
+    let at = path(uid, Timestamp::from_unix_seconds(0));
+    at.split_once("&at=")
+        .map_or(at.clone(), |(path, _)| path.to_owned())
+}
+
 pub fn remind(reminder: &Reminder) -> Result<()> {
     let about = Subject::new("calendar", &reminder.key.calendar);
     Notification::new("reminder", &about, path(&reminder.key.uid, reminder.start))

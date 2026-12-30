@@ -1,5 +1,6 @@
 use acloud::db;
 use acloud::prelude::*;
+use acloud::search;
 
 use super::events::etag;
 use super::facts::{self, Facts};
@@ -7,6 +8,7 @@ use super::fault::{Fault, Outcome};
 use super::found::READING;
 use super::ringing;
 use super::tables::{Event, NewEvent};
+use crate::find;
 use crate::schedule::own_address;
 
 use super::{Calendar, LARGEST_EVENT, MOST_EVENTS, check_name, now, trash};
@@ -42,7 +44,9 @@ pub(super) fn advance(calendar: Id) -> Outcome<i64> {
     let statement =
         db::statement(r#"UPDATE "calendar" SET "seq" = "seq" + 1 WHERE "id" = $1 RETURNING "seq""#);
     let seq = statement.bind(calendar).one::<(i64,)>()?;
-    seq.map(|(seq,)| seq).ok_or(Fault::NotFound)
+    let seq = seq.map(|(seq,)| seq).ok_or(Fault::NotFound)?;
+    find::queue(calendar)?;
+    Ok(seq)
 }
 
 pub(super) fn alike(calendar: Id, name: &str, uid: &str) -> Result<Vec<Found>> {
@@ -71,6 +75,7 @@ pub(super) fn check_room(calendar: Id) -> Outcome<()> {
 }
 
 pub(super) fn forget(calendar: Id, name: &str, seq: i64) -> Result<()> {
+    search::remove(&[find::entry_id(calendar, name)])?;
     db::statement(
         r#"INSERT INTO "gone" ("calendar", "name", "seq", "at") VALUES ($1, $2, $3, $4)
            ON CONFLICT ("calendar", "name")
@@ -215,6 +220,9 @@ pub fn put(calendar: &Calendar, name: &str, data: &str, condition: &Condition) -
             .any(|found| found.name != name && found.uid == facts.uid)
         {
             return Err(Fault::UidTaken(facts.uid));
+        }
+        if facts.class != "PUBLIC" {
+            search::remove(&[find::entry_id(calendar, name)])?;
         }
         let new = NewEvent {
             own,

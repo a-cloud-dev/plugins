@@ -25,6 +25,7 @@
 
 ## [Unreleased]
 
+- The search of the cloud finds events and tasks and opens them. Only who may read one finds it: private events of a shared calendar are found by their owner alone, and what is deleted or no longer shared is gone.
 - Tasks have lists of their own with a name, a colour and an order, subtasks and stars, on a page of their own and beside the calendar. They are ordered by dragging or with Shift and the arrow keys, move between lists, and finished ones are folded away. Phones and other programs see the same tasks, stars, order and subtasks over CalDAV.
 - Files of up to 16 MiB are imported. The window tells how far it is, then how many events were added, changed and skipped, and why. An import can be stopped and gone on with by importing the file again; nothing is there twice.
 - A large calendar is exported step by step, and the page tells how far it is.

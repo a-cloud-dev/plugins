@@ -111,6 +111,7 @@ mod pages {
     #[get("/")]
     fn home(asked: Query<Asked>) -> Result<Answer> {
         provider::begin()?;
+        crate::store::open_all_for_search()?;
         let shown = super::calendar(&asked)?;
         let start = show(&shown)?;
         let held: Vec<&str> = shown.calendars.iter().map(|one| one.id.as_str()).collect();

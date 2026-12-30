@@ -7,6 +7,7 @@ use super::Access;
 use super::fault::{Fault, Outcome};
 use super::listed;
 use super::roles::Role;
+use super::searching;
 
 pub struct Share {
     pub id: i64,
@@ -85,6 +86,7 @@ pub fn grant(access: &Access, grantee: &Grantee, role: Role) -> Outcome<()> {
     }
     let resource = access.calendar.resource();
     resource.share(grantee, role.actions())?;
+    searching::mirror(access.calendar.id, grantee, Some(role))?;
     Ok(())
 }
 
@@ -96,6 +98,7 @@ pub fn revoke(access: &Access, share: i64) -> Outcome<()> {
     if !matches!(&found.grantee, Grantee::User(id) if *id == me) {
         may_change(access, found.role)?;
     }
+    searching::mirror(access.calendar.id, &found.grantee, None)?;
     sharing::revoke(share)?;
     if found.grantee == Grantee::Everyone {
         listed::close_to_all(&access.calendar)?;

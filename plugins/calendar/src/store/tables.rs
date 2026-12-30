@@ -18,6 +18,24 @@ pub struct Calendar {
     pub fed: bool,
 }
 
+#[acloud::resource("view", "share")]
+pub struct CalendarDetails;
+
+#[acloud::resource("view")]
+pub struct CalendarOwn;
+
+#[derive(Table)]
+pub struct Searched {
+    pub id: Id,
+    #[references(Calendar, on_delete = cascade)]
+    #[unique]
+    pub calendar: Id,
+    pub seq: i64,
+    pub event: i64,
+    pub gone: i64,
+    pub gone_name: String,
+}
+
 #[derive(Table, Clone)]
 pub struct Feed {
     pub id: Id,

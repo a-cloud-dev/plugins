@@ -5,6 +5,7 @@ use acloud::sharing;
 
 use super::fault::{Fault, Outcome};
 use super::roles::{Role, Sight};
+use super::searching::{close_for_search, open_for_search};
 use super::tables::{Calendar, NewCalendar};
 use super::{DEFAULT, MOST_CALENDARS, check_name, listed, split_shared, who};
 use crate::words::Words;
@@ -111,6 +112,7 @@ fn add(owner: &str, name: &str, details: Details, components: Vec<String>) -> Re
     if me()?.id != owner {
         calendar.resource().transfer(owner)?;
     }
+    open_for_search(&calendar)?;
     Ok(calendar)
 }
 
@@ -316,6 +318,7 @@ pub fn delete(calendar: &Calendar) -> Outcome<()> {
     if calendar.is_default() {
         return Err(Fault::Denied("The first calendar cannot be deleted"));
     }
+    close_for_search(calendar.id)?;
     Calendar::delete(calendar.id)?;
     calendar.resource().unregister()?;
     Ok(())

@@ -14,6 +14,7 @@ mod mask;
 mod reach;
 mod ringing;
 mod roles;
+mod searching;
 mod shares;
 mod spans;
 mod tables;
@@ -48,9 +49,10 @@ pub use listed::{list, offers};
 pub use many::take_in;
 pub use reach::{Held, first, free_name, held, unused};
 pub use roles::{Role, Sight};
+pub use searching::{Page, Stored, cursor, keep_cursor, page, searched_after};
 pub use shares::{Share, grant, leave, revoke, shares};
 pub use spans::between;
-pub use tables::Calendar;
+pub use tables::{Calendar, CalendarDetails, CalendarOwn};
 pub use tasks::tasks;
 pub use transfer::{Transfer, transfer};
 pub use trash::{drop_old_trash, drop_thrown, one_thrown, thrown};
@@ -88,6 +90,15 @@ fn check_name(name: &str) -> Outcome<()> {
     if is_bad {
         let reason = "a name has 1 to 255 characters without slashes";
         return Err(Fault::Invalid(reason.to_owned()));
+    }
+    Ok(())
+}
+
+pub fn open_all_for_search() -> acloud::Result<()> {
+    for calendar in calendars::own()? {
+        if searching::open_for_search(&calendar)? {
+            crate::find::queue(calendar.id)?;
+        }
     }
     Ok(())
 }
