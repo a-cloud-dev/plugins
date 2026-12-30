@@ -1,0 +1,58 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{graphicx}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=numeric]{biblatex}
+\usepackage{hyperref}
+\addbibresource{sources.bib}
+
+\title{My document}
+\author{Your name}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+  In two or three sentences: what this is about and what came out.
+\end{abstract}
+
+\section{Introduction}
+Write your text here. An empty line begins a new paragraph. Sources are kept in \texttt{sources.bib} and named like this~\cite{knuth1984}.
+
+\section{What we did}
+A list needs no numbers from you:
+\begin{itemize}
+  \item write the first point,
+  \item then the second.
+\end{itemize}
+
+A formula stands on its own line and can be named:
+\begin{equation}
+  \label{eq:mean}
+  \bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i
+\end{equation}
+
+\begin{table}[ht]
+  \centering
+  \caption{Two measurements}
+  \label{tab:values}
+  \begin{tabular}{lr}
+    \toprule
+    Place & Value \\
+    \midrule
+    North quay & 4.2 \\
+    South quay & 3.9 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Equation~\eqref{eq:mean} is found by its name, and so is Table~\ref{tab:values}.
+
+\printbibliography
+
+\end{document}

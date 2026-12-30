@@ -1,0 +1,36 @@
+\documentclass[12pt,a4paper,twoside,open=right]{scrreprt}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=authoryear]{biblatex}
+\usepackage{hyperref}
+\addbibresource{sources.bib}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  {\large Name of the university\par}
+  \vspace{4cm}
+  {\Large Bachelor thesis\par}
+  \vspace{1cm}
+  {\huge\bfseries The title of the thesis\par}
+  \vspace{2cm}
+  {\large Your name\par}
+  \vfill
+  Supervisor: Name\par
+  \today
+\end{titlepage}
+
+\tableofcontents
+
+\include{chapters/introduction}
+\include{chapters/method}
+
+\printbibliography
+
+\end{document}

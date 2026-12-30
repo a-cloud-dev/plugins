@@ -7,6 +7,7 @@ import tomllib
 from pathlib import Path
 
 APPS = ("calendar", "chat", "contacts", "mail", "office", "pdf", "projects", "wiki")
+COMING = ("latex",)
 SHARED = ("sdk.commit", "build.sh", "rust-toolchain.toml", "clippy.toml", "tsconfig.app.json")
 PLAIN = {"en": "Small fixes and improvements.", "de": "Kleine Korrekturen und Verbesserungen."}
 WAITING = re.compile(r'^\[\[changelog\]\]\nversion = "next"\ndate = "[^"\n]*"$', re.MULTILINE)
@@ -54,11 +55,11 @@ def write_notes(root: Path, today: str) -> list[str]:
 
 def changed(paths: list[str]) -> list[str]:
     if any(path in SHARED for path in paths):
-        return list(APPS)
+        return [*APPS, *COMING]
     found = {parts[1] for parts in (path.split("/") for path in paths) if parts[0] == "plugins"}
     if any(path.startswith("kit/") for path in paths):
         found |= {"office", "pdf"}
-    return [app for app in APPS if app in found]
+    return [app for app in (*APPS, *COMING) if app in found]
 
 
 def main(arguments: list[str]) -> None:
@@ -68,7 +69,7 @@ def main(arguments: list[str]) -> None:
     elif arguments == ["changed"]:
         chosen = os.environ.get("CHOSEN", "")
         paths = sys.stdin.read().split()
-        apps = list(APPS) if chosen == "all" else [chosen] if chosen in APPS else changed(paths)
+        apps = [*APPS, *COMING] if chosen == "all" else [chosen] if chosen in (*APPS, *COMING) else changed(paths)
         print(f"apps={json.dumps(apps)}")
     else:
         sys.exit("usage: release.py notes|changed")

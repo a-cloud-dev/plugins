@@ -1,0 +1,15 @@
+[device]
+keeps = true
+
+[notifications.mention]
+en = "{person} mentioned you in {title}"
+de = "{person} hat dich in „{title}“ erwähnt"
+
+[notifications.answer]
+en = "{person} answered in {title}"
+de = "{person} hat in „{title}“ geantwortet"
+
+[[opens]]
+extensions = ["tex", "ltx"]
+types = ["text/x-tex", "application/x-tex"]
+path = "/open/{file}"
