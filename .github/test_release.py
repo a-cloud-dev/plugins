@@ -75,10 +75,11 @@ class Configuration(unittest.TestCase):
         root = Path(__file__).parent.parent
         manifest = release.read_json(root / ".release-please-manifest.json")
         packages = release.read_json(root / "release-please-config.json")["packages"]
-        self.assertEqual(sorted(packages), sorted(f"plugins/{app}" for app in release.APPS))
+        self.assertEqual(sorted(packages), sorted(f"plugins/{app}" for app in release.APPS if app not in release.HELD))
         for app in release.APPS:
             self.assertEqual(manifest[f"plugins/{app}"], release.version(root / "plugins" / app), app)
-            self.assertEqual(packages[f"plugins/{app}"]["component"], app)
+            if app not in release.HELD:
+                self.assertEqual(packages[f"plugins/{app}"]["component"], app)
         self.assertIn(f"apps=({' '.join(release.APPS)})", (root / "build.sh").read_text())
         self.assertIn(f"coming=({' '.join(release.COMING)})", (root / "build.sh").read_text())
 

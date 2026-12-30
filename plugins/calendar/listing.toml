@@ -73,7 +73,7 @@ en = 'The coming days as a list on a phone'
 de = 'Die nächsten Tage als Liste auf dem Telefon'
 
 [[changelog]]
-version = "next"
+version = "3.11.0"
 date = "2026-12-30"
 
 [changelog.entries]

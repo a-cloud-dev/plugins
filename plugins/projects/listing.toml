@@ -73,7 +73,7 @@ en = "A plan with the epics of three projects and their dependencies"
 de = "Ein Plan mit den Epics von drei Projekten und ihren Abhängigkeiten"
 
 [[changelog]]
-version = "next"
+version = "3.9.0"
 date = "2026-12-30"
 
 [changelog.entries]
