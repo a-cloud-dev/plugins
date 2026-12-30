@@ -58,7 +58,7 @@ fn birthdays_of_the_own_contacts_are_a_calendar_nobody_writes_in() {
         .iter()
         .map(|one| one["title"].as_str().unwrap())
         .collect();
-    assert_eq!(titles, ["Ada; Lovelace", "Bo"]);
+    assert_eq!(titles, ["Ada; Lovelace, birthday", "Bo, birthday"]);
     assert_eq!(found[0]["start"], "2027-03-02T00:00:00");
     assert_eq!(found[0]["showWithoutTime"], true);
     assert_eq!(found[0]["freeBusyStatus"], "free");
@@ -111,4 +111,30 @@ fn contacts_that_may_not_be_asked_leave_the_calendar_empty() {
     w.page("/");
 
     assert!(birthdays(&mut w).is_empty());
+}
+
+#[test]
+fn a_birthday_says_what_it_is_in_german_too() {
+    let mut w = World::new();
+    contacts(&mut w);
+    w.app.set_language("de");
+
+    let found = birthdays(&mut w);
+
+    assert_eq!(found[1]["title"], "Geburtstag: Bo");
+}
+
+#[test]
+fn the_search_finds_a_birthday_and_says_that_it_is_one() {
+    let mut w = World::new();
+    let next =
+        |(from, _): (String, String)| Ok::<_, acloud::Error>(vec![told("Cara", &from, None)]);
+    w.app.stand_ins().peer("contacts::birthdays", next);
+
+    let found = w.read("/search?q=cara");
+    let other = w.read("/search?q=dora");
+
+    assert_eq!(found[0]["title"], "Cara, birthday");
+    assert_eq!(found[0]["calendarId"], "birthdays");
+    assert_eq!(other, json!([]));
 }

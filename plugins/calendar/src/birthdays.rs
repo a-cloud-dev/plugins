@@ -44,7 +44,7 @@ fn written(one: &Birthday, words: &Words) -> String {
          DTSTART;VALUE=DATE:{date}\r\nTRANSP:TRANSPARENT\r\nSUMMARY:{}\r\n{told}\
          END:VEVENT\r\nEND:VCALENDAR\r\n",
         one.contact,
-        escape(&one.name)
+        escape(&words.birthday(&one.name))
     )
 }
 
@@ -87,4 +87,11 @@ pub fn events(from: i64, to: i64) -> Result<Vec<EventView>> {
         .iter()
         .map(|one| ical::view(&written(one, words), ID))
         .collect()
+}
+
+const SEARCHED: i64 = 366 * 86_400;
+
+pub fn coming() -> Result<Vec<EventView>> {
+    let today = acloud::Timestamp::now().unix_seconds();
+    events(today, today + SEARCHED)
 }

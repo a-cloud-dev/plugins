@@ -153,6 +153,13 @@ impl Words {
         }
     }
 
+    pub fn birthday(&self, name: &str) -> String {
+        match self.is_german {
+            true => format!("Geburtstag: {name}"),
+            false => format!("{name}, birthday"),
+        }
+    }
+
     pub fn age(&self, years: i64) -> String {
         format!("{} {years}", self.turns)
     }
