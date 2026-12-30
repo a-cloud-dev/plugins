@@ -1,6 +1,31 @@
 # Documents: status
 
-Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found. The rules are now workflows (4).**
+Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found. The rules are now workflows (4). There are fields of one's own, tags in tags and links (5).**
+
+## Fields of one's own, tags in tags, links (5)
+
+| | |
+|---|---|
+| ![Fields and a link beside a document](documents/fields-details.webp) | ![The table with columns](documents/fields-table.webp) |
+| ![A filter by a field](documents/fields-filter.webp) | ![A rule with fields](documents/fields-rule.webp) |
+
+<img src="documents/fields-phone.webp" width="260" alt="Fields on a phone, dark, English">
+
+- **Seven sorts:** text, number, amount, day, yes or no, choice, another document. They are made under "Add", "Fields of your own". Nobody sees them at the documents until there is one.
+- **Where they are:** beside the document, for several documents at once, as columns of a new third view "as a table", as a filter (contains, is, from - to), and in rules: as a condition, as a result, and as the day a rule counts from.
+- **A rule never writes over a value somebody entered.** It fills an empty field only, and only if it rests on nothing unconfirmed. If the day in a field changes, a rule that waits for it starts again.
+- **Links** are seen from both documents. A linked file the person may no longer open is not shown, not even by name.
+- **Tags** have a colour and can belong to another tag, five deep. Looking for "House" also finds "Heating" in it, in filters and rules. Deleting a tag keeps the ones in it.
+- **One tag for the inbox:** new documents get it, confirming takes it away, "back" brings it back. Not for what is there when a folder is chosen for the first time.
+- Mended on the way: rules that only wait for a day were marked as chosen under "All documents".
+
+**Not there yet:** looking for documents where a field is empty, and several fields at once (with 6); links as a filter or column; fields for the programs (14): tags already tell them colour and parent, `custom_fields` is still refused when sent.
+
+**Checked:** 7 new tests against PostgreSQL, 77 in the suite with the assistants, 50 beside it, 43 of the page, clippy, `check`, `./build.sh test documents`. One of the tests shows that a second person learns nothing of fields, values and links. In the real a.cloud 0.8.3 with 506 documents: made tags and fields, filled in, linked, filtered, a rule, the table. A list takes 0.31 to 0.36 s, one filtered by a field 0.07 to 0.08 s with one hit.
+
+**Not checked:** the inbox tag and a day field in a rule in the real cloud (tests only); the table on a phone; the new dialogs with the keyboard alone; 30 fields with 20,000 documents.
+
+**Room:** with this step 90 KB were left, so I acted. What calculates (PDF, pictures, reading, facts) is now a package of its own, `reader/`, compiled for speed; the rest is compiled for size. The server part is 8,115,734 bytes, **0.27 MB are left**, more than before this step. Five heavy scans (300 dpi, 11 to 26 MB) were read in 32 s together; a colour page takes 7 to 9 s, it was about 7.5 s. I could not compare old and new side by side, because the old setting no longer fits into the limit. That is enough for the next steps, not for all of them. The largest reserve is the language model, 1.5 MB unpacked; it goes away with need 6.
 
 ## Workflows (4)
 
@@ -533,4 +558,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-The API (14) goes on when needs 12 and 13 are decided. Until then own fields, tags in tags, colours, the inbox tag and links (5).
+The API (14) goes on when needs 12 and 13 are decided. Until then similar documents and a better search (6).
