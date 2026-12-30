@@ -1,6 +1,6 @@
 import { useCall, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { get, post, put, remove } from '../generated.ts'
-import { noteIn, pastIn, pictureIn } from './heard.ts'
+import { noteIn, pastIn, pictureIn, sourceIn } from './heard.ts'
 import { whole } from './whole.ts'
 
 const BUSY = 'busy'
@@ -69,5 +69,10 @@ export function useTalk(id: string, tell: (wrong: string) => void, surface: Surf
     if (Object.keys(found.errors).length === 0) await visit('get', get(`/projects/${id}`), {}, { only: ['entries'], background: true })
     answer(key, found.errors, found.data)
   }
-  return { remark, past, readers, picture }
+  const source = async (data: unknown) => {
+    const { key, doi } = sourceIn(data)
+    const found = await call('get', get(`/projects/${id}/doi`), { q: doi })
+    answer(key, found.errors, found.data)
+  }
+  return { remark, past, readers, picture, source }
 }

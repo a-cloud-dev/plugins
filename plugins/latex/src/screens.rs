@@ -19,7 +19,7 @@ mod handlers {
     use crate::remarks::{self, RemarkInput, StateInput};
     use crate::tables::Project;
     use crate::views::{Desk, Open, Past, Projects};
-    use crate::{changes, drive, history, links, notify, room, shelf, taking};
+    use crate::{changes, doi, drive, history, links, notify, room, shelf, taking};
 
     fn to(project: &Project) -> Answer {
         redirect(format!("/projects/{}", project.id))
@@ -107,6 +107,7 @@ mod handlers {
             language: held.project.language,
             saved: held.project.saved,
             left_out: asked.left,
+            has_doi: doi::is_on()?,
             is_template: held.project.is_template == Some(true),
             file: asked.file,
             remark: asked.remark,
@@ -274,6 +275,12 @@ mod handlers {
     #[get("/projects/{id}/people", read_only)]
     fn readers(id: Id) -> Result<Answer> {
         data(&notify::readers(&any(id, Role::Comment)?)?)
+    }
+
+    #[get("/projects/{id}/doi")]
+    fn source(id: Id, asked: Query<Words>) -> Result<Answer> {
+        any(id, Role::Comment)?;
+        data(&doi::entry(&asked.q)?)
     }
 
     #[get("/projects/{id}/entries/{entry}", read_only)]

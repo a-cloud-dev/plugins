@@ -48,6 +48,11 @@ export function pictureIn(data: unknown): { key: string; folder: string; upload:
   return { key: words(key), folder: words(folder), upload: words(upload) }
 }
 
+export function sourceIn(data: unknown): { key: string; doi: string } {
+  const { key, doi } = fields(data)
+  return { key: words(key), doi: words(doi) }
+}
+
 export function noteIn(data: unknown): Note {
   const { key, do: act, id, ...rest } = fields(data)
   const body: Note['body'] = {}

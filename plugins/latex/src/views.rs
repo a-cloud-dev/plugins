@@ -23,6 +23,7 @@ pub struct Desk {
     pub saved: i64,
     pub left_out: usize,
     pub is_template: bool,
+    pub has_doi: bool,
     pub file: Option<Id>,
     pub remark: Option<Id>,
     pub kept_pdf: Option<drive::InFiles>,

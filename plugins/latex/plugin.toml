@@ -1,6 +1,13 @@
 [device]
 keeps = true
 
+[fetch]
+hosts = ["doi.org", "api.crossref.org", "data.crosscite.org"]
+
+[settings.sources_by_doi]
+name = { en = "Sources by DOI", de = "Quellen über DOI" }
+hint = { en = "Whoever types a DOI into \\cite can have its details fetched from doi.org. Only the DOI is sent, by this server.", de = "Wer einen DOI in \\cite schreibt, kann sich die Angaben dazu von doi.org holen lassen. Gesendet wird nur der DOI, von diesem Server aus." }
+
 [notifications.mention]
 en = "{person} mentioned you in {title}"
 de = "{person} hat dich in „{title}“ erwähnt"

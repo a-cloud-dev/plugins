@@ -43,6 +43,7 @@ export class Workspace {
   editor: EditorView | null = null
   private shown: string | null = null
   isClosed = false
+  wanted: (file: string, doi: string) => void = () => undefined
 
   constructor(surface: SurfaceArea) {
     this.surface = surface

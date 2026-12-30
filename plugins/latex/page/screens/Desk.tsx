@@ -37,7 +37,7 @@ function useEntries(id: string, surface: ReturnType<typeof useSurface>, tell: (w
   }
 }
 
-export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex', language = '', role = 'view', me = '', entries = [], remarks = [], sharing, left_out: left = 0, is_rich: isRich = false, file, remark, kept_pdf: kept, past = [], only_pages: isPages = false, is_template: isTemplate = false }: Partial<Props>) {
+export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex', language = '', role = 'view', me = '', entries = [], remarks = [], sharing, left_out: left = 0, is_rich: isRich = false, file, remark, kept_pdf: kept, past = [], only_pages: isPages = false, is_template: isTemplate = false, has_doi: hasDoi = false }: Partial<Props>) {
   const id = String(given)
   const t = useT()
   const call = useCall()
@@ -82,6 +82,7 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     if (type === 'entry') void change(wishIn(data)).then((isDone) => surface.send('changed', isDone))
     if (type === 'remark') void talk.remark(data)
     if (type === 'picture') void talk.picture(data)
+    if (type === 'source') void talk.source(data)
     if (type === 'readers') void talk.readers(data)
     if (type === 'linked') {
       setLinked(typeof data === 'string' ? data : '')
@@ -115,7 +116,7 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
       <Bar title={title} told={told} open={remarks.filter(({ parent, state }) => parent == null && state === 'open').length} mayWrite={mayWrite} mayShare={role === 'owner'} onAction={run} onRename={(next) => void set({ title: next })} onSearch={(words) => surface.send('find', words)} onBack={() => void visit('get', get('/'))} isPages={isPages} />
       {told.rich && !isPages && (!isNarrow || pane === 'text') ? <Tools label={t('tool.all')} here={here} mayWrite={mayWrite || told.suggesting} onCommand={({ id: command, value }) => (value === 'symbols' ? surface.send('run', 'symbols') : (surface.send('do', { id: command, value: value ?? '' }), surface.focus()))} /> : null}
       {isNarrow && !isPages ? <Tabs label={title} active={pane} items={PANES.map((name) => ({ id: name, label: t(`pane.${name}`) }))} onChange={(name) => surface.send('pane', name)} /> : null}
-      <Surface key={`${id}.${turn}.${String(isPages)}`} name="desk" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ id, goal, isRich, isPages, title, main, program, language, role, me, entries: entries.map((entry) => ({ ...entry, id: String(entry.id) })), remarks: remarks.map((one) => ({ ...one, id: String(one.id), entry: String(one.entry), parent: one.parent == null ? null : String(one.parent) })) }} files={files} onMessage={hear} />
+      <Surface key={`${id}.${turn}.${String(isPages)}`} name="desk" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ id, goal, isRich, isPages, hasDoi, title, main, program, language, role, me, entries: entries.map((entry) => ({ ...entry, id: String(entry.id) })), remarks: remarks.map((one) => ({ ...one, id: String(one.id), entry: String(one.entry), parent: one.parent == null ? null : String(one.parent) })) }} files={files} onMessage={hear} />
       {drive.view}
       <Linked project={id} entry={entries.find((entry) => String(entry.id) === linked)} mayWrite={mayWrite} onClose={() => (setLinked(''), surface.focus())} tell={say} />
       <Sharing project={id} sharing={sharing} isOpen={open === 'share'} onClose={close} />

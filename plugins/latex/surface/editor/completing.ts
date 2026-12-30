@@ -1,9 +1,10 @@
 import { snippet, snippetCompletion, type Completion, type CompletionContext, type CompletionResult, type CompletionSource } from '@codemirror/autocomplete'
+import { doiIn } from '../core/source.ts'
 import type { Entry } from '../core/given.ts'
 import { CLASSES, ENVIRONMENTS, inside, PACKAGES, PLAIN, TAKING } from './known.ts'
 import type { Facts, Source } from './scan.ts'
 
-export type Project = { facts: () => Facts[]; entries: () => readonly Entry[] }
+export type Project = { facts: () => Facts[]; entries: () => readonly Entry[]; fetch?: () => ((doi: string) => void) | null }
 
 const FEW = 3
 const PLACES = ['', '${}', '${}{${}}', '${}{${}}{${}}']
@@ -60,7 +61,19 @@ export function sourcesFor(typed: string, sources: readonly Source[]): Completio
   return unique(found.sort((one, other) => one.start - other.start).map(({ option }) => option))
 }
 
-export function completing({ facts, entries }: Project): CompletionSource {
+function fetched(typed: string, project: Project): Completion[] {
+  const doi = doiIn(typed)
+  const fetch = doi ? project.fetch?.() : null
+  if (!doi || !fetch) return []
+  const apply: Completion['apply'] = (view, _, from, to) => {
+    view.dispatch({ changes: { from, to, insert: doi }, userEvent: 'input.complete' })
+    fetch(doi)
+  }
+  return [{ label: doi, detail: 'doi.org', type: 'constant', apply }]
+}
+
+export function completing(project: Project): CompletionSource {
+  const { facts, entries } = project
   const paths = (wanted: RegExp, bare: RegExp | null): Completion[] => entries().flatMap(({ path, kind }) => (kind !== 'folder' && wanted.test(path) ? [{ label: bare ? path.replace(bare, '') : path, type: 'text' }] : []))
   const inBraces: [RegExp, (context: CompletionContext) => Completion[]][] = [
     [REFERENCES, () => facts().flatMap(({ labels }) => labels.map(({ name, path, line }) => ({ label: name, detail: `${path}:${line}`, type: 'variable' })))],
@@ -79,7 +92,7 @@ export function completing({ facts, entries }: Project): CompletionSource {
     const cited = CITATIONS.exec(before)
     if (cited) {
       const typed = (cited[1] ?? '').split(',').at(-1)?.trimStart() ?? ''
-      return { from: context.pos - typed.length, options: sourcesFor(typed, facts().flatMap(({ sources }) => sources)), filter: false }
+      return { from: context.pos - typed.length, options: [...fetched(typed, project), ...sourcesFor(typed, facts().flatMap(({ sources }) => sources))], filter: false }
     }
     for (const [shape, options] of inBraces) {
       const found = shape.exec(before)

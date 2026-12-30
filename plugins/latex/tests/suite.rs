@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+mod doi;
 mod elsewhere;
 mod kit;
 mod large;

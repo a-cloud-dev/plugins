@@ -2,6 +2,7 @@ pub mod access;
 mod anchors;
 mod asked;
 mod changes;
+mod doi;
 mod drive;
 mod entries;
 mod history;

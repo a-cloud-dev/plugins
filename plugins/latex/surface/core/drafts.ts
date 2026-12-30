@@ -76,7 +76,7 @@ export class Drafts {
     const { work } = this
     const { locale } = work.surface.theme
     const seen = work.seen.get()
-    const project = { facts: () => work.facts(), entries: () => work.seen.get().entries }
+    const project = { facts: () => work.facts(), entries: () => work.seen.get().entries, fetch: () => (work.seen.get().hasDoi ? (doi: string) => work.wanted(id, doi) : null) }
     const held = seen.isSuggesting ? work.proposing.begin(id, doc) : null
     const kin = this.kin(id)
     const state = EditorState.create({
