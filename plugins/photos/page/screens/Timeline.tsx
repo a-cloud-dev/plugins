@@ -19,7 +19,7 @@ type Sheet = Pick<Props, 'cells' | 'whole'>
 const filesOf = ({ cells, whole }: Sheet): Record<string, string> =>
   Object.fromEntries([...cells.map(({ id }) => String(id)), ...whole.map((id) => `whole.${id}`)].map((name) => [name, name]))
 
-export function Timeline({ lens = 'all', days = [], total = 0, more = false, start = 0, cells = [], whole = [], sources = [], work = NOTHING, albums = [], album = null, person = null, folder = null, query = '', others = [], faces = false }: Partial<Props>) {
+export function Timeline({ lens = 'all', days = [], total = 0, more = false, start = 0, cells = [], whole = [], correctable = [], sources = [], work = NOTHING, albums = [], album = null, person = null, folder = null, query = '', others = [], faces = false }: Partial<Props>) {
   const t = useT()
   const canvas = useSurface()
   const searching = useSearching(query)
@@ -31,7 +31,7 @@ export function Timeline({ lens = 'all', days = [], total = 0, more = false, sta
   const isNew = sources.length === 0 && lens === 'all'
   const title = album?.name ?? (person ? person.name || t('person.unnamed') : folder?.name ?? (query === '' ? t(lens) : query))
   const words = Object.fromEntries(WORDS.map((key) => [key.slice('words.'.length), t(key)]))
-  const data = { lens, editable: album?.editable ?? false, days: [...days], total, more, start, cells: cells.map((cell) => ({ ...cell })), whole: [...whole], words }
+  const data = { lens, editable: album?.editable ?? false, days: [...days], total, more, start, cells: cells.map((cell) => ({ ...cell })), whole: [...whole], correctable: [...correctable], words }
   return (
     <Page title={title} fill={!isEmpty} {...searching}>
       <AppHeader title={title} actions={album ? <AlbumHead key={String(album.id)} album={album} tell={tell} /> : person ? <PersonHead key={String(person.id)} person={person} others={others} tell={tell} /> : <>{folder ? <FolderHead key={String(folder.id)} folder={folder} tell={tell} /> : null}<State work={work} /></>} />

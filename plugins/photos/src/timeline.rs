@@ -5,6 +5,7 @@ use acloud::prelude::*;
 use crate::albums::{self, AlbumRow};
 use crate::asking::Asked;
 use crate::consent;
+use crate::correcting;
 use crate::days::{self, DAY};
 use crate::finding;
 use crate::narrowing::{self, View};
@@ -70,6 +71,7 @@ pub struct Timeline {
     pub start: i64,
     pub cells: Vec<Cell>,
     pub whole: Vec<i64>,
+    pub correctable: Vec<i64>,
     pub sources: Vec<Place>,
     pub work: Work,
     pub albums: Vec<AlbumRow>,
@@ -260,6 +262,7 @@ fn shown(lens: Lens, only: Only) -> Result<Answer> {
         more: part.more,
         start: part.start,
         cells: part.cells.clone(),
+        correctable: correcting::possible(&whole, &wanted.whole)?,
         whole: whole.iter().map(|(id, _)| *id).collect(),
         sources: reach.open,
         work,

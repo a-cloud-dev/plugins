@@ -2,6 +2,9 @@
 #[path = "suite/albums.rs"]
 mod albums;
 #[cfg(test)]
+#[path = "suite/correcting.rs"]
+mod correcting;
+#[cfg(test)]
 #[path = "suite/folders.rs"]
 mod folders;
 #[cfg(test)]

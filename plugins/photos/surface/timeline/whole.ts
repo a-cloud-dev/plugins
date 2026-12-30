@@ -5,7 +5,7 @@ const MOST_KEPT = 5
 
 export type Whole = { get: (cell: Cell) => Promise<string>; small: (cell: Cell) => Promise<string | undefined>; arrived: () => void }
 
-export const nameOf = ({ id }: Cell): string => `whole.${id}`
+export const nameOf = ({ id }: Pick<Cell, 'id'>): string => `whole.${id}`
 
 export function wholes(surface: Area): Whole {
   const kept = new Map<string, Promise<string>>()

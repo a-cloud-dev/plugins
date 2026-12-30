@@ -40,7 +40,8 @@ From their public documentation as I know it; Immich's list of functions looked 
 | Folders | yes | |
 | Details of a picture | yes | |
 | Change date, place or description | no | later; would have to be written into the file |
-| Turn, crop, light | no | next, as a new version of the file |
+| Turn, crop | yes, for JPEG, PNG and WebP, as a new version of the file | HEIC |
+| Light and colour | no | next |
 | Map | no | next, as far as it needs nothing from outside |
 | The same picture twice, almost the same | yes; almost the same only for JPEG | |
 | Pictures with similar content ("more like this") | no | later, needs the picture model |
@@ -190,6 +191,21 @@ a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the mid
   My first version took 750 to 2,500 ms: PostgreSQL translated the query into machine code each time (JIT), which took longer than the search itself, 26 to 37 ms (see Needs 14).
 - Not checked: people in the search in the browser (tested on the server only), the search of the whole cloud in the browser, how often the nearest place is the wrong one. A village below 15,000 people gets the name of the next town.
 
+## Turn and crop
+![Turn and crop](../../plugins/photos/assets/crop.webp)
+
+- **In the large view**, the pencil: turn left and right, a frame to pull, free or as it is, square, 4:3, 16:9. With the mouse, a finger or the keyboard (arrows, with Shift in larger steps). It is offered only for own pictures in folders Photos may change.
+- **Saved as a new version** of the same file, so the old one stays in the versions in Files. "Undo" saves the old content again. If somebody changed the file meanwhile, nothing is overwritten.
+- **Turning a JPEG alone costs no quality:** only the turn noted in the file changes. Seen on the real server: every point of the picture is the same as before, and after "Undo" the file is the same byte by byte.
+- **Cropping writes the picture anew** (JPEG and WebP at quality 92, PNG without loss). Camera, date and place of a JPEG stay. The small picture inside the file and the notes of the camera maker are emptied, because they may still show what was cut off.
+- The browser does the work, the component has no writer of pictures. It is now 7.96 MB of 8.39 allowed.
+- **Time** in Chromium on the test server: turning a picture of 2.8 megapixels was saved after 0.26 s, turning and cropping one of 12 megapixels after 0.42 s. Measured once each, server and browser on the same computer.
+- Tested: only pictures of the same kind are taken, broken ones are refused, who may only read cannot do it, the picture of somebody else and an unknown one get the same answer; favourites and dates stay.
+- **What a person should know:** what was cut off is still in the older version in Files.
+- Not possible: HEIC, videos, moving PNG and WebP. PNG and WebP lose what is noted inside them, such as the camera; Photos keeps the date.
+- Not checked: Safari and Firefox, real phones, pictures over 12 megapixels, pictures with wide colours (they may become a little paler). A browser that cannot hold the picture says so and saves nothing.
+- Seen while testing: two open windows of the same person share what is in sight, so the large picture in one can wait for the other. That was so before; to be repaired next.
+
 ## Duplicates
 ![Duplicates](../../plugins/photos/assets/duplicates.webp)
 
@@ -281,4 +297,4 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - `build.sh` lists the apps by name (`apps=…`); `photos` has to be added by the lead.
 
 ## Next
-Turn and crop as a new version; the map without anything from outside. `files::still` as soon as it is there.
+Two windows of one person at once; light and colour as a new version; the map without anything from outside. `files::still` as soon as it is there.

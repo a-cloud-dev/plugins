@@ -1,4 +1,5 @@
 import { icon, type IconName } from '@a-cloud/ui/surface'
+import { correctingOf, type Correcting } from '../correct/correcting.ts'
 import type { Dates } from './dates.ts'
 import { gesturesOn } from './gestures.ts'
 import type { Pictures } from './pictures.ts'
@@ -13,6 +14,7 @@ export type Viewer = {
   index: () => number | undefined
   shown: () => number | undefined
   move: (index: number) => void
+  corrected: Correcting['done']
 }
 
 type Wiring = {
@@ -47,6 +49,7 @@ export function viewerOf(wiring: Wiring): Viewer {
   const tools = make('div', 'tools')
   title.setAttribute('aria-live', 'polite')
 
+  const correcting = correctingOf(surface, root, () => root.focus())
   const cell = () => (index === undefined ? undefined : at(index))
   const act = (type: string) => () => {
     const now = cell()
@@ -123,7 +126,8 @@ export function viewerOf(wiring: Wiring): Viewer {
     const hidden = surface.data.lens === 'archive'
     const save = button('download', download, () => void surface.download(nameOf(now)).catch(() => surface.send('failed')))
     title.replaceChildren(make('strong', '', wiring.dates().moment(now.taken)), make('span', '', now.name))
-    tools.replaceChildren(star, save, button(hidden ? 'inbox' : 'archive', hidden ? unarchive : archive, act(hidden ? 'unarchive' : 'archive')), button('list', details, act('details')), button('close', shut, close))
+    const edit = correcting.can(now) ? [button('edit', words().correct, () => correcting.open(now))] : []
+    tools.replaceChildren(star, ...edit, save, button(hidden ? 'inbox' : 'archive', hidden ? unarchive : archive, act(hidden ? 'unarchive' : 'archive')), button('list', details, act('details')), button('close', shut, close))
   }
 
   const refresh = () => {
@@ -141,6 +145,7 @@ export function viewerOf(wiring: Wiring): Viewer {
   }
 
   function open(next: number) {
+    if (next !== index) correcting.close()
     index = next
     wiring.onWant(next)
     if (root.hidden) {
@@ -154,6 +159,7 @@ export function viewerOf(wiring: Wiring): Viewer {
   function close() {
     if (index === undefined) return
     const last = index
+    correcting.close()
     index = undefined
     drawn = ''
     stage.replaceChildren()
@@ -172,7 +178,7 @@ export function viewerOf(wiring: Wiring): Viewer {
   root.setAttribute('role', 'dialog')
   root.setAttribute('aria-modal', 'true')
   addEventListener('keydown', (event) => {
-    if (index === undefined || event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLVideoElement) return
+    if (index === undefined || correcting.isOpen() || event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLVideoElement) return
     const now = cell()
     const keys: Readonly<Record<string, () => void>> = {
       ArrowLeft: () => go(-1),
@@ -203,6 +209,8 @@ export function viewerOf(wiring: Wiring): Viewer {
     arrived: () => {
       whole.arrived()
       ahead()
+      refresh()
     },
+    corrected: correcting.done,
   }
 }

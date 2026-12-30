@@ -60,6 +60,17 @@ export function useActs(place: Place) {
     if (found) canvas.send(type, found)
     else tell(t('failed'))
   }
+  const correct = async (sent: Json) => {
+    const { id, version, isBack, file } = fieldsOf(sent)
+    const { data, errors } = await call('post', post(`/photos/${Number(id)}/correct`), { version: String(version) }, { files: [String(file)] })
+    if (!data || Object.keys(errors ?? {}).length > 0) {
+      canvas.send('uncorrected')
+      return tell(t('correct.failed'))
+    }
+    canvas.send('corrected', data)
+    if (isBack === true) tell(t('correct.back'))
+    else tell(t('correct.done'), () => canvas.send('back'))
+  }
   const show = async ([id]: number[]) => {
     if (id === undefined || Number(picture?.id) === id) return setPicture(null)
     const { data } = await call('get', get(`/photos/${id}`))
@@ -83,6 +94,8 @@ export function useActs(place: Place) {
       const { id, file } = fieldsOf(data)
       void visit('post', post(`/photos/${Number(id)}/preview`), {}, { background: true, files: [String(file)] })
     },
+    correct: (data) => void correct(data),
+    moving: () => tell(t('correct.moving')),
     failed: () => tell(t('failed')),
   }
   return { acts, picture, close: () => setPicture(null), isOpened, gathered, gather }

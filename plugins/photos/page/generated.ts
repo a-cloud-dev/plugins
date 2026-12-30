@@ -28,7 +28,7 @@ export type Within = { id: number; photo: number; source: number; round: number 
 export type NewWithin = { photo: number; source: number; round: number }
 export type Duplicates = { groups: Array<Twins>; total: number; copies: number; waiting: number; sources: Array<Place>; albums: Array<AlbumRow>; faces: boolean }
 export type People = { offered: boolean; on: boolean; ready: boolean; every: boolean; waiting: number; people: Array<PersonRow>; alike: Alike | null; sources: Array<Place> }
-export type Timeline = { lens: Lens; days: Array<number>; total: number; more: boolean; start: number; cells: Array<Cell>; whole: Array<number>; sources: Array<Place>; work: Work; albums: Array<AlbumRow>; album: AlbumRow | null; person: PersonRow | null; others: Array<Known>; folder: Place | null; faces: boolean; query: string }
+export type Timeline = { lens: Lens; days: Array<number>; total: number; more: boolean; start: number; cells: Array<Cell>; whole: Array<number>; correctable: Array<number>; sources: Array<Place>; work: Work; albums: Array<AlbumRow>; album: AlbumRow | null; person: PersonRow | null; others: Array<Known>; folder: Place | null; faces: boolean; query: string }
 export type Twins = { exact: boolean; pictures: Array<Twin> }
 export type Place = { id: number; name: string; walked: boolean; folder: string; writable: boolean; recent: boolean }
 export type AlbumRow = { id: number; name: string; owner: string; mine: boolean; editable: boolean }
@@ -41,7 +41,7 @@ export type Known = { id: number; name: string }
 export type Twin = { id: number; file: string; version: string; name: string; size: number; taken: number; width: number; height: number; favourite: boolean }
 
 export type GetPath = '/' | `/albums/${string}` | `/albums/${string}/folders` | `/albums/${string}/shares` | '/archive' | '/duplicates' | '/favourites' | `/folders/${string}` | '/memories' | '/parties' | '/people' | '/people/everybody' | `/people/${string}` | `/photos/${string}` | '/search'
-export type PostPath = '/albums' | `/albums/${string}/leave` | `/albums/${string}/pictures` | `/albums/${string}/shares` | `/albums/${string}/without` | '/duplicates/part' | '/duplicates/tidy' | '/favourite' | '/folders' | '/hide' | '/hints' | '/named' | '/people/knowledge' | '/people/off' | '/people/on' | '/people/same' | `/people/${string}/hide` | `/people/${string}/join` | `/people/${string}/name` | `/people/${string}/without` | `/photos/${string}/preview` | `/photos/${string}/store` | '/pictures' | '/range' | '/sight'
+export type PostPath = '/albums' | `/albums/${string}/leave` | `/albums/${string}/pictures` | `/albums/${string}/shares` | `/albums/${string}/without` | '/duplicates/part' | '/duplicates/tidy' | '/favourite' | '/folders' | '/hide' | '/hints' | '/named' | '/people/knowledge' | '/people/off' | '/people/on' | '/people/same' | `/people/${string}/hide` | `/people/${string}/join` | `/people/${string}/name` | `/people/${string}/without` | `/photos/${string}/correct` | `/photos/${string}/preview` | `/photos/${string}/store` | '/pictures' | '/range' | '/sight'
 export type PutPath = `/albums/${string}`
 export type DeletePath = `/albums/${string}` | `/albums/${string}/shares/${string}` | `/folders/${string}`
 

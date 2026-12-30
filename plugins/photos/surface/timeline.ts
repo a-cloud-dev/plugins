@@ -1,5 +1,6 @@
 import '@a-cloud/ui/surface.css'
 import './timeline.css'
+import './correct.css'
 import { barOf } from './timeline/bar.ts'
 import { choosing, type Chosen } from './timeline/chosen.ts'
 import { dating, type Dates } from './timeline/dates.ts'
@@ -119,6 +120,7 @@ export default function draw(surface: Area): void {
   })
   surface.onMessage(({ type, data }) => {
     if (type === 'range' && Array.isArray(data)) chosen.add(data.filter((id) => typeof id === 'number'))
+    if (type === 'corrected' || type === 'uncorrected' || type === 'back') viewer.corrected(type, data)
     if (type === 'clear') chosen.clear()
     if (type === 'save' && Array.isArray(data)) {
       const wanted = data.flatMap((one) => (typeof one === 'object' && one !== null && 'id' in one && 'name' in one ? [{ id: Number(one.id), name: String(one.name) }] : []))

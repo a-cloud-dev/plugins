@@ -133,3 +133,23 @@ test('hints appear while typing and lead to the exact place', async () => {
   expect(page.visits.at(-1)).toMatchObject({ path: '/search', data: { q: 'München' } })
   page.close()
 })
+
+test('a corrected picture is saved as a new version, and undo asks the canvas for the old one', async () => {
+  const page = await openPage({ view: 'Timeline', data: { ...full, correctable: [1] }, visit: () => ({ value: { version: '2' } }) })
+
+  await say(page, 'correct', { id: 1, version: '1', isBack: false, file: 'u1' })
+
+  expect(page.find('Surface').props.data).toMatchObject({ correctable: [1] })
+  expect(page.visits).toEqual([{ method: 'post', path: '/photos/1/correct', call: true, data: { version: '1' }, files: ['u1'] }])
+  expect(page.find('Toast').props).toMatchObject({ message: 'Saved. The old version stays in Files.', action: 'Undo' })
+  page.close()
+})
+
+test('a correction that is refused says so and offers no way back', async () => {
+  const page = await openPage({ view: 'Timeline', data: full, visit: () => ({ errors: { call: 'problem.changed' } }) })
+
+  await say(page, 'correct', { id: 1, version: '1', isBack: false, file: 'u1' })
+
+  expect(page.find('Toast').props.action).toBeUndefined()
+  page.close()
+})

@@ -5,11 +5,11 @@ export type Cell = { id: number; file: string; version: string; name: string; me
 export type Lens = 'all' | 'favourites' | 'archive' | 'memories' | 'album' | 'person' | 'folder' | 'search'
 
 export type Words = Record<
-  'video' | 'undated' | 'choose' | 'chooseDay' | 'favourite' | 'unfavourite' | 'archive' | 'unarchive' | 'download' | 'details' | 'close' | 'before' | 'after' | 'cannot' | 'cannotHint' | 'onlySmall' | 'months' | 'larger' | 'smaller' | 'preparing' | 'tooMany' | 'failed' | 'ready' | 'archiveName' | 'gather' | 'drop' | 'notHere',
+  'video' | 'undated' | 'choose' | 'chooseDay' | 'favourite' | 'unfavourite' | 'archive' | 'unarchive' | 'download' | 'details' | 'close' | 'before' | 'after' | 'cannot' | 'cannotHint' | 'onlySmall' | 'months' | 'larger' | 'smaller' | 'preparing' | 'tooMany' | 'failed' | 'ready' | 'archiveName' | 'gather' | 'drop' | 'notHere' | 'correct' | 'moveFrame' | 'pullFrame' | 'turnLeft' | 'turnRight' | 'free' | 'sameShape' | 'square' | 'save' | 'saving' | 'cancel',
   string
 >
 
-export type Shown = { lens: Lens; editable: boolean; days: number[]; total: number; more: boolean; start: number; cells: Cell[]; whole: number[]; words: Words }
+export type Shown = { lens: Lens; editable: boolean; days: number[]; total: number; more: boolean; start: number; cells: Cell[]; whole: number[]; correctable: number[]; words: Words }
 
 export type Area = SurfaceArea<Shown>
 

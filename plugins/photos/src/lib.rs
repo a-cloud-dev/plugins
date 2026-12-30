@@ -6,6 +6,7 @@ mod atlas;
 mod comparing;
 mod consent;
 mod content;
+mod correcting;
 mod days;
 mod eyes;
 mod finding;
@@ -41,6 +42,7 @@ mod twins;
 mod walking;
 
 pub use albums::{AlbumRow, Folder};
+pub use correcting::Corrected;
 pub use finding::Hint;
 pub use marks::Picture;
 pub use people::{Alike, Known, People, PersonRow};
@@ -58,7 +60,7 @@ pub use twins::{Duplicates, Tidied, Twin, Twins};
 const WORK: &str = "work";
 const FACES: &str = "faces";
 
-#[acloud::pages(with = [crate::shelf::handlers, crate::gallery::handlers, crate::storing::handlers, crate::finding::handlers, crate::twins::handlers])]
+#[acloud::pages(with = [crate::shelf::handlers, crate::gallery::handlers, crate::storing::handlers, crate::finding::handlers, crate::twins::handlers, crate::correcting::handlers])]
 mod screens {
     use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
