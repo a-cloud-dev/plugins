@@ -48,6 +48,7 @@ export const enTasks = {
   'cal.tasks.star': 'Star',
   'cal.tasks.unstar': 'Remove star',
   'cal.tasks.addSubtask': 'Add subtask',
+  'cal.tasks.from': 'From',
   'cal.tasks.subtask': 'Subtask',
   'cal.tasks.indent': 'Make subtask of the task above',
   'cal.tasks.outdent': 'Make it a task of its own',

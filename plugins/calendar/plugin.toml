@@ -85,3 +85,17 @@ href = ["/remote.php/dav/calendars/{user}/inbox/"]
 namespace = "urn:ietf:params:xml:ns:caldav"
 name = "schedule-outbox-URL"
 href = ["/remote.php/dav/calendars/{user}/outbox/"]
+
+[[begins]]
+what = "event"
+icon = "calendar"
+path = "/begin/event"
+names = { en = "Create event", de = "Termin erstellen" }
+takes = { title = "line", text = "text", place = "line", from = "moment", to = "moment", people = "people", about = "link", files = "files" }
+
+[[begins]]
+what = "task"
+icon = "task"
+path = "/begin/task"
+names = { en = "Create task", de = "Aufgabe erstellen" }
+takes = { title = "line", text = "text", due = "moment", about = "link" }

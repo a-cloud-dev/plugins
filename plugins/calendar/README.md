@@ -70,6 +70,10 @@ Guests are suggested from Contacts with `find` where that app is installed, and 
 
 The calendars of a person who is gone for good go to the person the administrator chose, under a name of their own where one is taken. With nobody chosen, a calendar that is shared stays with those who have it, and one that nobody else has is removed. Events keep the organizer they had: whoever takes a calendar over does not send its invitations in their own name.
 
+## Begun from another app
+
+Another app can begin an event or a task here (`[[begins]]` in `plugin.toml`, forms in `page/begin`, needs kit 139). The form opens filled and nothing is stored before the person saves. A time that was not given is marked as a proposal for an event and left empty for a task. Files are linked, not copied, and the event or task keeps a way back to where it came from. From a meeting, its menu offers a mail and a message to all guests.
+
 ## Rights of guests
 
 `X-ACLOUD-GUESTS` in an event holds what guests may not do: `NO-INVITES`, `NO-LIST`. Without it they may invite others here (`POST /events/forward`) and see each other. With `NO-LIST` the copy of a guest and the mail to one name only the organizer and that guest.
