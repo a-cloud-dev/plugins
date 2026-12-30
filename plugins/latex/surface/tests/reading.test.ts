@@ -65,3 +65,10 @@ test('the language of the document is told to the spell check', () => {
   expect(tongueOf('\\setmainlanguage{french}')).toBe('fr')
   expect(tongueOf('\\usepackage{amsmath}')).toBe('')
 })
+
+test('a link shows its words and not its address', () => {
+  const source = 'See \\href{https://a.example/x\\#1}{the \\emph{quay}} and \\href{https://b.example}'
+  const [link, soft] = only(source, 'mark')
+  expect([link?.style, soft?.style, source.slice(link?.inner[0], link?.inner[1])]).toEqual(['link', 'italic', 'the \\emph{quay}'])
+  expect(only(source, 'chip').map(({ value }) => value)).toEqual(['https://b.example'])
+})

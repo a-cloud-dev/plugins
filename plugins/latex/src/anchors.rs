@@ -58,18 +58,31 @@ pub fn moved(old: &[u16], new: &[u16], (from, to): (usize, usize)) -> (usize, us
     (left, right.max(left))
 }
 
+fn is_ahead(old: &[u16], new: &[u16], from: usize, quote: &str) -> bool {
+    let quote: Vec<u16> = quote.encode_utf16().collect();
+    let stands = |text: &[u16]| {
+        text.get(from..)
+            .is_some_and(|rest| rest.starts_with(&quote))
+    };
+    !quote.is_empty() && stands(new) && !stands(old)
+}
+
 pub fn follow(entry: Id, old: &str, new: &str) -> Result<()> {
-    let marks: Vec<(Id, i32, i32)> =
-        statement("SELECT id, from_at, to_at FROM remark WHERE entry = $1 AND parent IS NULL")
-            .bind(entry)
-            .rows()?;
+    let marks: Vec<(Id, i32, i32, String)> = statement(
+        "SELECT id, from_at, to_at, quote FROM remark WHERE entry = $1 AND parent IS NULL",
+    )
+    .bind(entry)
+    .rows()?;
     if marks.is_empty() {
         return Ok(());
     }
     let old: Vec<u16> = old.encode_utf16().collect();
     let new: Vec<u16> = new.encode_utf16().collect();
-    for (id, from, to) in marks {
+    for (id, from, to, quote) in marks {
         let before = (usize::try_from(from)?, usize::try_from(to)?);
+        if is_ahead(&old, &new, before.0, &quote) {
+            continue;
+        }
         let after = moved(&old, &new, before);
         if after != before {
             statement("UPDATE remark SET from_at = $2, to_at = $3 WHERE id = $1")
@@ -99,6 +112,15 @@ mod tests {
         assert_eq!(after("one two three", "zero one two three", "two"), "two");
         assert_eq!(after("one two three", "one two three four", "two"), "two");
         assert_eq!(after("🚢 two three", "🚢🚢 two three", "three"), "three");
+    }
+
+    #[test]
+    fn a_mark_made_in_words_not_yet_saved_stays() {
+        let units = |text: &str| text.encode_utf16().collect::<Vec<u16>>();
+        let (old, new) = (units("the quay"), units("see the quay"));
+        assert!(is_ahead(&old, &new, 8, "quay"));
+        assert!(!is_ahead(&old, &new, 4, "quay"));
+        assert!(!is_ahead(&old, &new, 8, ""));
     }
 
     #[test]

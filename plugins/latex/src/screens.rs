@@ -1,78 +1,31 @@
-use acloud::prelude::*;
-
-use crate::access::Role;
-use crate::people::Sharing;
-use crate::{drive, entries, history, projects, remarks};
-
-#[acloud::view]
-pub struct Projects {
-    pub query: String,
-    pub projects: Vec<projects::Listed>,
-}
-
-#[acloud::view]
-pub struct Desk {
-    pub id: Id,
-    pub title: String,
-    pub main: String,
-    pub program: String,
-    pub language: String,
-    pub trashed: bool,
-    pub role: Role,
-    pub me: String,
-    pub saved: i64,
-    pub left_out: usize,
-    pub file: Option<Id>,
-    pub remark: Option<Id>,
-    pub kept_pdf: Option<drive::InFiles>,
-    pub is_rich: bool,
-    pub entries: Vec<entries::Shown>,
-    pub remarks: Vec<remarks::Said>,
-    pub sharing: Option<Sharing>,
-}
-
-#[acloud::view]
-pub struct Open {
-    pub file: String,
-    pub name: String,
-}
-
-#[data]
-pub struct Past {
-    pub versions: Vec<history::Moment>,
-}
-
 #[acloud::pages]
 mod handlers {
-    use acloud::blobs::Blob;
-    use acloud::pages::{Answer, Presentation, data, done, files, invalid, redirect, show, wants};
+    use acloud::pages::{Answer, data, done, files, invalid, redirect, show};
     use acloud::prelude::*;
 
-    use super::{Desk, Open, Past, Projects};
     use crate::access::{Role, any, current};
     use crate::asked::{
-        At, Before, FolderInput, FromFiles, KeepInput, LabelInput, NewInput, On, Own, PartQuery,
-        PathInput, PdfInput, RestoreInput, SaveInput, ShareInput, TextQuery, Words,
+        At, Before, FolderInput, FromFiles, KeepInput, LabelInput, NewInput, On, Own, OwnerInput,
+        PartQuery, PathInput, PdfInput, RestoreInput, SaveInput, ShareInput, TagsInput, TextQuery,
+        Words,
     };
+    use crate::code::{self, KeyInput, PullInput, PushInput, Wanted};
     use crate::entries::{self, Holds};
     use crate::history::Late;
     use crate::language::refuse;
-    use crate::long::{self, Place};
     use crate::people::{self, wrote};
     use crate::projects::{self, ProjectInput};
     use crate::remarks::{self, RemarkInput, StateInput};
     use crate::tables::Project;
-    use crate::{changes, drive, history, links, notify, room, taking};
+    use crate::views::{Open, Past, Projects, brought, to, written};
+    use crate::zotero::{Chosen, ZoteroKey};
+    use crate::{
+        changes, desk, doi, drive, history, links, notify, room, shelf, sources, taking, unpacking,
+        zotero,
+    };
 
-    fn to(project: &Project) -> Answer {
-        redirect(format!("/projects/{}", project.id))
-    }
-
-    fn brought(project: &Project, left_out: usize) -> Answer {
-        if left_out == 0 {
-            return to(project);
-        }
-        redirect(format!("/projects/{}?left={left_out}", project.id))
+    fn did<T>(made: Result<T>) -> Result<Answer> {
+        made.map(|_| done())
     }
 
     fn changing(id: Id) -> Result<Project> {
@@ -86,6 +39,7 @@ mod handlers {
         show(&Projects {
             projects: projects::list(&asked.q)?,
             query: asked.0.q,
+            has_code: doi::has_code()?,
         })
     }
 
@@ -97,17 +51,81 @@ mod handlers {
     #[post("/projects/zip")]
     fn bring() -> Result<Answer> {
         let blob = files().into_iter().next();
-        let blob = blob.ok_or_else(|| refuse("Choose a zip file", "Wähle eine Zip-Datei"))?;
-        let used = blob.id.clone();
-        let (project, left_out) = projects::from_zip(blob)?;
-        acloud::blobs::release(&used)?;
-        Ok(brought(&project, left_out))
+        let blob = blob.ok_or_else(|| refuse("Choose a file", "Wähle eine Datei"))?;
+        Ok(brought(&projects::from_file(blob)?))
+    }
+
+    #[get("/projects/{id}/zip/{entry}")]
+    fn zip_waiting(id: Id, entry: Id) -> Result<Answer> {
+        current(id, Role::Edit)?;
+        data(&unpacking::list(id, entry)?)
+    }
+
+    #[post("/projects/{id}/zip/{entry}")]
+    fn zip_done(id: Id, entry: Id, input: Json<On>) -> Result<Answer> {
+        unpacking::finish(&changing(id)?, entry, input.on)?;
+        written(id)
+    }
+
+    #[post("/projects/code")]
+    fn begin_from_code(input: Json<Wanted>) -> Result<Answer> {
+        Ok(brought(&code::begin(&input)?))
+    }
+
+    #[get("/projects/{id}/code")]
+    fn code_shown(id: Id) -> Result<Answer> {
+        data(&code::shown(&current(id, Role::Edit)?)?)
+    }
+
+    #[put("/projects/{id}/code")]
+    fn code_connect(id: Id, input: Json<Wanted>) -> Result<Answer> {
+        did(code::connect(&current(id, Role::Owner)?, &input))
+    }
+
+    #[delete("/projects/{id}/code")]
+    fn code_unlink(id: Id) -> Result<Answer> {
+        did(code::unlink(current(id, Role::Owner)?.project.id))
+    }
+
+    #[put("/projects/{id}/code/key")]
+    fn code_key(id: Id, input: Json<KeyInput>) -> Result<Answer> {
+        did(code::write_key(&current(id, Role::Edit)?, &input.key))
+    }
+
+    #[post("/projects/{id}/code/fetch")]
+    fn code_fetch(id: Id, input: Json<PullInput>) -> Result<Answer> {
+        data(&code::pull(&current(id, Role::Edit)?, &input)?)
+    }
+
+    #[get("/projects/{id}/code/change")]
+    fn code_change(id: Id, asked: Query<Words>) -> Result<Answer> {
+        data(&code::inside(&current(id, Role::Edit)?, &asked.q)?)
+    }
+
+    #[post("/projects/{id}/code/send")]
+    fn code_send(id: Id, input: Json<PushInput>) -> Result<Answer> {
+        data(&code::push(&current(id, Role::Edit)?, input.0)?)
+    }
+
+    #[get("/projects/{id}/zotero")]
+    fn zotero_shown(id: Id) -> Result<Answer> {
+        data(&zotero::shown(&current(id, Role::Edit)?)?)
+    }
+
+    #[put("/projects/{id}/zotero")]
+    fn zotero_key(id: Id, input: Json<ZoteroKey>) -> Result<Answer> {
+        did(zotero::write_key(&current(id, Role::Edit)?, &input.key))
+    }
+
+    #[post("/projects/{id}/zotero")]
+    fn zotero_fetch(id: Id, input: Json<Chosen>) -> Result<Answer> {
+        let blob = zotero::fetched(&current(id, Role::Edit)?, &input)?;
+        taking::all(id, "", vec![blob])
     }
 
     #[post("/projects/from-files")]
     fn begin_from_files(input: Json<FromFiles>) -> Result<Answer> {
-        let (project, left_out) = drive::begin(&input.file)?;
-        Ok(brought(&project, left_out))
+        Ok(brought(&drive::begin(&input.file)?))
     }
 
     #[get("/open/{file}", read_only)]
@@ -120,50 +138,12 @@ mod handlers {
 
     #[get("/projects/{id}", read_only)]
     fn desk(id: Id, asked: Query<At>) -> Result<Answer> {
-        let held = any(id, Role::View)?;
-        let mut entries = entries::list(id)?;
-        let mut linked = Vec::new();
-        links::show(&mut entries, |key, file| {
-            linked.push((key.to_owned(), file.to_owned()));
-        })?;
-        let blobs: Vec<String> = entries
-            .iter()
-            .filter(|entry| entry.kind == "file")
-            .filter_map(|entry| entry.blob.clone())
-            .collect();
-        let is_asked = held.role == Role::Owner && wants("sharing");
-        let sharing = is_asked.then(|| people::sharing(&held)).transpose()?;
-        let kept_pdf = drive::kept(&held)?;
-        let mut answer = show(&Desk {
-            id,
-            sharing,
-            entries,
-            remarks: remarks::list(id)?,
-            role: held.role,
-            me: held.me,
-            trashed: held.project.trashed_at.is_some(),
-            title: held.project.title,
-            main: held.project.main,
-            program: held.project.program,
-            language: held.project.language,
-            saved: held.project.saved,
-            left_out: asked.left,
-            file: asked.file,
-            remark: asked.remark,
-            kept_pdf,
-            is_rich: projects::is_rich()?,
-        })?;
-        for blob in blobs {
-            answer = answer.kept_file(&blob, &blob, Presentation::Inline);
-        }
-        answer = links::with(answer, &linked);
-        Ok(answer.watch(Subject::new("project", id), &[]))
+        desk::shown(any(id, Role::View)?, asked.0)
     }
 
     #[put("/projects/{id}")]
     fn change(id: Id, input: Json<ProjectInput>) -> Result<Answer> {
-        projects::change(current(id, Role::Edit)?.project, input.0)?;
-        Ok(done())
+        did(projects::change(current(id, Role::Edit)?.project, input.0))
     }
 
     #[post("/projects/{id}/copy")]
@@ -176,20 +156,34 @@ mod handlers {
     #[put("/projects/{id}/starred")]
     fn star(id: Id, input: Json<On>) -> Result<Answer> {
         any(id, Role::View)?;
-        projects::star(id, input.on)?;
-        Ok(done())
+        did(shelf::star(id, input.on))
+    }
+
+    #[put("/projects/{id}/archived")]
+    fn archive(id: Id, input: Json<On>) -> Result<Answer> {
+        any(id, Role::View)?;
+        did(shelf::archive(id, input.on))
+    }
+
+    #[put("/projects/{id}/tags")]
+    fn tag(id: Id, input: Json<TagsInput>) -> Result<Answer> {
+        any(id, Role::View)?;
+        did(shelf::tag(id, &input.tags))
     }
 
     #[put("/rich")]
     fn write_rich(input: Json<On>) -> Result<Answer> {
-        projects::write_rich(input.on)?;
-        Ok(done())
+        did(shelf::write_rich(input.on))
+    }
+
+    #[put("/projects/{id}/template")]
+    fn offer(id: Id, input: Json<On>) -> Result<Answer> {
+        did(projects::offer(&any(id, Role::Owner)?.project, input.on))
     }
 
     #[put("/projects/{id}/trashed")]
     fn trash(id: Id, input: Json<On>) -> Result<Answer> {
-        projects::trash(&any(id, Role::Owner)?.project, input.on)?;
-        Ok(done())
+        did(projects::trash(&any(id, Role::Owner)?.project, input.on))
     }
 
     #[delete("/projects/{id}")]
@@ -206,66 +200,58 @@ mod handlers {
     #[post("/projects/{id}/keep")]
     fn keep(id: Id, input: Json<KeepInput>) -> Result<Answer> {
         room::settled(&current(id, Role::Edit)?, input.anyway)?;
-        history::keep(&current(id, Role::Edit)?.project, history::BEFORE)?;
-        Ok(done())
+        did(history::keep(
+            &current(id, Role::Edit)?.project,
+            history::BEFORE,
+        ))
     }
 
     #[post("/projects/{id}/entries/{entry}/bring")]
     fn bring_text(id: Id, entry: Id) -> Result<Answer> {
-        room::bring(&current(id, Role::Edit)?, entry)?;
-        Ok(done())
-    }
-
-    fn take(id: Id, folder: &str, blobs: Vec<Blob>) -> Result<Answer> {
-        room::save(&current(id, Role::Edit)?, false)?;
-        let project = changing(id)?;
-        let count = blobs.len();
-        let mut fresh = Vec::new();
-        for blob in blobs {
-            fresh.extend(taking::take(&project, folder, blob)?);
-        }
-        if fresh.len() < count {
-            wrote(id)?;
-        }
-        data(&fresh)
+        did(room::bring(&current(id, Role::Edit)?, entry))
     }
 
     #[post("/projects/{id}/entries")]
     fn add_entry(id: Id, input: Json<PathInput>) -> Result<Answer> {
         let project = changing(id)?;
         let PathInput { path, folder, text } = input.0;
-        let holds = if folder {
-            Holds::Folder
-        } else {
-            Holds::Text(text)
+        let holds = match folder {
+            true => Holds::Folder,
+            false => Holds::Text(text),
         };
         entries::add(&project, &path, holds)?;
-        wrote(id)?;
-        Ok(done())
+        written(id)
     }
 
     #[post("/projects/{id}/files")]
     fn add_files(id: Id, input: Json<FolderInput>) -> Result<Answer> {
-        current(id, Role::Edit)?;
-        take(id, &input.folder, files())
+        taking::all(id, &input.folder, files())
+    }
+
+    #[post("/projects/{id}/pictures")]
+    fn add_picture(id: Id, input: Json<FolderInput>) -> Result<Answer> {
+        let project = changing(id)?;
+        let blob = files().into_iter().next();
+        let blob = blob.ok_or_else(|| refuse("Choose a picture", "Wähle ein Bild"))?;
+        let path = taking::beside(&project, &input.folder, blob)?;
+        wrote(id)?;
+        data(&path)
     }
 
     #[post("/projects/{id}/from-files")]
     fn take_file(id: Id, input: Json<FromFiles>) -> Result<Answer> {
-        current(id, Role::Edit)?;
         if links::link(&changing(id)?, &input.folder, &input.file)? {
             wrote(id)?;
             return Ok(done());
         }
         let blob = drive::copied(&input.file)?;
-        take(id, &input.folder, vec![blob])
+        taking::all(id, &input.folder, vec![blob])
     }
 
     #[post("/projects/{id}/entries/{entry}/own")]
     fn own_file(id: Id, entry: Id) -> Result<Answer> {
         links::own(&changing(id)?, entry)?;
-        wrote(id)?;
-        Ok(done())
+        written(id)
     }
 
     #[post("/projects/{id}/pdf")]
@@ -283,30 +269,36 @@ mod handlers {
         data(&notify::readers(&any(id, Role::Comment)?)?)
     }
 
+    #[get("/projects/{id}/doi")]
+    fn source(id: Id, asked: Query<Words>) -> Result<Answer> {
+        any(id, Role::Comment)?;
+        data(&doi::entry(&asked.q)?)
+    }
+
+    #[get("/projects/{id}/sources", read_only)]
+    fn other_sources(id: Id, asked: Query<Words>) -> Result<Answer> {
+        any(id, Role::Comment)?;
+        data(&sources::elsewhere(id, &asked.q)?)
+    }
+
     #[get("/projects/{id}/entries/{entry}", read_only)]
     fn entry_text(id: Id, entry: Id, asked: Query<PartQuery>) -> Result<Answer> {
         any(id, Role::View)?;
-        let entry = entries::get(id, entry)?;
-        if entry.kind != "text" {
-            return Err(Error::not_found());
-        }
-        data(&long::part(Place::Entry, entry.id, asked.part)?)
+        data(&entries::part(id, entry, asked.part)?)
     }
 
     #[put("/projects/{id}/entries/{entry}")]
     fn rename_entry(id: Id, entry: Id, input: Json<PathInput>) -> Result<Answer> {
         let project = changing(id)?;
         entries::rename(&project, entry, &input.path)?;
-        wrote(id)?;
-        Ok(done())
+        written(id)
     }
 
     #[delete("/projects/{id}/entries/{entry}")]
     fn remove_entry(id: Id, entry: Id) -> Result<Answer> {
         room::save(&current(id, Role::Edit)?, false)?;
         entries::remove(&current(id, Role::Edit)?.project, entry)?;
-        wrote(id)?;
-        Ok(done())
+        written(id)
     }
 
     #[get("/people", read_only)]
@@ -316,15 +308,28 @@ mod handlers {
 
     #[put("/projects/{id}/sharing")]
     fn share(id: Id, input: Json<ShareInput>) -> Result<Answer> {
-        people::let_in(&any(id, Role::Owner)?, &input.id, input.role)?;
-        Ok(done())
+        did(people::let_in(
+            &any(id, Role::Owner)?,
+            &input.id,
+            input.role,
+        ))
+    }
+
+    #[post("/projects/{id}/wish")]
+    fn wish(id: Id) -> Result<Answer> {
+        did(notify::wish(&current(id, Role::View)?))
+    }
+
+    #[put("/projects/{id}/owner")]
+    fn give(id: Id, input: Json<OwnerInput>) -> Result<Answer> {
+        did(people::give(&current(id, Role::Owner)?, &input.id))
     }
 
     #[get("/projects/{id}/versions", read_only)]
     fn versions(id: Id, asked: Query<Before>) -> Result<Answer> {
         any(id, Role::View)?;
         data(&Past {
-            versions: history::list(id, asked.before)?,
+            versions: history::list(id, asked.before, asked.named)?,
         })
     }
 
@@ -357,16 +362,15 @@ mod handlers {
     #[post("/projects/{id}/versions")]
     fn name_version(id: Id, input: Json<LabelInput>) -> Result<Answer> {
         let project = current(id, Role::Edit)?.project;
-        history::label(&project, input.version, &input.label)?;
-        Ok(done())
+        did(history::label(&project, input.version, &input.label))
     }
 
     #[post("/projects/{id}/restore")]
     fn restore(id: Id, input: Json<RestoreInput>) -> Result<Answer> {
         room::settled(&current(id, Role::Edit)?, input.anyway)?;
         let project = current(id, Role::Edit)?.project;
-        history::restore(&project, input.version, input.path.as_deref())?;
-        Ok(done())
+        let path = input.path.as_deref();
+        did(history::restore(&project, input.version, path))
     }
 
     #[post("/projects/{id}/late")]
@@ -376,19 +380,20 @@ mod handlers {
 
     #[post("/projects/{id}/remarks")]
     fn remark(id: Id, input: Json<RemarkInput>) -> Result<Answer> {
-        remarks::add(&current(id, Role::Comment)?, input.0)?;
-        Ok(done())
+        did(remarks::add(&current(id, Role::Comment)?, input.0))
     }
 
     #[put("/projects/{id}/remarks/{remark}")]
     fn change_remark(id: Id, remark: Id, input: Json<StateInput>) -> Result<Answer> {
-        remarks::change(&current(id, Role::Comment)?, remark, &input)?;
-        Ok(done())
+        did(remarks::change(
+            &current(id, Role::Comment)?,
+            remark,
+            &input,
+        ))
     }
 
     #[delete("/projects/{id}/remarks/{remark}")]
     fn delete_remark(id: Id, remark: Id) -> Result<Answer> {
-        remarks::delete(&current(id, Role::Comment)?, remark)?;
-        Ok(done())
+        did(remarks::delete(&current(id, Role::Comment)?, remark))
     }
 }

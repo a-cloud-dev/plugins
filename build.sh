@@ -43,6 +43,7 @@ page_packages() {
 
 engine_of_app() {
   if [ "$app" = office ]; then "$root/kit/office/engine.sh"; fi
+  if [ "$app" = latex ]; then "$root/plugins/latex/engine/take.sh"; fi
 }
 
 build_app() {

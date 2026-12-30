@@ -52,5 +52,6 @@ pub fn brought(name: &str) -> Result<Brought> {
         main: "main.tex".to_owned(),
         program: "pdftex".to_owned(),
         left_out: 0,
+        waits: false,
     })
 }

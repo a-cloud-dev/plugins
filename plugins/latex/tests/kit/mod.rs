@@ -1,4 +1,8 @@
+pub mod coded;
+
 use std::io::{Cursor, Write};
+use std::path::Path;
+use std::{fs, thread};
 
 use acloud::db::statement;
 use acloud::http::Method;
@@ -25,7 +29,30 @@ pub fn zipped(files: &[(&str, &[u8])]) -> Vec<u8> {
 
 impl Desk {
     pub fn start() -> Self {
-        let mut app = TestApp::start(env!("CARGO_MANIFEST_DIR")).expect("the test app starts");
+        Self::at(Path::new(env!("CARGO_MANIFEST_DIR")))
+    }
+
+    pub fn undeclared() -> Self {
+        let plugin = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let place = Path::new(env!("CARGO_TARGET_TMPDIR")).join("undeclared");
+        fs::create_dir_all(place.join("migrations")).expect("a folder is made");
+        let read = |name: &str| fs::read_to_string(plugin.join(name)).expect("a file is read");
+        let write = |name: &str, text: String| {
+            let made = place.join(format!("{name}.{:?}", thread::current().id()));
+            fs::write(&made, text).expect("a file is written");
+            fs::rename(made, place.join(name)).expect("a file is in place");
+        };
+        write("Cargo.toml", read("Cargo.toml"));
+        for file in fs::read_dir(plugin.join("migrations")).expect("the migrations are listed") {
+            let name = file.expect("a file").file_name();
+            let name = format!("migrations/{}", name.to_string_lossy());
+            write(&name, read(&name));
+        }
+        Self::at(&place)
+    }
+
+    fn at(plugin: &Path) -> Self {
+        let mut app = TestApp::start(plugin).expect("the test app starts");
         {
             let mut held = app.stand_ins();
             held.add_person("1", "Ada Berg");

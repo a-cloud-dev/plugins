@@ -19,16 +19,19 @@ export class Cloud {
   constructor(
     private readonly start: string,
     private readonly most = MOST_TAKEN,
+    private readonly mayWrite = true,
   ) {}
 
   readonly live: SurfaceArea['live'] = {
     join: (_kind, _id, handlers) => {
       this.handlers = handlers
-      handlers.onSnapshot?.({ version: 0, write: true, snapshot: { version: 0, data: this.start } })
+      handlers.onSnapshot?.({ version: 0, write: this.mayWrite, snapshot: { version: 0, data: this.start } })
       return Promise.resolve(this.room)
     },
   }
 
+  tries = 0
+  private kept = 0
   private readonly room: LiveRoom = {
     send: async (operations, { after, batch = '' }) => {
       this.last = []
@@ -49,7 +52,12 @@ export class Cloud {
     },
     presence: () => Promise.resolve(),
     signal: () => Promise.resolve(),
-    snapshot: () => Promise.resolve(),
+    snapshot: (version) => {
+      this.tries += 1
+      if (version <= this.kept) return Promise.reject(new Error('the snapshot failed with status 409'))
+      this.kept = version
+      return Promise.resolve()
+    },
     leave: () => Promise.resolve(),
   }
 

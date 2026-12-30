@@ -18,7 +18,7 @@ export type Remark = {
 }
 export type Thread = { first: Remark; answers: Remark[] }
 
-const MOST_QUOTE = 300
+export const MOST_QUOTE = 300
 
 const count = (value: unknown): number => (typeof value === 'number' ? value : 0)
 
@@ -60,3 +60,12 @@ export function placeOf(doc: Text, { quote, from, to }: Pick<Remark, 'quote' | '
   if (best < 0) return null
   return { from: best, to: isWhole ? best + quote.length : Math.min(doc.length, best + Math.max(quote.length, to - from)) }
 }
+
+export type Span = { from: number; to: number }
+
+export const withinOf = <One>(all: readonly One[], placeOf: (one: One) => Span | null, { from, to }: Span): One[] =>
+  all.filter((one) => {
+    const place = placeOf(one)
+    if (!place || from === to) return false
+    return place.from === place.to ? place.from >= from && place.to <= to : place.from < to && place.to > from
+  })

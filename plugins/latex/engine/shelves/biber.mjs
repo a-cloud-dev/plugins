@@ -25,6 +25,12 @@ if (strange.length > 0) {
   console.error(`${strange.length} files are not the pinned ones:\n${strange.slice(0, 20).join('\n')}`)
   process.exit(1)
 }
-const bytes = await part(new Map(paths.map((path) => [path.slice(1), readFileSync(stage + path)])))
+const timeless = (path) => {
+  const bytes = readFileSync(stage + path)
+  if (!MADE_HERE.test(path)) return bytes
+  const words = bytes.toString('latin1')
+  return Buffer.from(words.replace(/^(## (?:Configuration time|Target system) *: ).*/gm, '$1fixed').replace(/^(cf_time|myuname)='.*'$/gm, "$1='fixed'"), 'latin1')
+}
+const bytes = await part(new Map(paths.map((path) => [path.slice(1), timeless(path)])))
 writeFileSync(into, bytes)
 console.log(`${paths.length} files for Biber, ${(bytes.length / 1e6).toFixed(1)} MB`)

@@ -29,3 +29,7 @@ test('sources have their key, title, author and year', () => {
   const bib = Text.of(['@article{berg2019,', '  author = {Berg, Lea},', '  title = {Counting {Ships}},', '  date = {2019-05},', '}', '@comment{x,', '}'])
   expect(factsOf('sources.bib', bib).sources).toEqual([{ key: 'berg2019', title: 'Counting Ships', author: 'Berg, Lea', year: '2019', path: 'sources.bib', line: 1 }])
 })
+
+test('a title of a source is shown without its signs for TeX', () => {
+  expect(factsOf('a.bib', Text.of(['@book{a,', '  title = {{Ports} \\& Piers 5\\%},', '}'])).sources[0]?.title).toBe('Ports & Piers 5%')
+})
