@@ -1,5 +1,5 @@
 use crate::common::*;
-use crate::dav::{PERSONAL, Reply};
+use crate::dav::{PERSONAL, Reply, event};
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
@@ -505,4 +505,25 @@ fn an_undo_with_an_old_etag_stops_when_somebody_changed_the_task() {
     let undo = json!({"calendarId": list, "uid": made["uid"], "wish": {"isDone": false}, "etag": now["etag"]});
     w.call(Method::Put, "/tasks", &undo);
     assert_eq!(w.tasks()[0]["doneAt"], Value::Null);
+}
+
+#[test]
+fn a_list_of_tasks_takes_no_event_from_a_file_or_a_phone() {
+    let mut w = World::new();
+    let list = w.list_of("Home");
+    let text = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:e\r\nDTSTART:20270302T090000Z\r\nSUMMARY:Party\r\nEND:VEVENT\r\nBEGIN:VTODO\r\nUID:t\r\nSUMMARY:Bread\r\nEND:VTODO\r\nEND:VCALENDAR\r\n";
+    let import = format!("/calendars/{list}/import");
+    let done = w.call(Method::Post, &import, &json!({"text": text}));
+    assert_eq!(
+        (&done["added"], &done["why"]["other"]),
+        (&json!(1), &json!(1))
+    );
+    assert_eq!(w.in_order(&list, &Value::Null), ["Bread"]);
+
+    let make = r#"<B:mkcalendar xmlns:B="urn:ietf:params:xml:ns:caldav"><A:set xmlns:A="DAV:"><A:prop><A:displayname>Shopping</A:displayname><B:supported-calendar-component-set><B:comp name="VTODO"/></B:supported-calendar-component-set></A:prop></A:set></B:mkcalendar>"#;
+    let folder = "/remote.php/dav/calendars/anna/shopping/";
+    assert_eq!(w.dav("MKCALENDAR", folder, &[], make).status, 201);
+    let event = event("party", "20270302T090000Z", "");
+    let reply = w.dav("PUT", &format!("{folder}party.ics"), &[], &event);
+    assert_eq!(reply.status, 403, "{}", reply.text());
 }

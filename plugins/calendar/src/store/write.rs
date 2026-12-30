@@ -208,6 +208,9 @@ pub fn put(calendar: &Calendar, name: &str, data: &str, condition: &Condition) -
         return Err(Fault::TooLarge);
     }
     let facts = facts::read(data)?;
+    if !calendar.takes(facts.kind) {
+        return Err(Fault::Denied("This list takes only tasks"));
+    }
     let own = own_address(data, &calendar.owner)?;
     let calendar = calendar.id;
     whole(|| {

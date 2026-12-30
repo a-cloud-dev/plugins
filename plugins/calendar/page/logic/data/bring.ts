@@ -6,7 +6,7 @@ import { asked, type Asking } from './patient'
 import { NOTHING, plus } from './parts'
 
 export const LARGEST_IMPORT = 16 * 1024 * 1024
-export const REASONS = ['broken', 'nameless', 'large', 'full', 'hidden'] as const
+export const REASONS = ['broken', 'nameless', 'large', 'full', 'hidden', 'other'] as const
 
 const isPlan = having<ImportPlan>('isCalendar', 'done', 'zones', 'parts')
 const isResult = having<ImportResult>('added', 'updated', 'skipped', 'why')

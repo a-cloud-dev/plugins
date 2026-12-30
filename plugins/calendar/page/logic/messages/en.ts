@@ -40,6 +40,7 @@ export const enCalendar = {
   'cal.import.why.large': 'Single event too large: {n}',
   'cal.import.why.full': 'No room left in the calendar: {n}',
   'cal.import.why.hidden': 'Private and not yours to change: {n}',
+  'cal.import.why.other': 'Events, which a list of tasks does not take: {n}',
   'cal.mini.previous': 'Previous month',
   'cal.mini.next': 'Next month',
   'cal.ft.search': 'Search people by name',
