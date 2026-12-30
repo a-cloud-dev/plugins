@@ -68,6 +68,7 @@ export const people: Record<string, string> = {
   endless: 'This contact holds a text of more than 20,000 characters. It is kept and shown, but it can only be changed on the device it came from.',
   damaged: 'Some lines of this contact are damaged. They are kept as they are.',
   select: 'Select',
+  'select.many': 'That works with at most 1,000 contacts. Choose fewer.',
   'select.hint': 'Tap the contacts you want',
   'selection.clear': 'Clear selection',
   'label.new': 'New label',

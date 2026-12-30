@@ -3,7 +3,7 @@ use std::time::Duration;
 use acloud::blobs;
 use acloud::prelude::*;
 
-use super::known::{Alike, alike};
+use super::known::{Alike, alike_before};
 use super::source::{self, AT_ONCE, Piece};
 use crate::books::{Book, Books};
 use crate::budget::Budget;
@@ -106,12 +106,12 @@ impl Judged {
     }
 }
 
-fn judge(books: &Books, book: &Book, read: Vec<Read>) -> Result<Vec<Judged>> {
+fn judge(books: &Books, book: &Book, step: &str, read: Vec<Read>) -> Result<Vec<Judged>> {
     let people: Vec<&(String, Fields)> = read.iter().filter_map(|one| one.as_ref().ok()).collect();
     let uids: Vec<&str> = people.iter().map(|(uid, _)| uid.as_str()).collect();
     let held = shelf::ids(&book.held, &uids)?;
     let fields: Vec<&Fields> = people.iter().map(|(_, fields)| fields).collect();
-    let mut near = alike(books, &fields)?.into_iter();
+    let mut near = alike_before(books, step, &fields)?.into_iter();
     let judged = read.into_iter().map(|one| match one {
         Err(reason) => Judged::Broken(reason),
         Ok((uid, person)) => match near.next().flatten() {
@@ -129,7 +129,9 @@ pub fn sight(books: &Books, book: &Book, state: &Import, page: usize) -> Result<
     let page = page.min(pages.saturating_sub(1));
     let from = page * PER_PAGE;
     let read = read(state, from, total.min(from + PER_PAGE))?;
-    let judged = judge(books, book, read)?.into_iter().enumerate();
+    let judged = judge(books, book, &state.step, read)?
+        .into_iter()
+        .enumerate();
     Ok(Sight {
         rows: judged.map(|(at, one)| one.seen(from + at + 1)).collect(),
         page,
@@ -142,7 +144,7 @@ pub fn count(books: &Books, book: &Book, state: &mut Import) -> Result<()> {
     while state.looked < state.total && !budget.is_spent() {
         let from = usize::try_from(state.looked)?;
         let until = usize::try_from(state.total)?.min(from + AT_ONCE);
-        let judged = judge(books, book, read(state, from, until)?)?;
+        let judged = judge(books, book, &state.step, read(state, from, until)?)?;
         if judged.is_empty() {
             return Err(Error::invalid("the file ends too early"));
         }

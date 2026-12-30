@@ -103,6 +103,34 @@ fn who_is_there_already_can_be_left_out() {
 }
 
 #[test]
+fn an_import_takes_as_many_people_as_the_look_promised() {
+    let mut kit = Kit::start();
+    let twin = |n: usize| if n == 240 { 3 } else { n };
+    let people = (0..250).map(|n| {
+        let person = twin(n);
+        card(
+            &format!("p{n}"),
+            &format!("Pia{person:03} Berg"),
+            &format!("EMAIL:pia{person}@example.org\n"),
+        )
+    });
+    let people: String = people.collect();
+    let file = given(&mut kit, "people.vcf", &people);
+    let path = looked_at(&mut kit, &format!("/open/{file}"));
+    let mut before = kit.props(&path)["report"].clone();
+    while before["looked"] != before["total"] {
+        assert_eq!(kit.post(&format!("{path}/next"), json!({})), Answer::Done);
+        before = kit.props(&path)["report"].clone();
+    }
+    let report = finish(&mut kit, &path, json!({"without_alike": true}));
+    assert_eq!(
+        (&before["fresh"], &report["created"]),
+        (&json!(250), &json!(250))
+    );
+    assert_eq!(report["alike"], 1);
+}
+
+#[test]
 fn a_look_belongs_to_one_person_and_leaves_nothing_behind() {
     let mut kit = Kit::start();
     let file = given(&mut kit, "people.vcf", &people());

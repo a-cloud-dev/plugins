@@ -247,10 +247,10 @@ pub mod handlers {
     #[post("/undo")]
     fn undo(input: Json<StepInput>) -> Result<Answer> {
         let step = Step::again("undone", &input.again)?;
-        let found = history::undo(&Books::load()?, &step, &input.step, input.ids.as_deref())?;
+        let found = history::undo(&Books::load()?, &step, &input.step, &input.place)?;
         restored(
             &found,
-            |left| json!({"step": input.step, "again": step.id, "ids": left}),
+            |left| json!({"step": input.step, "again": step.id, "ids": left, "after": found.after}),
         )
     }
 
@@ -264,10 +264,10 @@ pub mod handlers {
     #[post("/restore/time")]
     fn restore_to(input: Json<TimeInput>) -> Result<Answer> {
         let step = Step::again("rolled_back", &input.step)?;
-        let found = history::restore_to(&Books::load()?, &step, input.at, input.ids.as_deref())?;
+        let found = history::restore_to(&Books::load()?, &step, input.at, &input.place)?;
         restored(
             &found,
-            |left| json!({"at": input.at, "step": step.id, "ids": left}),
+            |left| json!({"at": input.at, "step": step.id, "ids": left, "after": found.after}),
         )
     }
 

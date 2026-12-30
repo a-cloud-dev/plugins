@@ -18,7 +18,8 @@ const WORK_FOR: Duration = Duration::from_secs(8);
 const CARDS_A_CALL: usize = 700;
 const MOST_TRIES: usize = 6;
 const HEAVY: usize = 600 * 1024;
-pub const MOST_SELECTED: usize = 1000;
+pub const MOST_SELECTED: usize = 25_000;
+const CHECKED_AT_ONCE: usize = 5_000;
 
 pub struct Plan {
     changes: Changes,
@@ -199,9 +200,9 @@ pub fn each(
     mut work: impl FnMut(&mut Plan, &Book, &Held) -> Result<()>,
 ) -> Result<Reached> {
     if ids.len() > MOST_SELECTED {
-        return Err(Error::invalid("choose at most 1000 contacts at once"));
+        return Err(Error::invalid("choose at most 25,000 contacts at once"));
     }
-    for held in ids.chunks(AT_ONCE) {
+    for held in ids.chunks(CHECKED_AT_ONCE) {
         let writable = writable_only(books, held)?;
         if !writable {
             return Err(Error::denied());

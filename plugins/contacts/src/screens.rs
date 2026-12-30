@@ -6,6 +6,7 @@ mod handlers {
 
     use crate::books::Books;
     use crate::change;
+    use crate::change::MOST_SELECTED;
     use crate::colleagues;
     use crate::contacted;
     use crate::details;
@@ -48,7 +49,7 @@ mod handlers {
 
     #[get("/ids")]
     fn all_ids(query: Query<ListQuery>) -> Result<Answer> {
-        data(&list::ids(&Books::load()?, &query)?)
+        data(&list::ids(&Books::load()?, &query, MOST_SELECTED)?)
     }
 
     #[get("/often")]

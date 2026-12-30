@@ -5,7 +5,7 @@ use acloud::blobs::{self, Blob};
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::known::alike;
+use super::known::alike_before;
 use super::look::{Sight, count, sight};
 use super::source::{self, AT_ONCE, MOST_PEOPLE, Piece, Surveyed};
 use crate::books::{Book, Books};
@@ -204,7 +204,7 @@ fn portion(books: &Books, piece: &Piece, book: &Book, state: &Import) -> Result<
         skipped: 0,
         failed: Vec::new(),
     };
-    let mut seen = near(books, &read, state.without_alike)?;
+    let mut seen = near(books, &read, state)?;
     for (at, one) in read {
         if out.bytes > AT_ONCE_BYTES {
             break;
@@ -228,8 +228,8 @@ fn portion(books: &Books, piece: &Piece, book: &Book, state: &Import) -> Result<
 
 type Read = (usize, std::result::Result<(String, Node), &'static str>);
 
-fn near(books: &Books, read: &[Read], is_wanted: bool) -> Result<BTreeSet<String>> {
-    if !is_wanted {
+fn near(books: &Books, read: &[Read], state: &Import) -> Result<BTreeSet<String>> {
+    if !state.without_alike {
         return Ok(BTreeSet::new());
     }
     let people = read.iter().filter_map(|(_, one)| one.as_ref().ok());
@@ -237,7 +237,9 @@ fn near(books: &Books, read: &[Read], is_wanted: bool) -> Result<BTreeSet<String
         .map(|(uid, node)| (uid, vcard::fields(node)))
         .collect();
     let fields: Vec<&Fields> = people.iter().map(|(_, fields)| fields).collect();
-    let found = alike(books, &fields)?.into_iter().zip(&people);
+    let found = alike_before(books, &state.step, &fields)?
+        .into_iter()
+        .zip(&people);
     let near =
         found.filter_map(|(like, (uid, _))| like.filter(|one| one.is_same).map(|_| (*uid).clone()));
     Ok(near.collect())

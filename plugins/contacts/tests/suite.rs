@@ -57,3 +57,6 @@ mod shelf;
 
 #[cfg(test)]
 mod dav;
+
+#[cfg(test)]
+mod walks;

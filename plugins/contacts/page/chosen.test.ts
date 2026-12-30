@@ -120,3 +120,13 @@ test('arranging the columns keeps the labels ticked', async () => {
   await page.fire(page.find('List', 'Arrange columns'), 'move', { items: ['phone'], list: 'columns', before: 'email' })
   expect(sent(page).at(-1)).toMatchObject({ columns: ['phone', 'email', 'labels'] })
 })
+
+test('a mail to more people than one link can hold is refused with the reason', async () => {
+  const everybody = Array.from({ length: 1001 }, (_, at) => at + 1)
+  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ colleagues: [], frame, query, found })), visit: () => ({ value: everybody }) })
+  await page.fire(page.find('Table'), 'select', ['1'])
+  await page.fire(page.find('SelectionBar'), 'all', null)
+  await page.press(page.find('Button', 'Email'))
+  expect(page.find('Toast').props.message).toBe('That works with at most 1,000 contacts. Choose fewer.')
+  expect(page.visits.some((visit) => visit.path.startsWith('/addresses'))).toBe(false)
+})

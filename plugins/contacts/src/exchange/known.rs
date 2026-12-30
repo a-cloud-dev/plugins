@@ -22,13 +22,16 @@ const ALIKE: &str = "SELECT w.key, f.id, f.name
     CROSS JOIN LATERAL (SELECT c.id, left(c.name, 200) AS name
         FROM card_key k JOIN card c ON c.id = k.card
         WHERE k.key = w.key AND k.scope = ANY(cast(cast($1 AS text) AS bigint[]))
+          AND NOT EXISTS (SELECT 1 FROM change h
+            WHERE h.scope = c.scope AND h.uid = c.uid AND h.step = $3)
         ORDER BY c.id LIMIT 5) f";
 
-pub fn alike(books: &Books, people: &[&Fields]) -> Result<Vec<Option<Alike>>> {
+pub fn alike_before(books: &Books, step: &str, people: &[&Fields]) -> Result<Vec<Option<Alike>>> {
     let keys: Vec<Vec<String>> = people.iter().map(|one| record::keys(one)).collect();
     let rows: Vec<(String, Id, String)> = statement(ALIKE)
         .bind(id_list(&books.scopes()))
         .bind(Json(json!(keys.concat())))
+        .bind(step.to_owned())
         .rows()?;
     let mut held: BTreeMap<String, Vec<Alike>> = BTreeMap::new();
     for (key, id, name) in rows {

@@ -101,12 +101,21 @@ pub struct MergeQuery {
 }
 
 #[data]
+#[derive(Default)]
+pub struct Place {
+    #[serde(default)]
+    pub ids: Vec<Id>,
+    #[serde(default)]
+    pub after: Option<Id>,
+}
+
+#[data]
 pub struct StepInput {
     pub step: String,
     #[serde(default)]
     pub again: String,
-    #[serde(default)]
-    pub ids: Option<Vec<Id>>,
+    #[serde(flatten)]
+    pub place: Place,
 }
 
 #[data]
@@ -114,8 +123,8 @@ pub struct TimeInput {
     pub at: Timestamp,
     #[serde(default)]
     pub step: String,
-    #[serde(default)]
-    pub ids: Option<Vec<Id>>,
+    #[serde(flatten)]
+    pub place: Place,
 }
 
 #[data]

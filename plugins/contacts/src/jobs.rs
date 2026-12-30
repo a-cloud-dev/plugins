@@ -35,7 +35,11 @@ pub mod work {
         crate::reached::forget_old()?;
         crate::exchange::import::forget_old()?;
         crate::exchange::export::forget_old()?;
-        acloud::db::save()?;
+        RELEASE_PHOTOS.enqueue(&())
+    }
+
+    #[job]
+    fn release_photos() -> Result<()> {
         crate::photos::release_unused()
     }
 }
