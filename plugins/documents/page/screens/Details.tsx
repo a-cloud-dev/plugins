@@ -3,7 +3,7 @@ import { get, post, type Row, type Shelf } from '../generated.ts'
 import { Fields } from './Fields.tsx'
 import { FilingOf } from './Filing.tsx'
 import { BLANK, Rule, type Draft } from './Rule.tsx'
-import { useFields, useSaid } from './said.ts'
+import { frontOf, useFields, useSaid } from './said.ts'
 import type { Queue } from './useQueue.ts'
 import type { Browsing } from './useShelf.ts'
 import { NOTHING } from './wanted.ts'
@@ -77,7 +77,7 @@ export function Details(shown: Shown) {
     <SidePanel label={titleOf(row)} onClose={() => browsing.setOpen(null)}>
       <Stack gap={4}>
         <List label={t('document')} tiles>
-          <ListItem title={row.name} leading={[{ kind: 'preview', file: row.file, version: row.version }]} trailing={[{ kind: 'place', file: row.file }]} />
+          <ListItem title={row.name} leading={[frontOf(row)]} trailing={[{ kind: 'place', file: row.file }]} />
         </List>
         <About {...shown} />
       </Stack>

@@ -12,6 +12,7 @@ mod order;
 mod parts;
 pub mod pdf;
 mod pictures;
+#[cfg_attr(not(feature = "programs"), expect(dead_code))]
 mod programs;
 mod queue;
 pub mod reading;
@@ -245,6 +246,7 @@ mod screens {
     }
 }
 
+#[cfg(feature = "programs")]
 #[acloud::serve]
 fn programs_ask(request: acloud::serve::Served) -> acloud::Result<acloud::http::Response> {
     programs::served(&request)

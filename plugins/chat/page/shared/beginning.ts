@@ -22,7 +22,7 @@ export function metIn({ frame, to, met }: Pick<People, 'frame' | 'to' | 'met'>, 
   const isKnown = isSame(to, people)
   if (!isKnown || met === null || (people.length > 1 && name.trim() !== '')) return { isKnown, talk: null }
   const talk: Talk = {
-    ...met, frame, newer: null, at: null, panel: null, resting: false, list: null, notices: [], thread: null, pins: [], seen: [], typing: [], answers: [], files: null, call: null, meeting: null, planned_by_me: false,
+    ...met, frame, newer: null, at: null, panel: null, find: null, resting: false, list: null, notices: [], thread: null, pins: [], seen: [], typing: [], answers: [], files: null, call: null, meeting: null, planned_by_me: false,
   }
   return { isKnown, talk }
 }

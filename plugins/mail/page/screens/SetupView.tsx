@@ -1,6 +1,7 @@
 import { NavItem, NavSection, Page, Stack, Tabs, Toast, useT } from '@a-cloud/ui'
 import { AbsenceTab } from '../settings/AbsenceTab.tsx'
 import { AccountsTab } from '../settings/AccountsTab.tsx'
+import { DomainsTab } from '../settings/DomainsTab.tsx'
 import { FiltersTab } from '../settings/FiltersTab.tsx'
 import { GeneralTab } from '../settings/GeneralTab.tsx'
 import { ImportTab } from '../settings/ImportTab.tsx'
@@ -15,7 +16,7 @@ import { SPOTS } from '../shared/places.ts'
 import type { TabProps } from '../settings/tab.ts'
 import type { Setup } from '../shared/types.ts'
 
-const TABS = ['general', 'writing', 'labels', 'filters', 'accounts'] as const
+const TABS = ['general', 'writing', 'labels', 'filters', 'accounts', 'domains'] as const
 type Tab = (typeof TABS)[number]
 type Part = (props: TabProps) => ReturnType<typeof GeneralTab> | null
 
@@ -24,6 +25,7 @@ function partsOf(tab: Tab, isConnected: boolean, mayConnect: boolean): Part[] {
   if (tab === 'writing') return [SignaturesTab, AbsenceTab, TemplatesTab]
   if (tab === 'labels') return [LabelsTab]
   if (tab === 'filters') return isConnected ? [FiltersTab] : [FiltersTab, SubscriptionsTab]
+  if (tab === 'domains') return [DomainsTab]
   return [...(mayConnect ? [AccountsTab] : []), InheritedTab, ...(isConnected ? [] : [ImportTab])]
 }
 
@@ -32,7 +34,7 @@ export function SetupView(view: Setup) {
   const t = useT()
   const teller = useTeller()
   const mayConnect = view.frame.may_connect
-  const tabs = TABS.filter((id) => !isConnected || id !== 'writing')
+  const tabs = TABS.filter((id) => (id === 'domains' ? view.signing && !isConnected : !isConnected || id !== 'writing'))
   const tab = tabs.find((id) => id === view.tab) ?? 'general'
   const label = (id: Tab) => t(id === 'accounts' && !mayConnect && view.frame.mailboxes.length === 0 ? 'tab.import' : `tabs.${id}`)
   return (

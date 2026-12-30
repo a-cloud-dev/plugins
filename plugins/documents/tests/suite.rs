@@ -6,6 +6,7 @@ mod suite {
     mod inbox;
     mod order;
     mod privacy;
+    #[cfg(feature = "programs")]
     mod programs;
     mod queue;
     mod shelf;

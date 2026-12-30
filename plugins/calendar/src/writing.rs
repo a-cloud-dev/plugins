@@ -4,6 +4,7 @@ use acloud::prelude::*;
 use acloud::{Subject, Timestamp, log};
 use serde::Deserialize;
 
+use crate::ical::model::ParticipantKind;
 use crate::ical::{self, EventFields};
 use crate::provider::{self, Key};
 use crate::schedule::{People, key_of};
@@ -93,6 +94,7 @@ pub fn write(wanted: &Written) -> Result<Vec<String>> {
     let addresses: Vec<String> = fields
         .participants
         .values()
+        .filter(|person| person.kind != ParticipantKind::Group)
         .map(|person| ical::full(&person.email))
         .collect();
     let people = People::of(addresses.iter().filter_map(|one| key_of(one)).collect())?;

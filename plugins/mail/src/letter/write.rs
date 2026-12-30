@@ -109,13 +109,31 @@ impl Writer {
         }
         self.say("Content-Transfer-Encoding: base64\r\n\r\n")?;
         if let Some((blob, body, end)) = file.source.wrapped()? {
-            return pieces(&blob, (body, end), |bytes| self.upload.write(&bytes));
+            let mut width = 0;
+            pieces(&blob, (body, end), |bytes| {
+                self.upload.write(&rewrapped(&bytes, &mut width))
+            })?;
+            return self.upload.write(b"\r\n");
         }
         let mut lines = Lines::default();
         file.source
             .each(|bytes| self.upload.write(&lines.feed(&bytes)))?;
         self.upload.write(&lines.finish())
     }
+}
+
+fn rewrapped(bytes: &[u8], width: &mut usize) -> Vec<u8> {
+    let mut out = Vec::with_capacity(bytes.len() + bytes.len() / LONGEST * 2);
+    let is_kept = |byte: &&u8| byte.is_ascii_alphanumeric() || b"+/=".contains(*byte);
+    for byte in bytes.iter().filter(is_kept) {
+        if *width == LONGEST {
+            out.extend_from_slice(b"\r\n");
+            *width = 0;
+        }
+        out.push(*byte);
+        *width += 1;
+    }
+    out
 }
 
 #[derive(Default)]

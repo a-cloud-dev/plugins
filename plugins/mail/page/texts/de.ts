@@ -1,4 +1,6 @@
 import { boxesDe } from './boxes.de.ts'
+import { domainsDe } from './domains.de.ts'
+import { filesDe } from './files.de.ts'
 import { actsDe, settingsDe } from './more.de.ts'
 
 export const de = {
@@ -6,6 +8,8 @@ export const de = {
   ...actsDe,
   ...settingsDe,
   ...boxesDe,
+  ...domainsDe,
+  ...filesDe,
   me: 'ich',
   'me.to': 'mich',
   to: 'An',
@@ -144,9 +148,6 @@ export const de = {
   'file.huge': 'Diese Datei ist zu groß, um sie hier herauszunehmen. Sie steckt in der Originalnachricht: Lade sie herunter und öffne sie mit einem Mailprogramm.',
   'file.no_text': 'Darin wurde kein Text gefunden. Lade die Datei herunter, um sie zu sehen.',
   'file.text': 'Inhalt',
-  'file.keep': 'In Dateien speichern',
-  'file.kept': 'In Dateien gespeichert',
-  'file.drive': 'Aus Dateien anhängen',
   unsubscribe: 'Abbestellen',
   reply: 'Antworten',
   'reply.all': 'Allen antworten',

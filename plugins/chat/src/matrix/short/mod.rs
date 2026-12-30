@@ -10,6 +10,7 @@ use self::talk::{Sent, Talk};
 use super::house::{House, Session};
 use super::marks::{Seen, noted, remembered, unknown};
 use super::names;
+use super::purse::Purse;
 use super::sync::LONGEST_WAIT_MS;
 use super::wire::{Answered, Ask, Refusal, Reply, text};
 
@@ -20,6 +21,7 @@ struct Turn<'a> {
     house: &'a dyn House,
     me: &'a Session,
     server: &'a str,
+    purse: Purse,
 }
 
 impl Turn<'_> {
@@ -75,6 +77,7 @@ pub fn sync(house: &dyn House, me: &Session, ask: &Ask) -> Answered {
         house,
         me,
         server: &server,
+        purse: Purse::default(),
     };
     let (rooms, mut answer) = turn.rooms(&mut talk)?;
     let is_same = before.as_ref() == Some(&talk);

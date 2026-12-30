@@ -9,6 +9,7 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 assistants = []
+programs = []
 
 [dependencies]
 acloud = { path = "../../.sdk/crates/acloud" }

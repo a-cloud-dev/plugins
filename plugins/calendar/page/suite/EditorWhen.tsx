@@ -50,11 +50,13 @@ function OneDay({ draft, set }: EditProps) {
   const { t, prefs } = useEnv()
   const { clock } = prefs
   return (
-    <Row gap={2}>
+    <Stack gap={2}>
       <DateField label={t('cal.day')} value={draft.startDate} onChange={(date) => date && set(withStart(draft, { startDate: date }))} />
-      <TimeField clock={clock} label={t('cal.start')} value={draft.startTime} onChange={(time) => time && set(withStart(draft, { startTime: time }))} />
-      <TimeField clock={clock} label={t('cal.end')} value={draft.endTime} onChange={(time) => time && set(endAfter(draft, time))} />
-    </Row>
+      <Row gap={2}>
+        <TimeField clock={clock} label={t('cal.start')} value={draft.startTime} onChange={(time) => time && set(withStart(draft, { startTime: time }))} />
+        <TimeField clock={clock} label={t('cal.end')} value={draft.endTime} onChange={(time) => time && set(endAfter(draft, time))} />
+      </Row>
+    </Stack>
   )
 }
 

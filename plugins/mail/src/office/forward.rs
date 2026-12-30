@@ -55,6 +55,7 @@ pub fn forward(passing: &Passing) -> Result<()> {
         sender,
         blob: &blob,
         is_german: passing.german,
+        is_signed: false,
     };
     dispatch(&outgoing, std::slice::from_ref(&passing.to))
 }

@@ -17,6 +17,7 @@ pub struct Fresh {
     pub whom: Option<String>,
     pub text: String,
     pub file: Option<Blob>,
+    pub node: Option<String>,
     pub shown: bool,
     pub root: Option<String>,
     pub quoted: Option<String>,
@@ -43,6 +44,7 @@ impl Fresh {
             text: self.text.clone(),
             blob: self.file.as_ref().map(|blob| blob.id.clone()),
             file: self.file.clone().map(Json),
+            node: self.node.clone(),
             shown: self.shown,
             root: self.root.clone(),
             quoted: self.quoted.clone(),
@@ -115,12 +117,21 @@ pub fn known(person: &str, key: &str) -> Result<Option<String>> {
 }
 
 pub fn announce(room: &str) -> Result<()> {
+    announce_all(&[room.to_owned()], None)
+}
+
+pub fn announce_all(rooms: &[String], gone: Option<&str>) -> Result<()> {
+    if rooms.is_empty() {
+        return Ok(());
+    }
     let found: Vec<(String,)> = acloud::db::statement(
-        r#"SELECT "person" FROM "membership" WHERE "room" = $1 AND "state" IN ('join', 'invite')"#,
+        r#"SELECT DISTINCT "person" FROM "membership" WHERE "state" IN ('join', 'invite')
+            AND "room" = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb))) LIMIT 1000"#,
     )
-    .bind(room.to_owned())
+    .bind(Json(rooms.to_vec()))
     .rows()?;
-    let people: Vec<String> = found.into_iter().map(|(person,)| person).collect();
+    let mut people: Vec<String> = found.into_iter().map(|(person,)| person).collect();
+    people.extend(gone.map(str::to_owned));
     live::inboxes_changed(&people)?;
-    live::room_changed(room)
+    rooms.iter().try_for_each(|room| live::room_changed(room))
 }

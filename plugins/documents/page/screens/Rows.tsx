@@ -1,6 +1,6 @@
 import { List, ListItem, useFormat, useT, type TrailMark } from '@a-cloud/ui'
 import type { Row, Shelf } from '../generated.ts'
-import { nameOf, useFields, useMoney, useSaid } from './said.ts'
+import { frontOf, nameOf, useFields, useMoney, useSaid } from './said.ts'
 import type { Browsing } from './useShelf.ts'
 
 export function Rows({ shelf, browsing, tiles }: { shelf: Shelf; browsing: Browsing; tiles: boolean }) {
@@ -49,7 +49,7 @@ export function Rows({ shelf, browsing, tiles }: { shelf: Shelf; browsing: Brows
           description={about(row)}
           lines={tiles ? 2 : undefined}
           marked={row.passage ? [row.passage.word] : undefined}
-          leading={[{ kind: 'preview', file: row.file, version: row.version }]}
+          leading={[frontOf(row)]}
           trailing={marks(row)}
           selected={open === row.id}
           onPress={() => setOpen(row.id)}

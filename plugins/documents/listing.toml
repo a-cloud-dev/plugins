@@ -48,8 +48,18 @@ de = "Dokumente als Kacheln mit Vorschau der ersten Seite, in der dunklen Ansich
 
 [[changelog]]
 version = "0.1.0"
-date = "2026-12-29"
+date = "2026-12-30"
 
 [changelog.entries]
-en = ["Find every document by the words in it, also in scans; filters, tags and views."]
-de = ["Jedes Dokument an den Wörtern darin finden, auch in Scans; Filter, Schlagwörter und Ansichten."]
+en = [
+  "Find every PDF, picture and Office file by the words in it, also in scans and photographed pages.",
+  "Sender, kind, day, amount and number are proposed from the text. You confirm or correct them, and the app learns from it.",
+  "New documents wait to be checked, with the page beside the fields. A folder in Files can be your inbox.",
+  "Filters, tags, rules and views keep things in order.",
+]
+de = [
+  "Jedes PDF, Bild und Office-Dokument an den Wörtern darin finden, auch in Scans und fotografierten Seiten.",
+  "Absender, Art, Datum, Betrag und Nummer werden aus dem Text vorgeschlagen. Du bestätigst oder änderst sie, und die App lernt daraus.",
+  "Neue Dokumente warten darauf, geprüft zu werden, mit der Seite neben den Feldern. Ein Ordner in Dateien kann dein Eingang sein.",
+  "Filter, Schlagwörter, Regeln und Ansichten halten Ordnung.",
+]

@@ -7,6 +7,8 @@ export const CLASSES: Class[] = ['invoice', 'reminder', 'contract', 'notice', 'o
 
 export const nameOf = (names: Named[], id: number | null): string => names.find((one) => one.id === id)?.name ?? ''
 
+export const frontOf = ({ file, version, look, state }: Row) => (state === 'failed' || look === 'words' ? { kind: 'sign' as const, icon: 'document' as const } : { kind: 'preview' as const, file, version })
+
 export function useSaid() {
   const t = useT()
   return ({ state, reason }: Row): string => {

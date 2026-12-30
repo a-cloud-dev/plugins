@@ -83,7 +83,7 @@ export function Editor({ written, editor, help, calendars, signals, onFile, onCo
           <EditorGuests draft={draft} set={set} help={help} answers={answers} />
           <TextField label={t('cal.location')} value={draft.location} maxLength={LONGEST} onChange={(location) => set({ location })} />
           <Description draft={draft} set={set} />
-          <EditorFiles draft={draft} set={set} onFile={onFile} />
+          <EditorFiles draft={draft} set={set} event={written.base?.occurrenceId?.split('#')[0] ?? null} onFile={onFile} />
           {draft.isAsGuest ? null : <Own draft={draft} set={set} calendars={calendars} signals={signals} />}
         </Stack>
       </Form>

@@ -5,6 +5,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use super::errands::{Outgoing, dispatch, may_post};
+use super::submit::may_send_as;
 use super::{head, receive};
 use crate::connected;
 use crate::jobs::{Leaving, work};
@@ -270,6 +271,7 @@ pub fn leave(id: i64) -> Result<()> {
         sender: &parcel.sender,
         blob: &arrived.blob,
         is_german: parcel.german,
+        is_signed: may_send_as(&parcel.person, &parcel.sender)?,
     };
     dispatch(&outgoing, &sorted.outside)?;
     let failed = parcel.people.0.iter().any(|one| one.status == FAILED);

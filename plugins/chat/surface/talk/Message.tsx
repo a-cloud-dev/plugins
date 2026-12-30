@@ -1,3 +1,4 @@
+import { nameOf } from '../../page/shared/carried.ts'
 import type { SurfaceAnchor } from '@a-cloud/ui/surface'
 import { memo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { timeOf } from '../../page/shared/clock.ts'
@@ -36,13 +37,13 @@ function useDoings(message: MessageView, around: Around) {
     if (id === 'thread') around.onThread(message.thread ?? message.id)
     else if (id === 'edit') around.onEdit(message.id)
     else if (id === 'unread') around.onUnread(message)
-    else if (id === 'quote') around.onQuote({ event: message.id, name: message.name, words: message.text.slice(0, 140) })
+    else if (id === 'quote') around.onQuote({ event: message.id, name: message.name, words: message.text.slice(0, 140) || (message.file ? nameOf(message.file, t) : ''), carries: false })
     else if (id === 'save') void run(`${at}/save`, { event: message.id, on: !message.saved }, message.saved ? 'save.off' : 'save.on')
     else if (id === 'pin') void run(`${at}/pin`, { event: message.id, on: !message.pinned }, message.pinned ? 'pin.off' : 'pin.on')
     else if (id === 'link') copy(addressOf(linkOf(message)))
     else if (id === 'copy') copy(readableOf(message.text))
     else if (id === 'delete') around.onRemove(message)
-    else if (id === 'remind' || id === 'forward') wish(id, [message])
+    else if (id === 'remind' || id === 'forward' || id === 'keep') wish(id, [message])
     else if (id === 'choose') around.onPick(message.id)
   }
   const menuItems = () => carrying(items, message)
@@ -151,7 +152,7 @@ function Body({ message }: { message: MessageView }) {
     <>
       {mark === 'nobody' || mark === 'open' ? <p className="level important"><Icon name="important" /> {t(`sealed.mark.${mark}`).replace('{name}', message.name)}</p> : null}
       {subject === '' ? null : <h2 className="subject">{subject}</h2>}
-      {message.quote ? <div className="quoted"><b>{message.quote.name}</b> {message.quote.words || t('message.deleted')}</div> : null}
+      {message.quote ? <div className="quoted"><b>{message.quote.name}</b> {message.quote.words || t(message.quote.carries ? 'files.file' : 'message.deleted')}</div> : null}
       {message.text === '' ? null : <div className={`words${message.kind === 'emote' ? ' emote' : ''}`}><Words text={rest} people={data.people} tags={data.tags} me={data.name} />{message.edited || sealed.stale.has(message.id) ? <span className="quiet small"> {t(message.edited ? 'message.edited' : 'message.stale')}</span> : null}</div>}
       <Attached message={message} />
       {origin ? <button type="button" className="link small" onClick={() => tell('go', pathOf(origin.room, { at: origin.thread ?? origin.event, thread: origin.thread }))}>{t('forward.origin')}</button> : null}

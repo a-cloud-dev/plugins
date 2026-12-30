@@ -5,6 +5,7 @@ use acloud::sharing;
 
 use super::fault::{Fault, Outcome};
 use super::roles::{Role, Sight};
+use super::searching::{close_for_search, open_for_search};
 use super::tables::{Calendar, NewCalendar};
 use super::{DEFAULT, MOST_CALENDARS, check_name, listed, split_shared, who};
 use crate::words::Words;
@@ -52,6 +53,13 @@ impl Calendar {
     }
 }
 
+impl Calendar {
+    pub fn takes(&self, kind: &str) -> bool {
+        let held = &self.components.0;
+        kind != "VEVENT" || held.is_empty() || held.iter().any(|one| one == kind)
+    }
+}
+
 impl Access {
     pub fn own(calendar: Calendar) -> Self {
         Self {
@@ -89,15 +97,10 @@ fn check_texts(texts: [&str; 4]) -> Outcome<()> {
 }
 
 fn add(owner: &str, name: &str, details: Details, components: Vec<String>) -> Result<Calendar> {
-    let title = if details.title.is_empty() {
-        name.to_owned()
-    } else {
-        details.title
-    };
     let calendar = Calendar::insert(NewCalendar {
         owner: owner.to_owned(),
         name: name.to_owned(),
-        title,
+        title: details.title,
         description: details.description,
         color: details.color,
         timezone: details.timezone,
@@ -111,6 +114,7 @@ fn add(owner: &str, name: &str, details: Details, components: Vec<String>) -> Re
     if me()?.id != owner {
         calendar.resource().transfer(owner)?;
     }
+    open_for_search(&calendar)?;
     Ok(calendar)
 }
 
@@ -125,11 +129,16 @@ fn find(owner: &str, name: &str) -> Result<Option<Calendar>> {
         .first()
 }
 
+fn own_name() -> Result<String> {
+    Ok(Words::of(me()?.language.as_deref()).personal.to_owned())
+}
+
 fn default(owner: &str) -> Result<Calendar> {
-    let words = Words::of(me()?.language.as_deref());
+    let is_mine = me()?.id == owner;
+    let title = if is_mine { own_name()? } else { String::new() };
     let made = db::attempt(|| {
         let details = Details {
-            title: words.personal.to_owned(),
+            title: title.clone(),
             ..Details::default()
         };
         add(owner, DEFAULT, details, every_component())
@@ -173,7 +182,15 @@ pub fn open_to_me(person: &str) -> Result<Vec<Access>> {
 }
 
 pub fn begin() -> Result<()> {
-    first_of(&me()?.id).map(|_| ())
+    let calendar = first_of(&me()?.id)?;
+    if !calendar.title.is_empty() {
+        return Ok(());
+    }
+    db::statement(r#"UPDATE "calendar" SET "title" = $2 WHERE "id" = $1"#)
+        .bind(calendar.id)
+        .bind(own_name()?)
+        .execute()
+        .map(drop)
 }
 
 pub fn own() -> Result<Vec<Calendar>> {
@@ -222,12 +239,13 @@ pub(super) fn reachable() -> Result<Vec<Access>> {
     let found = calendars.into_iter().zip(accounts);
     Ok(found
         .filter_map(|(calendar, account)| {
+            let account = account.unwrap_or_else(|| calendar.owner.clone());
             let id = calendar.id.to_string();
             let role = Role::of(&held.iter().find(|one| one.id == id)?.actions)?;
             Some(Access {
                 calendar,
                 role,
-                owner_account: Some(account?),
+                owner_account: Some(account),
             })
         })
         .collect())
@@ -283,6 +301,11 @@ pub fn create(name: &str, details: Details, components: Vec<String>) -> Outcome<
     } else {
         components
     };
+    let title = match details.title.is_empty() {
+        true => name.to_owned(),
+        false => details.title,
+    };
+    let details = Details { title, ..details };
     add(&me()?.id, name, details, components).map_err(|error| match error.kind() {
         ErrorKind::Conflict => Fault::Exists,
         _ => error.into(),
@@ -316,6 +339,7 @@ pub fn delete(calendar: &Calendar) -> Outcome<()> {
     if calendar.is_default() {
         return Err(Fault::Denied("The first calendar cannot be deleted"));
     }
+    close_for_search(calendar.id)?;
     Calendar::delete(calendar.id)?;
     calendar.resource().unregister()?;
     Ok(())

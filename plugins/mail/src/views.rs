@@ -32,6 +32,7 @@ pub struct Frame {
     pub on_the_way: i64,
     pub mailboxes: Vec<MailboxRow>,
     pub may_connect: bool,
+    pub alarm: crate::signing::Alarm,
 }
 
 #[data]
@@ -79,6 +80,7 @@ pub struct Setup {
     pub subscriptions: Vec<SubscriptionRow>,
     pub accounts: Vec<AccountRow>,
     pub inherited: Vec<InheritedRow>,
+    pub signing: Option<crate::signing::SigningView>,
 }
 
 const SHOWN_BYTES: u64 = 180 * 1024;

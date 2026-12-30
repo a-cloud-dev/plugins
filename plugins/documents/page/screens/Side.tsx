@@ -1,7 +1,6 @@
 import { Dialog, NavAction, NavItem, NavSection, Text, useFormat, useState, useT } from '@a-cloud/ui'
 import { remove, type Shelf } from '../generated.ts'
 import { Desk, useOthers } from './Desk.tsx'
-import { FilingSetup } from './Filing.tsx'
 import { BLANK, Rule } from './Rule.tsx'
 import { nameOf } from './said.ts'
 import type { Browsing } from './useShelf.ts'
@@ -15,7 +14,6 @@ type Entry = (next: Shelf['wanted']) => { to: string; active: boolean; onPress: 
 function Adding({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsing: Browsing; uploads: Uploads; onAdd: () => void }) {
   const t = useT()
   const { fill } = useFormat()
-  const [isFiling, setFiling] = useState(false)
   const [isDesk, setDesk] = useState(false)
   return (
     <>
@@ -27,13 +25,11 @@ function Adding({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsing: B
           { id: 'camera', label: t('camera'), icon: 'picture' },
           { id: 'folder', label: t('folder.add'), icon: 'folder' },
           { id: 'desk', label: shelf.desk === null ? t('desk') : fill('desk.now', { name: shelf.desk.name }), icon: 'inbox', separator: true },
-          { id: 'filing', label: t('filing'), icon: 'archive' },
         ]}
-        onChoose={(id) => (id === 'folder' ? onAdd() : id === 'camera' ? uploads.shoot() : id === 'filing' ? setFiling(true) : setDesk(true))}
+        onChoose={(id) => (id === 'folder' ? onAdd() : id === 'camera' ? uploads.shoot() : setDesk(true))}
         onFile={({ files }) => uploads.take(files)}
       />
       {isDesk ? <Desk shelf={shelf} browsing={browsing} uploads={uploads} onClose={() => setDesk(false)} /> : null}
-      {isFiling ? <FilingSetup shelf={shelf} browsing={browsing} onClose={() => setFiling(false)} /> : null}
     </>
   )
 }

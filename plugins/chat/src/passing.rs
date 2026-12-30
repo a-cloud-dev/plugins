@@ -71,9 +71,10 @@ pub fn forward(caller: &Caller, room: &str, passed: &Passed) -> Result<()> {
                 let words = if at == 0 { passed.text.trim() } else { "" };
                 let body = quoted(entry, words);
                 let key = format!("{}-{place}-{at}", passed.key);
-                match &entry.file {
-                    Some(file) => Message::file(target, file, body, key),
-                    None => Message::text(target, body, key),
+                match (&entry.file, &entry.node) {
+                    (Some(file), _) => Message::file(target, file, body, key),
+                    (None, Some(node)) => Message::linked(target, node, body, key),
+                    _ => Message::text(target, body, key),
                 }
             })
             .collect();
@@ -99,6 +100,10 @@ pub fn spread(caller: &Caller, room: &str, wished: Spread) -> Result<Outcome> {
         text: entries[0].text().to_owned(),
         level: wished.level,
         key: wished.key,
+        nodes: entries
+            .iter()
+            .filter_map(|entry| entry.node.clone())
+            .collect(),
         ..Words::default()
     };
     let files: Vec<Blob> = entries.into_iter().filter_map(|entry| entry.file).collect();

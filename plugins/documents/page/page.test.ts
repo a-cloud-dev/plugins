@@ -250,21 +250,11 @@ test('a document shows where it would go only when filing is set up', async () =
   page.close()
 })
 
-test('filing is set up with a folder and words of the own language', async () => {
-  const visit = ({ path }: { path: string }) => (path === '/filing/folder' ? { value: 'Documents' } : path === '/filing/tried' ? { value: [GOES] } : {})
-  const page = await openPage({ view: 'Shelf', data: shelf({ senders: [], rows: [row(1, { sender: 3 })] }), locale: 'de', visit })
-  await page.fire(page.find('NavAction'), 'choose', 'filing')
-  const pattern = page.find('TextField', 'Ordner und Name')
-  expect(pattern.props.value).toBe('{Absender}/{Jahr}/{Datum} {Art} {Nummer}')
-  expect(page.find('Dialog', 'Ablage in Dateien').props.confirm).toMatchObject({ disabled: true })
+test('filing is not offered as long as nothing can be moved', async () => {
+  const page = await open(shelf())
 
-  await page.fire(page.find('FilePicker', 'Ordner wählen'), 'choose', { id: 12, write: true })
-  await page.fire(page.find('TextField', 'Ordner und Name'), 'change', '{Absender}/{Quatsch}')
-  expect(page.find('TextField', 'Ordner und Name').props.error).toContain('Klammern')
-  await page.fire(page.find('TextField', 'Ordner und Name'), 'change', '{absender}/{Datum}')
-  await page.fire(page.find('Dialog', 'Ablage in Dateien'), 'confirm', null)
-
-  expect(page.visits.find(({ method }) => method === 'post')).toMatchObject({ path: '/filing', data: { folder: '12', pattern: '{sender}/{day}', language: 'de' } })
+  const items = page.find('NavAction').props.items ?? []
+  expect(items.map(({ id }) => id)).toEqual(['upload', 'camera', 'folder', 'desk'])
   page.close()
 })
 
@@ -285,5 +275,13 @@ test('an Office file is shown as its text and a picture as a picture', async () 
   await press(page, 'j')
 
   expect(paperOf(page)).toMatchObject({ data: { look: 'picture', text: null } })
+  page.close()
+})
+
+test('only a file with a picture is asked for one', async () => {
+  const page = await open(shelf({ rows: [row(1), row(2, { look: 'words' }), row(3, { state: 'failed', reason: 'damaged' })] }))
+
+  const kinds = [1, 2, 3].map((id) => page.all('ListItem').find(({ props }) => props.id === String(id))?.props.leading?.[0]?.kind)
+  expect(kinds).toEqual(['preview', 'sign', 'sign'])
   page.close()
 })

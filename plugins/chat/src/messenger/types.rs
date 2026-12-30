@@ -41,6 +41,7 @@ pub struct Entry {
     pub whom_name: String,
     pub text: String,
     pub file: Option<Blob>,
+    pub node: Option<String>,
     pub change: Option<Change>,
     pub edited: bool,
     pub redacted: bool,
@@ -78,6 +79,7 @@ pub struct Latest {
     pub person: String,
     pub sender_name: String,
     pub text: String,
+    pub carries: bool,
     #[serde(skip, default = "Timestamp::now")]
     pub at: Timestamp,
 }
@@ -151,6 +153,7 @@ pub enum Content {
     Text(String),
     Emote(String),
     File { blob: Blob, caption: String },
+    Linked { node: String, caption: String },
     Sealed(String),
 }
 
@@ -187,6 +190,14 @@ impl Message {
     pub fn file(room: &str, blob: &Blob, caption: impl Into<String>, key: String) -> Self {
         let content = Content::File {
             blob: blob.clone(),
+            caption: caption.into(),
+        };
+        Self::new(room, content, key)
+    }
+
+    pub fn linked(room: &str, node: &str, caption: impl Into<String>, key: String) -> Self {
+        let content = Content::Linked {
+            node: node.to_owned(),
             caption: caption.into(),
         };
         Self::new(room, content, key)

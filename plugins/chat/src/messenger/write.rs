@@ -6,7 +6,7 @@ use super::access::{self, Access};
 use super::log::{self, Fresh};
 use super::tables::{Conversation, Membership, Said};
 use super::types::{Content, Message};
-use super::{bell, names, tally};
+use super::{bell, names, seeking, settling, tally};
 use crate::context::Caller;
 
 const MOST_AT_ONCE: usize = 20;
@@ -66,6 +66,11 @@ fn fresh(me: &str, message: &Message) -> Result<Fresh> {
             }
             made.text.clone_from(caption);
             made.file = Some(blob.clone());
+        }
+        Content::Linked { node, caption } => {
+            short_enough(caption)?;
+            made.text.clone_from(caption);
+            made.node = Some(node.clone());
         }
         Content::Sealed(content) => {
             made.kind = "encrypted";
@@ -152,6 +157,10 @@ pub fn send(caller: &Caller, messages: &[Message]) -> Result<Vec<String>> {
         }
     }
     for one in &access {
+        if !one.talk.encrypted {
+            seeking::refresh(&one.talk.room, &sent)?;
+        }
+        settling::wrote(caller, &one.talk.room)?;
         log::announce(&one.talk.room)?;
     }
     Ok(sent)
@@ -210,6 +219,7 @@ pub fn edit(caller: &Caller, room: &str, event: &str, text: &str, key: &str) -> 
     .bind(event.to_owned())
     .bind(text.to_owned())
     .execute()?;
+    seeking::refresh(room, &[event.to_owned()])?;
     log::announce(room)
 }
 

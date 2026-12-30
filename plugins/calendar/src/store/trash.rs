@@ -134,3 +134,20 @@ pub fn drop_old_trash() -> Result<()> {
         .execute()
         .map(drop)
 }
+
+pub fn thrown_of(access: &Access, uid: &str) -> Result<String> {
+    access.require_write()?;
+    let found = db::statement(
+        r#"SELECT "id", "class" FROM "trash"
+           WHERE "calendar" = $1 AND "uid" = $2 AND "at" >= $3 ORDER BY "id" DESC LIMIT 1"#,
+    )
+    .bind(access.calendar.id)
+    .bind(uid.to_owned())
+    .bind(now() - KEPT_SECONDS)
+    .one::<(Id, String)>()?;
+    let (id, class) = found.ok_or_else(Error::not_found)?;
+    if access.role.sight(&class) != Sight::Full {
+        return Err(Error::not_found());
+    }
+    text_in(PIECE, id)
+}

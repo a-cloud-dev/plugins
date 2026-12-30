@@ -75,6 +75,7 @@ fn ask(me: &Me, address: &str, code: &str) -> Result<()> {
         text,
         parent: None,
         is_automatic: true,
+        is_signed: true,
     })
 }
 
