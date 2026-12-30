@@ -83,6 +83,6 @@ export class Pasting {
     const { work } = this.around
     if (!work.editor || work.editor.state.readOnly) return
     onOwnLine(work.editor, `${pictureWords(path, '0.7', '')}\n`)
-    needs(work, 'graphicx')
+    needs(this.around, 'graphicx')
   }
 }

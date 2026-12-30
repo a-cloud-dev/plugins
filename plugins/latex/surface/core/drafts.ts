@@ -1,8 +1,8 @@
 import { Annotation, EditorState, type Text } from '@codemirror/state'
 import { remarking } from '../editor/choosing.ts'
 import { marked } from '../editor/marked.ts'
-import { others } from '../editor/others.ts'
-import { proposed, proposing } from '../editor/proposal.ts'
+import { others, othersIn, setOthers } from '../editor/others.ts'
+import { facingAt, proposed, proposing } from '../editor/proposal.ts'
 import { setup } from '../editor/setup.ts'
 import { macrosOf, type Macros } from '../rich/formulas.ts'
 import { Pictures } from '../rich/pictures.ts'
@@ -23,6 +23,13 @@ export function placeOf(work: Workspace): Place | null {
   const { state } = work.editor
   const doc = proposed(state)?.base ?? state.doc
   return { path: entry.path, line: doc.lineAt(work.based(state.selection.main.head)).number }
+}
+
+const mayType = ({ seen, room }: Workspace): boolean => (seen.get().isSuggesting ? mayRemark(seen.get()) : room.mayWrite)
+
+export function showPeople({ people, room, editor }: Workspace, shown: string | null): void {
+  const there = othersIn(people.get()).filter(({ file, seat }) => file === shown && seat !== room.seat).map((one) => ({ ...one, from: facingAt(editor?.state, one.from), to: facingAt(editor?.state, one.to) }))
+  editor?.dispatch({ effects: setOthers.of(there) })
 }
 
 export const theirs = Annotation.define<boolean>()
@@ -73,7 +80,7 @@ export class Drafts {
     const kin = this.kin(id)
     const state = EditorState.create({
       doc: held?.total.apply(held.base) ?? doc,
-      extensions: [EditorState.changeFilter.of((change) => change.annotation(theirs) === true || !work.room.leftOver.includes(id)), setup(project, locale, work.room.mayWrite || seen.isSuggesting, kin), proposing(held), others, marked(work.talk.choose), mayRemark(seen) ? remarking(locale, work.talk.begin) : []],
+      extensions: [EditorState.changeFilter.of((change) => !change.docChanged || change.annotation(theirs) === true || (mayType(work) && !work.room.leftOver.includes(id))), setup(project, locale, work.room.mayWrite || seen.isSuggesting, kin), proposing(held), others, marked(work.talk.choose), mayRemark(seen) ? remarking(locale, work.talk.begin) : []],
     })
     return kin ? state.update(pastFront(state)).state : state
   }

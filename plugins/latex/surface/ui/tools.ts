@@ -73,7 +73,7 @@ export class Tools {
     if (!answer) return
     const { path, wide, caption } = answer.values
     onOwnLine(view, `${pictureWords(path, wide, caption.trim())}\n`)
-    needs(work, 'graphicx')
+    needs(this.around, 'graphicx')
   }
 
   private async choose(title: Words, label: Words, choices: Record<string, string>): Promise<string | null> {
@@ -108,7 +108,7 @@ export class Tools {
     const address = answer.values.address.trim().replace(/[%#]/g, '\\$&')
     const insert = answer.values.words.trim() ? `\\href{${address}}{${answer.values.words.trim()}}` : `\\url{${address}}`
     view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, userEvent: 'input' })
-    needs(this.around.work, 'hyperref')
+    needs(this.around, 'hyperref')
   }
 
   private async count(): Promise<void> {

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { hereIn, list, mark, onOwnLine, packageChange, putSymbol, setHeading, tableWords } from '../editor/inserting.ts'
+import { hereIn, list, mark, onOwnLine, putSymbol, setHeading, tableWords } from '../editor/inserting.ts'
 import { gridOf } from '../rich/table.ts'
 import { begun, type Typing } from './typing.ts'
 
@@ -32,12 +32,6 @@ test('what is put in stands on its own line', () => {
   expect(done('Te|xt\nmore', (view) => onOwnLine(view, 'X'))).toBe('Text\nX|\nmore')
   const grid = gridOf(tableWords(3, 2).split('\n').slice(2, -1).join('\n').trim())
   expect(grid?.rows.map((row) => row.length)).toEqual([3, 3])
-})
-
-test('a package is asked for once', () => {
-  const source = '\\documentclass{article}\n\\usepackage[a]{graphicx,amsmath}\n\\begin{document}'
-  expect(packageChange(source, 'graphicx')).toBeNull()
-  expect(packageChange(source, 'hyperref')).toEqual({ at: source.indexOf('\\begin'), words: '\\usepackage{hyperref}\n' })
 })
 
 test('a symbol gets its dollars only outside a formula', () => {

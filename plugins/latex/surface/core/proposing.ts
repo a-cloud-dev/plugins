@@ -1,5 +1,6 @@
 import type { ChangeSet, Text } from '@codemirror/state'
 import { narrowed, proposalOf, touches, wideHunks, type Hunk, type Proposal, type Wide } from './hunks.ts'
+import { mayWrite } from './given.ts'
 import { bytesOf } from './pieces.ts'
 import { quoteOf, placeOf, type Remark } from './remarks.ts'
 import type { Workspace } from './workspace.ts'
@@ -77,6 +78,12 @@ export class Proposing {
   soon(): void {
     if (this.timer !== null) window.clearTimeout(this.timer)
     this.timer = window.setTimeout(() => void this.settle(), REST_MS)
+  }
+
+  readonly turn = async (): Promise<void> => {
+    const { isSuggesting } = this.work.seen.get()
+    if (isSuggesting) await this.settle()
+    if (mayWrite(this.work.seen.get())) this.work.suggest(!isSuggesting)
   }
 
   async settle(): Promise<void> {

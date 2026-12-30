@@ -121,7 +121,7 @@ function Desk({ filing }: { filing: Filing }) {
       rich: () => (work.turnRich(), work.focus(), tools.tellHere()),
       keep: () => void filing.keep(),
       count: () => void tools.run('count', ''),
-      suggest: () => void work.turnSuggesting(),
+      suggest: () => void work.proposing.turn(),
       draft: () => runner.turn('isDraft'),
       larger: () => letters.turn(1),
       smaller: () => letters.turn(-1),

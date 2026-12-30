@@ -2,7 +2,6 @@ import type { LiveMember, SurfaceArea } from '@a-cloud/ui/surface'
 import { ChangeSet, EditorState, type Text, Transaction, type TransactionSpec } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { redoDepth, undoDepth } from '@codemirror/commands'
-import { othersIn, setOthers } from '../editor/others.ts'
 import { toLine, toPlace } from '../editor/going.ts'
 import { basedAt, facingAt, proposed, setProposal } from '../editor/proposal.ts'
 import type { Facts } from '../editor/scan.ts'
@@ -11,7 +10,7 @@ import { pastFront } from '../rich/shown.ts'
 import type { Source } from '../tex/typesetter.ts'
 import { given, mayWrite, type Entry, type Given } from './given.ts'
 import { rebased, type Proposal } from './hunks.ts'
-import { Drafts, placeOf, theirs, type Place } from './drafts.ts'
+import { Drafts, placeOf, showPeople, theirs, type Place } from './drafts.ts'
 import { heardBeside } from './beside.ts'
 import { Asking } from './asking.ts'
 import { Readers } from './mentions.ts'
@@ -57,7 +56,7 @@ export class Workspace {
       onState: () => this.tellSaving(),
       onPeople: (members) => {
         this.people.set(members)
-        this.showPeople()
+        showPeople(this, this.shown)
       },
       onSignal: (from, data) => heardBeside(this, from, data),
       onSettled: (wrote) => surface.send('save', { wrote }),
@@ -137,12 +136,6 @@ export class Workspace {
     this.tellSaving()
   }
 
-  readonly turnSuggesting = async (): Promise<void> => {
-    const { isSuggesting } = this.seen.get()
-    if (isSuggesting) await this.proposing.settle()
-    if (mayWrite(this.seen.get())) this.suggest(!isSuggesting)
-  }
-
   turnRich(isRich = !this.seen.get().isRich): void {
     if (this.seen.get().isRich === isRich) return
     this.keep()
@@ -186,7 +179,7 @@ export class Workspace {
     this.editor.setState(state)
     this.tellPlace()
     this.tellDepth()
-    this.showPeople()
+    showPeople(this, this.shown)
     this.talk.mark()
   }
 
@@ -197,18 +190,19 @@ export class Workspace {
   }
 
   readonly heard = (transactions: readonly Transaction[]): void => {
-    for (const transaction of transactions) {
-      if (transaction.docChanged && !transaction.annotation(theirs) && this.shown !== null) {
-        if (proposed(transaction.startState)) this.proposing.soon()
-        else (this.room.edit(this.shown, transaction.changes), this.talk.moved(this.shown, transaction.changes))
-      }
-    }
+    for (const one of transactions) if (one.docChanged && !one.annotation(theirs) && this.shown !== null) this.passOn(this.shown, one)
     if (transactions.some(({ docChanged }) => docChanged)) this.changed()
     if (transactions.some(({ selection, docChanged }) => selection || docChanged)) {
       this.tellPlace()
       this.moved()
     }
     this.tellDepth()
+  }
+
+  private passOn(id: string, { startState, changes }: Transaction): void {
+    if (proposed(startState)) return this.proposing.soon()
+    this.room.edit(id, changes)
+    this.talk.moved(id, changes)
   }
 
   private follow(file: string, changes: ChangeSet | null): void {
@@ -245,17 +239,24 @@ export class Workspace {
     }
   }
 
-  write(id: string, changes: ChangeSet): void {
-    if (changes.empty) return
-    if (this.seen.get().isSuggesting) {
-      this.room.edit(id, changes)
-      return this.arrived([{ file: id, changes }])
-    }
-    if (this.shown === id) return void this.editor?.dispatch({ changes, userEvent: 'input.replace' })
-    const state = this.states.get(id)
-    if (state) this.states.set(id, state.update({ changes }).state)
-    this.room.edit(id, changes)
+  written(id: string): EditorState | undefined {
+    return this.shown === id ? this.editor?.state : this.stateOf(id)
+  }
+
+  type(id: string, changes: ChangeSet): void {
+    const change = this.written(id)?.update({ changes, userEvent: 'input.replace' })
+    if (!change?.docChanged || change.startState.readOnly) return
+    if (this.shown === id) return void this.editor?.dispatch(change)
+    this.states.set(id, change.state)
+    this.passOn(id, change)
     this.changed()
+  }
+
+  write(id: string, changes: ChangeSet): void {
+    if (!this.seen.get().isSuggesting) return this.type(id, changes)
+    if (changes.empty || !this.room.mayWrite) return
+    this.room.edit(id, changes)
+    this.arrived([{ file: id, changes }])
   }
 
   go(path: string, line: number, near = ''): void {
@@ -268,11 +269,6 @@ export class Workspace {
   point(id: string, head: number): void {
     this.open(id)
     if (this.editor && this.shown === id) toPlace(this.editor, facingAt(this.editor.state, head))
-  }
-
-  private showPeople(): void {
-    const there = othersIn(this.people.get()).filter(({ file, seat }) => file === this.shown && seat !== this.room.seat).map((one) => ({ ...one, from: facingAt(this.editor?.state, one.from), to: facingAt(this.editor?.state, one.to) }))
-    this.editor?.dispatch({ effects: setOthers.of(there) })
   }
 
   readonly place = (): Place | null => placeOf(this)

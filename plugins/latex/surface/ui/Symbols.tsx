@@ -8,7 +8,8 @@ import { Key } from './Key.tsx'
 import { needs } from './needing.ts'
 
 export function Symbols({ onClose, onPut }: { onClose: () => void; onPut: () => void }) {
-  const { work, tell } = useAround()
+  const around = useAround()
+  const { work, tell } = around
   const say = useWords()
   const field = useRef<HTMLInputElement>(null)
   const [words, setWords] = useState('')
@@ -19,7 +20,7 @@ export function Symbols({ onClose, onPut }: { onClose: () => void; onPut: () => 
     const view = work.editor
     if (!view || active === null || view.state.readOnly) return tell(say(['Open a text you may write in first.', 'Öffne zuerst einen Text, in dem du schreiben darfst.']))
     putSymbol(view, command)
-    if (name) needs(work, name)
+    if (name) needs(around, name)
     onPut()
     view.focus()
   }

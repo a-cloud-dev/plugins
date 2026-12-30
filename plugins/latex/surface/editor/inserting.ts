@@ -131,10 +131,3 @@ export function tableWords(columns: number, rows: number): string {
   const line = `  ${Array.from({ length: columns }, () => '').join(' & ').trim() || '~'} \\\\`
   return ['\\begin{table}[ht]', '  \\centering', `  \\begin{tabular}{${'l'.repeat(columns)}}`, '  \\hline', line, '  \\hline', ...Array.from({ length: Math.max(0, rows - 1) }, () => line), '  \\hline', '  \\end{tabular}', '\\end{table}'].join('\n')
 }
-
-export function packageChange(source: string, name: string): { at: number; words: string } | null {
-  const loads = new RegExp(`\\\\(?:usepackage|RequirePackage)\\s*(?:\\[[^\\]]*\\])?\\{[^}]*\\b${name}\\b[^}]*\\}`)
-  if (loads.test(source)) return null
-  const all = [...source.matchAll(/^[^%\n]*\\usepackage[^\n]*\n/gm)].at(-1) ?? /^[^%\n]*\\documentclass[^\n]*\n/m.exec(source)
-  return all ? { at: all.index + all[0].length, words: `\\usepackage{${name}}\n` } : null
-}

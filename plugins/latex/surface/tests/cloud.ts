@@ -19,12 +19,13 @@ export class Cloud {
   constructor(
     private readonly start: string,
     private readonly most = MOST_TAKEN,
+    private readonly mayWrite = true,
   ) {}
 
   readonly live: SurfaceArea['live'] = {
     join: (_kind, _id, handlers) => {
       this.handlers = handlers
-      handlers.onSnapshot?.({ version: 0, write: true, snapshot: { version: 0, data: this.start } })
+      handlers.onSnapshot?.({ version: 0, write: this.mayWrite, snapshot: { version: 0, data: this.start } })
       return Promise.resolve(this.room)
     },
   }
