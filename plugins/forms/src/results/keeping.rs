@@ -5,7 +5,7 @@ use acloud::files::{self, Entry};
 use acloud::prelude::*;
 
 use super::export::{self, Kind};
-use super::{asked, held};
+use super::{Only, asked, held};
 use crate::language::refuse;
 use crate::tables::{Copied, Follower, Form, NewCopied, NewFollower};
 
@@ -16,6 +16,8 @@ const FILES_AT_ONCE: i64 = 10;
 pub struct Place {
     pub folder: String,
     pub kind: Kind,
+    #[serde(flatten)]
+    pub only: Only,
 }
 
 #[data]
@@ -105,7 +107,7 @@ fn told(entry: Entry, more: bool) -> Kept {
 
 pub fn save(id: Id, place: &Place) -> Result<Kept> {
     let form = held(id)?.form;
-    let made = export::made(&form, &asked(&form), place.kind)?;
+    let made = export::made(&form, &asked(&form), place.kind, &place.only)?;
     Ok(told(put(&place.folder, &made.name, &made)?, false))
 }
 
@@ -153,7 +155,7 @@ fn copy_files(folder: &str, waiting: &Waiting) -> Result<Vec<Id>> {
 }
 
 fn write(form: &Form, before: Option<&Follower>, wanted: Wish) -> Result<Kept> {
-    let made = export::made(form, &asked(form), Kind::Xlsx)?;
+    let made = export::made(form, &asked(form), Kind::Xlsx, &Only::default())?;
     let entry = match before.and_then(|held| held.file.as_deref()) {
         Some(node) => files::get(node)?.replace(&made)?,
         None => put(&wanted.folder, &made.name, &made)?,

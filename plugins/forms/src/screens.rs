@@ -10,7 +10,7 @@ mod handlers {
     use crate::change::Change;
     use crate::paper::Rules;
     use crate::replies::Points;
-    use crate::results::{ExportKind, Place, ResultsInput, Wish};
+    use crate::results::{ExportKind, Only, Place, ResultsInput, Wish};
     use crate::sending::Filled;
     use crate::sharing::Given;
     use crate::views::{self, HomeInput};
@@ -51,6 +51,16 @@ mod handlers {
     #[get("/forms/{id}/look", read_only)]
     fn look(id: Id) -> Result<Answer> {
         brands::dressed(id, pictures::shown(id, show(&views::look(id)?)?)?)
+    }
+
+    #[data]
+    struct FromFiles {
+        file: String,
+    }
+
+    #[post("/forms/{id}/pictures/taken")]
+    fn take_picture(id: Id, input: Json<FromFiles>) -> Result<Answer> {
+        data(&editing::take_picture(id, &input.file)?)
     }
 
     #[put("/forms/{id}/paper")]
@@ -152,11 +162,20 @@ mod handlers {
     #[data]
     struct Wanted {
         kind: ExportKind,
+        #[serde(flatten)]
+        only: Only,
     }
 
     #[get("/forms/{id}/export")]
     fn export(id: Id, input: Query<Wanted>) -> Result<Answer> {
-        results::exported(id, input.kind)
+        let wanted = input.0;
+        results::exported(id, wanted.kind, wanted.only)
+    }
+
+    #[get("/forms/{id}/export/fits", read_only)]
+    fn export_fits(id: Id, input: Query<Only>) -> Result<Answer> {
+        results::fits(id, &input)?;
+        data(&true)
     }
 
     #[get("/forms/{id}/people", read_only)]

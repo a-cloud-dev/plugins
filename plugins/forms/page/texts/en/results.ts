@@ -39,4 +39,5 @@ export const results = {
   'results.times': '{n} times',
   'results.times.one': 'Once',
   'results.more': 'Show more',
+  'filter.told': 'Downloads and files you save hold only these answers.',
 }

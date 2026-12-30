@@ -58,8 +58,8 @@ export type Bar = { label: string; count: number }
 export type Lane = { label: string; counts: Array<number> }
 export type Mark = { item: string; title: string; said: string; points: number | null; of: number; rights: Array<string>; words: string }
 
-export type GetPath = '/' | `/a/${string}` | '/brands' | `/brands/${string}/people` | `/f/${string}` | '/for-me' | `/forms/${string}` | `/forms/${string}/answers` | `/forms/${string}/export` | `/forms/${string}/look` | `/forms/${string}/people` | `/forms/${string}/people/find` | `/forms/${string}/settings` | '/people'
-export type PostPath = `/a/${string}/say` | '/brands' | `/f/${string}` | '/forms' | `/forms/${string}/back` | `/forms/${string}/copy` | `/forms/${string}/design` | `/forms/${string}/pictures` | `/forms/${string}/remind` | `/forms/${string}/save` | `/forms/${string}/table`
+export type GetPath = '/' | `/a/${string}` | '/brands' | `/brands/${string}/people` | `/f/${string}` | '/for-me' | `/forms/${string}` | `/forms/${string}/answers` | `/forms/${string}/export` | `/forms/${string}/export/fits` | `/forms/${string}/look` | `/forms/${string}/people` | `/forms/${string}/people/find` | `/forms/${string}/settings` | '/people'
+export type PostPath = `/a/${string}/say` | '/brands' | `/f/${string}` | '/forms' | `/forms/${string}/back` | `/forms/${string}/copy` | `/forms/${string}/design` | `/forms/${string}/pictures` | `/forms/${string}/pictures/taken` | `/forms/${string}/remind` | `/forms/${string}/save` | `/forms/${string}/table`
 export type PutPath = `/a/${string}/points` | `/brands/${string}` | `/brands/${string}/logo` | `/brands/${string}/people` | `/brands/${string}/picture` | `/brands/${string}/standard` | `/brands/${string}/wide` | `/forms/${string}/approvers` | `/forms/${string}/brand` | `/forms/${string}/paper` | `/forms/${string}/people` | `/forms/${string}/rules` | `/forms/${string}/state` | `/forms/${string}/table` | `/forms/${string}/tell` | `/forms/${string}/wide`
 export type DeletePath = `/bin/${string}` | `/brands/${string}` | `/forms/${string}` | `/forms/${string}/answers/${string}` | `/forms/${string}/table`
 

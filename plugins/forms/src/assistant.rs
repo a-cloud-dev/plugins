@@ -3,7 +3,7 @@ use acloud::prelude::*;
 use acloud::tools::Outcome;
 
 use crate::results::summary::{self, Summed};
-use crate::results::{self, asked};
+use crate::results::{self, Only, asked};
 use crate::tables::{Form, Results};
 use crate::{for_me, rights, sending, views};
 
@@ -130,7 +130,7 @@ fn summed(one: &Summed) -> String {
 
 fn summary_of(id: Id) -> Result<Outcome> {
     let form = results::held(id)?.form;
-    let questions = summary::of(&form, &asked(&form), |_| true)?;
+    let questions = summary::of(&form, &asked(&form), &Only::default())?;
     let form = known(&form)?;
     let mut lines = vec![line(&form)];
     lines.extend(questions.iter().map(summed));

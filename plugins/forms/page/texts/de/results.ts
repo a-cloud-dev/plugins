@@ -39,4 +39,5 @@ export const results = {
   'results.times': '{n}-mal',
   'results.times.one': 'Einmal',
   'results.more': 'Mehr zeigen',
+  'filter.told': 'Beim Herunterladen und Speichern sind nur diese Antworten dabei.',
 }

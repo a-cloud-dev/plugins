@@ -31,7 +31,7 @@ export function Answers({ frame, part, names, total, from, item, is, items, link
   const path = get(`/forms/${frame.id}/answers`)
   const isList = part === 'list'
   const show = (next: string, start = 0, filter = { item, is }) => void visit('get', path, { part: next, from: start, ...filter })
-  const keeping = useKeeping(frame.id, act, linked)
+  const keeping = useKeeping(frame.id, act, linked, { item, is })
   const sorts = items.filter(({ kind }) => hasOptions(kind) || kind === 'scale' || kind === 'stars')
   const sorted = sorts.find(({ id }) => id === item)
   const picks = sorted ? picksOf(sorted, t('ask.other')) : []
@@ -57,7 +57,7 @@ export function Answers({ frame, part, names, total, from, item, is, items, link
           <Text size="large">{many('results.count', total)}</Text>
           <Row gap={3} wrap>
             <Select label={t('tab.answers')} value={isList ? 'list' : ''} options={[{ value: '', label: t('results.summary') }, { value: 'list', label: t('results.list') }]} onChange={(next) => show(next)} />
-            <SaveMenu form={frame.id} keeping={keeping} hasFiles={items.some(({ kind }) => kind === 'file')} isLinked={linked !== null} />
+            <SaveMenu act={act} form={frame.id} keeping={keeping} only={{ item, is }} hasFiles={items.some(({ kind }) => kind === 'file')} isLinked={linked !== null} />
           </Row>
           <KeptNote keeping={keeping} />
           {linked === null ? null : <LinkedTable form={frame.id} linked={linked} act={act} />}
@@ -67,6 +67,7 @@ export function Answers({ frame, part, names, total, from, item, is, items, link
               {sorted ? <Select label={t('filter.is')} value={is} options={[{ value: '', label: t('filter.any') }, ...picks]} onChange={(next) => show(part, 0, { item, is: next })} /> : null}
             </Row>
           )}
+          {isPicked ? <Text tone="muted" size="small">{t('filter.told')}</Text> : null}
           {isList ? (
             <List label={t('tab.answers')}>
               {rows.map((row) => (

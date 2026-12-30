@@ -1,17 +1,20 @@
 use acloud::blobs::{self, Blob};
 use acloud::prelude::*;
 
-use super::excel::{self, Cell, Sheet};
-use super::{each, name_of, names_of, words_of};
-use crate::language::{Speaker, pick};
+use super::excel::{self, Cell};
+use super::picking::{self, each};
+use super::{Only, name_of, names_of, words_of};
+use crate::language::{Speaker, pick, refuse};
 use crate::paper::{Item, Kind as Asked};
 use crate::quiz;
-use crate::tables::Form;
+use crate::tables::{Answer, Form};
 use crate::work::jobs;
 
 const EXCEL: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const MINUTE: usize = 16;
 const MOST_NAME: usize = 80;
+const BYTES_FOR_A_CELL: i64 = 200;
+const MOST_BYTES: i64 = 15_000_000;
 const KEPT_SECONDS: i64 = 3600;
 
 #[data]
@@ -45,61 +48,50 @@ fn decision(german: bool, state: &str) -> &'static str {
     }
 }
 
-fn sheet(form: &Form, items: &[Item]) -> Result<Sheet> {
-    let german = Speaker::me()?.is_german();
-    let names = form.rules.names;
+fn head_of(form: &Form, items: &[Item], german: bool) -> Vec<String> {
     let mut head = Vec::new();
-    if names {
+    if form.rules.names {
         head.push(pick(german, "Name", "Name").to_owned());
         head.push(pick(german, "Gesendet (UTC)", "Sent (UTC)").to_owned());
     }
     head.extend(items.iter().map(|item| item.title.clone()));
-    let quiz = form.rules.quiz;
-    let approval = form.rules.approval;
-    if quiz {
+    if form.rules.quiz {
         head.push(pick(german, "Punkte", "Points").to_owned());
         head.push(pick(german, "Mögliche Punkte", "Possible points").to_owned());
     }
-    if approval {
+    if form.rules.approval {
         head.push(pick(german, "Genehmigung", "Approval").to_owned());
     }
-    let mut kept = Vec::new();
-    each(
-        form,
-        |_| true,
-        |answer| {
-            kept.push(answer.clone());
-            Ok(())
-        },
-    )?;
-    let known = names_of(kept.iter())?;
-    let row = |answer: &crate::tables::Answer| {
-        let mut row = Vec::new();
-        if names {
-            row.push(Cell::Text(name_of(&known, answer).unwrap_or_default()));
-            let at = answer.sent_at.map(minute);
-            row.push(Cell::Text(at.unwrap_or_default()));
-        }
-        row.extend(items.iter().map(|item| {
-            let value = answer.given.get(&item.id);
-            cell(
-                item,
-                value.map_or_else(String::new, |value| words_of(item, value)),
-            )
-        }));
-        if let Some(marks) = quiz::marks(form, &answer.given, &answer.by_hand) {
-            row.push(Cell::Number(f64::from(marks.got)));
-            row.push(Cell::Number(f64::from(marks.of)));
-        }
-        if approval {
-            row.push(Cell::Text(decision(german, &answer.state).to_owned()));
-        }
-        row
-    };
-    Ok(Sheet {
-        rows: kept.iter().map(row).collect(),
-        head,
-    })
+    head
+}
+
+fn row_of(
+    form: &Form,
+    items: &[Item],
+    known: &[(String, String)],
+    german: bool,
+    answer: &Answer,
+) -> Vec<Cell> {
+    let mut row = Vec::new();
+    if form.rules.names {
+        row.push(Cell::Text(name_of(known, answer).unwrap_or_default()));
+        row.push(Cell::Text(answer.sent_at.map(minute).unwrap_or_default()));
+    }
+    row.extend(items.iter().map(|item| {
+        let value = answer.given.get(&item.id);
+        cell(
+            item,
+            value.map_or_else(String::new, |value| words_of(item, value)),
+        )
+    }));
+    if let Some(marks) = quiz::marks(form, &answer.given, &answer.by_hand) {
+        row.push(Cell::Number(f64::from(marks.got)));
+        row.push(Cell::Number(f64::from(marks.of)));
+    }
+    if form.rules.approval {
+        row.push(Cell::Text(decision(german, &answer.state).to_owned()));
+    }
+    row
 }
 
 pub fn safe(text: &str) -> String {
@@ -109,20 +101,44 @@ pub fn safe(text: &str) -> String {
     format!("\"{mark}{text}\"")
 }
 
-fn csv(sheet: &Sheet) -> Vec<u8> {
-    let mut out = String::from("\u{feff}");
-    let head: Vec<String> = sheet.head.iter().map(|text| safe(text)).collect();
-    out.push_str(&head.join(";"));
-    out.push_str("\r\n");
-    for row in &sheet.rows {
-        let cells = row.iter().map(|cell| match cell {
-            Cell::Text(text) => safe(text),
-            Cell::Number(number) => number.to_string(),
-        });
-        out.push_str(&cells.collect::<Vec<_>>().join(";"));
-        out.push_str("\r\n");
+fn line(out: &mut String, row: &[Cell]) {
+    for (place, cell) in row.iter().enumerate() {
+        if place > 0 {
+            out.push(';');
+        }
+        match cell {
+            Cell::Text(text) => out.push_str(&safe(text)),
+            Cell::Number(number) => out.push_str(&number.to_string()),
+        }
     }
-    out.into_bytes()
+    out.push_str("\r\n");
+}
+
+fn written(form: &Form, items: &[Item], kind: Kind, only: &Only) -> Result<Vec<u8>> {
+    let german = Speaker::me()?.is_german();
+    let head = head_of(form, items, german);
+    let mut out = match kind {
+        Kind::Csv => {
+            let head: Vec<String> = head.iter().map(|text| safe(text)).collect();
+            format!("\u{feff}{}\r\n", head.join(";"))
+        }
+        Kind::Xlsx => excel::begun(&head),
+    };
+    each(form, only, |answers| {
+        let known = names_of(answers.iter())?;
+        for answer in answers {
+            let row = row_of(form, items, &known, german, answer);
+            match kind {
+                Kind::Csv => line(&mut out, &row),
+                Kind::Xlsx => excel::row(&mut out, &row)?,
+            }
+        }
+        Ok(())
+    })?;
+    match kind {
+        Kind::Csv => Ok(out.into_bytes()),
+        Kind::Xlsx => excel::ended(out),
+    }
 }
 
 fn file_name(title: &str, ending: &str) -> String {
@@ -133,11 +149,24 @@ fn file_name(title: &str, ending: &str) -> String {
     format!("{name}.{ending}")
 }
 
-pub fn made(form: &Form, items: &[Item], kind: Kind) -> Result<Blob> {
-    let sheet = sheet(form, items)?;
-    let (bytes, ending, media) = match kind {
-        Kind::Csv => (csv(&sheet), "csv", "text/csv"),
-        Kind::Xlsx => (excel::of(&sheet)?, "xlsx", EXCEL),
+pub fn fits(form: &Form, items: &[Item], only: &Only) -> Result<()> {
+    let (count, bytes) = picking::size(form.id, only)?;
+    let cells = count.saturating_mul(i64::try_from(items.len()).unwrap_or(i64::MAX));
+    if cells.saturating_mul(BYTES_FOR_A_CELL).saturating_add(bytes) <= MOST_BYTES {
+        return Ok(());
+    }
+    Err(refuse(
+        "This is too much for one file. Choose only certain answers and save them in parts.",
+        "Das ist zu viel für eine Datei. Wähle nur bestimmte Antworten und speichere sie in Teilen.",
+    ))
+}
+
+pub fn made(form: &Form, items: &[Item], kind: Kind, only: &Only) -> Result<Blob> {
+    fits(form, items, only)?;
+    let bytes = written(form, items, kind, only)?;
+    let (ending, media) = match kind {
+        Kind::Csv => ("csv", "text/csv"),
+        Kind::Xlsx => ("xlsx", EXCEL),
     };
     let mut file = blobs::create(&file_name(&form.title, ending), media)?;
     for part in bytes.chunks(256 * 1024) {
@@ -146,8 +175,8 @@ pub fn made(form: &Form, items: &[Item], kind: Kind) -> Result<Blob> {
     file.finish()
 }
 
-pub fn for_download(form: &Form, items: &[Item], kind: Kind) -> Result<Blob> {
-    let made = made(form, items, kind)?;
+pub fn for_download(form: &Form, items: &[Item], kind: Kind, only: &Only) -> Result<Blob> {
+    let made = made(form, items, kind, only)?;
     made.keep()?;
     let gone = Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() + KEPT_SECONDS);
     jobs::DROP_EXPORT.at(gone).enqueue(&made.id)?;

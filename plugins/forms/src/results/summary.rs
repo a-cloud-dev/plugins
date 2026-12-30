@@ -1,15 +1,72 @@
 use std::collections::BTreeMap;
 
+use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::{each, words_of};
-use crate::answer::Value;
+use super::Only;
+use super::picking::fitting;
 use crate::paper::{Item, Kind, OTHER};
-use crate::tables::{Answer, Form};
+use crate::tables::Form;
 
 const MOST_WORDS: usize = 20;
-const MOST_KNOWN: usize = 1000;
-const MOST_BARS: usize = 50;
+const MOST_WORDS_IN_ALL: usize = 800;
+
+const COUNTS: &str = fitting!(
+    r#"WITH "part" AS (SELECT "key" AS "item", "held"."given" -> "key" AS "said" FROM (SELECT "given""#,
+    r#") AS "held", jsonb_array_elements_text($4::jsonb) AS "key"
+        WHERE "held"."given" -> "key" IS NOT NULL)
+    SELECT "item", 'answered', '', count(*) FROM "part" GROUP BY "item"
+    UNION ALL
+    SELECT "item", 'pick', "pick", count(*) FROM "part",
+        jsonb_array_elements_text("said" -> 'picks') AS "pick" GROUP BY "item", "pick"
+    UNION ALL
+    SELECT "item", 'pick', "row" ->> 1 || '.' || "pick", count(*) FROM "part",
+        jsonb_array_elements($5::jsonb) AS "row",
+        jsonb_array_elements_text("said" -> 'lines' -> ("row" ->> 1)) AS "pick"
+        WHERE "row" ->> 0 = "item" GROUP BY "item", "row" ->> 1, "pick"
+    UNION ALL
+    SELECT "item", 'step', "said" ->> 'number', count(*) FROM "part"
+        WHERE "said" -> 'number' IS NOT NULL GROUP BY "item", "said" ->> 'number'
+    UNION ALL
+    SELECT "item", 'pick', 'other', count(*) FROM "part"
+        WHERE "said" -> 'other' IS NOT NULL GROUP BY "item""#
+);
+
+const NUMBERS: &str = fitting!(
+    r#"WITH "part" AS (SELECT "key" AS "item", btrim("held"."given" -> "key" ->> 'text') AS "text"
+        FROM (SELECT "given""#,
+    r#") AS "held", jsonb_array_elements_text($4::jsonb) AS "key"
+        WHERE "held"."given" -> "key" -> 'text' IS NOT NULL),
+    "known" AS (SELECT "item", "text", count(*) AS "times",
+        CASE WHEN "text" ~ '^-?[0-9]{1,30}([.][0-9]{1,30})?$' THEN "text"::numeric ELSE 0 END AS "number"
+        FROM "part" GROUP BY "item", "text"),
+    "placed" AS (SELECT *, row_number() OVER (PARTITION BY "item" ORDER BY "number", "text") AS "place",
+        (sum("number" * "times") OVER (PARTITION BY "item"))::double precision AS "sum" FROM "known")
+    SELECT "item", "text", "times", "sum" FROM "placed" WHERE "place" <= 50 ORDER BY "item", "place""#
+);
+
+const WORDS: &str = fitting!(
+    r#"WITH "part" AS (SELECT "id", "code", "item", CASE
+            WHEN "said" ->> 'other' <> '' THEN "said" ->> 'other'
+            WHEN NOT $5::jsonb ? "item" THEN ''
+            WHEN "said" -> 'place' IS NOT NULL THEN concat_ws(', ',
+                nullif(btrim("said" -> 'place' ->> 'street'), ''),
+                nullif(btrim(concat_ws(' ', btrim("said" -> 'place' ->> 'postcode'),
+                    btrim("said" -> 'place' ->> 'city'))), ''),
+                nullif(btrim("said" -> 'place' ->> 'country'), ''))
+            WHEN "said" -> 'files' IS NOT NULL THEN
+                (SELECT string_agg("file" ->> 'name', ', ') FROM jsonb_array_elements("said" -> 'files') AS "file")
+            ELSE btrim("said" ->> 'text', $8) END AS "words"
+        FROM (SELECT "held"."id", "held"."code", "key" AS "item", "held"."given" -> "key" AS "said"
+            FROM (SELECT "id", "code", "given""#,
+    r#") AS "held", jsonb_array_elements_text($4::jsonb) AS "key"
+            WHERE "held"."given" -> "key" IS NOT NULL) AS "one"),
+    "known" AS (SELECT "item", "words", count(*) AS "times", row_number() OVER (PARTITION BY "item"
+        ORDER BY count(*) DESC, CASE WHEN $6 THEN max("id") END DESC, max("code") DESC) AS "place"
+        FROM "part" WHERE "words" <> '' GROUP BY "item", "words")
+    SELECT "item", CASE WHEN length("words") > 500 THEN left("words", 500) || '…' ELSE "words" END, "times"
+        FROM "known" WHERE "place" <= $7 ORDER BY "item", "place""#
+);
 
 #[data]
 pub struct Bar {
@@ -40,63 +97,15 @@ struct Tally {
     answered: u32,
     counts: BTreeMap<String, u32>,
     total: f64,
-    words: BTreeMap<String, (u32, usize)>,
+    numbers: Vec<Bar>,
+    words: Vec<Bar>,
+}
+
+fn small(count: i64) -> u32 {
+    u32::try_from(count).unwrap_or(u32::MAX)
 }
 
 impl Tally {
-    fn add(&mut self, key: String) {
-        *self.counts.entry(key).or_default() += 1;
-    }
-
-    fn hear(&mut self, words: String) {
-        let place = self.words.len();
-        if let Some((times, _)) = self.words.get_mut(&words) {
-            *times += 1;
-        } else if place < MOST_KNOWN {
-            self.words.insert(words, (1, place));
-        }
-    }
-
-    fn heard(self) -> Vec<Bar> {
-        let mut heard: Vec<(String, (u32, usize))> = self.words.into_iter().collect();
-        heard.sort_by_key(|(_, (times, place))| (std::cmp::Reverse(*times), *place));
-        let bar = |(label, (count, _))| Bar { label, count };
-        heard.into_iter().take(MOST_WORDS).map(bar).collect()
-    }
-
-    fn take(&mut self, item: &Item, value: &Value) {
-        self.answered += 1;
-        for pick in &value.picks {
-            self.add(pick.clone());
-        }
-        for (row, picks) in &value.lines {
-            for pick in picks {
-                self.add(format!("{row}.{pick}"));
-            }
-        }
-        if let Some(number) = value.number {
-            self.total += f64::from(number);
-            self.add(number.to_string());
-        }
-        if item.kind == Kind::Number {
-            let text = value.text.as_deref().unwrap_or_default().trim();
-            self.total += text.parse::<f64>().unwrap_or_default();
-            self.add(text.to_owned());
-        }
-        if value.other.is_some() {
-            self.add(OTHER.to_owned());
-        }
-        let own = value.other.clone().filter(|own| !own.is_empty());
-        let is_open = matches!(
-            item.kind,
-            Kind::Short | Kind::Long | Kind::Date | Kind::Time | Kind::Address | Kind::File
-        );
-        let words = own.or_else(|| is_open.then(|| words_of(item, value)));
-        if let Some(words) = words.filter(|words| !words.is_empty()) {
-            self.hear(words);
-        }
-    }
-
     fn count(&self, key: &str) -> u32 {
         self.counts.get(key).copied().unwrap_or_default()
     }
@@ -125,17 +134,6 @@ impl Tally {
                     .map(|step| bar(step.to_string(), &step.to_string()))
                     .collect()
             }
-            Kind::Number => {
-                let mut keys: Vec<&String> = self.counts.keys().collect();
-                keys.sort_by(|one, other| {
-                    let number = |text: &str| text.parse::<f64>().unwrap_or_default();
-                    number(one).total_cmp(&number(other))
-                });
-                keys.into_iter()
-                    .take(MOST_BARS)
-                    .map(|key| bar(key.clone(), key))
-                    .collect()
-            }
             _ => Vec::new(),
         }
     }
@@ -157,19 +155,87 @@ impl Tally {
     }
 }
 
-pub fn of(form: &Form, items: &[Item], fits: impl Fn(&Answer) -> bool) -> Result<Vec<Summed>> {
-    let mut tallies: Vec<Tally> = items.iter().map(|_| Tally::default()).collect();
-    each(form, fits, |answer| {
-        for (item, tally) in items.iter().zip(&mut tallies) {
-            if let Some(value) = answer.given.get(&item.id) {
-                tally.take(item, value);
-            }
+fn ids_of(items: &[Item], is_wanted: impl Fn(Kind) -> bool) -> Json<Vec<String>> {
+    let wanted = items.iter().filter(|item| is_wanted(item.kind));
+    Json(wanted.map(|item| item.id.clone()).collect())
+}
+
+fn rows_of(items: &[Item]) -> Json<Vec<(String, String)>> {
+    let pair = |item: &Item| {
+        let id = item.id.clone();
+        let rows = item.rows.clone().into_iter();
+        rows.map(move |row| (id.clone(), row.id))
+    };
+    Json(items.iter().flat_map(pair).collect())
+}
+
+fn is_open(kind: Kind) -> bool {
+    matches!(
+        kind,
+        Kind::Short | Kind::Long | Kind::Date | Kind::Time | Kind::Address | Kind::File
+    )
+}
+
+fn tallied(form: &Form, items: &[Item], only: &Only) -> Result<BTreeMap<String, Tally>> {
+    let asked = |text| {
+        statement(text)
+            .bind(form.id)
+            .bind(only.item.clone())
+            .bind(only.is.clone())
+    };
+    let mut tallies: BTreeMap<String, Tally> = BTreeMap::new();
+    let counts: Vec<(String, String, String, i64)> = asked(COUNTS)
+        .bind(ids_of(items, |_| true))
+        .bind(rows_of(items))
+        .rows()?;
+    for (item, sort, key, count) in counts {
+        let tally = tallies.entry(item).or_default();
+        let count = small(count);
+        if sort == "answered" {
+            tally.answered = count;
+            continue;
         }
-        Ok(())
-    })?;
-    let summed = |(item, tally): (&Item, Tally)| {
+        if sort == "step" {
+            tally.total += key.parse::<f64>().unwrap_or_default() * f64::from(count);
+        }
+        tally.counts.insert(key, count);
+    }
+    let measured = ids_of(items, |kind| kind == Kind::Number);
+    if !measured.0.is_empty() {
+        let numbers: Vec<(String, String, i64, f64)> = asked(NUMBERS).bind(measured).rows()?;
+        for (item, label, count, total) in numbers {
+            let tally = tallies.entry(item).or_default();
+            tally.total = total;
+            let count = small(count);
+            tally.numbers.push(Bar { label, count });
+        }
+    }
+    let said = items.iter().filter(|item| is_open(item.kind) || item.other);
+    let most = MOST_WORDS
+        .min(MOST_WORDS_IN_ALL / said.count().max(1))
+        .max(1);
+    let words: Vec<(String, String, i64)> = asked(WORDS)
+        .bind(ids_of(items, |_| true))
+        .bind(ids_of(items, is_open))
+        .bind(form.rules.names)
+        .bind(i64::try_from(most).unwrap_or(1))
+        .bind(" \t\r\n".to_owned())
+        .rows()?;
+    for (item, label, count) in words {
+        let count = small(count);
+        let tally = tallies.entry(item).or_default();
+        tally.words.push(Bar { label, count });
+    }
+    Ok(tallies)
+}
+
+pub fn of(form: &Form, items: &[Item], only: &Only) -> Result<Vec<Summed>> {
+    let mut tallies = tallied(form, items, only)?;
+    let summed = |item: &Item| {
+        let tally = tallies.remove(&item.id).unwrap_or_default();
         let is_measured = matches!(item.kind, Kind::Scale | Kind::Stars | Kind::Number);
         let is_told = is_measured && tally.answered > 0;
+        let lanes = tally.lanes(item);
         let bars = if item.kind == Kind::Grid {
             item.rows
                 .iter()
@@ -178,19 +244,21 @@ pub fn of(form: &Form, items: &[Item], fits: impl Fn(&Answer) -> bool) -> Result
                     count: 0,
                 })
                 .collect()
+        } else if item.kind == Kind::Number {
+            tally.numbers
         } else {
             tally.bars(item)
         };
         Summed {
+            lanes,
             id: item.id.clone(),
             kind: item.kind,
             title: item.title.clone(),
             answered: tally.answered,
             average: is_told.then(|| tally.total / f64::from(tally.answered)),
             bars,
-            lanes: tally.lanes(item),
-            words: tally.heard(),
+            words: tally.words,
         }
     };
-    Ok(items.iter().zip(tallies).map(summed).collect())
+    Ok(items.iter().map(summed).collect())
 }

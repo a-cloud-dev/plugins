@@ -1,4 +1,4 @@
-import { Banner, Button, ColourField, FileField, List, ListItem, Popover, Row, Select, Stack, Text, TextField, TitleField, useState, useT, type Act } from '@a-cloud/ui'
+import { Banner, Button, ColourField, FileField, FilePicker, List, ListItem, Popover, Row, Select, Stack, Text, TextField, TitleField, useState, useT, type Act } from '@a-cloud/ui'
 import { Cover, Logo } from '../ask/Filling.tsx'
 import { post, put } from '../generated.ts'
 import { DESIGNS } from '../shared/designs.ts'
@@ -25,6 +25,10 @@ export function Look({ form, desk, act, canEdit, brand, brands }: Props) {
     const added = await act.ask<{ picture: number }>('post', post(`/forms/${form}/design`), { design: name })
     if (added) set({ picture: added.picture, position: 50 })
   }
+  const takeFile = async (file: number) => {
+    const added = await act.ask<{ picture: number }>('post', post(`/forms/${form}/pictures/taken`), { file: String(file) })
+    if (added) set({ picture: added.picture, position: 50 })
+  }
   const choose = (file: string) => take(file, (picture) => ({ picture, position: 50 }))
   const chooseLogo = (file: string) => take(file, (logo) => ({ logo }))
   const isKnown = brand === null || brands.some(({ id }) => id === brand.id)
@@ -34,6 +38,7 @@ export function Look({ form, desk, act, canEdit, brand, brands }: Props) {
     void act.run('put', put(`/forms/${form}/brand`), { brand: id === '' ? null : Number(id) })
   }
   const tools = canEdit ? { onChoose: (file: { id: string }) => void choose(file.id), onMove: (position: number) => set({ position: Math.round(position) }, 'position'), onRemove: () => set({ picture: null, colour: '' }) } : {}
+  const [isPicking, setPicking] = useState(false)
   const [isChoosing, setChoosing] = useState(false)
   const [isTold, setTold] = useState(head.intro !== '')
   const hasCover = head.picture !== null || head.colour !== ''
@@ -55,11 +60,13 @@ export function Look({ form, desk, act, canEdit, brand, brands }: Props) {
               <ColourField label={t('look.colour')} value={colourOf(head.colour)} options={NAMES.map((value) => ({ value, label: t(`colour.${value}`) }))} onChange={(name) => set({ colour: COLOURS[name] })} />
               <FileField label={t('look.logo')} accept="image/*" onChange={([file]) => (file ? void chooseLogo(file.id) : undefined)} />
               {head.logo === null ? null : <Button variant="outlined" onPress={() => set({ logo: null })}>{t('look.logo.away')}</Button>}
+              <Button variant="outlined" onPress={() => setPicking(true)}>{t('look.files')}</Button>
               <FileField label={t('look.picture')} accept="image/*" onChange={([file]) => (file ? void choose(file.id) : undefined)} />
             </Stack>
           </Popover>
         </Row>
       ) : null}
+      {canEdit ? <FilePicker label={t('look.files')} accept={["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif"]} open={isPicking} onClose={() => setPicking(false)} onChoose={({ id }) => void takeFile(Number(id))} /> : null}
       {canEdit && isChoosing ? (
         <List label={t('design')} tiles="row">
           {DESIGNS.map(({ name, signal }) => <ListItem key={name} title={t(`design.${name}`)} leading={[{ kind: 'sign', icon: 'picture', signal }]} onPress={() => void design(name)} />)}

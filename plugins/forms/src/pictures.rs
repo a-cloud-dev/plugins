@@ -1,7 +1,9 @@
 use std::collections::BTreeMap;
+use std::io::BufRead;
 
 use acloud::blobs::{self, Blob};
 use acloud::db::statement;
+use acloud::files;
 use acloud::pages::{Answer, Presentation};
 use acloud::prelude::*;
 
@@ -30,6 +32,36 @@ pub fn sound(sent: &[Blob]) -> Result<&Blob> {
         ));
     }
     Ok(file)
+}
+
+fn media_of(name: &str) -> &'static str {
+    let ending = name.rsplit_once('.').map(|(_, ending)| ending);
+    match ending.unwrap_or_default().to_lowercase().as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
+        "avif" => "image/avif",
+        _ => "",
+    }
+}
+
+pub fn from_files(file: &str) -> Result<Blob> {
+    let entry = files::get(file)?;
+    let mut content = entry.open()?;
+    content.media_type = media_of(&entry.name).to_owned();
+    sound(std::slice::from_ref(&content))?;
+    let mut copy = blobs::create(&entry.name, &content.media_type)?;
+    let mut source = content.reader();
+    loop {
+        let part = source.fill_buf()?;
+        let length = part.len();
+        if length == 0 {
+            return copy.finish();
+        }
+        copy.write(part)?;
+        source.consume(length);
+    }
 }
 
 pub fn take(form: Id, sent: &[Blob]) -> Result<Id> {

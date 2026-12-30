@@ -2,12 +2,13 @@ import { Button, Callout, FileLink, FilePicker, Menu, Row, Select, Stack, Switch
 import { get, post, put, remove } from '../generated.ts'
 
 export type Linked = { node: string; name: string; stale: boolean }
+export type Only = { item: string; is: string }
 type Kept = { node: string; name: string; more: boolean }
 type Wanted = 'xlsx' | 'csv' | 'table' | 'files'
 
 const isWanted = (id: string): id is Wanted => ['xlsx', 'csv', 'table', 'files'].includes(id)
 
-export function useKeeping(form: number, act: Act, linked: Linked | null) {
+export function useKeeping(form: number, act: Act, linked: Linked | null, only: Only) {
   const [kept, setKept] = useState<(Kept & { what: Wanted }) | null>(null)
   const [wanted, setWanted] = useState<Wanted | null>(null)
   const [folder, setFolder] = useRemember<string>('', 'folder')
@@ -22,7 +23,7 @@ export function useKeeping(form: number, act: Act, linked: Linked | null) {
   const save = async (what: Wanted, into: string) => {
     setWanted(null)
     const isTable = what === 'table' || what === 'files'
-    const made = await (isTable ? act.ask<Kept>('post', post(table), { folder: into, files: what === 'files' }) : act.ask<Kept>('post', post(`/forms/${form}/save`), { folder: into, kind: what }))
+    const made = await (isTable ? act.ask<Kept>('post', post(table), { folder: into, files: what === 'files' }) : act.ask<Kept>('post', post(`/forms/${form}/save`), { folder: into, kind: what, ...only }))
     if (!made) return setWanted(folder === into ? what : null)
     setFolder(into)
     setKept({ ...made, what })
@@ -38,13 +39,16 @@ export function useKeeping(form: number, act: Act, linked: Linked | null) {
 
 type Keeping = ReturnType<typeof useKeeping>
 
-export function SaveMenu({ form, keeping, hasFiles, isLinked }: { form: number; keeping: Keeping; hasFiles: boolean; isLinked: boolean }) {
+export function SaveMenu({ form, act, keeping, only, hasFiles, isLinked }: { form: number; act: Act; keeping: Keeping; only: Only; hasFiles: boolean; isLinked: boolean }) {
   const t = useT()
   const visit = useVisit()
-  const load = (kind: string) => void visit('get', get(`/forms/${form}/export`), { kind }, { download: 'export' })
+  const load = async (kind: string) => {
+    const fits = await act.ask<boolean>('get', get(`/forms/${form}/export/fits`), only)
+    if (fits) visit('get', get(`/forms/${form}/export`), { kind, ...only }, { download: 'export' })
+  }
   const choose = (id: string) => {
     const [way, what = ''] = id.split('.')
-    if (way === 'load') return load(what)
+    if (way === 'load') return void load(what)
     if (isWanted(what)) keeping.start(what)
   }
   const items = [

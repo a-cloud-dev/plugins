@@ -2,6 +2,7 @@ mod excel;
 mod export;
 mod keeping;
 mod pack;
+mod picking;
 pub mod summary;
 
 use acloud::blobs;
@@ -10,19 +11,16 @@ use acloud::pages::{self, Presentation};
 use acloud::prelude::*;
 
 use crate::answer::{Value, spoken};
-use crate::language::refuse;
-use crate::paper::{Item, OTHER};
+use crate::paper::Item;
 use crate::rights::{self, Held};
 use crate::tables::{Answer, AnswerFile, Form};
 use crate::views::{Frame, frame};
-use crate::{editing, quiz, sending, telling};
+use crate::{editing, quiz, telling};
 
 pub use export::Kind as ExportKind;
-pub use keeping::{Linked, Place, Wish, connect, follower, leave, refresh, save};
+use picking::Picked;
 
-const AT_ONCE: u32 = 50;
-const CHUNK: u32 = 200;
-pub const MOST_READ: i64 = 20_000;
+pub use keeping::{Linked, Place, Wish, connect, follower, leave, refresh, save};
 
 pub fn held(id: Id) -> Result<Held> {
     let held = rights::held(id)?;
@@ -30,39 +28,6 @@ pub fn held(id: Id) -> Result<Held> {
         Ok(held)
     } else {
         Err(Error::denied())
-    }
-}
-
-fn page(form: &Form, offset: u32, limit: u32) -> Result<Vec<Answer>> {
-    let found = Answer::query().filter(Answer::FORM.eq(form.id));
-    let order = if form.rules.names { "id" } else { "code" };
-    found
-        .order_by_desc(order)
-        .page(Page { offset, limit })
-        .all()
-}
-
-fn each(
-    form: &Form,
-    fits: impl Fn(&Answer) -> bool,
-    mut see: impl FnMut(&Answer) -> Result<()>,
-) -> Result<()> {
-    if sending::count(form.id)? > MOST_READ {
-        return Err(refuse(
-            "There are more than 20,000 answers. That is too many to add up at once.",
-            "Es sind mehr als 20.000 Antworten. Das ist zu viel, um es auf einmal auszuwerten.",
-        ));
-    }
-    let mut from = 0;
-    loop {
-        let answers = page(form, from, CHUNK)?;
-        for answer in answers.iter().filter(|answer| fits(answer)) {
-            see(answer)?;
-        }
-        if answers.len() < CHUNK as usize {
-            return Ok(());
-        }
-        from += CHUNK;
     }
 }
 
@@ -107,30 +72,22 @@ pub struct AnswerRow {
 
 #[data]
 #[derive(Default)]
-pub struct ResultsInput {
-    #[serde(default)]
-    pub part: String,
-    #[serde(default)]
-    pub from: u32,
+pub struct Only {
     #[serde(default)]
     pub item: String,
     #[serde(default)]
     pub is: String,
 }
 
-impl ResultsInput {
-    fn fits(&self, answer: &Answer) -> bool {
-        if self.item.is_empty() || self.is.is_empty() {
-            return true;
-        }
-        answer.given.get(&self.item).is_some_and(|value| {
-            let is_other = self.is == OTHER && value.other.is_some();
-            let is_number = value
-                .number
-                .is_some_and(|number| number.to_string() == self.is);
-            is_other || is_number || value.picks.contains(&self.is)
-        })
-    }
+#[data]
+#[derive(Default)]
+pub struct ResultsInput {
+    #[serde(default)]
+    pub part: String,
+    #[serde(default)]
+    pub from: u32,
+    #[serde(flatten)]
+    pub only: Only,
 }
 
 #[acloud::view]
@@ -190,45 +147,17 @@ pub fn drop_files(form: Id) -> Result<()> {
     blobs.iter().try_for_each(|(blob,)| blobs::release(blob))
 }
 
-struct Picked {
-    total: i64,
-    answers: Vec<Answer>,
-}
-
-fn picked(form: &Form, input: &ResultsInput) -> Result<Picked> {
-    if input.item.is_empty() || input.is.is_empty() {
-        return Ok(Picked {
-            total: sending::count(form.id)?,
-            answers: page(form, input.from, AT_ONCE)?,
-        });
-    }
-    let shown = i64::from(input.from)..i64::from(input.from + AT_ONCE);
-    let (mut total, mut answers) = (0, Vec::new());
-    each(
-        form,
-        |answer| input.fits(answer),
-        |answer| {
-            if shown.contains(&total) {
-                answers.push(answer.clone());
-            }
-            total += 1;
-            Ok(())
-        },
-    )?;
-    Ok(Picked { total, answers })
-}
-
 pub fn answers(id: Id, input: ResultsInput) -> Result<pages::Answer> {
     let held = held(id)?;
     let form = &held.form;
     let items = asked(form);
     let is_list = input.part == "list";
     let (picked, summary) = if is_list {
-        (picked(form, &input)?, Vec::new())
+        (picking::shown(form, &input)?, Vec::new())
     } else {
-        let total = sending::count(id)?;
+        let total = picking::count(id, &input.only)?;
         let answers = Vec::new();
-        let summary = summary::of(form, &items, |answer| input.fits(answer))?;
+        let summary = summary::of(form, &items, &input.only)?;
         (Picked { total, answers }, summary)
     };
     let Picked { total, answers } = picked;
@@ -256,8 +185,8 @@ pub fn answers(id: Id, input: ResultsInput) -> Result<pages::Answer> {
         summary,
         rows: answers.iter().map(row).collect(),
         items: items.clone(),
-        item: input.item,
-        is: input.is,
+        item: input.only.item,
+        is: input.only.is,
         part: input.part,
     })?;
     let shown = shown.watch(
@@ -294,12 +223,18 @@ pub fn remove(id: Id, code: &str) -> Result<()> {
     editing::answers_changed(id)
 }
 
-pub fn exported(id: Id, kind: ExportKind) -> Result<pages::Answer> {
+pub fn fits(id: Id, only: &Only) -> Result<()> {
     let form = held(id)?.form;
-    let made = export::for_download(&form, &asked(&form), kind)?;
+    export::fits(&form, &asked(&form), only)
+}
+
+pub fn exported(id: Id, kind: ExportKind, only: Only) -> Result<pages::Answer> {
+    let form = held(id)?.form;
+    let made = export::for_download(&form, &asked(&form), kind, &only)?;
     let list = ResultsInput {
         part: "list".to_owned(),
-        ..ResultsInput::default()
+        only,
+        from: 0,
     };
     Ok(answers(id, list)?.file("export", &made, Presentation::Download))
 }

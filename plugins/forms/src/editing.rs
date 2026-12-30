@@ -97,6 +97,12 @@ pub fn add_picture(id: Id, sent: &[Blob]) -> Result<Added> {
     Ok(Added { picture })
 }
 
+pub fn take_picture(id: Id, file: &str) -> Result<Added> {
+    rights::to_edit(id)?;
+    let picture = pictures::take(id, &[pictures::from_files(file)?])?;
+    Ok(Added { picture })
+}
+
 pub fn set_state(id: Id, state: &str) -> Result<()> {
     rights::to_edit(id)?;
     let form = locked(id)?;

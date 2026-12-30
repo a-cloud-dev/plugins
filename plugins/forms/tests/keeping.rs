@@ -1,7 +1,7 @@
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
-use crate::kit::{Forms, finished, is_refused, said};
+use crate::kit::{Forms, PICTURE, finished, is_refused, said};
 
 fn open(forms: &mut Forms, rules: Value) -> i64 {
     let form = forms.form_of(json!([
@@ -154,4 +154,88 @@ fn a_question_with_answers_keeps_its_sort() {
     assert!(is_refused(&forms.put(&path, turned)));
     let longer = json!({"put": [{"id": "a", "kind": "long", "title": "Name?"}]});
     said(&forms.put(&path, longer));
+}
+
+#[test]
+fn what_is_saved_or_loaded_follows_the_filter() {
+    let mut forms = Forms::start();
+    let form = open(&mut forms, json!({}));
+    let folder = folder(&mut forms);
+    for day in ["x", "y", "y"] {
+        answer(&mut forms, form, true, day);
+    }
+    let place = json!({"folder": folder, "kind": "csv", "item": "b", "is": "y"});
+    let kept = said(&forms.post(&format!("/forms/{form}/save"), place));
+    let node = kept["node"].as_str().expect("a file").to_owned();
+    let versions = forms.app.stand_ins().file_versions(&node);
+    let text = String::from_utf8(versions[0].clone()).expect("text");
+    assert_eq!(text.matches("Sunday").count(), 2);
+    assert!(!text.contains("Friday"));
+    let shown = forms.props(&format!(
+        "/forms/{form}/answers?part=list&from=1&item=b&is=y"
+    ));
+    assert_eq!(shown["rows"].as_array().map(Vec::len), Some(1));
+}
+
+#[test]
+fn a_picture_from_files_is_copied_for_those_who_may_read_it() {
+    let mut forms = Forms::start();
+    let form = open(&mut forms, json!({}));
+    let (picture, text) = {
+        let mut held = forms.app.stand_ins();
+        let picture = held.add_file(None, "coast.PNG", PICTURE);
+        let text = held.add_file(None, "list.txt", b"made up");
+        held.give_file("1", &picture, false);
+        held.give_file("1", &text, false);
+        (picture, text)
+    };
+    let path = format!("/forms/{form}/pictures/taken");
+    let added = said(&forms.post(&path, json!({ "file": picture })));
+    assert!(added["picture"].is_number());
+    assert!(is_refused(&forms.post(&path, json!({ "file": text }))));
+    let hidden = forms.app.stand_ins().add_file(None, "other.png", PICTURE);
+    assert_eq!(
+        forms.post(&path, json!({ "file": hidden })),
+        Answer::NotFound
+    );
+}
+
+fn many_more(forms: &mut Forms, count: u32) {
+    let numbers = acloud::prelude::Json((0..count).collect::<Vec<u32>>());
+    let copy = || {
+        acloud::db::statement(
+            r#"INSERT INTO "answer" ("form", "code", "given", "by_hand", "state")
+               SELECT "form", "code" || '-' || "n", "given", "by_hand", "state"
+               FROM "answer", jsonb_array_elements_text($1::jsonb) AS "n""#,
+        )
+        .bind(numbers.clone())
+        .execute()
+    };
+    forms.app.run(copy).expect("more answers");
+}
+
+#[test]
+fn what_is_too_much_for_one_file_is_said_before() {
+    let mut forms = Forms::start();
+    let form = open(&mut forms, json!({}));
+    let path = format!("/forms/{form}/export/fits");
+    let long = json!({"a": {"text": "ä".repeat(200)}, "b": {"picks": ["x"]}});
+    said(&forms.post(
+        &format!("/f/{form}"),
+        json!({"names": true, "values": long}),
+    ));
+    many_more(&mut forms, 5000);
+    assert_eq!(said(&forms.get(&path)), json!(true));
+    many_more(&mut forms, 2);
+    assert!(is_refused(&forms.get(&path)));
+    assert!(is_refused(
+        &forms.get(&format!("/forms/{form}/export?kind=csv"))
+    ));
+    assert_eq!(
+        said(&forms.get(&format!("{path}?item=b&is=y"))),
+        json!(true)
+    );
+    let page = forms.props(&format!("/forms/{form}/answers"));
+    assert_eq!(page["total"], json!(15_003));
+    assert_eq!(page["summary"][1]["bars"][0]["count"], json!(15_003));
 }

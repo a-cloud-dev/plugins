@@ -9,12 +9,11 @@ pub enum Cell {
     Number(f64),
 }
 
-pub struct Sheet {
-    pub head: Vec<String>,
-    pub rows: Vec<Vec<Cell>>,
-}
-
 const MOST_IN_CELL: usize = 32_000;
+
+const BOLD: &str = r#"<c s="1" t="inlineStr"><is><t xml:space="preserve">"#;
+
+const NORMAL: &str = r#"<c t="inlineStr"><is><t xml:space="preserve">"#;
 
 const TYPES: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>"#;
@@ -34,52 +33,63 @@ const STYLES: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 const BEGIN: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15" defaultColWidth="22"/><sheetData>"#;
 
-fn plain(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for sign in text.chars().take(MOST_IN_CELL) {
+fn plain(out: &mut String, text: &str) {
+    let mut rest = text;
+    if text.len() > MOST_IN_CELL {
+        let end = text.char_indices().nth(MOST_IN_CELL);
+        rest = end.map_or(text, |(end, _)| &text[..end]);
+    }
+    let is_special = |byte: u8| {
+        (byte < b' ' && byte != b'\n' && byte != b'\t') || b"&<>\x7f\xef".contains(&byte)
+    };
+    while let Some(place) = rest.bytes().position(is_special) {
+        out.push_str(&rest[..place]);
+        let sign = rest[place..].chars().next().unwrap_or_default();
         match sign {
             '&' => out.push_str("&amp;"),
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
-            '\n' | '\t' => out.push(sign),
             _ if sign.is_control() || matches!(sign, '\u{fffe}' | '\u{ffff}') => {}
             _ => out.push(sign),
         }
+        rest = &rest[place + sign.len_utf8()..];
     }
+    out.push_str(rest);
+}
+
+fn text(out: &mut String, begin: &str, words: &str) {
+    out.push_str(begin);
+    plain(out, words);
+    out.push_str("</t></is></c>");
+}
+
+pub fn begun(head: &[String]) -> String {
+    let mut out = String::from(BEGIN);
+    out.push_str("<row>");
+    for title in head {
+        text(&mut out, BOLD, title);
+    }
+    out.push_str("</row>");
     out
 }
 
-fn text(out: &mut String, style: u8, words: &str) -> std::fmt::Result {
-    let words = plain(words);
-    write!(
-        out,
-        r#"<c s="{style}" t="inlineStr"><is><t xml:space="preserve">{words}</t></is></c>"#
-    )
-}
-
-fn drawn(sheet: &Sheet) -> std::result::Result<String, std::fmt::Error> {
-    let mut out = String::from(BEGIN);
+pub fn row(out: &mut String, row: &[Cell]) -> Result<()> {
     out.push_str("<row>");
-    for title in &sheet.head {
-        text(&mut out, 1, title)?;
-    }
-    out.push_str("</row>");
-    for row in &sheet.rows {
-        out.push_str("<row>");
-        for cell in row {
-            match cell {
-                Cell::Text(words) => text(&mut out, 0, words)?,
-                Cell::Number(number) => write!(out, "<c><v>{number}</v></c>")?,
+    for cell in row {
+        match cell {
+            Cell::Text(words) if words.is_empty() => out.push_str("<c/>"),
+            Cell::Text(words) => text(out, NORMAL, words),
+            Cell::Number(number) => {
+                write!(out, "<c><v>{number}</v></c>").map_err(pack::too_large)?;
             }
         }
-        out.push_str("</row>");
     }
-    out.push_str("</sheetData></worksheet>");
-    Ok(out)
+    out.push_str("</row>");
+    Ok(())
 }
 
-pub fn of(sheet: &Sheet) -> Result<Vec<u8>> {
-    let drawn = drawn(sheet).map_err(pack::too_large)?;
+pub fn ended(mut drawn: String) -> Result<Vec<u8>> {
+    drawn.push_str("</sheetData></worksheet>");
     let parts = [
         ("[Content_Types].xml", TYPES),
         ("_rels/.rels", ROOT),
