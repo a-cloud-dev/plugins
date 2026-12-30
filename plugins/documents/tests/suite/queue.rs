@@ -1,6 +1,6 @@
 use acloud::serde_json::json;
 
-use super::world::{EMPTY, FAX, LETTER, LOCKED, MIXED, folder_with, names, shelf, started};
+use super::world::{EMPTY, FAX, KEPT, LETTER, LOCKED, MIXED, folder_with, names, shelf, started};
 
 #[test]
 fn written_and_scanned_pages_are_found_by_a_word_with_its_passage() -> acloud::Result<()> {
@@ -14,6 +14,18 @@ fn written_and_scanned_pages_are_found_by_a_word_with_its_passage() -> acloud::R
     assert_eq!(scanned["rows"][0]["passage"]["word"], "Übersee");
     assert_eq!(scanned["rows"][0]["passage"]["page"], 2);
     assert_eq!(names(&written), ["written.pdf"]);
+    Ok(())
+}
+
+#[test]
+fn a_large_scan_in_colour_kept_without_loss_is_read() -> acloud::Result<()> {
+    let mut app = started()?;
+    folder_with(&mut app, &[("kept.pdf", KEPT)])?;
+
+    let scanned = shelf(&mut app, "?words=ubersee");
+
+    assert_eq!(names(&scanned), ["kept.pdf"]);
+    assert_eq!(scanned["rows"][0]["reason"], json!(null));
     Ok(())
 }
 

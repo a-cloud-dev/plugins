@@ -15,9 +15,30 @@ The folder for uploads is now the inbox folder: whatever is put there by a scann
 - **Nothing is passed over in silence:** the page says how many files in the inbox folder are not PDFs. Files such as `.DS_Store` do not count.
 - **Not yet:** filing what was taken in (need 7), attachments of Mail (general way of the platform), several pages by camera into one PDF. Pictures come with 3.
 
-**Found: colour scans saved without loss are not read in the real a.cloud**, already at 200 dpi. They appear under "Not read" with "Some pages could not be read". My tests are green there, because they know no limit of computing; most likely it is that limit, I have not measured it. Tried in the real cloud with the same page: black and white as fax (200, 300 dpi) and without loss (300), grey without loss (200, 300) and colour as JPEG (300) are read; colour without loss (200, 300) is not. I will unpack them in parts, as I do with large photos, when I return to the reading.
+**Found on the way: colour scans saved without loss were not read.** Repaired, see the next section.
 
 Checked: 2 new tests against PostgreSQL, 2 of the page, by hand over WebDAV with folders inside. Not checked: a real scanner, a real sync program, hundreds of files at once.
+
+## Colour scans saved without loss
+
+They were not read in the real a.cloud, already at 200 dpi, while my tests were green. The cause, measured in my own wasmtime with the limits of a.cloud: unpacking in one go needs 1.36 to 1.61 G at 200 dpi (1 G is allowed), and at 300 dpi 64 MiB are not enough either. The same held for grey at 400 dpi and pictures with a colour table at 300.
+
+Now they are unpacked row by row in the permanent part with pauses, as large photos already were. The grey picture is the same as before to within 1 of 255 steps, tested in six kinds.
+
+| A4, grainy, one page | Before | Now: whole memory, unpacking |
+|---|---|---|
+| Colour 200 dpi | 1.36 to 1.61 G, not read | 21 MiB, 1.4 to 1.7 G in steps |
+| Colour 300 dpi, five ways of saving | out of memory, not read | 37 to 39 MiB, 2.6 to 5.5 G in steps |
+| Grey 400 dpi | 1.50 G, not read | 23 MiB, 2.0 G in steps |
+| Colour table 300 dpi | out of memory, not read | 22 MiB, 1.2 G in steps |
+
+The memory is without the program that reads the letters. The largest step was 795 M; I made the steps about a quarter of that for wide pages afterwards and did not measure them again.
+
+In the real a.cloud 0.8.3 all ten kinds I tried were read, up to 15.8 MB for a page. Five colour pages of 300 dpi one after the other took 42 seconds, about 7.5 seconds each, all at the first try.
+
+**Still not read, and named as such:** a picture of more than 16 MiB packed (grainy colour at 400 dpi), packed as LZW or ASCII85, in printing inks (CMYK) or with a mask, if it is too large for one go; and a page put together from several large pictures, as some scanners cut it into strips. I have no real scans to say how often that happens; made-up pages only.
+
+The server part is 7.98 MB with it (0.05 MB more), the package 6.66 MB. `miniz_oxide` was in it already through `hayro`.
 
 ## Filing (1): the proposal
 
@@ -38,7 +59,7 @@ Off until a person sets it up under "Add", "Filing in Files": a folder and a pat
 
 Checked: 5 tests against PostgreSQL, 4 of the pattern, 3 of the page; by eye in the real a.cloud 0.8.3 at 1440 and 390 px, light German and dark English. The list with 50 of about 500 documents takes 0.60 to 0.78 s with filing on, 0.61 to 0.69 s before: no difference that I could measure. Not checked: thousands of documents in one target folder; a name with accents written in two parts.
 
-**The server part was 7.91 MB after this step of the 8.39 MB a.cloud accepts, 0.12 MB of it from filing. After the inbox folder it is 7.93 MB.** Pictures and Office (3) will not fit without making it smaller. I will look at that before I begin with them; if the limit can be higher, tell me.
+**The server part was 7.91 MB after this step of the 8.39 MB a.cloud accepts, 0.12 MB of it from filing. After the inbox folder it is 7.93 MB, with the colour scans 7.98 MB.** Pictures and Office (3) will not fit without making it smaller. I will look at that before I begin with them; if the limit can be higher, tell me.
 
 ## Tools for assistants (15)
 
@@ -310,7 +331,7 @@ From its public documentation. The documentation counts nothing, so the order is
 1. **A pause inside long computing.** The permanent part gets a new computing budget only when it waits for something. One long piece of work from a library, such as unpacking a 600 dpi picture, cannot be cut from outside. Smallest general form: a function `acloud::service::breathe()` that counts as a wait, gives the budget back and keeps what arrived meanwhile. Until then such pages are named as "too large to read".
 2. **Which of these files may this person still see?** One call for up to some hundred numbers. Today it is one call per file: about 650 of the 850 ms that the list of 50 rows needs. Counts and lists of senders also rely on news that can be a minute late.
 3. **"This app may read all my PDFs"**, as planned.
-4. **Larger scans.** Limits today: 30 MB per file, 500 pages, 16 MiB and 50 million dots per photo. A usual photo is read at any size below that. A large *progressive* photo is not: one with 12 million dots needs 1.5 G of computing and 56 MiB, so that page is named as not read.
+4. **Larger scans.** Limits today: 30 MB per file, 500 pages, 16 MiB and 50 million dots per photo or scan. A usual photo is read at any size below that. A large *progressive* photo is not: one with 12 million dots needs 1.5 G of computing and 56 MiB, so that page is named as not read.
 5. **One bad file and the permanent part.** Ten failures switch the permanent part off, and the count goes back only after ten quiet minutes. I therefore try unknown pictures in a separate step first. A failure inside such a step should never count.
 
 6. **Files that belong to the server part.** The owner wants the languages of the recognition as a setting of the administrator. One language model is about 1.5 MB, and the server part has 625 KB left, so models cannot be built in. The guide shows no way for the server part to read a file of its own package; only pages and templates have that. Smallest general form: a folder in the package whose files the server part may read in pieces, such as `acloud::package::read("models/fra", from, many)`. It works without internet, and the package stays below 50 MB.
@@ -337,4 +358,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-Of ways in (2) the camera with several pages into one PDF, if you agree that it comes before the programs (14); Mail waits for the platform. When I return to the reading: colour scans without loss, then amounts.
+Of ways in (2) the camera with several pages into one PDF, if you agree that it comes before the programs (14); Mail waits for the platform. When I return to the reading: amounts.

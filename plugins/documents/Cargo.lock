@@ -265,6 +265,7 @@ dependencies = [
  "blake3",
  "documents-engine",
  "hayro-interpret",
+ "miniz_oxide",
  "serde",
  "unicode-normalization",
  "zune-jpeg",

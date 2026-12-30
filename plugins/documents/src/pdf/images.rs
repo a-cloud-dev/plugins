@@ -9,10 +9,12 @@ use zune_jpeg::zune_core::colorspace::ColorSpace;
 use zune_jpeg::zune_core::options::DecoderOptions;
 
 use super::Trouble;
+use super::packing::Packing;
 use crate::reading::PAPER;
 
 const MOST_OF_A_PHOTO: u64 = 14_000_000;
 const MOST: u64 = 40_000_000;
+const MOST_AT_ONCE: usize = 9_000_000;
 const SCANNED: u32 = 3_000;
 
 pub struct Grey {
@@ -49,15 +51,17 @@ pub fn decoded(image: &Image<'_, '_>) -> Result<Shown, Trouble> {
     let dots = u64::from(image.width()) * u64::from(image.height());
     let shown = match image {
         Image::Stencil(stencil) if dots <= MOST => stencilled(stencil),
-        Image::Raster(raster) if dots <= most(raster.stream()) => photo(raster.stream())
-            .map(|grey| Shown { grey, mask: None })
-            .or_else(|| rastered(raster)),
+        Image::Raster(raster) if dots <= most(raster.stream()) && !is_long(raster.stream()) => {
+            photo(raster.stream())
+                .map(|grey| Shown { grey, mask: None })
+                .or_else(|| rastered(raster))
+        }
         _ => return Err(Trouble::TooLarge),
     };
     shown.ok_or(Trouble::Damaged)
 }
 
-fn packings(stream: &Stream<'_>) -> Vec<Vec<u8>> {
+pub fn packings(stream: &Stream<'_>) -> Vec<Vec<u8>> {
     let dict = stream.dict();
     let one = |key| dict.get::<Name<'_>>(key).map(|name| vec![name.to_vec()]);
     let several = |key| {
@@ -83,12 +87,26 @@ fn most(stream: &Stream<'_>) -> u64 {
     }
 }
 
-pub fn plain<'a>(stream: &Stream<'a>) -> Option<Cow<'a, [u8]>> {
+fn is_long(stream: &Stream<'_>) -> bool {
+    Packing::of(stream)
+        .is_some_and(|packing| packing.row().saturating_mul(packing.height) > MOST_AT_ONCE)
+}
+
+pub fn is_bare(stream: &Stream<'_>) -> bool {
     let dict = stream.dict();
-    let is_plain = matches!(packings(stream).as_slice(), [only] if is_jpeg(only))
-        && !dict.contains_key(DECODE)
-        && !dict.contains_key(SMASK)
-        && !dict.contains_key(MASK);
+    let is_covered = dict.contains_key(SMASK) || dict.contains_key(MASK);
+    let is_usual = |decode: Array<'_>| {
+        let ends = decode.iter::<f32>().enumerate();
+        ends.fold(true, |is_usual, (at, end)| {
+            is_usual && end == (at % 2) as f32
+        })
+    };
+    !is_covered && dict.get::<Array<'_>>(DECODE).is_none_or(is_usual)
+}
+
+pub fn plain<'a>(stream: &Stream<'a>) -> Option<Cow<'a, [u8]>> {
+    let is_plain =
+        matches!(packings(stream).as_slice(), [only] if is_jpeg(only)) && is_bare(stream);
     is_plain.then(|| stream.raw_data())
 }
 
@@ -144,7 +162,7 @@ fn rastered(raster: &RasterImage<'_>) -> Option<Shown> {
     shown
 }
 
-fn light([red, green, blue]: &[u8; 3]) -> u8 {
+pub fn light([red, green, blue]: &[u8; 3]) -> u8 {
     let [red, green, blue] = [*red, *green, *blue].map(u32::from);
     ((red * 77 + green * 151 + blue * 28) >> 8) as u8
 }

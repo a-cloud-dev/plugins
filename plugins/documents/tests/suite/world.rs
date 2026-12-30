@@ -7,6 +7,7 @@ use documents as _;
 pub const LETTER: &[u8] = include_bytes!("../sheets/letter.pdf");
 pub const MIXED: &[u8] = include_bytes!("../sheets/mixed.pdf");
 pub const FAX: &[u8] = include_bytes!("../sheets/fax.pdf");
+pub const KEPT: &[u8] = include_bytes!("../sheets/kept.pdf");
 pub const LOCKED: &[u8] = include_bytes!("../sheets/locked.pdf");
 pub const EMPTY: &[u8] = include_bytes!("../sheets/empty.pdf");
 

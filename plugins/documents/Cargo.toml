@@ -16,6 +16,7 @@ base64 = { version = "0.22", default-features = false, features = ["alloc"] }
 blake3 = { version = "1", default-features = false }
 documents-engine = { path = "engine" }
 hayro-interpret = { version = "0.10.0", default-features = false, features = ["embed-fonts"] }
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
 serde = { version = "1", features = ["derive"] }
 unicode-normalization = { version = "0.1", default-features = false }
 zune-jpeg = { version = "0.5", default-features = false, features = ["std"] }

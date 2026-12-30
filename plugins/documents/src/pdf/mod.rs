@@ -1,8 +1,10 @@
 mod canvas;
 mod images;
+mod packing;
 mod photo;
 #[cfg(test)]
 mod tests;
+mod unpacked;
 mod weave;
 mod words;
 
@@ -86,12 +88,14 @@ impl Document {
         let photo = finder.only()?;
         let (width, height) = canvas.size();
         let transform = photo.transform.as_coeffs();
+        let packing = photo.packing.clone();
         Some((
             photo,
             Place {
                 width,
                 height,
                 transform,
+                packing,
             },
         ))
     }

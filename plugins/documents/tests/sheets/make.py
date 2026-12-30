@@ -69,6 +69,12 @@ def written(writer):
     return out.getvalue()
 
 
+def tinted(fax):
+    paper = Image.new("RGB", fax.size, (250, 240, 215))
+    paper.paste((90, 20, 60), mask=fax.convert("L").point(lambda dot: 255 - dot))
+    return paper
+
+
 def main(scan, folder):
     grey = Image.open(scan).convert("L")
     fax = grey.point(lambda dot: 255 if dot > 150 else 0).convert("1")
@@ -79,6 +85,7 @@ def main(scan, folder):
         "locked": locked(letter),
         "fax": drawn(lambda sheet: picture(sheet, fax)),
         "colour": photo(colour),
+        "kept": drawn(lambda sheet: picture(sheet, tinted(fax))),
         "lying": turned(photo(colour.rotate(90, expand=True), A4[::-1])),
         "turned": turned(drawn(lambda sheet: picture(sheet, fax.rotate(90, expand=True), A4[::-1]), A4[::-1])),
         "mixed": drawn(lambda sheet: (text(sheet, LETTER), picture(sheet, fax))),

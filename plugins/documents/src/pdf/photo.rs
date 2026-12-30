@@ -7,11 +7,14 @@ use hayro_interpret::{
 use zune_jpeg::ScanlineReadStatus;
 
 use super::images::{Jpeg, opened, plain};
+use super::packing::Packing;
+use super::unpacked::Unpacked;
 use super::weave::{Field, Weave};
 use crate::reading::{PAPER, Picture};
 
 const ROWS: usize = 512;
 const STRIP: usize = 64;
+const ROUND: usize = 1_000_000;
 const MOST: usize = 50_000_000;
 const MOST_BYTES: usize = 16 * 1024 * 1024;
 
@@ -21,11 +24,13 @@ pub struct Place {
     pub width: usize,
     pub height: usize,
     pub transform: [f64; 6],
+    pub packing: Option<Packing>,
 }
 
 pub struct Photo {
     pub bytes: Vec<u8>,
     pub transform: Affine,
+    pub packing: Option<Packing>,
 }
 
 #[derive(Default)]
@@ -44,11 +49,15 @@ impl<'a> Device<'a> for Finder {
     fn draw_image(&mut self, image: Image<'a, '_>, props: ImageDrawProps<'a>) {
         self.seen += 1;
         if let Image::Raster(raster) = image {
-            self.found = plain(raster.stream())
+            let stream = raster.stream();
+            let packing = Packing::of(stream);
+            self.found = plain(stream)
+                .or_else(|| packing.is_some().then(|| stream.raw_data()))
                 .filter(|bytes| bytes.len() <= MOST_BYTES)
                 .map(|bytes| Photo {
                     bytes: bytes.into_owned(),
                     transform: props.transform,
+                    packing,
                 });
         }
     }
@@ -69,22 +78,56 @@ impl<'a> Device<'a> for Finder {
     fn pop_transparency_group(&mut self) {}
 }
 
+enum Source<'b> {
+    Photo(Box<Jpeg<'b>>),
+    Packed(Unpacked<'b>),
+}
+
+impl Source<'_> {
+    fn rows(&mut self, out: &mut [u8], wide: usize) -> Option<usize> {
+        match self {
+            Self::Packed(unpacked) => unpacked.rows(out),
+            Self::Photo(decoder) => {
+                let read = decoder.scanline_output().read_scanlines(out, wide);
+                match read.ok()? {
+                    ScanlineReadStatus::RowsProcessed { rows } => Some(rows),
+                    ScanlineReadStatus::Complete => Some(0),
+                    _ => None,
+                }
+            }
+        }
+    }
+}
+
+fn source<'b>(bytes: &'b [u8], place: &Place) -> Option<(Source<'b>, usize, usize)> {
+    if let Some(packing) = place.packing.clone() {
+        let (wide, high) = (packing.width, packing.height);
+        let unpacked = Unpacked::new(bytes, packing, MOST)?;
+        return Some((Source::Packed(unpacked), wide, high));
+    }
+    let (decoder, wide, high) = opened(bytes)?;
+    let is_small = wide * high <= MOST && !decoder.buffers_all_coefficients()?;
+    is_small.then(|| (Source::Photo(Box::new(decoder)), wide, high))
+}
+
 pub struct Unfolding<'b> {
-    decoder: Jpeg<'b>,
+    source: Source<'b>,
     weave: Weave,
     rows: Vec<u8>,
     wide: usize,
     next: usize,
+    round: usize,
     place: Place,
     grey: Vec<u8>,
 }
 
 impl<'b> Unfolding<'b> {
     pub fn new(bytes: &'b [u8], place: Place) -> Option<Self> {
-        let (decoder, wide, high) = opened(bytes)?;
-        if wide * high > MOST || decoder.buffers_all_coefficients()? {
-            return None;
-        }
+        let (source, wide, high) = source(bytes, &place)?;
+        let round = match &place.packing {
+            Some(packing) => (ROUND / packing.row().max(1)).clamp(STRIP, ROWS),
+            None => ROWS,
+        };
         let transform = Affine::new(place.transform);
         let shown = transform.transform_rect_bbox(Rect::new(0.0, 0.0, wide as f64, high as f64));
         let field = Field::new(transform, shown, (place.width, place.height));
@@ -93,18 +136,19 @@ impl<'b> Unfolding<'b> {
             return None;
         }
         Some(Self {
-            decoder,
+            source,
             weave: Weave::new(&field, (wide, high), place.width),
             rows: vec![0; wide * STRIP],
             wide,
             next: 0,
+            round,
             grey: vec![PAPER; place.width * place.height],
             place,
         })
     }
 
     pub fn goes_on(&mut self) -> Option<bool> {
-        let end = self.next + ROWS;
+        let end = self.next + self.round;
         while self.next < end {
             if !self.strip()? {
                 return Some(false);
@@ -114,13 +158,7 @@ impl<'b> Unfolding<'b> {
     }
 
     fn strip(&mut self) -> Option<bool> {
-        let mut session = self.decoder.scanline_output();
-        let read = session.read_scanlines(&mut self.rows, self.wide);
-        let rows = match read.ok()? {
-            ScanlineReadStatus::RowsProcessed { rows } => rows,
-            ScanlineReadStatus::Complete => return Some(false),
-            _ => return None,
-        };
+        let rows = self.source.rows(&mut self.rows, self.wide)?;
         for row in self.rows.chunks_exact(self.wide).take(rows) {
             self.weave.row(self.next, row, &mut self.grey);
             self.next += 1;
