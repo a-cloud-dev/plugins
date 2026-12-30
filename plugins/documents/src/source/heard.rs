@@ -2,7 +2,7 @@ use acloud::db::statement;
 use acloud::files::{self, Node};
 use acloud::prelude::*;
 
-use super::gone::{is_gone, is_missing, lose_file, lose_places};
+use super::gone::{PLACES_AT_ONCE, is_gone, is_missing, lose_file, lose_places};
 use super::{PAPERS, drop_unheld, is_read, keep_paper, look_again, never};
 use crate::parts;
 
@@ -49,17 +49,26 @@ pub fn removed(node: &Node) -> Result<()> {
 }
 
 fn folder_gone(folder: &str) -> Result<()> {
-    let inside: Vec<(i64,)> = statement(
-        r#"WITH RECURSIVE "inside" AS (
+    let mut after = 0;
+    loop {
+        let inside: Vec<(i64,)> = statement(
+            r#"WITH RECURSIVE "inside" AS (
                SELECT "id", "person", "folder" FROM "place" WHERE "folder" = $1
                UNION
                SELECT p."id", p."person", p."folder" FROM "place" p
                JOIN "inside" i ON i."folder" = p."parent" AND i."person" = p."person")
-           SELECT "id" FROM "inside""#,
-    )
-    .bind(folder.to_owned())
-    .rows()?;
-    lose_places(&inside.into_iter().map(|(place,)| place).collect::<Vec<_>>())
+           SELECT "id" FROM "inside" WHERE "id" > $2 ORDER BY "id" LIMIT $3"#,
+        )
+        .bind(folder.to_owned())
+        .bind(after)
+        .bind(PLACES_AT_ONCE)
+        .rows()?;
+        let Some((last,)) = inside.last() else {
+            return Ok(());
+        };
+        after = *last;
+        lose_places(&inside.into_iter().map(|(place,)| place).collect::<Vec<_>>())?;
+    }
 }
 
 pub fn person_gone(person: &str) -> Result<()> {

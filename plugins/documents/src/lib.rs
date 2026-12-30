@@ -87,6 +87,12 @@ mod screens {
         data(&source::add(&chosen.folder)?)
     }
 
+    #[post("/reach")]
+    fn read_all_mine() -> Result<Answer> {
+        source::begin()?;
+        Ok(done())
+    }
+
     #[delete("/folders/{id}")]
     fn drop_folder(id: Id) -> Result<Answer> {
         source::take_out(id.get(), &me()?.id)?;

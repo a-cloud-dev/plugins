@@ -1,5 +1,4 @@
 use acloud::db::statement;
-use acloud::files;
 use acloud::prelude::*;
 
 use super::labels::{Group, built_in, label};
@@ -7,7 +6,7 @@ use crate::facts::{Facts, typed};
 use crate::inbox::Before;
 use crate::order::{ALL, ORDER};
 use crate::parts;
-use crate::source::is_missing;
+use crate::source::still;
 
 const LONGEST: usize = 100;
 const AT_ONCE: usize = 200;
@@ -165,12 +164,10 @@ pub fn confirm(ids: &[i64]) -> Result<()> {
     .bind(person.clone())
     .bind(Json(ids.to_vec()))
     .rows()?;
-    for row in rows {
-        match files::get(&row.2) {
-            Ok(_) => confirm_one(&person, row)?,
-            Err(error) if is_missing(&error) => {}
-            Err(error) => return Err(error),
-        }
+    let files: Vec<String> = rows.iter().map(|row| row.2.clone()).collect();
+    let seen = still(None, &files)?;
+    for row in rows.into_iter().filter(|row| seen.contains(&row.2)) {
+        confirm_one(&person, row)?;
     }
     parts::tell(ORDER, "")
 }

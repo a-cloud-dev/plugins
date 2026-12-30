@@ -3,7 +3,6 @@ use std::time::Duration;
 use acloud::ErrorKind;
 use acloud::blobs;
 use acloud::db::statement;
-use acloud::files;
 use acloud::prelude::*;
 
 use super::pages::{fail, forget_picture, whole};
@@ -12,7 +11,7 @@ use crate::opened::Opened;
 use crate::order;
 use crate::parts;
 use crate::pdf::Trouble;
-use crate::source::{PAPERS, is_gone, is_missing, lose_file};
+use crate::source::{PAPERS, is_gone, lose_file, opened, still};
 
 const CLAIM: Duration = Duration::from_secs(5 * 60);
 const MOST_TRIES: i64 = 3;
@@ -112,7 +111,7 @@ pub fn open(paper: i64) -> Result<()> {
     statement(r#"DELETE FROM "sheet" WHERE "paper" = $1"#)
         .bind(paper)
         .execute()?;
-    let entry = match files::get(&file) {
+    let entry = match opened(&file) {
         Ok(entry) => entry,
         Err(error) if is_gone(&error) => return lose_file(&file),
         Err(error) => return Err(error),
@@ -120,7 +119,7 @@ pub fn open(paper: i64) -> Result<()> {
     if entry.size > MOST_BYTES {
         return fail(paper, reason::LARGE);
     }
-    let bytes = whole(&entry.open()?)?;
+    let bytes = whole(&entry.blob)?;
     let print = blake3::hash(&bytes).to_hex().to_string();
     let pages = match Opened::open(bytes).and_then(|opened| opened.pages()) {
         Ok(pages) => i64::try_from(pages).unwrap_or(MOST_PAGES),
@@ -149,7 +148,7 @@ pub fn is_out(paper: i64) -> Result<bool> {
     let held = statement(r#"SELECT "file" FROM "paper" WHERE "id" = $1"#)
         .bind(paper)
         .one::<(String,)>()?;
-    let asked = held.map(|(file,)| files::get(&file)?.open()?.read(0, 1));
+    let asked = held.map(|(file,)| opened(&file)?.blob.read(0, 1));
     Ok(asked.is_some_and(|asked| asked.is_err_and(|error| is_outage(&error))))
 }
 
@@ -177,14 +176,10 @@ pub fn read_again(ids: &[i64]) -> Result<()> {
     .bind(Json(ids.to_vec()))
     .bind(AGAIN_AT_ONCE)
     .rows()?;
-    let mut open = Vec::new();
-    for (paper, file) in papers {
-        match files::get(&file) {
-            Ok(_) => open.push(paper),
-            Err(error) if is_missing(&error) => {}
-            Err(error) => return Err(error),
-        }
-    }
+    let files: Vec<String> = papers.iter().map(|(_, file)| file.clone()).collect();
+    let seen = still(None, &files)?;
+    let open = papers.into_iter().filter(|(_, file)| seen.contains(file));
+    let open: Vec<i64> = open.map(|(paper, _)| paper).collect();
     statement(
         r#"UPDATE "paper" SET "state" = 'waiting', "reason" = NULL, "tries" = 0, "pages" = 0,
                "due" = $2

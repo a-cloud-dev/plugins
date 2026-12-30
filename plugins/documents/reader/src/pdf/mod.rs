@@ -1,5 +1,6 @@
 pub mod canvas;
 pub mod images;
+mod letters;
 pub mod packing;
 mod photo;
 #[cfg(test)]

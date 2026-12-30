@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use acloud::prelude::*;
 use hayro_interpret::hayro_syntax::object::dict::keys::{
     BITS_PER_COMPONENT, COLORS, COLORSPACE, COLUMNS, DECODE, DECODE_PARMS, DEVICE_GRAY, DEVICE_RGB,
@@ -6,6 +8,7 @@ use hayro_interpret::hayro_syntax::object::dict::keys::{
 use hayro_interpret::hayro_syntax::object::{Array, Dict, Name, Object, Stream};
 
 use super::images::{is_bare, light, packings};
+use super::letters::unlettered;
 
 const MOST_COLOURS: usize = 256;
 
@@ -28,10 +31,31 @@ pub struct Packing {
     pub told: Told,
 }
 
+fn is_lettered(packing: &[u8]) -> bool {
+    matches!(packing, b"ASCII85Decode" | b"A85")
+}
+
+pub fn packed<'a>(stream: &Stream<'a>) -> Option<Cow<'a, [u8]>> {
+    let raw = stream.raw_data();
+    if packings(stream)
+        .first()
+        .is_some_and(|first| is_lettered(first))
+    {
+        unlettered(&raw).map(Cow::Owned)
+    } else {
+        Some(raw)
+    }
+}
+
 impl Packing {
     pub fn of(stream: &Stream<'_>) -> Option<Self> {
-        let is_flate = matches!(packings(stream).as_slice(), [only] if only == b"FlateDecode");
-        if !is_flate || !is_bare(stream) {
+        let packings = packings(stream);
+        let inner = match packings.as_slice() {
+            [first, inner] if is_lettered(first) => inner,
+            [only] => only,
+            _ => return None,
+        };
+        if !matches!(inner.as_slice(), b"FlateDecode" | b"Fl") || !is_bare(stream) {
             return None;
         }
         let dict = stream.dict();
@@ -131,14 +155,14 @@ pub fn over_paper(shade: u8, cover: u8) -> u8 {
 }
 
 fn parameters<'a>(dict: &Dict<'a>) -> Dict<'a> {
-    let first = || {
+    let last = || {
         dict.get::<Array<'_>>(DECODE_PARMS)?
             .iter::<Object<'_>>()
-            .next()?
+            .last()?
             .into_dict()
     };
     dict.get::<Dict<'_>>(DECODE_PARMS)
-        .or_else(first)
+        .or_else(last)
         .unwrap_or_default()
 }
 

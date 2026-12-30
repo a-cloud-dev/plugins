@@ -11,6 +11,10 @@ fn opened(bytes: &[u8]) -> Document {
 fn pictured(bytes: &[u8]) -> Picture {
     match opened(bytes).picture(0) {
         Ok(picture) => picture,
+        Err(Trouble::TooLarge) => match unfolded(bytes) {
+            Some(picture) => picture,
+            None => panic!("not unfolded"),
+        },
         Err(trouble) => panic!("{trouble:?}"),
     }
 }
@@ -89,7 +93,13 @@ fn a_photo_unfolded_row_by_row_is_the_same_picture() {
 
         assert_eq!(difference(&whole, &unfolded), 0);
     }
-    assert!(unfolded(include_bytes!("../../../tests/sheets/fax.pdf")).is_none());
+}
+
+#[test]
+fn a_scan_packed_in_letters_goes_row_by_row() {
+    let fax = include_bytes!("../../../tests/sheets/fax.pdf");
+    assert!(matches!(opened(fax).picture(0), Err(Trouble::TooLarge)));
+    assert!(unfolded(fax).is_some());
 }
 
 struct Kind {

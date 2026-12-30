@@ -7,7 +7,7 @@ use hayro_interpret::{
 use zune_jpeg::ScanlineReadStatus;
 
 use super::images::{Jpeg, opened, plain};
-use super::packing::Packing;
+use super::packing::{Packing, packed};
 use super::unpacked::Unpacked;
 use super::weave::{Field, Weave};
 use crate::pictures::tiff::Bands;
@@ -54,7 +54,7 @@ impl<'a> Device<'a> for Finder {
             let stream = raster.stream();
             let packing = Packing::of(stream);
             self.found = plain(stream)
-                .or_else(|| packing.is_some().then(|| stream.raw_data()))
+                .or_else(|| packing.as_ref().and_then(|_| packed(stream)))
                 .filter(|bytes| bytes.len() <= MOST_BYTES)
                 .map(|bytes| Photo {
                     bytes: bytes.into_owned(),

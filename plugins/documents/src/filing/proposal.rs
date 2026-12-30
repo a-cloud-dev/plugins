@@ -224,6 +224,11 @@ pub fn tried(plan: &Plan, ids: &str) -> Result<Vec<Proposal>> {
     .bind(person.clone())
     .bind(Json(wanted.clone()))
     .rows()?;
+    let mut made = proposals(&person, plan, &writable(files)?)?;
+    Ok(wanted.iter().filter_map(|id| made.remove(id)).collect())
+}
+
+pub fn writable(files: Vec<(i64, String)>) -> Result<BTreeMap<i64, bool>> {
     let mut writable = BTreeMap::new();
     for (id, file) in files {
         match files::get(&file) {
@@ -232,6 +237,5 @@ pub fn tried(plan: &Plan, ids: &str) -> Result<Vec<Proposal>> {
             Err(error) => return Err(error),
         };
     }
-    let mut made = proposals(&person, plan, &writable)?;
-    Ok(wanted.iter().filter_map(|id| made.remove(id)).collect())
+    Ok(writable)
 }

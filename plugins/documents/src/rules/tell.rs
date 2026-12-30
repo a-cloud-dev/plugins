@@ -2,18 +2,18 @@ use std::time::Duration;
 
 use acloud::ErrorKind;
 use acloud::db::statement;
-use acloud::files::{self, Entry};
 use acloud::notifications::Notification;
 use acloud::prelude::*;
 
 use crate::address::encoded;
-use crate::source::is_missing;
+use crate::source::still;
 
 const QUIET: Duration = Duration::from_secs(5);
 const PATIENCE: Duration = Duration::from_secs(60);
 const AT_ONCE: i64 = 10;
 const FEW: usize = 3;
 const LONGEST: usize = 120;
+const FILE: &str = "files.entry";
 
 struct Teller {
     rule: i64,
@@ -25,8 +25,15 @@ struct Teller {
 
 struct Thing {
     document: i64,
-    entry: Entry,
+    file: String,
+    name: String,
     title: String,
+}
+
+impl Thing {
+    fn subject(&self) -> Subject {
+        Subject::new(FILE, &self.file)
+    }
 }
 
 pub fn is_waiting() -> Result<bool> {
@@ -47,7 +54,7 @@ pub fn tell_some() -> Result<bool> {
     let Some((rule, person, tells_me, note, name)) = next else {
         return Ok(false);
     };
-    let things = things(rule)?;
+    let things = things(rule, &person)?;
     let teller = Teller {
         rule,
         name,
@@ -67,13 +74,13 @@ pub fn tell_some() -> Result<bool> {
     Ok(true)
 }
 
-type Row = (i64, String, Option<String>, Option<String>);
+type Row = (i64, String, String, Option<String>, Option<String>);
 
-fn things(rule: i64) -> Result<Vec<Thing>> {
+fn things(rule: i64, person: &str) -> Result<Vec<Thing>> {
     let rows: Vec<Row> = statement(
         r#"WITH "next" AS (DELETE FROM "telling" WHERE "id" IN (SELECT "id" FROM "telling"
                    WHERE "rule" = $1 ORDER BY "made", "id" LIMIT $2) RETURNING "document")
-           SELECT d."id", w."file",
+           SELECT d."id", w."file", w."name",
                   CASE WHEN strpos(d."settled", 's') > 0 OR d."guessed_sender" IS NOT NULL
                        THEN l."name" ELSE w."facts"->>'sender' END,
                   CASE WHEN strpos(d."settled", 'n') > 0 THEN d."number"
@@ -88,20 +95,21 @@ fn things(rule: i64) -> Result<Vec<Thing>> {
     .bind(AT_ONCE)
     .rows()?;
     let mut things = Vec::new();
-    for (document, file, sender, number) in rows {
-        let entry = match files::get(&file) {
-            Ok(entry) => entry,
-            Err(error) if is_missing(&error) => continue,
-            Err(error) => return Err(error),
-        };
+    let files: Vec<String> = rows.iter().map(|row| row.1.clone()).collect();
+    let seen = still(Some(person), &files)?;
+    for (document, file, name, sender, number) in rows {
+        if !seen.contains(&file) {
+            continue;
+        }
         let title = match (sender, number) {
             (Some(sender), Some(number)) => format!("{sender}, {number}"),
             (Some(sender), None) => sender,
-            _ => entry.name.clone(),
+            _ => name.clone(),
         };
         things.push(Thing {
             document,
-            entry,
+            file,
+            name,
             title,
         });
     }
@@ -149,8 +157,8 @@ impl Teller {
         } else {
             told_path(first)
         };
-        let all = Notification::new(self.kind(is_own, true), &first.entry, path);
-        let all = others.iter().fold(all, |all, one| all.about(&one.entry));
+        let all = Notification::new(self.kind(is_own, true), first.subject(), path);
+        let all = others.iter().fold(all, |all, one| all.about(one.subject()));
         let sent = self
             .worded(all, first, is_own)
             .argument("count", things.len().to_string())
@@ -162,9 +170,9 @@ impl Teller {
         let (path, title) = if is_own {
             (format!("/?one={}", thing.document), &thing.title)
         } else {
-            (told_path(thing), &thing.entry.name)
+            (told_path(thing), &thing.name)
         };
-        let one = Notification::new(self.kind(is_own, false), &thing.entry, path);
+        let one = Notification::new(self.kind(is_own, false), thing.subject(), path);
         self.worded(one, thing, is_own)
             .argument("title", short(title))
     }
@@ -198,6 +206,6 @@ impl Teller {
 }
 
 fn told_path(thing: &Thing) -> String {
-    let name = encoded(&thing.entry.name);
-    format!("/told/{}?name={name}", thing.entry.id)
+    let name = encoded(&thing.name);
+    format!("/told/{}?name={name}", thing.file)
 }

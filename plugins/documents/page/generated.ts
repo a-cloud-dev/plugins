@@ -37,12 +37,13 @@ export type NewValue = { document: number; field: number; text: string; folded: 
 export type View = { id: number; mark: number | null; person: string; name: string; wanted: unknown }
 export type NewView = { mark?: number | null; person: string; name: string; wanted: unknown }
 export type Pointed = { file: string; name: string }
-export type Shelf = { wanted: Wanted; rows: Array<Row>; total: number; shown: number; state: State; checking: boolean; full: boolean; outdated: Outdated | null; folders: Array<Folder>; senders: Array<Named>; kinds: Array<Named>; tags: Array<Named>; fields: Array<OwnField>; views: Array<Kept>; rules: Array<Workflow>; desk: Inbox | null; filing: SetUp | null }
+export type Shelf = { wanted: Wanted; rows: Array<Row>; total: number; shown: number; state: State; checking: boolean; full: boolean; outdated: Outdated | null; reach: Reach; folders: Array<Folder>; senders: Array<Named>; kinds: Array<Named>; tags: Array<Named>; fields: Array<OwnField>; views: Array<Kept>; rules: Array<Workflow>; desk: Inbox | null; filing: SetUp | null }
 export type Wanted = { words: string; sender: number | null; kind: number | null; class: Class | null; tag: number | null; place: number | null; from: string | null; to: string | null; show: Show | null; order: Order | null; part: number | null; one: number | null; field: number | null; holds: string | null; least: string | null; most: string | null }
 export type Row = { id: number; file: string; version: string; name: string; look: Look; date: string; state: string; reason: string | null; pages: number; sender: number | null; kind: number | null; tags: Array<number>; about: About; copies: number; passage: Passage | null; filing: Proposal | null; own: Array<Held> }
 export type State = { all: number; waiting: number; unread: number; twice: number; open: number; aside: number; looking: boolean; ordering: boolean }
 export type Outdated = { count: number; languages: string }
-export type Folder = { id: number; source: number; name: string; root: boolean }
+export type Reach = "off" | "unasked" | "given" | "on"
+export type Folder = { id: number; source: number; name: string; root: boolean; reach: boolean }
 export type Named = { id: number; name: string; code: Class | null; parent: number | null; colour: string | null; is_inbox: boolean }
 export type OwnField = { id: number; name: string; sort: Sort; choices: Array<Choice>; is_column: boolean }
 export type Kept = { id: number; name: string; wanted: Wanted }
@@ -66,7 +67,7 @@ export type Field = "date" | "sender" | "kind" | "amount" | "number" | "tags"
 export type Standing = "ready" | "there" | "missing" | "locked"
 
 export type GetPath = '/' | `/documents/${string}/linkable` | `/documents/${string}/links` | `/documents/${string}/text` | '/filing/folder' | '/filing/tried' | '/people' | '/rules/tried' | `/told/${string}`
-export type PostPath = '/again' | '/aside' | '/brought' | '/confirmed' | '/desk' | '/fields' | '/filing' | '/folders' | '/labels' | '/languages' | '/links' | '/own' | '/reopened' | '/rules' | '/tags' | `/undone/${string}` | '/values' | '/views'
+export type PostPath = '/again' | '/aside' | '/brought' | '/confirmed' | '/desk' | '/fields' | '/filing' | '/folders' | '/labels' | '/languages' | '/links' | '/own' | '/reach' | '/reopened' | '/rules' | '/tags' | `/undone/${string}` | '/values' | '/views'
 export type PutPath = '/desk' | `/labels/${string}` | `/own/${string}` | `/rules/${string}` | `/tags/${string}`
 export type DeletePath = '/filing' | `/folders/${string}` | `/labels/${string}` | `/own/${string}` | `/rules/${string}` | `/views/${string}`
 

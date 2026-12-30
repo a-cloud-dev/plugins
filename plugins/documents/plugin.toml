@@ -4,6 +4,10 @@ package_files = "models"
 path = "/documents"
 name = { en = "Documents in programs made for paperless-ngx", de = "Dokumente in Programmen, die für paperless-ngx gemacht sind" }
 
+[[reads_all]]
+kinds = ["application/pdf"]
+why = { en = "Finds each of your PDFs by the words in it and sorts them by sender, kind and date", de = "Findet jede deiner PDFs an den Wörtern darin und ordnet sie nach Absender, Art und Datum" }
+
 [notifications.fits]
 en = "{title} fits one of your rules"
 de = "{title} passt zu einer deiner Regeln"

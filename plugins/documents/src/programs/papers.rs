@@ -186,16 +186,23 @@ pub fn told(one: &Found, labels: &Labels, asked: &Asked) -> Result<Response> {
     Ok(answer(200, &only(shown, asked.get("fields"))))
 }
 
+fn kept(one: &Found) -> Result<(String, i64)> {
+    let kept = statement(r#"SELECT "version", "size" FROM "paper" WHERE "id" = $1"#)
+        .bind(one.paper)
+        .one::<(String, i64)>()?;
+    kept.ok_or_else(Error::not_found)
+}
+
 fn file(one: &Found, request: &Served, is_download: bool) -> Result<Response> {
-    let entry = files::get(&one.file)?;
-    let tag = format!("\"{}\"", entry.version);
+    let blob = files::open(&one.file)?;
+    let tag = format!("\"{}\"", kept(one)?.0);
     let mut response = if request.header("if-none-match") == Some(tag.as_str()) {
         Response::empty(304)
     } else {
-        Response::blob(entry.open()?.id, media(&entry.name))
+        Response::blob(blob.id, media(&one.name))
     };
     let way = if is_download { "attachment" } else { "inline" };
-    let named = format!("{way}; filename*=UTF-8''{}", encoded(&entry.name));
+    let named = format!("{way}; filename*=UTF-8''{}", encoded(&one.name));
     response
         .headers
         .push(("content-disposition".to_owned(), named));
@@ -204,17 +211,17 @@ fn file(one: &Found, request: &Served, is_download: bool) -> Result<Response> {
 }
 
 fn metadata(one: &Found, is_german: bool) -> Result<Response> {
-    let entry = files::get(&one.file)?;
+    let (version, size) = kept(one)?;
     let told = json!({
-        "original_checksum": entry.version,
-        "original_size": entry.size,
-        "original_mime_type": media(&entry.name),
-        "media_filename": entry.name,
+        "original_checksum": version,
+        "original_size": size,
+        "original_mime_type": media(&one.name),
+        "media_filename": one.name,
         "has_archive_version": false,
         "original_metadata": [],
         "archive_checksum": null,
         "archive_media_filename": null,
-        "original_filename": entry.name,
+        "original_filename": one.name,
         "archive_size": null,
         "archive_metadata": null,
         "lang": if is_german { "de" } else { "en" },

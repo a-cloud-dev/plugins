@@ -308,10 +308,27 @@ fn a_file_back_from_the_bin_has_its_fields_and_no_word_stays_meanwhile() -> Resu
     Ok(())
 }
 
+fn a_year_goes_by(app: &mut TestApp) -> Result<()> {
+    app.run(|| {
+        statement(r#"UPDATE "document" SET "lost" = $1 WHERE "lost" IS NOT NULL"#)
+            .bind(Timestamp::now().minus(std::time::Duration::from_secs(366 * 24 * 3_600)))
+            .execute()
+    })?;
+    app.run(|| {
+        statement(r#"UPDATE "source" SET "due" = $1"#)
+            .bind(Timestamp::from_unix_seconds(0))
+            .execute()
+    })?;
+    settle(app)
+}
+
+const PAPERS: &str = r#"SELECT count(*) FROM "paper""#;
+
 #[test]
 fn a_folder_given_again_has_its_notes_and_they_go_after_a_year() -> Result<()> {
     let mut app = started()?;
     let (folder, _) = noted(&mut app, LETTER)?;
+    folder_with(&mut app, &[])?;
 
     app.stand_ins().take_back_file("1", &folder);
     app.deliver_file_events()?;
@@ -321,16 +338,43 @@ fn a_folder_given_again_has_its_notes_and_they_go_after_a_year() -> Result<()> {
     let back = shelf(&mut app, "?words=20815");
     app.stand_ins().take_back_file("1", &folder);
     app.deliver_file_events()?;
-    app.run(|| {
-        statement(r#"UPDATE "document" SET "lost" = $1"#)
-            .bind(Timestamp::now().minus(std::time::Duration::from_secs(366 * 24 * 3_600)))
-            .execute()
-    })?;
-    settle(&mut app)?;
-    let left = count(&mut app, r#"SELECT count(*) FROM "paper""#)?;
+    a_year_goes_by(&mut app)?;
 
     assert_eq!(words, 0);
     assert!(has_notes(&back));
-    assert_eq!(left, 0);
+    assert_eq!(count(&mut app, PAPERS)?, 0);
+    Ok(())
+}
+
+#[test]
+fn a_year_does_not_count_while_a_person_may_open_nothing_at_all() -> Result<()> {
+    let mut app = started()?;
+    let (folder, _) = noted(&mut app, LETTER)?;
+    app.stand_ins().take_back_file("1", &folder);
+    app.deliver_file_events()?;
+    a_year_goes_by(&mut app)?;
+    assert_eq!(count(&mut app, PAPERS)?, 1);
+    assert_eq!(count(&mut app, r#"SELECT count(*) FROM "sheet""#)?, 0);
+
+    give(&mut app, "1", &folder);
+    settle(&mut app)?;
+    let back = shelf(&mut app, "?words=20815");
+    assert!(has_notes(&back));
+    Ok(())
+}
+
+#[test]
+fn a_closed_folder_is_looked_at_again_within_an_hour() -> Result<()> {
+    let mut app = started()?;
+    let (folder, _) = noted(&mut app, LETTER)?;
+    app.stand_ins().take_back_file("1", &folder);
+    app.deliver_file_events()?;
+    settle(&mut app)?;
+    let soon = app.run(|| {
+        statement(r#"SELECT count(*) FROM "source" WHERE "due" < $1"#)
+            .bind(Timestamp::now().plus(std::time::Duration::from_secs(3_660)))
+            .one::<(i64,)>()
+    })?;
+    assert_eq!(soon, Some((1,)));
     Ok(())
 }

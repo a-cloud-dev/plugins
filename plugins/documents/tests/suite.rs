@@ -11,6 +11,7 @@ mod suite {
     mod privacy;
     mod programs;
     mod queue;
+    mod reach;
     mod rules;
     mod shelf;
     mod sources;

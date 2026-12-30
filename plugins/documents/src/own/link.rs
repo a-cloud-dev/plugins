@@ -1,10 +1,9 @@
 use acloud::db::statement;
-use acloud::files;
 use acloud::prelude::*;
 
 use super::field::{Sort, one};
 use crate::shelf::{Wanted, about, find};
-use crate::source::{fresh, is_missing};
+use crate::source::{fresh, may_see};
 use crate::words::Words;
 
 const MOST: i64 = 50;
@@ -19,14 +18,6 @@ pub struct Linked {
     pub date: String,
     pub sender: Option<i64>,
     pub named: Option<String>,
-}
-
-fn may_see(file: &str) -> Result<bool> {
-    match files::get(file) {
-        Ok(_) => Ok(true),
-        Err(error) if is_missing(&error) => Ok(false),
-        Err(error) => Err(error),
-    }
 }
 
 fn own(person: &str, id: i64) -> Result<()> {

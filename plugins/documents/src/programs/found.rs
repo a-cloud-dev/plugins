@@ -1,12 +1,11 @@
 use acloud::db::statement;
-use acloud::files;
 use acloud::prelude::*;
 use acloud::serde_json::to_value;
 
 use super::filter::Filter;
 use crate::format::parted;
 use crate::shelf::{mine, said};
-use crate::source::{fresh, is_gone, is_missing, lose};
+use crate::source::{fresh, lose, sight};
 
 const MOST_WORDS: usize = 8;
 
@@ -176,16 +175,15 @@ pub fn found(person: &str, filter: &Filter, wish: Wish<'_>) -> Result<(Vec<Found
 }
 
 pub fn still_there(found: Vec<Found>) -> Result<Vec<Found>> {
-    let mut gone = Vec::new();
-    let mut seen = Vec::new();
-    for one in found {
-        match files::get(&one.file) {
-            Ok(_) => seen.push(one),
-            Err(error) if is_gone(&error) => gone.push((one.id, one.file)),
-            Err(error) if is_missing(&error) => {}
-            Err(error) => return Err(error),
-        }
-    }
+    let files: Vec<String> = found.iter().map(|one| one.file.clone()).collect();
+    let sight = sight(&files)?;
+    let (seen, others): (Vec<Found>, Vec<Found>) = found
+        .into_iter()
+        .partition(|one| sight.open.contains(&one.file));
+    let others = others.into_iter().map(|one| (one.id, one.file));
+    let gone: Vec<(i64, String)> = others
+        .filter(|(_, file)| sight.gone.contains(file))
+        .collect();
     if !gone.is_empty() {
         lose(&gone)?;
     }

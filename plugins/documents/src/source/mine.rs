@@ -6,6 +6,7 @@ use acloud::prelude::*;
 
 use super::gone::{hide, is_missing};
 use super::never;
+use super::reach::{REACH, agrees, check};
 
 const FRESH: Duration = Duration::from_secs(60);
 const FOLDERS_AT_ONCE: i64 = 200;
@@ -22,7 +23,12 @@ pub fn look() -> Result<bool> {
             .rows::<(i64, String)>()?;
     let mut open = Vec::new();
     for (source, folder) in sources {
-        if may_read(&folder)? {
+        let is_open = if folder == REACH {
+            agrees()?
+        } else {
+            may_read(&folder)?
+        };
+        if is_open {
             open.push(source);
         } else {
             hide(source)?;
@@ -42,6 +48,11 @@ pub fn look() -> Result<bool> {
     let is_more = old.len() as i64 == FOLDERS_AT_ONCE;
     let mut answers: [Vec<i64>; 2] = Default::default();
     for (place, folder) in old {
+        if folder == REACH {
+            check(place)?;
+            answers[1].push(place);
+            continue;
+        }
         answers[usize::from(may_read(&folder)?)].push(place);
     }
     let [closed, readable] = answers;

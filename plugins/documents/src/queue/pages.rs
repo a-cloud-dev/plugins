@@ -1,6 +1,5 @@
 use acloud::blobs::{self, Blob};
 use acloud::db::statement;
-use acloud::files;
 use acloud::prelude::*;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
@@ -9,6 +8,7 @@ use super::take::release;
 use crate::folded::folded;
 use crate::opened::Opened;
 use crate::pdf::{Place, Sight, Trouble};
+use crate::source::opened;
 
 const PIECE: usize = 700 * 1024;
 const LONGEST: usize = 60_000;
@@ -47,12 +47,12 @@ fn document(paper: i64, version: &str) -> Result<Option<Opened>> {
     let Some((file,)) = held else {
         return Ok(None);
     };
-    let entry = files::get(&file)?;
+    let entry = opened(&file)?;
     if entry.version != version {
         start_again(paper)?;
         return Ok(None);
     }
-    let bytes = whole(&entry.open()?)?;
+    let bytes = whole(&entry.blob)?;
     Opened::open(bytes)
         .map(Some)
         .map_err(|trouble| Error::internal(format!("a paper opened before is {trouble:?}")))

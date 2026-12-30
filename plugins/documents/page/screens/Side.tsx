@@ -5,6 +5,7 @@ import { FilingSetup } from './Filing.tsx'
 import { OwnFields } from './OwnFields.tsx'
 import { Rules } from './Rules.tsx'
 import { Tags } from './Tags.tsx'
+import type { Reaching } from './useReach.ts'
 import type { Browsing } from './useShelf.ts'
 import { FILES, type Uploads } from './useUploads.ts'
 import { addressOf, isSame, NOTHING } from './wanted.ts'
@@ -13,7 +14,7 @@ export type Asking = { path: `/folders/${string}` | `/views/${string}` | `/rules
 
 export type Entry = (next: Shelf['wanted']) => { to: string; active: boolean; onPress: () => void }
 
-function Adding({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsing: Browsing; uploads: Uploads; onAdd: () => void }) {
+function Adding({ shelf, browsing, uploads, reaching, onAdd }: { shelf: Shelf; browsing: Browsing; uploads: Uploads; reaching: Reaching; onAdd: () => void }) {
   const t = useT()
   const { fill } = useFormat()
   const [isFiling, setFiling] = useState(false)
@@ -28,11 +29,12 @@ function Adding({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsing: B
           { id: 'upload', label: t('upload'), icon: 'upload', file: { accept: FILES, multiple: true } },
           { id: 'camera', label: t('camera'), icon: 'picture' },
           { id: 'folder', label: t('folder.add'), icon: 'folder' },
+          ...(reaching.isOffered ? [{ id: 'reach', label: t('reach'), icon: 'search' as const }] : []),
           { id: 'desk', label: shelf.desk === null ? t('desk') : fill('desk.now', { name: shelf.desk.name }), icon: 'inbox', separator: true },
           { id: 'filing', label: t('filing'), icon: 'archive' },
           { id: 'own', label: t('own'), icon: 'edit' },
         ]}
-        onChoose={(id) => (id === 'folder' ? onAdd() : id === 'camera' ? uploads.shoot() : id === 'filing' ? setFiling(true) : id === 'own' ? setOwn(true) : setDesk(true))}
+        onChoose={(id) => (id === 'folder' ? onAdd() : id === 'reach' ? reaching.begin() : id === 'camera' ? uploads.shoot() : id === 'filing' ? setFiling(true) : id === 'own' ? setOwn(true) : setDesk(true))}
         onFile={({ files }) => uploads.take(files)}
       />
       {isDesk ? <Desk shelf={shelf} browsing={browsing} uploads={uploads} onClose={() => setDesk(false)} /> : null}
@@ -42,7 +44,7 @@ function Adding({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsing: B
   )
 }
 
-export function Side({ shelf, browsing, uploads, isChecking, onAdd }: { shelf: Shelf; browsing: Browsing; uploads: Uploads; isChecking: boolean; onAdd: () => void }) {
+export function Side({ shelf, browsing, uploads, reaching, isChecking, onAdd }: { shelf: Shelf; browsing: Browsing; uploads: Uploads; reaching: Reaching; isChecking: boolean; onAdd: () => void }) {
   const t = useT()
   const { wanted, state, folders, views } = shelf
   const others = useOthers(shelf)
@@ -54,7 +56,7 @@ export function Side({ shelf, browsing, uploads, isChecking, onAdd }: { shelf: S
   }
   return (
     <>
-      {isChecking ? null : <Adding shelf={shelf} browsing={browsing} uploads={uploads} onAdd={onAdd} />}
+      {isChecking ? null : <Adding shelf={shelf} browsing={browsing} uploads={uploads} reaching={reaching} onAdd={onAdd} />}
       <NavSection>
         <NavItem label={t('all')} icon="folder" count={state.all} {...entry(NOTHING)} />
         {state.open > 0 ? <NavItem label={t('open.proposals')} icon="check" count={state.open} {...entry({ ...NOTHING, show: 'open' })} /> : null}
@@ -84,11 +86,11 @@ export function Side({ shelf, browsing, uploads, isChecking, onAdd }: { shelf: S
             <NavItem
               key={folder.id}
               label={folder.name}
-              icon={folder.id === shelf.desk?.place ? 'inbox' : 'folder'}
+              icon={folder.id === shelf.desk?.place ? 'inbox' : folder.reach ? 'search' : 'folder'}
               problem={folder.id === shelf.desk?.place && others ? { text: others } : undefined}
               {...entry({ ...NOTHING, place: folder.id })}
-              menu={folder.root ? [{ id: 'remove', label: t('folder.remove'), icon: 'close', danger: true }] : undefined}
-              onChoose={() => setAsking({ path: `/folders/${folder.source}`, title: folder.name, text: t('folder.remove.text'), label: t('remove') })}
+              menu={folder.root ? [{ id: 'remove', label: t(folder.reach ? 'reach.remove' : 'folder.remove'), icon: 'close', danger: true }] : undefined}
+              onChoose={() => setAsking({ path: `/folders/${folder.source}`, title: folder.name, text: t(folder.reach ? 'reach.remove.text' : 'folder.remove.text'), label: t('remove') })}
             />
           ))}
         </NavSection>

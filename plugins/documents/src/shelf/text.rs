@@ -1,9 +1,8 @@
 use acloud::db::statement;
-use acloud::files;
 use acloud::prelude::*;
 
 use crate::queue::Sure;
-use crate::source::fresh;
+use crate::source::{fresh, may_see};
 
 const SHOWN: i64 = 60_000;
 const DOUBT: u8 = 80;
@@ -34,8 +33,11 @@ pub fn paper_of(document: i64) -> Result<i64> {
     .bind(fresh())
     .one::<(i64, String)>()?;
     let (paper, file) = held.ok_or_else(Error::not_found)?;
-    files::get(&file)?;
-    Ok(paper)
+    if may_see(&file)? {
+        Ok(paper)
+    } else {
+        Err(Error::not_found())
+    }
 }
 
 pub fn text(document: i64, from: i64) -> Result<Text> {

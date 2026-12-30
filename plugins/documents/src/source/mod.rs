@@ -3,6 +3,9 @@ mod gone;
 mod heard;
 mod mine;
 mod out;
+mod reach;
+mod rest;
+mod sight;
 mod walk;
 
 use std::time::Duration;
@@ -18,6 +21,8 @@ use crate::parts;
 pub use gone::{is_gone, is_missing, lose, lose_file, tidy};
 pub use mine::{fresh, look};
 pub use out::take_out;
+pub use reach::{REACH, Reach, begin, reach};
+pub use sight::{may_see, opened, sight, still};
 pub use walk::{is_full, keep_all, next, put_off, soon, walk};
 
 pub const FOLDERS: &str = "folders";

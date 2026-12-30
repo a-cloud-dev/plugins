@@ -21,6 +21,7 @@ pub struct Hit {
     pub kind: Option<i64>,
     pub copies: i64,
     pub total: i64,
+    pub version: String,
 }
 
 type Found = (
@@ -36,6 +37,7 @@ type Found = (
     Option<i64>,
     i64,
     i64,
+    String,
 );
 
 macro_rules! worded {
@@ -59,7 +61,7 @@ macro_rules! mine {
                coalesce(CASE WHEN strpos(d."settled", 'd') > 0 THEN d."date" ELSE w."day" END,
                         to_char(w."changed", 'YYYY-MM-DD')) AS "day",
                w."file", w."name", w."folded", w."state", w."reason", w."pages",
-               w."size", w."changed",
+               w."size", w."changed", w."version",
                CASE WHEN w."print" IS NULL THEN 1
                     ELSE count(*) OVER (PARTITION BY w."print") END AS "copies"
         FROM "document" d JOIN "place" p ON p."id" = d."place" JOIN "paper" w ON w."id" = d."paper"
@@ -98,7 +100,8 @@ const FIND: &str = concat!(
     mine!(),
     said!(),
     r#"    SELECT m."id", m."paper", m."file", m."name", m."day", m."state", m."reason", m."pages",
-           m."sender", m."kind", m."copies", count(*) OVER ()
+           m."sender", m."kind", m."copies", count(*) OVER (),
+           m."version"
     FROM "mine" m
     WHERE ($5::bigint IS NULL OR m."sender" = $5)
       AND ($6::bigint IS NULL OR m."kind" = $6)
@@ -185,7 +188,8 @@ pub fn find_from(person: &str, wanted: &Wanted, words: &Words, from: i64) -> Res
 }
 
 fn hit(row: Found) -> Hit {
-    let (id, paper, file, name, date, state, reason, pages, sender, kind, copies, total) = row;
+    let (id, paper, file, name, date, state, reason, pages, sender, kind, copies, total, version) =
+        row;
     Hit {
         id,
         paper,
@@ -199,6 +203,7 @@ fn hit(row: Found) -> Hit {
         kind,
         copies,
         total,
+        version,
     }
 }
 

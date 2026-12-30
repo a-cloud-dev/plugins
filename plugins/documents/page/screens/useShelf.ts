@@ -3,7 +3,7 @@ import { get, post, type Shelf, type Wanted } from '../generated.ts'
 import { queryOf } from './wanted.ts'
 
 const PAUSE = 4000
-const FRESH = ['rows', 'total', 'state', 'checking', 'full', 'outdated', 'folders', 'senders', 'kinds', 'tags', 'fields', 'rules', 'filing', 'desk']
+const FRESH = ['rows', 'total', 'state', 'checking', 'full', 'outdated', 'reach', 'folders', 'senders', 'kinds', 'tags', 'fields', 'rules', 'filing', 'desk']
 
 export type Undo = { what: 'confirmed' | 'aside' | 'changed'; ids: number[]; at: number; past?: number }
 export type Browsing = ReturnType<typeof useShelf>

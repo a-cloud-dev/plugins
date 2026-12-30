@@ -1,7 +1,7 @@
 use documents_engine::Reader;
 
 use super::{DOTS, Picture, Sheet, lit, soft, straight};
-use crate::pdf::Document;
+use crate::pdf::{Document, Unfolding};
 
 fn read(mut picture: Picture) -> String {
     if let Some(soft) = soft(&mut picture) {
@@ -33,12 +33,22 @@ fn read(mut picture: Picture) -> String {
     text
 }
 
+fn unfolded(document: &Document) -> Option<Picture> {
+    let (photo, place) = document.photo(0)?;
+    let mut unfolding = Unfolding::new(&photo.bytes, place)?;
+    while unfolding.goes_on()? {}
+    unfolding.finished()
+}
+
 fn scanned(bytes: &[u8]) -> Picture {
-    let picture = Document::open(bytes.to_vec()).and_then(|document| document.picture(0));
-    match picture {
-        Ok(picture) => picture,
-        Err(trouble) => panic!("{trouble:?}"),
-    }
+    let Ok(document) = Document::open(bytes.to_vec()) else {
+        panic!("not opened");
+    };
+    let picture = document.picture(0).ok().or_else(|| unfolded(&document));
+    let Some(picture) = picture else {
+        panic!("no picture");
+    };
+    picture
 }
 
 #[test]

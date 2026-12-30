@@ -6,8 +6,9 @@ use acloud::db::statement;
 use acloud::files::{self, Entry};
 use acloud::prelude::*;
 
-use super::gone::{hide, is_gone, lose, lose_places, tidy};
+use super::gone::{hide, is_gone, look_within_an_hour, lose, lose_source, tidy};
 use super::out::is_mixed;
+use super::reach::{self, REACH};
 use super::{FOLDERS, MOST_DOCUMENTS, PAPERS, SOON, is_read, keep_paper, never};
 use crate::inbox::{arrived, is_other};
 use crate::parts;
@@ -100,15 +101,21 @@ pub fn put_off(source: i64) -> Result<()> {
         .map(|_| ())
 }
 
-pub fn walk(source: i64) -> Result<()> {
-    let held = statement(
+fn held(source: i64) -> Result<Option<(String, String, String, i64)>> {
+    statement(
         r#"SELECT "person", "folder", "name", "run" FROM "source" WHERE "id" = $1 FOR UPDATE"#,
     )
     .bind(source)
-    .one::<(String, String, String, i64)>()?;
-    let Some((person, folder, name, run)) = held else {
+    .one()
+}
+
+pub fn walk(source: i64) -> Result<()> {
+    let Some((person, folder, name, run)) = held(source)? else {
         return Ok(());
     };
+    if folder == REACH {
+        return reach::walk(source, &person, run);
+    }
     statement(r#"UPDATE "place" SET "run" = $3 WHERE "person" = $1 AND "folder" = $2"#)
         .bind(person.clone())
         .bind(folder.clone())
@@ -169,10 +176,7 @@ fn inner_gone(place: i64) -> Result<()> {
 }
 
 fn root_gone(source: i64) -> Result<()> {
-    let places: Vec<(i64,)> = statement(r#"SELECT "id" FROM "place" WHERE "source" = $1"#)
-        .bind(source)
-        .rows()?;
-    lose_places(&places.into_iter().map(|(place,)| place).collect::<Vec<_>>())?;
+    lose_source(source)?;
     hide(source)?;
     statement(r#"UPDATE "source" SET "is_open" = false, "walked" = coalesce("walked", $2) WHERE "id" = $1"#)
         .bind(source)
@@ -182,27 +186,21 @@ fn root_gone(source: i64) -> Result<()> {
 }
 
 fn pass_by(source: i64, place: i64, run: i64) -> Result<()> {
-    let passed: Vec<(i64,)> = statement(
-        r#"UPDATE "place" SET "run" = $3, "listed" = $3, "after" = NULL, "mixed" = true,
-               "asked" = NULL FROM "place" b
-           WHERE b."id" = $2 AND "place"."source" = $1
-             AND ("place"."id" = b."id" OR starts_with("place"."name", concat(b."name", ' / ')))
-           RETURNING "place"."id""#,
+    statement(
+        r#"WITH "passed" AS (
+               UPDATE "place" SET "run" = $3, "listed" = $3, "after" = NULL, "mixed" = true,
+                   "asked" = NULL FROM "place" b
+               WHERE b."id" = $2 AND "place"."source" = $1
+                 AND ("place"."id" = b."id"
+                      OR starts_with("place"."name", concat(b."name", ' / ')))
+               RETURNING "place"."id")
+           UPDATE "document" SET "run" = $3 FROM "passed" WHERE "document"."place" = "passed"."id""#,
     )
     .bind(source)
     .bind(place)
     .bind(run)
-    .rows()?;
-    statement(
-        r#"UPDATE "document" SET "run" = $2
-           WHERE "place" IN (SELECT e::bigint FROM jsonb_array_elements_text($1) AS e)"#,
-    )
-    .bind(Json(
-        passed.into_iter().map(|(place,)| place).collect::<Vec<_>>(),
-    ))
-    .bind(run)
-    .execute()
-    .map(|_| ())
+    .execute()?;
+    look_within_an_hour(source)
 }
 
 fn shown_name(place: i64, inner: &str, root: &str, name: &str) -> Result<String> {
@@ -298,7 +296,7 @@ pub fn keep_all(entries: &[Entry], person: &str, (place, run): (i64, i64)) -> Re
     parts::tell(PAPERS, "")
 }
 
-fn finish(source: i64, person: &str, run: i64) -> Result<()> {
+pub fn finish(source: i64, person: &str, run: i64) -> Result<()> {
     let lost = statement(
         r#"SELECT d."id", w."file" FROM "document" d
            JOIN "place" p ON p."id" = d."place" JOIN "paper" w ON w."id" = d."paper"

@@ -1,4 +1,4 @@
-import { Button, Callout, DropArea, Empty, FilePicker, Page, ProgressBar, Row, Stack, Text, Toast, useFormat, useNarrow, useRemember, useState, useT } from '@a-cloud/ui'
+import { Button, Callout, DropArea, Empty, FilePicker, Page, ProgressBar, ReadingRequest, Row, Stack, Text, Toast, useFormat, useNarrow, useRemember, useState, useT } from '@a-cloud/ui'
 import { post, type Shelf as Props } from '../generated.ts'
 import { Camera } from './Camera.tsx'
 import { Chosen } from './Chosen.tsx'
@@ -10,6 +10,7 @@ import { Side } from './Side.tsx'
 import { Table } from './Table.tsx'
 import { useKinds } from './said.ts'
 import { useQueue, type Queue } from './useQueue.ts'
+import { useFolders, useReach } from './useReach.ts'
 import { useShelf, type Browsing } from './useShelf.ts'
 import { FILES, useUploads } from './useUploads.ts'
 import { isNarrowed, usedIn } from './wanted.ts'
@@ -81,12 +82,13 @@ function Library({ shelf, browsing, queue }: { shelf: Props; browsing: Browsing;
 export function Shelf(given: Props) {
   const t = useT()
   const { named } = useKinds()
-  const shelf = { ...given, kinds: named(given.kinds) }
+  const shelf = { ...given, kinds: named(given.kinds), folders: useFolders(given.folders) }
   const { wanted, rows, folders } = shelf
   const isNarrow = useNarrow()
   const browsing = useShelf(shelf)
   const queue = useQueue(shelf, browsing)
   const uploads = useUploads(shelf, browsing)
+  const reaching = useReach(shelf, browsing)
   const { act, seek } = browsing
   const [adding, setAdding] = useState(false)
   const add = async (folder: string) => {
@@ -102,12 +104,15 @@ export function Shelf(given: Props) {
   const title = wanted.show ? t(`show.${wanted.show}`) : t('all')
   return (
     <Page title={title} fill={isInbox && (!isNarrow || row !== undefined)} search={{ placeholder: t('search'), value: wanted.words }} onSearch={seek} onSearchChange={seek}>
-      <Side isChecking={row !== undefined} shelf={shelf} browsing={browsing} uploads={uploads} onAdd={() => setAdding(true)} />
+      <Side isChecking={row !== undefined} shelf={shelf} browsing={browsing} uploads={uploads} reaching={reaching} onAdd={() => setAdding(true)} />
       {shelf.full ? <Callout tone="warning">{t('full')}</Callout> : null}
       <DropArea label={t('upload.drop')} accept={FILES} onDrop={uploads.take} />
       {folders.length === 0 ? (
         <Empty icon="folder" title={t('start')} body={t('start.text')}>
-          <Button variant="filled" onPress={() => setAdding(true)}>{t('folder.add')}</Button>
+          <Row gap={2} wrap>
+            {reaching.isOffered ? <Button variant="filled" onPress={reaching.begin}>{t('reach')}</Button> : null}
+            <Button variant={reaching.isOffered ? undefined : 'filled'} onPress={() => setAdding(true)}>{t('folder.add')}</Button>
+          </Row>
         </Empty>
       ) : isInbox ? (
         <Inbox shelf={shelf} browsing={browsing} queue={queue} />
@@ -116,6 +121,7 @@ export function Shelf(given: Props) {
       )}
       <FilePicker label={t('folder.add')} kind="folder" open={adding} onClose={() => setAdding(false)} onChoose={({ id }) => void add(String(id))} />
       <FilePicker label={t('desk')} kind="folder" write="needed" open={uploads.isAsking} onClose={uploads.leave} onChoose={({ id, write }) => void uploads.choose(String(id), write !== false)} />
+      <ReadingRequest open={reaching.isAsking} onAnswer={reaching.answer} onClose={reaching.leave} />
       <Toasts browsing={browsing} queue={queue} />
     </Page>
   )

@@ -1,4 +1,3 @@
-use acloud::files;
 use acloud::prelude::*;
 
 use super::Wanted;
@@ -9,7 +8,7 @@ use super::list::{Hit, find_from};
 use super::passage::{Passage, passages};
 use crate::facts::Class;
 use crate::folded::folded;
-use crate::source::is_missing;
+use crate::source::still;
 use crate::words::Words;
 
 const MOST: usize = 20;
@@ -91,14 +90,17 @@ pub fn asked(asked: Asked) -> Result<Wanted> {
 }
 
 fn visible(hits: Vec<Hit>, from: i64) -> Result<(Vec<Hit>, Option<i64>)> {
+    let files: Vec<String> = hits.iter().map(|hit| hit.file.clone()).collect();
+    let open = still(None, &files)?;
     let mut seen = Vec::new();
     for (hit, at) in hits.into_iter().zip(from..) {
-        match files::get(&hit.file) {
-            Ok(_) if seen.len() == MOST => return Ok((seen, Some(at))),
-            Ok(_) => seen.push(hit),
-            Err(error) if is_missing(&error) => {}
-            Err(error) => return Err(error),
+        if !open.contains(&hit.file) {
+            continue;
         }
+        if seen.len() == MOST {
+            return Ok((seen, Some(at)));
+        }
+        seen.push(hit);
     }
     Ok((seen, None))
 }

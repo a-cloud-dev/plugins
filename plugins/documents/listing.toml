@@ -11,14 +11,14 @@ de = "Findet jedes Dokument an den Wörtern darin, auch in Scans, und hält Ordn
 
 [descriptions]
 en = """
-Choose folders with PDFs, pictures or Office files, and every document in them is found by the words in it. Scans and photographed pages are read too, on your own server; nothing leaves your cloud.
+Let the app read all your PDFs, or choose folders with PDFs, pictures or Office files, and every document is found by the words in it. Scans and photographed pages are read too, on your own server; nothing leaves your cloud. German and English are always read; the administrator can switch on French, Italian, Spanish, Portuguese, Dutch, Polish and Turkish.
 
 The files stay where they are in Files. Renamed or moved, a file stays the same document; deleted or no longer shared, it is gone here at once.
 
 Narrow the list by sender, kind, tag, date and folder, and keep what you need often as a view, such as "Taxes 2026". The same file stored twice is pointed out. What could not be read is listed with the reason.
 """
 de = """
-Wähle Ordner mit PDFs, Bildern oder Office-Dateien aus, und jedes Dokument darin lässt sich an den Wörtern darin finden. Auch Scans und fotografierte Seiten werden gelesen, auf deinem eigenen Server; nichts verlässt deine Cloud.
+Lass die App alle deine PDFs lesen oder wähle Ordner mit PDFs, Bildern oder Office-Dateien aus, und jedes Dokument lässt sich an den Wörtern darin finden. Auch Scans und fotografierte Seiten werden gelesen, auf deinem eigenen Server; nichts verlässt deine Cloud. Deutsch und Englisch werden immer gelesen; die Verwaltung kann Französisch, Italienisch, Spanisch, Portugiesisch, Niederländisch, Polnisch und Türkisch einschalten.
 
 Die Dateien bleiben in Dateien, wo sie sind. Umbenannt oder verschoben bleibt eine Datei dasselbe Dokument; gelöscht oder nicht mehr geteilt ist sie hier sofort weg.
 
