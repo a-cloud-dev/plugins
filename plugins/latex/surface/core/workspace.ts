@@ -12,6 +12,7 @@ import type { Source } from '../tex/typesetter.ts'
 import { given, mayWrite, type Entry, type Given } from './given.ts'
 import { rebased, type Proposal } from './hunks.ts'
 import { Drafts, placeOf, theirs, type Place } from './drafts.ts'
+import { heardBeside } from './beside.ts'
 import { Asking } from './asking.ts'
 import { Readers } from './mentions.ts'
 import { factsIn, sourcesIn } from './sources.ts'
@@ -26,7 +27,6 @@ import { Store } from './store.ts'
 import { Talk } from './talk.ts'
 
 export type Seen = Given & { active: string | null; saving: Saving; isLosing: boolean; canUndo: boolean; canRedo: boolean; turn: number; isReady: boolean; isSuggesting: boolean; isRich: boolean }
-
 
 export class Workspace {
   readonly surface: SurfaceArea
@@ -59,6 +59,7 @@ export class Workspace {
         this.people.set(members)
         this.showPeople()
       },
+      onSignal: (from, data) => heardBeside(this, from, data),
       onSettled: (wrote) => surface.send('save', { wrote }),
       onClosed: () => {
         this.isClosed = true
@@ -183,6 +184,7 @@ export class Workspace {
     if (!state) return
     this.shown = active
     this.editor.setState(state)
+    this.tellPlace()
     this.tellDepth()
     this.showPeople()
     this.talk.mark()

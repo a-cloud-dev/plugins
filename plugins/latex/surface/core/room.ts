@@ -1,6 +1,8 @@
+import type { Json } from '@a-cloud/ui/protocol'
 import type { LiveMember, LiveRoom, SurfaceArea } from '@a-cloud/ui/surface'
 import type { ChangeSet, Text } from '@codemirror/state'
 import { Deciding, type Decided, type Decision } from './deciding.ts'
+import { named } from './named.ts'
 import { paced } from './pace.ts'
 import { bytesOf } from './pieces.ts'
 import { isBusy, isFine, wasRefused } from './refusals.ts'
@@ -21,12 +23,10 @@ type Told = {
   onArrived: (arrived: readonly Arrived[]) => void
   onState: () => void
   onPeople: (members: readonly LiveMember[]) => void
+  onSignal?: (from: string, data: Json) => void
   onSettled: (hasWritten: boolean) => void
   onClosed: (reason: string) => void
 }
-
-const named = (): string => Array.from(crypto.getRandomValues(new Uint32Array(3)), (part) => part.toString(36)).join('')
-
 
 export class Room {
   readonly seat = named()
@@ -93,6 +93,7 @@ export class Room {
         if (this.deciding.isWaiting) this.soon()
       },
       onPresence: (members) => this.told.onPeople(members),
+      onSignal: (from, data) => this.told.onSignal?.(from, data),
       onRights: (write) => {
         this.write = write
         this.told.onState()
@@ -160,7 +161,9 @@ export class Room {
     this.tellPlace()
   }
 
-  private readonly tellPlace = paced(() => void this.room?.presence(this.place && { ...this.place, seat: this.seat }).catch(() => undefined), PLACE_MS)
+  readonly signal = (data: Json): void => void this.room?.signal(data).catch(() => undefined)
+
+  private readonly tellPlace = paced(() => void this.room?.presence({ ...this.place, seat: this.seat }).catch(() => undefined), PLACE_MS)
 
   private readonly hold = paced(() => this.holdNow(), HOLD_MS)
 

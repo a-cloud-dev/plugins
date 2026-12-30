@@ -61,8 +61,10 @@ function useNear(count: number) {
   return { box, near, current }
 }
 
-export function View({ onDownload }: { onDownload: () => void }) {
-  const { work, runner, tell } = useAround()
+type Props = { onDownload: () => void; onShow: () => void; onPlace: (page: number, x: number, y: number) => void }
+
+export function View({ onDownload, onShow, onPlace }: Props) {
+  const { work, runner } = useAround()
   const say = useWords()
   const { pdf, spots, isOld } = useStore(runner.state)
   const { document, pages } = useDocument(pdf, work.surface.assets)
@@ -82,14 +84,13 @@ export function View({ onDownload }: { onDownload: () => void }) {
       if (target && sheet instanceof HTMLElement) box.current?.scrollTo({ top: sheet.offsetTop + Math.max(0, target.y - 24) * scale })
     })
   }
-  const press = (page: number, x: number, y: number) => void runner.line(page, x, y).then((isFound) => isFound || tell(say(['This place comes from a package, not from your text.', 'Diese Stelle kommt aus einem Paket, nicht aus deinem Text.'])))
   return (
     <section className="view" aria-label={say(['Finished pages', 'Fertige Seiten'])}>
       <header className="strip">
         <span className="count">{pages.length > 0 ? `${Math.min(current, pages.length)} / ${pages.length}` : ''}</span>
         {isOld && pdf ? <span className="ac-chip">{say(['Last good version', 'Letzte gute Fassung'])}</span> : null}
         <span className="room" />
-        <Key icon="find" words={['Show the line of the cursor', 'Zeile des Cursors zeigen']} off={!pdf} onPress={() => void runner.show()} />
+        <Key icon="find" words={['Show the line of the cursor', 'Zeile des Cursors zeigen']} off={!pdf} onPress={onShow} />
         <Key icon="zoom-out" words={['Smaller', 'Kleiner']} off={!pdf} onPress={zoom.farther} />
         <button type="button" className="ac-button ac-quiet ac-compact" aria-pressed={zoom.isFit} disabled={!pdf} title={say(['Fit the width', 'An die Breite anpassen'])} onClick={zoom.fit}>
           {pages.length > 0 ? `${zoom.percent}%` : '–'}
@@ -99,7 +100,7 @@ export function View({ onDownload }: { onDownload: () => void }) {
       </header>
       <div ref={box} className="pages ac-scroll" tabIndex={0}>
         {pages.map((page, at) => (
-          <Sheet key={at} page={page} number={at + 1} scale={scale} isNear={near.has(at + 1)} spots={spots.filter((spot) => spot.page === at + 1)} onPress={press} onFollow={follow} />
+          <Sheet key={at} page={page} number={at + 1} scale={scale} isNear={near.has(at + 1)} spots={spots.filter((spot) => spot.page === at + 1)} onPress={onPlace} onFollow={follow} />
         ))}
         {pdf ? null : <Waiting />}
       </div>

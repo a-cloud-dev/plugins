@@ -1,4 +1,5 @@
 import { setDiagnostics } from '@codemirror/lint'
+import type { Place } from '../core/drafts.ts'
 import { Store } from '../core/store.ts'
 import { whole } from '../core/whole.ts'
 import type { Workspace } from '../core/workspace.ts'
@@ -161,15 +162,18 @@ export class Runner {
     view.dispatch(setDiagnostics(view.state, [...told, ...seen].toSorted((one, other) => one.from - other.from)))
   }
 
-  async show(): Promise<void> {
-    const place = this.work.place()
+  async show(place: Place | null = this.work.place()): Promise<void> {
     if (!place || this.state.get().isBusy) return
     const spots = await this.typesetter.spots(place.path, place.line).catch(() => [])
     this.state.change({ spots })
   }
 
+  place(page: number, x: number, y: number): Promise<Place | null> {
+    return this.typesetter.line(page, x, y).catch(() => null)
+  }
+
   async line(page: number, x: number, y: number): Promise<boolean> {
-    const found = await this.typesetter.line(page, x, y).catch(() => null)
+    const found = await this.place(page, x, y)
     if (found) this.work.go(found.path, found.line)
     return found !== null
   }

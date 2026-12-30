@@ -4,7 +4,7 @@ export type Told = { state: 'saved' | 'saving' | 'offline' | 'read' | 'long' | '
 
 export const UNTOLD: Told = { state: 'saved', busy: false, undo: false, redo: false, auto: true, draft: false, halt: false, check: true, losing: false, suggesting: false, rich: false }
 
-type Props = { title: string; told: Told; open: number; mayWrite: boolean; mayShare: boolean; onAction: (id: string) => void; onRename: (title: string) => void; onSearch: (words: string) => void; onBack: () => void }
+type Props = { title: string; told: Told; open: number; mayWrite: boolean; mayShare: boolean; onAction: (id: string) => void; onRename: (title: string) => void; onSearch: (words: string) => void; onBack: () => void; isPages: boolean }
 
 const STATES = {
   saved: { icon: 'accept' },
@@ -15,10 +15,12 @@ const STATES = {
   long: { icon: 'warning', signal: 'red' },
 } as const
 
-export function Bar({ title, told, open, mayWrite, mayShare, onAction, onRename, onSearch, onBack }: Props) {
+export function Bar({ title, told, open, mayWrite, mayShare, onAction, onRename, onSearch, onBack, isPages }: Props) {
   const t = useT()
   const isNarrow = useNarrow()
   const settings = mayWrite ? [{ id: 'settings', label: t('settings'), icon: 'settings' as const, separator: true }] : []
+  const run = { id: told.busy ? 'stop' : 'typeset', label: t(told.busy ? 'bar.stop' : 'bar.typeset'), icon: told.busy ? ('close' as const) : ('play' as const), main: true }
+  if (isPages) return <FileBar title={title} icon={{ asset: 'logo.svg' }} back={{ label: t('all') }} start={[{ id: 'write', label: t('bar.write'), icon: 'edit' }]} end={[run]} onAction={onAction} onBack={onBack} />
   return (
     <FileBar
       title={title}
@@ -48,6 +50,7 @@ export function Bar({ title, told, open, mayWrite, mayShare, onAction, onRename,
             { id: 'fresh', label: t('bar.fresh'), icon: 'refresh' },
             { id: 'count', label: t('bar.count'), icon: 'sum' },
             { id: 'keep', label: t('bar.keep'), icon: 'upload' },
+            { id: 'pages', label: t('bar.pages'), icon: 'open' },
             { id: 'log', label: t('bar.log'), icon: 'text-box' },
             { id: 'past', label: t('bar.past'), icon: 'clock' },
             { id: 'symbols', label: t('bar.symbols'), icon: 'function' },

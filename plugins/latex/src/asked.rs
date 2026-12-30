@@ -31,6 +31,8 @@ pub struct At {
     pub remark: Option<Id>,
     #[serde(default)]
     pub past: Option<Id>,
+    #[serde(default)]
+    pub pages: bool,
 }
 
 #[data]

@@ -26,6 +26,7 @@ pub struct Desk {
     pub remark: Option<Id>,
     pub kept_pdf: Option<drive::InFiles>,
     pub is_rich: bool,
+    pub only_pages: bool,
     pub past: Vec<String>,
     pub entries: Vec<entries::Shown>,
     pub remarks: Vec<remarks::Said>,

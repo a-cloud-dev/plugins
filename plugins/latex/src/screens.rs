@@ -111,6 +111,7 @@ mod handlers {
             remark: asked.remark,
             kept_pdf,
             is_rich: shelf::is_rich()?,
+            only_pages: asked.pages,
             past: past.clone(),
         })?;
         let old = past.into_iter().filter(|blob| !blobs.contains(blob));

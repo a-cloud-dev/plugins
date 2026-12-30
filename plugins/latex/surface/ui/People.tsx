@@ -11,7 +11,7 @@ export function People() {
   const { work } = useAround()
   const say = useWords()
   useStore(work.seen)
-  const there = othersIn(useStore(work.people)).filter(({ seat }) => seat !== '' && seat !== work.room.seat)
+  const there = othersIn(useStore(work.people)).filter(({ seat, file }) => file !== '' && seat !== work.room.seat)
   if (there.length === 0) return null
   return (
     <ul className="people" aria-label={say(['Here now', 'Gerade hier'])}>

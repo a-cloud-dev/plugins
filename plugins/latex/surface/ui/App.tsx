@@ -4,6 +4,7 @@ import { isRecord, text } from '../core/fields.ts'
 import { isHidden } from '../core/linked.ts'
 import { landed } from '../core/landing.ts'
 import { useStore } from '../core/store.ts'
+import { useWords } from '../core/words.ts'
 import { Editor } from '../editor/Editor.tsx'
 import { View } from '../pdf/View.tsx'
 import { useAround, type Pane, type Side } from './around.ts'
@@ -12,6 +13,7 @@ import { Divider } from './Divider.tsx'
 import { Filing } from './filing.ts'
 import { Finder } from './Finder.tsx'
 import { History, type Looked } from './History.tsx'
+import { Pages, PACKAGE } from './Pages.tsx'
 import { Pasting } from './pasting.ts'
 import { Outline } from './Outline.tsx'
 import { Problems, type Shown } from './Problems.tsx'
@@ -67,8 +69,15 @@ function useKeys(find: () => void): void {
 
 export function App() {
   const around = useAround()
-  const { work, runner } = around
   const filing = useMemo(() => new Filing(around), [around])
+  useBar()
+  return around.work.seen.get().isPages ? <Pages filing={filing} /> : <Desk filing={filing} />
+}
+
+function Desk({ filing }: { filing: Filing }) {
+  const around = useAround()
+  const { work, runner, tell } = around
+  const say = useWords()
   const pasting = useMemo(() => new Pasting(around, filing), [around, filing])
   const tools = useMemo(() => new Tools(around), [around])
   const [side, setSide] = useState<Side>('files')
@@ -84,7 +93,6 @@ export function App() {
     },
     [],
   )
-  useBar()
   useKeys(useMemo(() => () => find(), [find]))
   useEffect(() => work.surface.send('pane', pane), [work, pane])
   useEffect(() => {
@@ -153,7 +161,7 @@ export function App() {
         <Problems shown={shown} onShow={setShown} onOpen={toText} />
       </div>
       <Divider name="--view" words={['Width of the pages', 'Breite der Seiten']} start={0} least={240} isBehind />
-      <View onDownload={() => void filing.pdf()} />
+      <View onDownload={() => void filing.pdf()} onShow={() => void runner.show()} onPlace={(...at) => void runner.line(...at).then((isFound) => isFound || tell(say(PACKAGE)))} />
     </div>
   )
 }
