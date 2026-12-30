@@ -46,7 +46,8 @@ test('a task dragged above another is placed before it', async () => {
 
 test('a subtask is added below its task, and a task made one of the task above', async () => {
   const page = await opened()
-  await page.fire(row(page, 'Apples'), 'action', 'subtask')
+  await page.fire(row(page, 'Apples'), 'press', null)
+  await page.press(page.find('Button', 'Add subtask'))
   await page.change(page.find('TextField', 'Subtask'), 'Green ones')
   await page.fire(page.find('Form', 'Add subtask'), 'submit', null)
   expect(sent(page, 'post', '/tasks')).toMatchObject([{ parent: 'a', wish: { title: 'Green ones' } }])

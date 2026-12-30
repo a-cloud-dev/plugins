@@ -1,5 +1,4 @@
 export const deFiles = {
-  'cal.files.open': 'In Dateien öffnen',
   'cal.files.save': 'In Dateien speichern',
   'cal.files.saved': 'In Dateien gespeichert: {name}',
   'cal.files.guests': 'Gäste außerhalb dieser Cloud bekommen die Dateien nicht. Gäste hier öffnen sie nur, wenn sie für sie freigegeben sind.',

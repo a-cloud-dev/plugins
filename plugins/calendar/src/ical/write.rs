@@ -185,6 +185,9 @@ fn apply_links(node: &mut Node, wanted: &BTreeMap<String, super::model::Link>) {
     node.retain_props(|prop| prop.name != "ATTACH" || prop.param("ENCODING").is_some());
     for link in wanted.values() {
         let mut prop = Prop::new("ATTACH", &[], &link.href);
+        if let Some(id) = link.href.strip_prefix(crate::files::LINKED) {
+            prop = prop.with_param("X-NC-FILE-ID", id);
+        }
         if !link.title.is_empty() {
             prop = prop.with_param("FILENAME", &quote(&link.title));
         }

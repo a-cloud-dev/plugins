@@ -1,5 +1,4 @@
 export const enFiles = {
-  'cal.files.open': 'Open in Files',
   'cal.files.save': 'Save to Files',
   'cal.files.saved': 'Saved to Files: {name}',
   'cal.files.guests': 'Guests outside this cloud do not get the files. Guests here open them only if they are shared with them.',

@@ -1,4 +1,4 @@
-import { Button, Form, List, ListItem, Row, Stack, Text, TextField, useState } from '@a-cloud/ui'
+import { Button, Form, List, ListItem, Row, Stack, Text, TextField, useNarrow, useState } from '@a-cloud/ui'
 import type { ReactNode } from 'react'
 import { canEdit, type CalendarInfo } from '@/engine/model'
 import { useEnv, useTaskState } from '@/state/env'
@@ -53,6 +53,7 @@ function Subtask({ row: { task }, board, onAdding }: ItemProps) {
 
 function useRowActions({ row: { task, isSub }, rows, board, onAdding }: ItemProps) {
   const { t } = useEnv()
+  const isNarrow = useNarrow()
   const { actions } = board
   if (!actions.mayEdit(task)) return []
   const at = rows.findIndex((row) => keyOf(row.task) === keyOf(task))
@@ -62,7 +63,7 @@ function useRowActions({ row: { task, isSub }, rows, board, onAdding }: ItemProp
   const list = task.calendarId
   const isOpen = task.doneAt === null
   const star = { id: 'star', icon: 'star' as const, label: t(task.isStarred ? 'cal.tasks.unstar' : 'cal.tasks.star'), pressed: task.isStarred, run: () => actions.star(task) }
-  const sub = { id: 'subtask', icon: 'subtask' as const, label: t('cal.tasks.addSubtask'), pressed: false, run: () => onAdding(keyOf(task)) }
+  const sub = isNarrow && isOpen && !isSub ? [{ id: 'subtask', icon: 'subtask' as const, label: t('cal.tasks.addSubtask'), pressed: false, run: () => onAdding(keyOf(task)) }] : []
   const indent = above && !isSub && !hasBelow ? [{ id: 'indent', icon: 'arrow-right' as const, label: t('cal.tasks.indent'), pressed: false, run: () => actions.place(task, { list, parent: above.uid, before: null }) }] : []
   const outdent = isSub ? [{ id: 'outdent', icon: 'arrow-left' as const, label: t('cal.tasks.outdent'), pressed: false, run: () => actions.place(task, { list, parent: null, before: nextTop?.uid ?? null }) }] : []
   const drop = {
@@ -76,7 +77,7 @@ function useRowActions({ row: { task, isSub }, rows, board, onAdding }: ItemProp
       if (keyOf(task) === board.chosen) board.onChoose(null)
     },
   }
-  return [...(isOpen && !isSub ? [sub] : []), ...(isOpen ? [...indent, ...outdent] : []), drop, star]
+  return [...sub, ...(isOpen ? [...indent, ...outdent] : []), drop, star]
 }
 
 function Item(props: ItemProps) {
@@ -90,7 +91,7 @@ function Item(props: ItemProps) {
   const isDone = task.doneAt !== null
   const when = task.due ? dueWords(task.due, env) : ''
   const isOverdue = !isDone && groupOf(task, displayZone, now) === 'overdue'
-  const facts = [when, when && isOverdue ? t('cal.tasks.group.overdue') : '', task.rules.length > 0 ? t('cal.recurring') : ''].filter(Boolean).join(' · ')
+  const facts = [when, task.rules.length > 0 ? t('cal.recurring') : ''].filter(Boolean).join(' · ')
   const note = isChosen && !mayEdit ? task.text : task.text.replace(/\s+/g, ' ').slice(0, LONGEST_NOTE)
   const addSubtask = task.parent === null && !isDone ? () => onAdding(keyOf(task)) : null
   const fields = isChosen && mayEdit && !isAdding ? <TaskFields task={task} lists={board.lists} signals={board.signals} actions={actions} onChoose={onChoose} onDraft={board.onDraft} onSubtask={addSubtask} /> : null
@@ -100,10 +101,11 @@ function Item(props: ItemProps) {
       id={keyOf(task).slice(0, 200)}
       title={task.title.slice(0, LONGEST) || t('cal.noTitle')}
       {...(note && !(isChosen && mayEdit) ? { description: note.slice(0, LONGEST) } : {})}
-      {...(facts && !isOverdue ? { meta: facts.slice(0, LONGEST) } : {})}
-      {...(isOverdue ? { trailing: [{ kind: 'text' as const, text: facts.slice(0, LONGEST), tone: 'danger' as const }] } : {})}
+      {...(facts ? { meta: facts.slice(0, LONGEST) } : {})}
+      {...(isOverdue ? { trailing: [{ kind: 'text' as const, text: t('cal.tasks.group.overdue'), tone: 'danger' as const }] } : {})}
       {...(isSub ? { leading: [{ kind: 'sign' as const, icon: 'subtask' as const }] } : {})}
       struck={isDone}
+      oneLine
       {...(isChosen ? { expanded: true } : {})}
       {...(mayEdit ? { checked: isDone, onCheck: () => actions.toggle(task) } : {})}
       actions={offered.map(({ run: _run, ...action }) => action)}

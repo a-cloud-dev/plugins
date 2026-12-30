@@ -93,3 +93,5 @@ npm test && acloud-plugin check && acloud-plugin test && acloud-plugin build
 ```
 
 `src/ical/windows_zones.txt` holds the time zone names of Windows and their IANA names, as in the `windowsZones` data of Unicode CLDR.
+
+A file on an event is written as Nextcloud writes it (`nextcloud/calendar`, `src/components/Editor/Attachments/AttachmentsList.vue` and `src/store/calendarObjectInstance.js`, `main` on 2026-12-30): `ATTACH` with `/f/<id>`, `FILENAME` and `X-NC-FILE-ID`. Nextcloud puts the path into `FILENAME`; here it is the name, as the calendar does not know the path. a.cloud answers no `/f/<id>` yet, so other programs cannot follow the link.

@@ -88,23 +88,29 @@ pub struct Ids {
 pub struct Row {
     pub id: String,
     pub name: String,
-    pub version: String,
 }
 
-pub fn rows(asked: &Ids) -> Result<Vec<Row>> {
+#[acloud::data]
+pub struct Rows {
+    pub address: String,
+    pub files: Vec<Row>,
+}
+
+pub fn rows(asked: &Ids) -> Result<Rows> {
     let mut rows = Vec::new();
     for id in asked.ids.iter().take(MOST_ROWS) {
         match files::get(id) {
             Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::Denied) => {}
             found => {
-                let Entry {
-                    id, name, version, ..
-                } = found?;
-                rows.push(Row { id, name, version });
+                let Entry { id, name, .. } = found?;
+                rows.push(Row { id, name });
             }
         }
     }
-    Ok(rows)
+    Ok(Rows {
+        address: acloud::cloud_address()?,
+        files: rows,
+    })
 }
 
 #[acloud::data]

@@ -164,6 +164,11 @@ fn a_file_chosen_in_files_is_linked_and_not_copied() {
     assert_eq!(link["title"], "plans.txt");
     w.create(&own, with_file(&link), json!([]));
     assert_eq!(march(&mut w)["links"][link["href"].as_str().unwrap()], link);
+    let written = String::from_utf8_lossy(&w.exported(None)).replace("\r\n ", "");
+    assert!(
+        written.contains(&format!("X-NC-FILE-ID={file}")),
+        "{written}"
+    );
 }
 
 #[test]
@@ -229,9 +234,10 @@ fn the_rows_of_files_are_asked_with_the_rights_of_who_looks() {
     w.own();
     let (file, _) = chosen(&mut w, "plans.txt");
     let rows = w.call(Method::Post, "/files/rows", &json!({"ids": [file, "999"]}));
-    assert_eq!(rows.as_array().unwrap().len(), 1);
-    assert_eq!(rows[0]["name"], "plans.txt");
+    assert!(rows["address"].as_str().unwrap().starts_with("http"));
+    assert_eq!(rows["files"].as_array().unwrap().len(), 1);
+    assert_eq!(rows["files"][0]["name"], "plans.txt");
     w.act(BEN);
     let none = w.call(Method::Post, "/files/rows", &json!({"ids": [file]}));
-    assert!(none.as_array().unwrap().is_empty());
+    assert!(none["files"].as_array().unwrap().is_empty());
 }

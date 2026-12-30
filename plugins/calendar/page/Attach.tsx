@@ -11,7 +11,7 @@ export function Attach({ open, onFiles, onClose }: Props) {
   const [picking, setPicking] = useState<'file' | 'folder' | null>(null)
   const { prefs, t } = useEnv()
   const folder = prefs.fileFolder ?? ''
-  const named = useRows(open && folder ? [folder] : []).get(folder)?.name
+  const named = useRows(open && folder ? [folder] : []).names.get(folder)
   const round = useRef(0)
   useEffect(() => {
     round.current += 1

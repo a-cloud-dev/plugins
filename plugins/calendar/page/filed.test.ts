@@ -7,7 +7,7 @@ const linked = { '/f/7': { href: '/f/7', title: 'Old name.pdf', kind: 'other' as
 const event = { ...makeEvent('row', { title: 'Rowing', start: `${today()}T12:00:00`, duration: 'PT1H', timeZone: 'UTC', links: linked }), calendarId: 'work' }
 
 const answered = (visit: Visit): Reply => {
-  if (visit.path === '/files/rows') return { value: [{ id: '7', name: 'Plan.pdf', version: '3' }] }
+  if (visit.path === '/files/rows') return { value: { address: 'https://cloud.example', files: [{ id: '7', name: 'Plan.pdf' }] } }
   if (visit.path === '/settings') return { value: visit.data }
   return nothing(visit)
 }
@@ -18,10 +18,10 @@ const opened = async () => {
   return page
 }
 
-test('a linked file is shown as a row of Files, under its name of now, and opens there', async () => {
+test('a linked file is a row with the sign of its kind, under its name of now, and a press opens it in Files', async () => {
   const page = await opened()
-  expect(page.find('ListItem', 'Plan.pdf').props.trailing).toEqual([{ kind: 'place', file: '7' }])
-  expect(page.find('FileLink', 'Open in Files').props).toMatchObject({ node: 7, name: 'Plan.pdf' })
+  expect(page.find('ListItem', 'Plan.pdf').props).toMatchObject({ leading: [{ kind: 'sign', icon: 'pdf' }], trailing: [{ kind: 'place', file: '7' }], to: 'https://cloud.example/files/search?q=Plan.pdf&open=7' })
+  expect(page.all('FileLink').map((link) => link.props.label)).toEqual(['Save the file'])
 })
 
 test('an old copy is saved into a folder that is asked for once', async () => {
