@@ -13,6 +13,8 @@ mod busy;
 #[cfg(test)]
 mod by_guest;
 #[cfg(test)]
+mod clearing;
+#[cfg(test)]
 mod common;
 #[cfg(test)]
 mod dates;
