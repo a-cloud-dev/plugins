@@ -27,3 +27,22 @@ The core does not have this yet; the lead builds it (read with the names of peop
 - **Pictures of people** are noted for the core. Initials until then.
 - "Forms", "Whiteboard" and you are built at the same time. A missing part of the kit goes into your status file, not into the app.
 - **Coming later, leave room for it (the owner's wish):** departments, teams of a lead, positions and roles ("First aid", "May order") shall be usable as groups for rights in the whole cloud, also in a company's own apps. The core will get a general way for an app to keep groups. Until then: roles as a small list on a position, one place in the code that says who belongs to a department, a team, a position or a role at this moment, and the call between apps "who leads this person, who stands in". Give no rights yourself and make no groups.
+
+## 2026-12-30, 13:00: reading of 1d8d56fb. It looks good; NOT FIT yet
+
+New sign: `agents/icons/orgchart.svg` (see COMMON). In the side strip "Depart-ments" is broken in two: use a shorter word there ("Teams" / "Bereiche") or let the kit show it whole.
+
+To mend first, each with a test that is red before (later the chart carries rights in the whole cloud, so whoever writes "who belongs where" gives rights):
+
+1. `src/keep.rs:82,104-115`, `src/state.rs:111-133`, `src/profile.rs`: editing one chart changes title and department of a person in EVERY chart. Until the core has them (0.8.4), keep them by chart and person; undo brings them back.
+2. `src/planned.rs:58-82`: on its day a planned change is checked again: the account and the right of its author NOW, and the tree now. Otherwise it stays, with the reason, for a full editor.
+3. `src/charts.rs:84`: a new chart begins private; "everybody in the company" is offered only when guests can be left out. Until the platform can say who is a guest, offer groups. A test with a guest.
+4. `src/edit.rs:79-118,148-160,132-145`, `src/access.rs:98-104`: a lead who may edit their part: people already there, phone, place, order below them. Adding accounts, departments, titles and roles only by full editors. Second lead and deputy must lie in the lead's part.
+5. `src/state.rs:8,135-208`, `src/keep.rs:10,79-101`: read and write in parts by SIZE (512 KiB per answer, 1 MiB per call). A test with the longest allowed fields, 20 people in a position, 5,000 positions.
+6. Planned changes hold only what was changed, not the whole list of holders; only the author or a full editor calls them off; a day given on "new position" is kept; the job works in portions.
+7. "Changes" is hidden from those who may not see it; leads see their own part.
+8. Import (`import/known.rs:51-73`, `import/plan.rs:119-132`): never by name onto another account; open positions one to one; somebody who left does not come back double.
+9. `import/read.rs:101-110`: limit the unpacked size and the cells BEFORE the sheet is built; a hostile xlsx as a test.
+10. Rights are asked after the chart is locked; `leaving.rs:28-31` clears all positions, not the first 50; `GET /import` only for editors; functions over 60 lines in `surface/tree.ts` and `surface/tree/pointer.ts`; `page/texts/de.ts:173`; one word in German: "Stelle".
+
+Then the ONE place that says who belongs to a department, team, position or role now, then steps 3 to 5. A table that goes out as CSV keeps cells beginning with `=`, `+`, `-`, `@` as text.

@@ -32,3 +32,8 @@ You work on ONE app of a.cloud: `plugins/<app>` in this repository. Four others 
 - In main and ready to use: access to a thing (level 110), the bar for chosen things in a surface (111), one emoji picker with reactions (112), dialog fields that belong to a choice (113). On their way: pictures of files in rows and tiles, the place of a file, a menu entry that opens the file chooser.
 - Commit addresses: use the noreply address of your session, never a private one.
 - In page tests ask for the visit you mean (`page.visits.findLast(…)`), never for the last one: a read that waits for a pause can arrive after a Save.
+
+## The sign of an app (owner, 2026-12-30: "die logos der apps driften")
+
+All apps of the suite are one family. The sign is drawn by the lead and lies in `agents/icons/<app>.svg` on `lead/briefs`: copy it to `assets/icon.svg` unchanged, also wherever the app shows its sign itself, and make the pictures of the catalog anew when they show it. Never draw one yourself; if one is missing, say so in the status file. The rule behind it: tile `x=2 y=2 60x60 rx=17` in `#E8F0FF`; one simple form in `#1855EE`, `#427BFA`, `#6999FF`, `#B5CDFF`, `#E8F0FF`; round ends; no letters, no gradient, no shadow. Another colour only where people know it as a kind of file (Office, PDF). Readable at 24 px.
+The accent of the pages is the one of the suite too: no colour of its own for buttons, tabs or the bar.

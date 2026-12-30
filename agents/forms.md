@@ -20,3 +20,5 @@ Step 1 to 3 are done when a registration with 12 questions is made in a few minu
 - **Changing a form that already has answers:** a question that is gone or changes its kind keeps its old answers, and the maker is told before.
 - **People without an account** come with the public pages of the core; `src/visitor.rs` is the right place. Build nothing of your own for it.
 - **Limits per choice and "closed after N":** counted in the same transaction as the answer; a test with two answers at the same moment.
+
+- **2026-12-30:** the sign of the app is drawn, `agents/icons/forms.svg`, rule in `agents/COMMON.md`.

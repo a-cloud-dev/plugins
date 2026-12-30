@@ -28,3 +28,5 @@ One batch of shared steps holds at most 64 KiB and one answer of the database 51
 - **Code taken from Excalidraw** (MIT) needs its licence text in the package and the place noted in the status file.
 - **Quick with 5,000 things** on a board: say how it was measured. Zooming and drawing come before everything else.
 - The search about a file is noted for the core.
+
+- **2026-12-30:** the sign of the app is drawn, `agents/icons/whiteboard.svg`, rule in `agents/COMMON.md`.

@@ -228,3 +228,15 @@ Then go on with your own list: the form for a source first, then import of Word 
 9. `hosts.rs:198-204`: a repository that is too large is said to be too large.
 
 Before sending, the page shows what goes out: new, changed, deleted, and to which branch. Also try: hashing at the limit of 512 MB and merging hostile texts within the limits of the platform; Git LFS pointers stay what they are.
+
+## 2026-12-30, 13:00: reading of 4f339335
+
+The three small points and all nine points on repositories are cured. New sign: `agents/icons/latex.svg` (see COMMON). Left, in this order:
+
+1. **What was shown is what goes out** (`src/code/mod.rs:41-45`, `push.rs:144-160`, `page/screens/coding.ts:88-91`): each file with its mark, and address and branch in the input. If one differs, nothing is sent and the list is loaded again. A press on a file shows what changes inside it.
+2. **Straight quotes** (`surface/foreign/signs.ts:3-6`): with `ngerman`, `"a` prints as "ä", so `"aber"` becomes "äber". Turn them into the quotes of the language. A test that typesets.
+3. **`<cite>` from a foreign file** (`surface/foreign/writing.ts:89-92`) smuggles commands: accept only your own marker. Also `[@a%b]` (`markdown.ts:45`) and `lang:` only from the list of known languages (`whole.ts:8`).
+4. **Honest limits** (`src/code/plan.rs:148-154`, `incoming.rs:223-250`, `push.rs:21`): 512 MB cannot be hashed in one call and one file above about 12 MB does not fit through the memory. Measure in the real sandbox, set the limit there or work in steps, and one file that is too large must not block all others.
+5. GitLab stops at 2,000 entries (`tree.rs:11-12,143-156`): read on, or say the limit when connecting. A deletion compares the mark too (`tree.rs:86`).
+
+What can go to main earlier: everything up to 49a93de9 without `src/code`. If you can offer that as an own branch `app/latex-ready` (repositories and import of Word and Markdown left out), I take it at once.

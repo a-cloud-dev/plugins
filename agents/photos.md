@@ -73,3 +73,5 @@ Faces inside the app, with the switch, the tests for "nothing is kept" and the h
 - The test for `PHOTOS_FACES`: write it, a switch that keeps something out of a version must not be found by accident.
 - Say the sign-in page at rest beside the one at work, next time.
 Next: `agents/suite.md` table, HEIC, then the map only as far as it needs nothing from outside, and small corrections.
+
+- **2026-12-30:** the sign of the app is drawn, `agents/icons/photos.svg`, rule in `agents/COMMON.md`.

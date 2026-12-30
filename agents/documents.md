@@ -120,3 +120,5 @@ The inbox looks and works right: page beside the fields, keys, the next one read
 - What you miss in my list belongs in it: zip with a table and due dates with 9, links with 5, a password for a locked PDF with 7, reading again and languages when the core lets you read files of the package (comes with 0.8.4).
 Needs: 1, 2, 3 and 6 come with 0.8.4. 5, 7 (moving and renaming, and making folders: LaTeX needs it too), 8 and 9 are noted. Start filing with the proposal (where would it go, what would it be called) and leave the moving behind one function until 7 is there.
 Next: tools for assistants (15), then filing, then ways in.
+
+- **2026-12-30:** the sign of the app is drawn, `agents/icons/documents.svg`, rule in `agents/COMMON.md`.
