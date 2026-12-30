@@ -167,6 +167,10 @@ pub fn farewell(gone: &Farewell) -> Result<()> {
     let all = all_left(gone.person(), &things)?;
     let mut given = None;
     for left in &all {
+        if !left.is_shared() && shelf::is_empty(left.book)? {
+            remove(gone, left)?;
+            continue;
+        }
         match &given_to {
             GivenTo::Person(heir) if hand_on(gone, left, heir)? => {
                 given = Some((heir.as_str(), left.book));

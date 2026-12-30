@@ -165,3 +165,26 @@ fn a_decision_about_a_kind_nobody_knows_is_not_called_done() {
     let heard = kit.app.deliver(THING_DELETED, "1");
     assert_eq!(heard.unwrap_err().kind(), ErrorKind::Internal);
 }
+
+#[test]
+fn an_empty_book_bothers_neither_an_administrator_nor_an_heir() {
+    for given_to in [team(), GivenTo::Person("1".to_owned())] {
+        let mut kit = Kit::start();
+        kit.ben().book();
+        kit.ada().book();
+        leave(&mut kit, given_to);
+        assert_eq!(kit.app.stand_ins().left(), []);
+        let books = "SELECT count(*) FROM address_book";
+        assert_eq!(count(&mut kit, books), 1);
+        assert!(kit.app.stand_ins().notifications.is_empty());
+    }
+}
+
+#[test]
+fn a_book_with_only_deleted_contacts_still_waits() {
+    let mut kit = Kit::start();
+    let id = kit.ben().create(json!({"name": "Ida Lund"}));
+    kit.post("/delete", json!({"ids": [id]}));
+    leave(&mut kit, team());
+    assert_eq!(waiting(&mut kit).kind, "address_book");
+}

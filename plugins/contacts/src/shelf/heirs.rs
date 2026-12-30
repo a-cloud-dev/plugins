@@ -19,6 +19,16 @@ pub fn left_by(person: &str, books: &[Id], sides: &[Id]) -> Result<Vec<(Id, Opti
     .rows()
 }
 
+pub fn is_empty(book: Id) -> Result<bool> {
+    let row: Option<(bool,)> = statement(
+        "SELECT NOT EXISTS (SELECT 1 FROM card WHERE book = $1)
+           AND NOT EXISTS (SELECT 1 FROM change WHERE book = $1)",
+    )
+    .bind(book)
+    .one()?;
+    Ok(row.is_some_and(|(is_empty,)| is_empty))
+}
+
 pub fn said_of(book: Id) -> Result<(String, u64)> {
     let row: Option<(String, i64)> = statement(
         "SELECT name, (SELECT coalesce(sum(size), 0)::bigint FROM card WHERE book = $1)

@@ -17,7 +17,9 @@ mod turns;
 mod work;
 mod write;
 
-pub use heirs::{discard, forget_private, free, give, left_by, part_off, said_of, without_side};
+pub use heirs::{
+    discard, forget_private, free, give, is_empty, left_by, part_off, said_of, without_side,
+};
 pub use rights::{Party, Right, grant, leave, revoke, shares};
 pub use round::{Head, Round, changes, holding, named};
 pub use sheets::{Condition, Fault, Kept, LARGEST_CARD, Outcome, Transfer, put, remove, transfer};
