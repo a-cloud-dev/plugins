@@ -31,7 +31,7 @@ function OwnSetting({ shelf, browsing, onClose }: { shelf: Shelf; browsing: Brow
     setValue('')
   }
   return (
-    <Dialog title={t('set.own')} open onClose={onClose} confirm={{ label: t('save'), disabled: text === null }} onConfirm={() => void set()}>
+    <Dialog title={t('set.own')} open onClose={onClose} confirm={{ label: t('save'), disabled: !text?.trim() }} onConfirm={() => void set()}>
       <Stack gap={3}>
         <Select label={t('own.field')} value={String(id)} options={fields.map((one) => ({ value: String(one.id), label: one.name }))} onChange={choose} />
         {field ? <OwnInput live field={field} label={t('own.is')} value={value} onChange={setValue} /> : null}

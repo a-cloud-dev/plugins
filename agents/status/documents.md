@@ -21,7 +21,7 @@ Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 
 
 **Not there yet:** looking for documents where a field is empty, and several fields at once (with 6); links as a filter or column; fields for the programs (14): tags already tell them colour and parent, `custom_fields` is still refused when sent.
 
-**Checked:** 7 new tests against PostgreSQL, 77 in the suite with the assistants, 50 beside it, 43 of the page, clippy, `check`, `./build.sh test documents`. One of the tests shows that a second person learns nothing of fields, values and links. In the real a.cloud 0.8.3 with 506 documents: made tags and fields, filled in, linked, filtered, a rule, the table. A list takes 0.31 to 0.36 s, one filtered by a field 0.07 to 0.08 s with one hit.
+**Checked:** 7 new tests against PostgreSQL, 77 in the suite with the assistants, 50 beside it, 44 of the page, clippy, `check`, `./build.sh test documents`. One of the tests shows that a second person learns nothing of fields, values and links. In the real a.cloud 0.8.3 with 506 documents: made tags and fields, filled in, linked, filtered, a rule, the table. A list takes 0.31 to 0.36 s, one filtered by a field 0.07 to 0.08 s with one hit.
 
 **Not checked:** the inbox tag and a day field in a rule in the real cloud (tests only); the table on a phone; the new dialogs with the keyboard alone; 30 fields with 20,000 documents.
 
@@ -558,4 +558,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-The API (14) goes on when needs 12 and 13 are decided. Until then similar documents and a better search (6).
+The API (14) goes on when needs 12 and 13 are decided. First your points 1 to 8 on 30188583; I read them after this hand-over. Of point 7 only the new dialog for own fields is done: an empty value cannot be set in several documents. Then similar documents and a better search (6).
