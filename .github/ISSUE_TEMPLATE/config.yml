@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security fault
+    url: https://github.com/a-cloud-dev/plugins/security/advisories/new
+    about: Report it privately. Never in an issue.
+  - name: Something in a.cloud itself
+    url: https://github.com/a-cloud-dev/a.cloud/issues/new/choose
+    about: Sign-in, files, administration and the App Store.
+  - name: Write an app of your own
+    url: https://github.com/a-cloud-dev/sdk/blob/main/guide/README.md
+    about: New apps do not go into this repository. The guide shows how to make yours.
