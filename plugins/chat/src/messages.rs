@@ -28,6 +28,28 @@ pub struct FileView {
     pub media_type: String,
     pub size: u64,
     pub ready: bool,
+    pub node: Option<String>,
+    pub way: String,
+    pub hidden: bool,
+}
+
+impl FileView {
+    pub fn hidden(node: &str) -> Self {
+        Self {
+            address: node.to_owned(),
+            name: String::new(),
+            media_type: String::new(),
+            size: 0,
+            ready: false,
+            node: Some(node.to_owned()),
+            way: String::new(),
+            hidden: true,
+        }
+    }
+
+    pub fn is_picture(&self) -> bool {
+        self.media_type.starts_with("image/")
+    }
 }
 
 #[data]
@@ -36,6 +58,7 @@ pub struct Quote {
     pub event: String,
     pub name: String,
     pub words: String,
+    pub carries: bool,
 }
 
 #[data]
@@ -110,6 +133,7 @@ fn kind_of(entry: &Entry) -> &'static str {
         _ if entry.kind == "encrypted" => "encrypted",
         Some(blob) if blob.media_type.starts_with("image/") => "image",
         Some(_) => "file",
+        None if entry.node.is_some() => "file",
         None if entry.kind == "emote" => "emote",
         None => "text",
     }
@@ -122,6 +146,9 @@ fn file_of(blob: &Blob) -> FileView {
         media_type: blob.media_type.clone(),
         size: blob.size,
         ready: false,
+        node: None,
+        way: String::new(),
+        hidden: false,
     }
 }
 
@@ -178,7 +205,10 @@ pub fn shown(entry: Entry, around: &Around) -> MessageView {
         sealed: entry.sealed().map(str::to_owned),
         change: entry.change.clone(),
         text: entry.text().to_owned(),
-        file: entry.file.as_ref().map(file_of),
+        file: match &entry.node {
+            Some(node) => Some(FileView::hidden(node)),
+            None => entry.file.as_ref().map(file_of),
+        },
         key: entry.key.unwrap_or_default(),
         name: entry.sender_name,
         room: entry.room,
@@ -197,6 +227,7 @@ pub fn quote_of(entry: &Entry) -> Quote {
     Quote {
         event: entry.id.clone(),
         name: entry.sender_name.clone(),
+        carries: !entry.redacted && entry.node.is_some(),
         words: if entry.redacted {
             String::new()
         } else {

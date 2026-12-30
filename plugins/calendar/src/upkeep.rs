@@ -7,10 +7,21 @@ use crate::{schedule, store};
 #[acloud::events]
 mod heard {
     use acloud::events::platform;
+    use acloud::farewell::Farewell;
     use acloud::prelude::*;
+    use acloud::sharing::Grantee;
+
+    #[on(platform::GROUP_REMOVED)]
+    fn group_removed(group: String) -> Result<()> {
+        crate::orphaned::gone(&Grantee::Group(group))
+    }
 
     #[on(platform::PERSON_REMOVED)]
-    fn person_removed(person: String) -> Result<()> {
+    fn person_removed(gone: Farewell) -> Result<()> {
+        crate::departed::calendars(&gone)?;
+        let person = gone.person().to_owned();
+        crate::orphaned::gone(&Grantee::User(person.clone()))?;
+        crate::transfer::forget(&person)?;
         crate::proof::forget(&person)?;
         crate::guests::forget(&person)?;
         crate::reached::forget(&person)?;

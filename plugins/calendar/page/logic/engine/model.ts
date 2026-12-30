@@ -33,7 +33,11 @@ export type Participant = {
   note?: string
   proposed?: Proposed | null
   isHere?: boolean
+  memberOf?: string[]
+  invitedAlone?: boolean
 }
+
+export const isOnePerson = ({ kind }: Pick<Participant, 'kind'>): boolean => kind !== 'group'
 
 export type Said = { status: ParticipationStatus; note: string; proposed: Proposed | null }
 
@@ -96,7 +100,7 @@ export type CalendarRights = {
   mayDelete: boolean
 }
 
-export type CalendarKind = 'personal' | 'team' | 'resource' | 'holidays' | 'person' | 'external'
+export type CalendarKind = 'personal' | 'team' | 'resource' | 'holidays' | 'person' | 'external' | 'birthdays'
 
 export type CalendarInfo = {
   id: string
@@ -163,8 +167,8 @@ export const EVENT_DEFAULTS: EventFields = {
   guestsMayChange: false,
 }
 
-export function isOwn({ owner, feed }: CalendarInfo): boolean {
-  return owner === null && !feed
+export function isOwn({ owner, feed, kind }: CalendarInfo): boolean {
+  return owner === null && !feed && kind !== 'birthdays'
 }
 
 export function canEdit(calendar: CalendarInfo | undefined): boolean {

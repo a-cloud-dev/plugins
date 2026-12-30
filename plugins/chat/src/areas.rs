@@ -55,7 +55,7 @@ pub mod shown {
     use crate::tags::WantedTag;
     use crate::teams::{TeamPerson, WantedTeam};
     use crate::writing::Outcome;
-    use crate::{calls, channels, meetings, notices, tags, teams};
+    use crate::{calls, channels, meetings, messenger, notices, tags, teams};
 
     #[data]
     struct Added {
@@ -162,7 +162,10 @@ pub mod shown {
 
     #[post("/teams")]
     fn create_team(wanted: Json<WantedTeam>) -> Result<Answer> {
-        gone_to(format!("/c/{}", teams::create(&caller()?, wanted.0)?))
+        let caller = caller()?;
+        let room = teams::create(&caller, wanted.0)?;
+        messenger::even_out(&caller)?;
+        gone_to(format!("/c/{room}"))
     }
 
     #[post("/teams/{id}")]
@@ -203,18 +206,26 @@ pub mod shown {
 
     #[post("/teams/{id}/people")]
     fn add_mates(id: Id, added: Json<Added>) -> Result<Answer> {
-        noted(teams::add(&caller()?, id, &added.people)?)
+        let caller = caller()?;
+        let note = teams::add(&caller, id, &added.people)?;
+        messenger::even_out(&caller)?;
+        noted(note)
     }
 
     #[post("/teams/{id}/remove")]
     fn remove_mate(id: Id, mate: Json<Mate>) -> Result<Answer> {
-        noted(teams::remove(&caller()?, id, &mate.person)?)
+        let caller = caller()?;
+        let note = teams::remove(&caller, id, &mate.person)?;
+        messenger::even_out(&caller)?;
+        noted(note)
     }
 
     #[post("/teams/{id}/leave")]
     fn leave_team(id: Id) -> Result<Answer> {
         let caller = caller()?;
-        noted(teams::remove(&caller, id, &caller.id)?)
+        let note = teams::remove(&caller, id, &caller.id)?;
+        messenger::even_out(&caller)?;
+        noted(note)
     }
 
     #[post("/teams/{id}/owner")]
@@ -241,7 +252,10 @@ pub mod shown {
 
     #[post("/meetings")]
     fn plan(wanted: Json<WantedMeeting>) -> Result<Answer> {
-        gone_to(format!("/c/{}", meetings::plan(&caller()?, wanted.0)?.room))
+        let caller = caller()?;
+        let made = meetings::plan(&caller, wanted.0)?;
+        messenger::even_out(&caller)?;
+        gone_to(format!("/c/{}", made.room))
     }
 
     #[post("/meetings/free")]
@@ -252,7 +266,9 @@ pub mod shown {
     #[post("/meetings/now")]
     fn meet_now(wanted: Json<Instant>) -> Result<Answer> {
         let wanted = wanted.0;
-        let made = meetings::begin(&caller()?, &wanted.title, wanted.key)?;
+        let caller = caller()?;
+        let made = meetings::begin(&caller, &wanted.title, wanted.key)?;
+        messenger::even_out(&caller)?;
         gone_to(format!("/call/{}", made.room))
     }
 
@@ -263,7 +279,9 @@ pub mod shown {
 
     #[post("/c/{room}/meeting/change")]
     fn replan(room: String, wanted: Json<WantedChange>) -> Result<Answer> {
-        replan::change(&caller()?, &room, wanted.0)?;
+        let caller = caller()?;
+        replan::change(&caller, &room, wanted.0)?;
+        messenger::even_out(&caller)?;
         Ok(done())
     }
 

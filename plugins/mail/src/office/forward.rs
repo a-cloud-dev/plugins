@@ -5,6 +5,7 @@ use super::errands::{Outgoing, dispatch, may_post};
 use super::head;
 use super::post::{HEAD, rewritten};
 use super::receive::deliver;
+use crate::forwarding;
 use crate::jobs::Passing;
 use crate::store::{self, Turn};
 
@@ -12,6 +13,9 @@ const MARK: &str = "x-forwarded-for";
 
 pub fn forward(passing: &Passing) -> Result<()> {
     let person = &passing.person;
+    if !forwarding::confirmed(person)?.contains(&passing.to) {
+        return Ok(());
+    }
     let held = store::contents(person, &[passing.letter])?;
     let own = store::addresses(person)?;
     let (Some(held), Some(from)) = (held.first(), own.first()) else {
@@ -51,6 +55,7 @@ pub fn forward(passing: &Passing) -> Result<()> {
         sender,
         blob: &blob,
         is_german: passing.german,
+        is_signed: false,
     };
     dispatch(&outgoing, std::slice::from_ref(&passing.to))
 }

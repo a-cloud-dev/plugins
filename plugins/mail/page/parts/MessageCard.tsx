@@ -4,7 +4,7 @@ import type { Teller } from '../shared/act.ts'
 import { addressTitle, count, fill, full, headline, leaveSaid, short, type Texts } from '../shared/format.ts'
 import { nameOf, written } from '../shared/people.ts'
 import { Attachments } from './Attachments.tsx'
-import { Content } from './Content.tsx'
+import { Content, type Printing } from './Content.tsx'
 import { Invited } from './Invited.tsx'
 import { Forged, OriginFacts } from './Origin.tsx'
 import { LeaveAsk } from './LeaveAsk.tsx'
@@ -12,7 +12,7 @@ import { Letters, type LettersEvents } from './Letters.tsx'
 import type { Body, Contact, Leave, Message } from '../shared/types.ts'
 
 export type Answer = 'reply' | 'all' | 'forward' | 'edit'
-export type CardAct = 'star' | 'unread' | 'trash' | 'delete' | 'original' | 'filter' | 'block' | 'unblock' | 'print' | 'search' | 'left'
+export type CardAct = 'star' | 'unread' | 'trash' | 'delete' | 'original' | 'keep' | 'filter' | 'block' | 'unblock' | 'print' | 'print_all' | 'search' | 'left'
 type Children = Parameters<typeof Stack>[0]['children']
 type MenuItems = Parameters<typeof Menu>[0]['items']
 type Props = Omit<LettersEvents, 'on'> & {
@@ -24,6 +24,9 @@ type Props = Omit<LettersEvents, 'on'> & {
   narrow: boolean
   onNeed: (file: string) => void
   answering: boolean
+  several: boolean
+  printing: Printing | null
+  onPrinted: () => void
   marked: string[]
   wanted: string
   onFound: () => void
@@ -78,7 +81,7 @@ export function closedOf(t: Texts, message: Message): ClosedLetter {
   }
 }
 
-function menuOf(t: Texts, message: Message, last: boolean): MenuItems {
+function menuOf(t: Texts, message: Message, last: boolean, several: boolean): MenuItems {
   const items: MenuItems = [
     ...(last ? [] : [{ id: 'fold', label: t('message.fold') }]),
     { id: 'reply', label: t('reply'), icon: 'reply' },
@@ -86,7 +89,10 @@ function menuOf(t: Texts, message: Message, last: boolean): MenuItems {
     { id: 'forward', label: t('forward'), icon: 'forward' },
     { id: 'unread', label: t('act.unread.from'), icon: 'eye', separator: true },
     { id: message.kind === 'trash' ? 'delete' : 'trash', label: t(message.kind === 'trash' ? 'message.delete' : 'message.trash'), icon: 'trash' },
+    { id: 'print', label: t('print'), icon: 'print' },
+    ...(several ? [{ id: 'print_all', label: t('print.all') }] : []),
     { id: 'original', label: t('original'), icon: 'file' },
+    { id: 'keep', label: t('file.keep'), icon: 'folder' },
   ]
   if (message.mine) return items
   return [
@@ -102,7 +108,7 @@ function leaveOf(t: Texts, { link, at_once, state }: Leave) {
   return { word: t(state === 'failed' ? 'leave.failed' : 'unsubscribe'), link, how: at_once && state === '' ? ('ask' as const) : ('page' as const) }
 }
 
-function Head({ message, own, last, ruled, allFirst, facts, onFacts, onLeave, onAnswer, onAct, onFold, onKey }: Props & { facts: boolean; onFacts: () => void; onLeave: () => void }) {
+function Head({ several, message, own, last, ruled, allFirst, facts, onFacts, onLeave, onAnswer, onAct, onFold, onKey }: Props & { facts: boolean; onFacts: () => void; onLeave: () => void }) {
   const t = useT()
   const { from, mine, body } = message
   const receivers = [...message.to, ...message.cc].map((one) => (own.includes(one.address.toLowerCase()) ? t('me.to') : firstName(one)))
@@ -129,12 +135,12 @@ function Head({ message, own, last, ruled, allFirst, facts, onFacts, onLeave, on
   return (
     <Row gap={1}>
       <Letters data={{ closed: [], head, line: ruled ? 'above' : '', marked: [] }} on={{ facts: onFacts, star: () => onAct('star'), leave: onLeave, answer: () => onAnswer(first) }} onKey={onKey} />
-      <Menu label={t('more')} icon="more" items={menuOf(t, message, last)} onChoose={choose} />
+      <Menu label={t('more')} icon="more" items={menuOf(t, message, last, several)} onChoose={choose} />
     </Row>
   )
 }
 
-function Opened({ allFirst, message, body, last, answering, onNeed, marked, wanted, onFound, teller, onAnswer, onAct, onKey, onWrite }: Props & { body: Body }) {
+function Opened({ printing, onPrinted, allFirst, message, body, last, answering, onNeed, marked, wanted, onFound, teller, onAnswer, onAct, onKey, onWrite }: Props & { body: Body }) {
   const t = useT()
   const several = message.to.length + message.cc.length > 1
   const answers = several ? (allFirst ? (['all', 'reply'] as const) : (['reply', 'all'] as const)) : (['reply'] as const)
@@ -142,7 +148,7 @@ function Opened({ allFirst, message, body, last, answering, onNeed, marked, want
     <>
       {body.origin?.forged ? <Forged origin={body.origin} /> : null}
       {body.invitation === null || body.origin?.forged || message.mine || message.kind === 'spam' ? null : <Invited message={message} index={body.invitation} teller={teller} />}
-      <Content body={body} marked={marked} onKey={onKey} onWrite={onWrite} onOriginal={() => onAct('original')} />
+      <Content body={body} printing={printing} marked={marked} onKey={onKey} onWrite={onWrite} onOriginal={() => onAct('original')} onPrinted={onPrinted} />
       <Attachments message={message.id} files={body.files.filter((file) => !file.inside)} onNeed={onNeed} wanted={wanted} onFound={onFound} teller={teller} />
       {last && !answering ? (
         <Row gap={2} wrap>

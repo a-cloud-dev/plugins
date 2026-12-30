@@ -12,7 +12,7 @@ import type { Answer } from '../parts/MessageCard.tsx'
 import { useTeller, type Teller } from '../shared/act.ts'
 import { addressTitle, fill, headline } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
-import { mailPath, setupPath } from '../shared/paths.ts'
+import { boxOf, mailPath, setupPath, stayIn } from '../shared/paths.ts'
 import { placeName } from '../shared/places.ts'
 import { NOTHING } from '../shared/query.ts'
 import type { Act, Conditions, Mail as View, Message } from '../shared/types.ts'
@@ -74,6 +74,7 @@ function useOpening(view: View, box: Mailbox, compose: Compose, opener: Opener, 
 }
 
 export function Mail(view: View) {
+  stayIn(view.frame.person)
   const t = useT()
   const { frame, open } = view
   const teller = useTeller()
@@ -103,9 +104,9 @@ export function Mail(view: View) {
   const starred = open ? open.messages.some((message) => message.starred) : touched.every((row) => row.starred)
   const unread = touched.some((row) => row.unread)
   const muted = open ? open.muted : touched.some((row) => row.muted)
-  const keys = useKeys({ view, box, onCompose: () => opener.begin(frame), teller, listed, starred, muted, run, ask, answer: menu.reply, openRow })
-
   const onCompose = hasAddress(frame) ? () => opener.begin(frame) : undefined
+  const keys = useKeys({ view, box, onCompose: onCompose ?? (() => teller.say(t('address.none'))), teller, listed, starred, muted, run, ask, answer: menu.reply, openRow })
+
   const search = useSearch(box.where, view.searched, onCompose)
   const here = mailPath(box.where, { open: open?.id ?? '' })
   const deeds = { frame, place: open?.away ?? (view.query === '' ? place : 'all'), asked, ask, run }
@@ -165,10 +166,10 @@ function Nothing({ view, onSearch }: { view: View; onSearch: (() => void) | unde
     )
   }
   if (unread) return <Empty title={t('empty.unread')} icon="check" />
-  if (kind === 'inbox' && view.frame.folders.every((one) => one.total === 0)) {
+  if (kind === 'inbox' && boxOf(view.frame.person) === '' && view.frame.folders.every((one) => one.total === 0)) {
     return (
       <Empty title={t('empty.fresh')} body={fill(t('empty.fresh.body'), { address: addressTitle(ownAddress(view.frame)) })} icon="inbox">
-        <Button onPress={() => void visit('get', setupPath('import'))}>{t('empty.fresh.do')}</Button>
+        <Button onPress={() => void visit('get', setupPath('accounts'))}>{t('empty.fresh.do')}</Button>
       </Empty>
     )
   }

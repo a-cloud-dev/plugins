@@ -1,4 +1,5 @@
 import { useFound, type Person as Chip } from '@a-cloud/ui'
+import { addressOf } from '../shared/filter.ts'
 import { useAsk } from '../shared/act.ts'
 import type { Party } from '../shared/types.ts'
 
@@ -21,7 +22,7 @@ export const chipOf = ({ id, title, group }: Who, groups = ''): Chip => ({ id, t
 export function useParties<Shown>(shape: (who: Who) => Shown, { persons = false, without = [] }: { persons?: boolean; without?: string[] } = {}) {
   const { ask, failed } = useAsk()
   const { found, onSearch } = useFound(async (query: string) => {
-    const hits = query.trim() === '' ? [] : await ask<Party[]>(`/find/people?q=${encodeURIComponent(query)}`, [])
+    const hits = query.trim() === '' ? [] : await ask<Party[]>(addressOf('/find/people', { q: query }), [])
     const fitting = hits.filter((party) => !(persons && party.kind !== 'user') && !without.includes(keyOf(party)))
     return { query, people: fitting.slice(0, MOST_FOUND).map((party) => shape(whoOf(party))) }
   })

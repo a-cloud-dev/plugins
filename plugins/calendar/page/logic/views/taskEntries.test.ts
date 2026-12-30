@@ -7,7 +7,7 @@ import { taskEntries } from './taskEntries'
 const rights = { mayWriteAll: true } as CalendarInfo['rights']
 const own = { id: '1', color: '#d50000', isVisible: true, rights } as CalendarInfo
 const shown = { zone: 'Europe/Berlin', fromDay: dayOfIso('2026-06-15'), toDay: dayOfIso('2026-06-22') }
-const task: Task = { calendarId: '1', uid: 'a', title: 'Bread', text: '', due: { at: '2026-06-17', timeZone: null }, rules: [], doneAt: null }
+const task: Task = { calendarId: '1', uid: 'a', title: 'Bread', text: '', due: { at: '2026-06-17', timeZone: null }, rules: [], doneAt: null, isStarred: false, order: 0, parent: null }
 
 test('a task stands on its day, or at its time for half an hour', () => {
   expect(taskEntries([task], [own], shown)).toMatchObject([{ key: 'task:1/a', start: '2026-06-17', end: '2026-06-18', allDay: true, check: 'open', editable: true }])

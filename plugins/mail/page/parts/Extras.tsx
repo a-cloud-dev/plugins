@@ -1,10 +1,11 @@
-import { Dialog, FilePicker, List, ListItem, Menu, useState, useT } from '@a-cloud/ui'
+import { Dialog, List, ListItem, Menu, useState, useT } from '@a-cloud/ui'
 import { get, post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import type { Texts } from '../shared/format.ts'
 import type { Frame, TemplateRow } from '../shared/types.ts'
 import type { Compose } from '../state/useCompose.ts'
-import { hasSubject, signed, templated, type Writing } from '../state/writing.ts'
+import { hasSubject, linked, signed, templated, type Writing } from '../state/writing.ts'
+import { FromFiles } from './FromFiles.tsx'
 import { TemplateDialog } from './TemplateDialog.tsx'
 
 type Props = { frame: Frame; compose: Compose; teller: Teller; writing: Writing }
@@ -56,13 +57,13 @@ export function Extras({ frame, compose, teller, writing }: Props) {
         </Dialog>
       ) : null}
       {saving ? <TemplateDialog start={{ name: writing.subject, subject: writing.subject, body: signed(writing.body, signature, undefined) }} teller={teller} onClose={() => setSaving(false)} onSave={(input) => teller.ask('post', post('/templates'), input)} /> : null}
-      <FilePicker
-        label={t('file.drive')}
+      <FromFiles
         open={picking}
-        kind="file"
-        onChoose={({ id }) => {
-          setPicking(false)
-          compose.attachDrive(id)
+        teller={teller}
+        onCopy={compose.attachDrive}
+        onLink={(file) => {
+          compose.set({ body: linked(writing.body, file, signature) })
+          teller.say(t('attach.linked'))
         }}
         onClose={() => setPicking(false)}
       />

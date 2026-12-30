@@ -53,14 +53,16 @@ export function readReminder(typed: string, now = Date.now()): Reminder | null {
   return { text: kept(timed[1] ?? ''), at }
 }
 
-export const REMINDERS = ['in20', 'in60', 'in180', 'tomorrow', 'monday'] as const
-export type ReminderChoice = (typeof REMINDERS)[number]
+type Moment = { label: string; at: string } | { label: string; in: number }
 
-export function reminderAt(choice: ReminderChoice, now = Date.now()): string {
-  if (choice === 'tomorrow') return isoAt(dayKey(now + 86_400_000), MORNING, 0)
-  if (choice === 'monday') {
-    const ahead = (8 - new Date(now).getDay()) % 7 || 7
-    return isoAt(dayKey(now + ahead * 86_400_000), MORNING, 0)
-  }
-  return new Date(now + Number(choice.slice(2)) * 60_000).toISOString()
+const AHEAD = [20, 60, 180]
+const DAY_MS = 86_400_000
+
+export function remindersIn(t: (key: string) => string, now = Date.now()): Moment[] {
+  const untilMonday = (8 - new Date(now).getDay()) % 7 || 7
+  const mornings = [{ key: 'tomorrow', days: 1 }, { key: 'monday', days: untilMonday }].filter(({ key, days }) => key === 'tomorrow' || days > 1)
+  return [
+    ...AHEAD.map((minutes) => ({ label: t(`remind.in${minutes}`), in: minutes })),
+    ...mornings.map(({ key, days }) => ({ label: t(`remind.${key}`), at: isoAt(dayKey(now + days * DAY_MS), MORNING, 0) })),
+  ]
 }

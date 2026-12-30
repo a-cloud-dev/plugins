@@ -95,6 +95,34 @@ fn copy(turn: &Turn, ids: &[i64], to: i64) -> Result<Vec<(i64, i64)>> {
     .rows::<(i64, i64)>()
 }
 
+pub fn link(turn: &Turn, letter: i64, to: i64) -> Result<()> {
+    let all = spots(turn, &[letter])?;
+    if all.iter().any(|spot| spot.folder == to) {
+        return Ok(());
+    }
+    copy(
+        turn,
+        &all.iter().take(1).map(|spot| spot.id).collect::<Vec<_>>(),
+        to,
+    )?;
+    settle(turn, &talks(&all.iter().collect::<Vec<_>>()))
+}
+
+pub struct Unlinked {
+    pub taken: Vec<i64>,
+    pub gone: Vec<i64>,
+}
+
+pub fn unlink(turn: &Turn, letters: &[i64], from: i64) -> Result<Unlinked> {
+    let all = spots(turn, letters)?;
+    let old: Vec<&Spot> = all.iter().filter(|spot| spot.folder == from).collect();
+    drop(turn, &old.iter().map(|spot| spot.id).collect::<Vec<_>>())?;
+    let taken = old.iter().map(|spot| spot.letter).collect();
+    let gone = forget(letters)?;
+    settle(turn, &talks(&old))?;
+    Ok(Unlinked { taken, gone })
+}
+
 pub fn move_letters(turn: &Turn, letters: &[i64], to: i64) -> Result<()> {
     let all = spots(turn, letters)?;
     let mut there: BTreeSet<i64> = all

@@ -23,6 +23,21 @@ fn blog(wiki: &mut Wiki, key: &str) -> Value {
 }
 
 #[test]
+fn a_long_blog_is_read_in_parts() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    for number in 0..23 {
+        post(&mut wiki, space, &format!("Crane {number}"));
+    }
+    let first = blog(&mut wiki, "TEAM");
+    assert_eq!(titles(&first["posts"]).len(), 20);
+    let last = wiki.props("/spaces/TEAM/blog?page=1");
+    assert_eq!(titles(&last["posts"]), ["Crane 2", "Crane 1", "Crane 0"]);
+    let part = json!({"page": 1, "from": 21, "to": 23, "total": 23});
+    assert_eq!(last["part"], part);
+}
+
+#[test]
 fn posts_stand_in_the_blog_by_day_and_not_in_the_tree() {
     let mut wiki = Wiki::start();
     let space = wiki.space("team", json!({}));

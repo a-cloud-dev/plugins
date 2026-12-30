@@ -1,4 +1,6 @@
 export const lock = {
+  'problem.sealedAway': 'Encrypted chats are not available in this version.',
+  'sealed.away': 'Encrypted chats are not available in this version.',
   'problem.sealedPair': 'An encrypted chat is between you and one other person.',
   'sealed.switch': 'Encrypted: only the two of you have the keys',
   'sealed.find.elsewhere': 'Encrypted chats are not searched here. Open the chat and search in it.',

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use acloud::ErrorKind;
 use acloud::prelude::*;
-use acloud::service::{Connection, Heard, SignedIn, Trust};
+use acloud::service::{Connection, Heard, SignIn, SignedIn, Trust, within};
 
 use super::{More, Way, Wire};
 
@@ -25,6 +25,10 @@ impl Port {
         self.client.encrypt(trust).within(wait).await?;
         self.is_secure = true;
         Ok(())
+    }
+
+    pub async fn send_secret(&mut self, key: &str, form: SignIn<'_>) -> Result<()> {
+        self.client.send_secret(key, form).await
     }
 
     async fn here(&mut self, count: usize) -> Option<Vec<u8>> {
@@ -57,6 +61,10 @@ impl Way for Port {
 
     async fn send(&mut self, data: &[u8]) -> Result<()> {
         self.client.send(data).await
+    }
+
+    async fn in_time<T>(most: Duration, work: impl Future<Output = T>) -> Option<T> {
+        within(most, async { Ok(work.await) }).await.ok()
     }
 }
 

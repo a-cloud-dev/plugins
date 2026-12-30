@@ -20,6 +20,9 @@ pub const SECRETS: [&str; 5] = [
     "m.megolm_backup.v1",
 ];
 
+pub const HAS_LIBRARY: bool = cfg!(key_library);
+
+#[cfg(key_library)]
 #[derive(Settings)]
 struct Options {
     #[setting(default = false)]
@@ -67,8 +70,22 @@ pub fn has_keys(caller: &Caller) -> Result<bool> {
     Ok(permitted()?.is_some() && programs::has_identity(&caller.id)?)
 }
 
+pub fn is_away() -> Result<bool> {
+    Ok(!HAS_LIBRARY && naming::known()?.is_some())
+}
+
+#[cfg(key_library)]
+fn is_on() -> Result<bool> {
+    Ok(Options::load()?.sealed_chats)
+}
+
+#[cfg(not(key_library))]
+const fn is_on() -> Result<bool> {
+    Ok(false)
+}
+
 pub fn permitted() -> Result<Option<Home>> {
-    if Options::load()?.sealed_chats {
+    if is_on()? {
         naming::settled()
     } else {
         Ok(None)

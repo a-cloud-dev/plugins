@@ -1,0 +1,14 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{psfrag}[2026/12/30 stand-in of a.cloud: labels in PostScript pictures are not replaced]
+\DeclareOption*{\PassOptionsToPackage\CurrentOption{graphics}}
+\ProcessOptions\relax
+\RequirePackage{graphics}
+\newcommand\psfragscanon{}
+\newcommand\psfragscanoff{}
+\newcommand\psfragdebugon{}
+\newcommand\psfragdebugoff{}
+\newcommand\psfrag{\@ifstar\acloud@psfrag\acloud@psfrag}
+\newcommand\acloud@psfrag[1]{\acloud@psfrag@rest}
+\newcommand\acloud@psfrag@rest[1][]{\@ifnextchar[\acloud@psfrag@rest\acloud@psfrag@end}
+\newcommand\acloud@psfrag@end[1]{%
+  \PackageWarningNoLine{psfrag}{Labels in PostScript pictures are not replaced here}}

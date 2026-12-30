@@ -23,11 +23,11 @@ mod ways;
 
 pub use arrive::{Added, Arrived, MOST_NAMED, Placed, add, delivered, handed, prepare};
 pub use change::{Chosen, Marks, Words, mark};
-pub use clear::clear;
+pub use clear::{clear, forget_drafts};
 pub use expire::expire;
 pub use folders::{
-    ARCHIVE, Box, DRAFTS, INBOX, JUNK, SENT, TRASH, create, find, of_kind, remove as remove_folder,
-    rename, waiting,
+    ARCHIVE, Box, DRAFTS, INBOX, JUNK, OWN, SENT, TRASH, create, find, of_kind,
+    remove as remove_folder, rename, waiting,
 };
 pub use held::release;
 pub use hunt::{Hunt, Inside, hunt, look};
@@ -36,11 +36,11 @@ pub use loose::{keep as keep_piece, let_go, sweep};
 pub use manner::{absence, set_absence, set_signature, signature};
 pub use names::{addresses, domains, give, host};
 pub use people::{has_written, recent};
-pub use reach::{Mark, owner, parse_address};
+pub use reach::{Mark, NOBODY, owner, parse_address};
 pub use read::{Content, Found, contents, newest, rows};
 pub use rules::{Fate, fate, rules, set_rules};
-pub use shift::{expunge, move_letters, remove, transfer};
-pub use turn::{Turn, last};
+pub use shift::{expunge, link, move_letters, remove, transfer, unlink};
+pub use turn::{Turn, last, numbers};
 pub use ways::{forget_ways, learn_ways};
 
 #[cfg(test)]

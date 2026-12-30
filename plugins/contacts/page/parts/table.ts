@@ -7,7 +7,6 @@ type TableProps = Parameters<typeof Table>[0]
 type Column = TableProps['columns'][number]
 type Line = TableProps['rows'][number]
 
-const PER_PAGE = 100
 const SHOWN_LABELS = 2
 
 const WIDE = ['email', 'company']
@@ -58,9 +57,4 @@ export function lineOf(t: Texts, row: Row, chosen: string[], canWrite: boolean):
         ]
       : undefined,
   }
-}
-
-export function pageOf(page: number, total: number) {
-  const from = page * PER_PAGE + 1
-  return total > PER_PAGE ? { from, to: Math.min(from + PER_PAGE - 1, total), total } : undefined
 }

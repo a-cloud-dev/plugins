@@ -1,5 +1,6 @@
 import { enSettings } from './settings.en'
 import { enFeeds } from './feeds.en'
+import { enFiles } from './files.en'
 import { enRepeat } from './repeat.en'
 import { enTasks } from './tasks.en'
 import { enTrash } from './trash.en'
@@ -39,6 +40,7 @@ export const enCalendar = {
   'cal.import.why.large': 'Single event too large: {n}',
   'cal.import.why.full': 'No room left in the calendar: {n}',
   'cal.import.why.hidden': 'Private and not yours to change: {n}',
+  'cal.import.why.other': 'Events, which a list of tasks does not take: {n}',
   'cal.mini.previous': 'Previous month',
   'cal.mini.next': 'Next month',
   'cal.ft.search': 'Search people by name',
@@ -84,6 +86,11 @@ export const enCalendar = {
   'cal.location': 'Location',
   'cal.description': 'Description',
   'cal.guests': 'Guests',
+  'cal.guests.group': 'Group · {n} people',
+  'cal.guests.group.most': '{n} people, at most {most}',
+  'cal.guests.group.one': 'Group · 1 person',
+  'cal.guests.group.later': 'Later members are not invited',
+  'cal.guests.group.large': '{name} is too large to be invited at once.',
   'cal.guests.several': 'Several people have this name. Write the full name to invite one.',
   'cal.status': 'Show as',
   'cal.scope.this': 'This event',
@@ -273,6 +280,7 @@ export const enCalendar = {
   'cal.people.unknown': 'Free times not shared',
   ...enSettings,
   ...enFeeds,
+  ...enFiles,
   ...enTrash,
   ...enTasks,
   ...enRepeat,

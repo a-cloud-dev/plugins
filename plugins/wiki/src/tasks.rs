@@ -7,14 +7,14 @@ use acloud::serde_json::Value;
 use crate::access::{Access, Role};
 use crate::document::children;
 use crate::names::{Names, PersonRef};
+use crate::part::{Part, Turn};
 use crate::tables::{NewTask, Task};
 use crate::ticks::is_done;
 
 const MOST_TEXT: usize = 300;
 const MOST_TASKS: usize = 500;
 const MOST_PEOPLE: usize = 100;
-const AT_FIRST: usize = 200;
-const AT_LAST: usize = 2000;
+const ROWS: i64 = 100;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Found {
@@ -42,7 +42,7 @@ pub struct TaskFilter {
     #[serde(default)]
     pub day: String,
     #[serde(default)]
-    pub most: String,
+    pub page: String,
     #[serde(default)]
     pub below: String,
 }
@@ -75,6 +75,7 @@ type Row = (
     Option<String>,
     bool,
     bool,
+    i64,
 );
 
 fn read(node: &Value, into: &mut Found) {
@@ -168,30 +169,32 @@ impl TaskFilter {
     }
 }
 
-pub fn screen(access: &Access, filter: &TaskFilter) -> Result<(Vec<TaskRow>, bool)> {
-    let most = filter.most.parse().unwrap_or(AT_FIRST);
-    let most = most.clamp(AT_FIRST, AT_LAST);
-    let mut rows = list(access, filter, i64::try_from(most + 1)?)?;
-    let more = rows.len() > most && most < AT_LAST;
-    rows.truncate(most);
-    Ok((rows, more))
+pub fn screen(access: &Access, filter: &TaskFilter) -> Result<(Vec<TaskRow>, Option<Part>)> {
+    let (rows, turn) = Turn::to(&filter.page, ROWS).read(|turn| found(access, filter, turn))?;
+    let part = turn.part(rows.len(), rows.first().map_or(0, |row| row.12));
+    Ok((shown(access, rows)?, part))
 }
 
-pub fn list(access: &Access, filter: &TaskFilter, limit: i64) -> Result<Vec<TaskRow>> {
+pub fn list(access: &Access, filter: &TaskFilter, turn: Turn) -> Result<Vec<TaskRow>> {
+    shown(access, found(access, filter, turn)?)
+}
+
+fn found(access: &Access, filter: &TaskFilter, turn: Turn) -> Result<Vec<Row>> {
     let person = match filter.who.as_str() {
         "" => access.me(),
         "all" => "",
         someone => someone,
     };
     let (from, before) = filter.days();
-    let rows: Vec<Row> = access
+    access
         .ask(crate::visible_with!(
             "below AS (
                 SELECT id FROM wiki_page WHERE parent = $14
                 UNION ALL SELECT p.id FROM wiki_page p JOIN below ON p.parent = below.id)
              SELECT k.id, p.id, p.title, s.name, s.id, p.published, k.item, k.text, k.person, k.due, k.is_done,
                     p.owner = $1 OR p.space IN (SELECT id FROM my_admin) OR NOT EXISTS (
-                        SELECT 1 FROM guard g WHERE g.page = p.id AND g.kind = 'edit' AND g.restriction NOT IN (SELECT id FROM my_key))
+                        SELECT 1 FROM guard g WHERE g.page = p.id AND g.kind = 'edit' AND g.restriction NOT IN (SELECT id FROM my_key)),
+                    count(*) OVER ()
              FROM task k JOIN wiki_page p ON p.id = k.page JOIN space s ON s.id = p.space
              WHERE k.is_done = $5 AND ($6 = '' OR k.person = $6) AND ($7 = '' OR s.key = $7)
                AND ($9 = '' OR p.owner = $9) AND ($10::text IS NULL OR k.due >= $10) AND ($11::text IS NULL OR k.due < $11)
@@ -200,19 +203,23 @@ pub fn list(access: &Access, filter: &TaskFilter, limit: i64) -> Result<Vec<Task
                AND ($14::bigint IS NULL OR p.id IN (SELECT id FROM below))
                AND p.published IS NOT NULL AND p.state = 'current' AND s.archived_at IS NULL AND ",
             crate::may_see!(),
-            " ORDER BY k.due NULLS LAST, p.edited_at DESC, p.id, k.item LIMIT $8"
+            " ORDER BY k.due NULLS LAST, p.edited_at DESC, p.id, k.item LIMIT $8 OFFSET $15"
         ))
         .bind(!filter.done.is_empty())
         .bind(person.to_owned())
         .bind(filter.space.clone())
-        .bind(limit)
+        .bind(turn.size)
         .bind(filter.author.clone())
         .bind(from)
         .bind(before)
         .bind(filter.due == "none")
         .bind(filter.label.clone())
         .bind(filter.below.parse::<i64>().ok())
-        .rows()?;
+        .bind(turn.skip())
+        .rows()
+}
+
+fn shown(access: &Access, rows: Vec<Row>) -> Result<Vec<TaskRow>> {
     let names = Names::of(rows.iter().filter_map(|row| row.8.as_ref()))?;
     let shown = rows.into_iter().map(|row| TaskRow {
         id: row.0,

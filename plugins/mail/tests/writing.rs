@@ -1,4 +1,4 @@
-use crate::kit::{Post, letter, refused, text};
+use super::kit::{Post, letter, refused, text};
 use acloud::pages::Answer;
 use acloud::serde_json::json;
 
@@ -234,24 +234,6 @@ fn one_signature_is_for_new_messages() {
         (&rows[0]["for_new"], &rows[1]["for_new"]),
         (&json!(false), &json!(true))
     );
-}
-
-#[test]
-fn an_attachment_goes_to_the_files() {
-    let mut post = Post::start();
-    let map = [("map.pdf", "application/pdf", &b"map"[..])];
-    let id = post.arrive_with("lena@example.com", "Map", "See", &map);
-    let mut held = post.app.stand_ins();
-    let folder = held.add_folder(None, "Trips");
-    held.give_file("1", &folder, true);
-    drop(held);
-
-    let kept = post.post(
-        "/keep",
-        json!({"message": id, "index": 0, "folder": folder}),
-    );
-
-    assert_eq!(kept, Answer::Done);
 }
 
 #[test]

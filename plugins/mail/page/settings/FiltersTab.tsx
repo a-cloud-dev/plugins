@@ -3,6 +3,7 @@ import { FilterDialog } from '../parts/FilterDialog.tsx'
 import { put, remove } from '../generated.ts'
 import { Confirm } from '../shared/Confirm.tsx'
 import { fill, type Texts } from '../shared/format.ts'
+import { boxOf } from '../shared/paths.ts'
 import { NOTHING } from '../shared/query.ts'
 import type { FilterRow, Frame } from '../shared/types.ts'
 import { Forwarding } from './Forwarding.tsx'
@@ -70,7 +71,7 @@ export function FiltersTab({ view, teller, here }: TabProps) {
         ) : null}
         {asked?.filter && asked.removing ? <Confirm title={t('filter.remove')} why={asked.filter.query} onClose={() => setAsked(null)} onYes={() => void teller.run('delete', remove(`/filters/${asked.filter?.id}`), {}, here)} /> : null}
       </Section>
-      <Forwarding view={view} teller={teller} here={here} />
+      {boxOf(view.frame.person) === '' ? <Forwarding view={view} teller={teller} here={here} /> : null}
     </>
   )
 }

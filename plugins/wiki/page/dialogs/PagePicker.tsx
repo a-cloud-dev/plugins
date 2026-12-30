@@ -1,5 +1,6 @@
 import { List, ListItem, SearchField, Stack, useEffect, useRef, useState, useT } from '@a-cloud/ui'
 import { useAsk } from '../shared/act.ts'
+import { addressOf } from '../shared/filter.ts'
 import { wordsOf } from '../shared/format.ts'
 import type { FoundPage } from '../shared/types.ts'
 
@@ -15,8 +16,8 @@ export function PagePicker({ label, near, moving, selected, onPick }: Props) {
   useEffect(() => {
     asked.current = query
     const timer = setTimeout(async () => {
-      const asks = `q=${encodeURIComponent(query)}${near === undefined ? '' : `&near=${near}`}`
-      const hits = await ask<FoundPage[]>(moving === undefined ? `/find/pages?${asks}` : `/find/places?${asks}${moving === null ? '' : `&moving=${moving}`}`, [])
+      const path = moving === undefined ? '/find/pages' : '/find/places'
+      const hits = await ask<FoundPage[]>(addressOf(path, { q: query, near: String(near ?? ''), moving: String(moving ?? '') }), [])
       if (asked.current !== query) return
       setFound(hits)
       setAnswered(query)

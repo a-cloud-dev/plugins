@@ -1,5 +1,6 @@
-import { useRef, useState, useT, useVisit, type Page } from '@a-cloud/ui'
+import { useFound, useState, useT, useVisit, type Page } from '@a-cloud/ui'
 import { useAsk } from './act.ts'
+import { addressOf } from './filter.ts'
 import type { FrameData, FoundPage } from './types.ts'
 
 type Shown = Parameters<typeof Page>[0]
@@ -14,18 +15,15 @@ export function useBar({ space }: FrameData, finder?: Finder, onCreate?: () => v
   const t = useT()
   const visit = useVisit()
   const { ask } = useAsk()
-  const [found, setFound] = useState<FoundPage[]>([])
   const [typed, setTyped] = useState('')
-  const last = useRef('')
-  const suggest = async (text: string) => {
-    last.current = text
+  const { found = [], onSearch } = useFound(async (text: string) => (text.trim() === '' ? [] : ask<FoundPage[]>(addressOf('/find/pages', { q: text, near: space ? String(space.id) : '' }), [])))
+  const suggest = (text: string) => {
     setTyped(text)
-    const hits = text.trim() === '' ? [] : await ask<FoundPage[]>(`/find/pages?q=${encodeURIComponent(text)}${space ? `&near=${space.id}` : ''}`, [])
-    if (last.current === text) setFound(hits.slice(0, MOST))
+    onSearch(text)
   }
   const go = (path: string) => void visit('get', path)
   const commands = [
-    ...found.map((page) => ({ id: `${PAGE}${page.id}`, label: `${page.title || t('untitled')} · ${page.space}`.slice(0, 200), icon: 'note' as const })),
+    ...found.slice(0, MOST).map((page) => ({ id: `${PAGE}${page.id}`, label: `${page.title || t('untitled')} · ${page.space}`.slice(0, 200), icon: 'note' as const })),
     ...(onCreate ? [{ id: 'create', label: t('page.new'), icon: 'plus' as const, keys: 'c' }] : []),
     { id: 'overview', label: t('nav.overview'), icon: 'board' as const },
     { id: 'mine', label: t('nav.mine'), icon: 'note' as const },
@@ -33,17 +31,17 @@ export function useBar({ space }: FrameData, finder?: Finder, onCreate?: () => v
     { id: 'tasks', label: t('nav.tasks'), icon: 'checklist' as const },
   ]
   const onCommand = (id: string) => {
-    void suggest('')
+    suggest('')
     if (id.startsWith(PAGE)) go(`/pages/${id.slice(PAGE.length)}`)
     else if (id === 'create') onCreate?.()
     else go(PATHS[id] ?? '/')
   }
-  const find = (text: string) => (text.trim() === '' ? undefined : go(`/search?q=${encodeURIComponent(text)}`))
+  const find = (text: string) => (text.trim() === '' ? undefined : go(addressOf('/search', { q: text })))
   return {
     search: { placeholder: finder?.placeholder ?? t('search.label'), value: finder?.value ?? typed, commands, ...(finder ? {} : { filter: t('bar.filter') }) },
     onSearch: finder ? (finder.onEnter ?? finder.onType) : find,
-    onSearchChange: finder ? finder.onType : (text) => void suggest(text),
-    ...(finder ? {} : { onFilter: () => go(space ? `/search?space=${encodeURIComponent(space.key)}` : '/search') }),
+    onSearchChange: finder ? finder.onType : suggest,
+    ...(finder ? {} : { onFilter: () => go(addressOf('/search', { space: space?.key ?? '' })) }),
     onCommand,
   }
 }

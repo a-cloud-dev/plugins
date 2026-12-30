@@ -60,6 +60,9 @@ fn the_keys_for_the_browser_are_built_from_these_sources() {
     let record = std::fs::read_to_string(root("sealed/built.sha256")).expect(HOW);
     let mut lines = record.lines().filter_map(|line| line.split_once("  "));
     assert_eq!(lines.next(), Some((sources().as_str(), "sources")), "{HOW}");
+    if cfg!(not(key_library)) {
+        return;
+    }
     let platform = here();
     for (wanted, name) in lines {
         let Some((_, name)) = name.split_once('/').filter(|(of, _)| *of == platform) else {

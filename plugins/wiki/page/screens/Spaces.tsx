@@ -1,4 +1,5 @@
 import { AppHeader, Button, Empty, List, Spacer, Tabs, useState, useT, useVisit } from '@a-cloud/ui'
+import { addressOf } from '../shared/filter.ts'
 import { NewSpace } from '../dialogs/NewSpace.tsx'
 import { useAct } from '../shared/act.ts'
 import { Frame } from '../shared/Frame.tsx'
@@ -13,7 +14,7 @@ export function Spaces({ frame, query, archived, found }: SpacesData) {
   const visit = useVisit()
   const [creating, setCreating] = useState(false)
   const isFresh = query === ''
-  const find = (text: string) => void visit('get', `/spaces?q=${encodeURIComponent(text)}&archived=${archived}`, undefined, { only: ['found', 'query'], background: true })
+  const find = (text: string) => void visit('get', addressOf('/spaces', { q: text, archived: String(archived) }), undefined, { only: ['found', 'query'], background: true })
   return (
     <Frame title={t('nav.spaces')} frame={frame} at="spaces" act={act} finder={{ value: query, placeholder: t('spaces.filter'), onType: find }}>
       <AppHeader title={t('nav.spaces')}>

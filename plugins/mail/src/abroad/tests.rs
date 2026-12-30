@@ -15,7 +15,7 @@ impl Road for Script {
 struct Letter(&'static [u8]);
 
 impl Source for Letter {
-    fn may_finish(&self) -> bool {
+    async fn may_finish(&self) -> bool {
         true
     }
 

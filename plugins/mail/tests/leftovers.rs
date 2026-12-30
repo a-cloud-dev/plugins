@@ -1,6 +1,7 @@
 use acloud::Error;
 use acloud::db::statement;
 use acloud::events::platform::PERSON_REMOVED;
+use acloud::farewell::GivenTo;
 use acloud::search::{self, Entry};
 use acloud::serde_json::{Value, from_str, json};
 
@@ -51,6 +52,7 @@ pub fn left_of(post: &mut Post, owner: &str) -> Vec<String> {
 }
 
 fn removed(post: &mut Post, person: &str) {
+    post.app.stand_ins().remove_person(person, GivenTo::Nobody);
     post.app.deliver(PERSON_REMOVED, person).unwrap();
     post.app.run_jobs().unwrap();
 }

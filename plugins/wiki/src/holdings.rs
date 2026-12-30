@@ -7,11 +7,11 @@ use crate::access::Access;
 use crate::attachments::{self, AttachmentRow};
 use crate::frame::{self, Frame};
 use crate::names::Names;
+use crate::part::{Part, Turn};
 use crate::tables::Attachment;
 use crate::views::with_files;
 
-const AT_FIRST: i64 = 50;
-const AT_LAST: i64 = 400;
+const ROWS: i64 = 50;
 
 const HELD: &str = crate::visible!(
     ", hit AS MATERIALIZED (
@@ -32,7 +32,7 @@ const HELD: &str = crate::visible!(
      ORDER BY CASE WHEN $8 = 'size' THEN h.size END DESC NULLS LAST,
               CASE WHEN $8 = 'name' THEN lower(h.name) END,
               h.created_at DESC, h.id DESC
-     LIMIT $9"
+     LIMIT $9 OFFSET $10"
 );
 
 #[data]
@@ -45,7 +45,7 @@ pub struct FilesInput {
     #[serde(default)]
     pub sort: String,
     #[serde(default)]
-    pub most: String,
+    pub page: String,
 }
 
 #[data]
@@ -63,12 +63,12 @@ pub struct SpaceFiles {
     pub files: Vec<HeldFile>,
     pub count: i64,
     pub size: i64,
-    pub more: bool,
+    pub part: Option<Part>,
 }
 
 type Row = (Id, Id, String, String, i64, i64);
 
-fn rows(access: &Access, space: Id, asked: &FilesInput, most: i64) -> Result<Vec<Row>> {
+fn rows(access: &Access, space: Id, asked: &FilesInput, turn: Turn) -> Result<Vec<Row>> {
     let name: String = asked.q.trim().chars().take(200).collect();
     access
         .ask(HELD)
@@ -76,16 +76,17 @@ fn rows(access: &Access, space: Id, asked: &FilesInput, most: i64) -> Result<Vec
         .bind(name)
         .bind(asked.kind.clone())
         .bind(asked.sort.clone())
-        .bind(most)
+        .bind(turn.size)
+        .bind(turn.skip())
         .rows()
 }
 
 pub fn screen(access: &Access, key: &str, asked: FilesInput) -> Result<Answer> {
     let space = frame::by_key(access, key)?;
-    let most = asked.most.parse().unwrap_or(AT_FIRST);
-    let most = most.clamp(AT_FIRST, AT_LAST);
-    let rows = rows(access, space.id, &asked, most)?;
+    let (rows, turn) =
+        Turn::to(&asked.page, ROWS).read(|turn| rows(access, space.id, &asked, turn))?;
     let (count, size) = rows.first().map_or((0, 0), |row| (row.4, row.5));
+    let part = turn.part(rows.len(), count);
     let held = Attachment::query()
         .filter(Attachment::ID.is_in(rows.iter().map(|row| row.0)))
         .all()?;
@@ -109,7 +110,7 @@ pub fn screen(access: &Access, key: &str, asked: FilesInput) -> Result<Answer> {
         files,
         count,
         size,
-        more: count > most && most < AT_LAST,
+        part,
     })?;
     with_files(answer, &held, true)
 }

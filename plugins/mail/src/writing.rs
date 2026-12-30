@@ -8,87 +8,113 @@ pub mod handlers {
     use crate::inputs::*;
     use crate::mailbox::Folders;
     use crate::outbox;
+    use crate::owner::Whose;
     use crate::people::Me;
     use crate::snippets::{self, SignatureInput, TemplateInput};
 
     #[post("/drafts")]
-    fn save(written: Json<Written>) -> Result<Answer> {
-        data(&compose::save(&me()?.id, written.0)?)
+    fn save(whose: Query<Whose>, written: Json<Written>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        data(&compose::save(&owner.id, written.0)?)
     }
 
     #[get("/drafts/{id}")]
-    fn open(id: String, query: Query<LineQuery>) -> Result<Answer> {
+    fn open(whose: Query<Whose>, id: String, query: Query<LineQuery>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         let me = Me::load()?;
         let id = crate::held::newest(&me.id, &id, &query.line)?;
         data(&compose::open(&me, &id)?)
     }
 
     #[delete("/drafts/{id}")]
-    fn discard(id: String) -> Result<Answer> {
+    fn discard(whose: Query<Whose>, id: String) -> Result<Answer> {
+        let _owner = whose.owner()?;
         compose::discard(&Me::load()?, &Folders::load()?, &id)?;
         Ok(done())
     }
 
     #[post("/send")]
-    fn send(written: Json<Written>) -> Result<Answer> {
-        data(&compose::send(&me()?.id, written.0)?)
+    fn send(whose: Query<Whose>, written: Json<Written>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        data(&compose::send(&owner.id, written.0)?)
     }
 
     #[post("/cancel")]
-    fn cancel(input: Json<CancelInput>) -> Result<Answer> {
-        let draft = outbox::cancel(&me()?.id, &input.submission)?;
+    fn cancel(whose: Query<Whose>, input: Json<CancelInput>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        let draft = outbox::cancel(&owner.id, &input.submission)?;
         data(&Cancelled { draft })
     }
 
     #[delete("/troubles/{id}")]
-    fn dismiss(id: Id) -> Result<Answer> {
-        outbox::dismiss(&me()?.id, id)?;
+    fn dismiss(whose: Query<Whose>, id: Id) -> Result<Answer> {
+        let owner = whose.owner()?;
+        outbox::dismiss(&owner.id, id)?;
+        Ok(done())
+    }
+
+    #[post("/troubles/{id}/again")]
+    fn again(whose: Query<Whose>, id: Id) -> Result<Answer> {
+        let owner = whose.owner()?;
+        outbox::again(&owner.id, id)?;
         Ok(done())
     }
 
     #[get("/suggest")]
-    fn suggest(query: Query<TextQuery>) -> Result<Answer> {
+    fn suggest(whose: Query<Whose>, query: Query<TextQuery>) -> Result<Answer> {
+        let _owner = whose.owner()?;
         data(&addressees::suggest(&query.text)?)
     }
 
     #[get("/templates", read_only)]
-    fn templates() -> Result<Answer> {
-        data(&snippets::templates(&me()?.id)?)
+    fn templates(whose: Query<Whose>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        data(&snippets::templates(&owner.id)?)
     }
 
     #[post("/templates")]
-    fn new_template(input: Json<TemplateInput>) -> Result<Answer> {
-        snippets::save_template(&me()?.id, None, input.0)?;
+    fn new_template(whose: Query<Whose>, input: Json<TemplateInput>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        snippets::save_template(&owner.id, None, input.0)?;
         Ok(done())
     }
 
     #[put("/templates/{id}")]
-    fn change_template(id: Id, input: Json<TemplateInput>) -> Result<Answer> {
-        snippets::save_template(&me()?.id, Some(id), input.0)?;
+    fn change_template(whose: Query<Whose>, id: Id, input: Json<TemplateInput>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        snippets::save_template(&owner.id, Some(id), input.0)?;
         Ok(done())
     }
 
     #[delete("/templates/{id}")]
-    fn delete_template(id: Id) -> Result<Answer> {
-        snippets::delete_template(&me()?.id, id)?;
+    fn delete_template(whose: Query<Whose>, id: Id) -> Result<Answer> {
+        let owner = whose.owner()?;
+        snippets::delete_template(&owner.id, id)?;
         Ok(done())
     }
 
     #[post("/signatures")]
-    fn new_signature(input: Json<SignatureInput>) -> Result<Answer> {
-        snippets::save_signature(&me()?.id, None, input.0)?;
+    fn new_signature(whose: Query<Whose>, input: Json<SignatureInput>) -> Result<Answer> {
+        let owner = whose.owner()?;
+        snippets::save_signature(&owner.id, None, input.0)?;
         Ok(done())
     }
 
     #[put("/signatures/{id}")]
-    fn change_signature(id: Id, input: Json<SignatureInput>) -> Result<Answer> {
-        snippets::save_signature(&me()?.id, Some(id), input.0)?;
+    fn change_signature(
+        whose: Query<Whose>,
+        id: Id,
+        input: Json<SignatureInput>,
+    ) -> Result<Answer> {
+        let owner = whose.owner()?;
+        snippets::save_signature(&owner.id, Some(id), input.0)?;
         Ok(done())
     }
 
     #[delete("/signatures/{id}")]
-    fn delete_signature(id: Id) -> Result<Answer> {
-        snippets::delete_signature(&me()?.id, id)?;
+    fn delete_signature(whose: Query<Whose>, id: Id) -> Result<Answer> {
+        let owner = whose.owner()?;
+        snippets::delete_signature(&owner.id, id)?;
         Ok(done())
     }
 }

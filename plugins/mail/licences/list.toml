@@ -1,0 +1,11 @@
+[[package]]
+name = "imap-codec"
+kind = "rust"
+texts = ["imap-mit.txt", "imap-apache.txt"]
+why = "The package carries none; from LICENSE-MIT and LICENSE-APACHE of its repository, https://github.com/duesee/imap-codec"
+
+[[package]]
+name = "imap-types"
+kind = "rust"
+texts = ["imap-mit.txt", "imap-apache.txt"]
+why = "The package carries none; from LICENSE-MIT and LICENSE-APACHE of its repository, https://github.com/duesee/imap-codec"

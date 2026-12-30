@@ -2,7 +2,7 @@ import type { Doc } from '@a-cloud/ui'
 import { isAddress, once, same } from '../shared/people.ts'
 import type { Contact, Conversation, Draft, Frame, Kept, Message, Quote, SignatureRow, TemplateRow } from '../shared/types.ts'
 
-type Node = { type: string; text?: string; content?: Node[] }
+type Node = { type: string; text?: string; content?: Node[]; marks?: { type: string; attrs: { href: string } }[] }
 type Whole = { type: 'doc'; content: Node[] }
 
 export type Writing = {
@@ -50,6 +50,14 @@ export function templated(body: Doc | null, template: TemplateRow, signature: Si
   return signed(whole([...start, ...nodes(template.body)]), undefined, signature)
 }
 
+export function linked(body: Doc | null, file: { name: string; way: string }, signature: SignatureRow | undefined): Doc {
+  const link = { type: 'paragraph', content: [{ type: 'text', text: file.name, marks: [{ type: 'link', attrs: { href: file.way } }] }] }
+  const held = nodes(signed(body, signature, undefined))
+  const last = held.at(-1)
+  const kept = last && plain(whole([last])) === '' ? held.slice(0, -1) : held
+  return signed(whole([...kept, link, blank]), undefined, signature)
+}
+
 const mainOf = (frame: Frame): string => (frame.identities.find((one) => one.default) ?? frame.identities[0])?.address ?? ''
 
 function start(frame: Frame, title: Writing['title']): Writing {
@@ -61,6 +69,8 @@ export const fresh = (frame: Frame, to = ''): Writing => ({ ...start(frame, 'new
 
 const LONGEST = 500
 const began = (subject: string, starts: RegExp, start: string): string => (starts.test(subject) ? subject : `${start}: ${subject}`).slice(0, LONGEST)
+
+const ours = (frame: Frame, address: string): string => frame.identities.find((one) => same(one, { name: '', address }))?.address ?? mainOf(frame)
 
 function reached(frame: Frame, message: Message): string {
   const everyone = [...message.to, ...message.cc]
@@ -74,7 +84,7 @@ export function answered(frame: Frame, open: Conversation, message: Message, all
   const cc = all ? once([...(message.mine ? message.cc : [...message.to, ...message.cc])], [...own, ...to]) : []
   return {
     ...start(frame, 'reply'),
-    from: message.mine ? message.from.address : reached(frame, message),
+    from: message.mine ? ours(frame, message.from.address) : reached(frame, message),
     to: once(to),
     cc,
     copies: cc.length > 0,
@@ -101,7 +111,7 @@ export function resumed(frame: Frame, draft: Draft): Writing {
   return {
     draft: draft.draft,
     line: draft.line,
-    from: draft.from,
+    from: ours(frame, draft.from),
     to: draft.to,
     cc: draft.cc,
     bcc: draft.bcc,

@@ -2,7 +2,7 @@ use acloud::db::statement;
 use acloud::host::SettingValue;
 use acloud::serde_json::{Value, json};
 
-use crate::kit::{Post, refused};
+use super::kit::{Post, refused};
 
 fn code(post: &mut Post) -> String {
     let sql = "SELECT code FROM destination ORDER BY id DESC LIMIT 1";
@@ -14,7 +14,7 @@ fn first(post: &mut Post) -> Value {
     post.page("/settings?tab=filters")["forwards"][0].clone()
 }
 
-fn agreed(post: &mut Post, address: &str) -> String {
+pub fn agreed(post: &mut Post, address: &str) -> String {
     post.post("/forwards", json!({"address": address}));
     let path = format!("/forwards/{}", first(post)["id"]);
     let code = code(post);
@@ -135,4 +135,16 @@ fn without_an_address_of_ones_own_the_reason_is_said() {
         .set_setting("domains", SettingValue::Text(String::new()));
     let said = refused(post.post("/forwards", json!({"address": "tom@example.net"})));
     assert!(said.contains("no mail address"), "{said}");
+}
+
+#[test]
+fn a_mail_waiting_to_be_forwarded_stays_when_the_address_is_taken_off() {
+    let mut post = Post::start();
+    let path = agreed(&mut post, "lena@example.com");
+    let asked = errands(&mut post).len();
+    post.put(&path, json!({"on": true}));
+    post.arrive("tom@example.net", "Oars", "Two");
+    post.delete(&path);
+    work(&mut post);
+    assert_eq!(errands(&mut post).len(), asked);
 }

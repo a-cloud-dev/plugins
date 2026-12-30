@@ -10,6 +10,7 @@ pub mod undo;
 use acloud::prelude::*;
 use serde::Serialize;
 
+use crate::files;
 use crate::ical::{self, EventView};
 use crate::provider::{self, Key, Stored};
 
@@ -66,7 +67,7 @@ fn one(calendar: &str, uid: &str) -> Result<Stored> {
 }
 
 fn shown(object: &Stored) -> Result<EventView> {
-    ical::view(&object.data, &object.key.calendar)
+    ical::view(&object.data, &object.key.calendar).map(files::veiled)
 }
 
 fn readable(object: &Stored) -> Result<EventView> {

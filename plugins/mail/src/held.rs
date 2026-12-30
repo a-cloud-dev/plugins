@@ -44,6 +44,14 @@ pub fn remember(
     Ok(())
 }
 
+pub fn hold_on(person: &str, message: &str) -> Result<()> {
+    let Some(row) = of(person, message)? else {
+        return Ok(());
+    };
+    let gone_at = None;
+    Writing { gone_at, ..row }.update().map(|_| ())
+}
+
 fn others(person: &str, line: &str) -> Result<Vec<Letter>> {
     if line.is_empty() {
         return Ok(Vec::new());

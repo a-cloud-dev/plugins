@@ -2,20 +2,21 @@ import { PeopleField, useCall, useRef, useState, useT } from '@a-cloud/ui'
 import type { GetPath } from '../generated.ts'
 import { count, fill } from '../shared/format.ts'
 import { contactOf, entryOf, type Entry } from '../shared/people.ts'
-import type { Contact } from '../shared/types.ts'
+import { inBoxOf } from '../shared/paths.ts'
+import type { Contact, Frame } from '../shared/types.ts'
 
-type Props = { label: string; value: Contact[]; autoFocus?: boolean; error?: string; onChange: (value: Contact[]) => void }
+type Props = { frame: Frame; label: string; value: Contact[]; autoFocus?: boolean; error?: string; onChange: (value: Contact[]) => void }
 
 const SHOWN = 100
 
-export function Recipients({ label, value, autoFocus, error, onChange }: Props) {
+export function Recipients({ frame, label, value, autoFocus, error, onChange }: Props) {
   const t = useT()
   const call = useCall()
   const [found, setFound] = useState<{ query: string; people: Entry[] }>({ query: '', people: [] })
   const asked = useRef('')
   const search = async (query: string) => {
     asked.current = query
-    const { data } = await call('get', `/suggest?text=${encodeURIComponent(query)}` as GetPath)
+    const { data } = await call('get', inBoxOf(frame, `/suggest?text=${encodeURIComponent(query)}`) as GetPath)
     const people = (data as unknown as Contact[] | undefined) ?? []
     if (asked.current === query) setFound({ query, people: people.map(entryOf) })
   }

@@ -168,7 +168,8 @@ pub fn changed(
     tail_uid: &str,
 ) -> Result<Changes> {
     let home = provider::shared(copy)?;
-    let (mine, theirs) = (shown(copy)?, ical::view(&home.data, "")?);
+    let mine = ical::view(&copy.data, &copy.key.calendar)?;
+    let theirs = ical::view(&home.data, "")?;
     let date = wanted.recurrence_id.as_deref();
     let participants = patch.participants.as_ref().map(|wanted| {
         let own = invitations::mine()?;

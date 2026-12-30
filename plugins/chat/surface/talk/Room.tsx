@@ -100,7 +100,7 @@ export function Room() {
     answer: () => {
       if (!lastOther) return
       if (isChannelRoom(data)) tell('thread', lastOther.id)
-      else main.onQuote({ event: lastOther.id, name: lastOther.name, words: lastOther.text.slice(0, 140) })
+      else main.onQuote({ event: lastOther.id, name: lastOther.name, words: lastOther.text.slice(0, 140), carries: false })
     },
   })
   useEffect(() => (data.at === null ? readyToType() : undefined), [])

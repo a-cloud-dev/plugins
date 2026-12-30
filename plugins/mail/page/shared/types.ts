@@ -21,7 +21,7 @@ export type Conditions = { from: string; to: string; subject: string; words: str
 export type Actions = { archive: boolean; read: boolean; star: boolean; trash: boolean; spam: boolean; never_spam: boolean; labels: string[]; folder: string; forward: string }
 export type FilterRow = Swap<made.FilterRow, { conditions: Conditions; actions: Actions }>
 export type Setup = Swap<made.Setup, { frame: Frame; filters: FilterRow[]; templates: TemplateRow[] }>
-export type { Absence, ForwardRow, ImportRow, LabelRow, Listing, Prefs, Row, SubscriptionRow, Tab, Trouble } from '../generated.ts'
+export type { Absence, AccountRow, ForwardRow, ImportRow, LabelRow, Listing, MailboxRow, Prefs, Row, SubscriptionRow, Tab, Trouble } from '../generated.ts'
 
 export type Act =
   | 'archive' | 'trash' | 'delete' | 'spam' | 'inbox' | 'read' | 'unread' | 'star' | 'unstar'
@@ -35,3 +35,5 @@ export type Meeting = { title: string; start: string; end: string; whole_day: bo
 export type Facts = Pick<Meeting, 'title' | 'start' | 'end' | 'whole_day' | 'repeats' | 'place' | 'organizer' | 'address' | 'called_off'> & { zone: string }
 export type Invitation = { missing: boolean; event: Meeting | null; facts: Facts | null }
 export type Peek = { text: string; cut: boolean }
+export type KeptFiles = { failed: string[]; count: number; name: string; folder: string; way: string }
+export type ChosenFile = { id: string; name: string; way: string }

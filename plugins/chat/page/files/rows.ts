@@ -1,6 +1,7 @@
 import type { Table } from '@a-cloud/ui'
 import type { FilesView, FolderLine, MessageView } from '../generated.ts'
 import { whenOf } from '../shared/clock.ts'
+import { nameOf } from '../shared/carried.ts'
 import { signOf } from '../shared/kinds.ts'
 import { sizeOf } from '../shared/sizes.ts'
 
@@ -16,10 +17,10 @@ const cut = (text: string): string => {
   return letters.length > MOST_LETTERS / 2 ? `${letters.slice(0, 80).join('')}…${letters.slice(-16).join('')}` : text
 }
 
-export const columnsOf = (t: Say): Look['columns'] => [
-  { key: 'name', title: t('files.name'), grow: true, sortable: true },
+export const columnsOf = (t: Say, isNarrow = false): Look['columns'] => [
+  { key: 'name', title: t('files.name'), grow: isNarrow ? 'small' : true, sortable: true },
   { key: 'by', title: t('files.by'), sortable: true, hideOnNarrow: true },
-  { key: 'when', title: t('files.when'), sortable: true, hideOnNarrow: true },
+  { key: 'when', title: t('files.when'), sortable: true },
   { key: 'size', title: t('files.size'), align: 'end', sortable: true, hideOnNarrow: true },
 ]
 
@@ -29,16 +30,25 @@ const folderRow = ({ id, name, count }: FolderLine, canMove: boolean, t: Say): R
   actions: canMove ? [{ id: 'edit', icon: 'edit', label: t('folder.edit') }] : undefined,
 })
 
-const fileRow = ({ id, name, at, file }: MessageView, canMove: boolean, t: Say): Row => ({
-  id,
-  cells: [
-    [{ kind: 'icon', icon: signOf(file?.media_type ?? '', file?.name ?? ''), label: t('files.file') }, { kind: 'text', text: cut(file?.name ?? '') }],
-    cut(name),
-    whenOf(at, t('locale')),
-    file && file.size > 0 ? sizeOf(file.size, t('locale')) : '',
-  ],
-  actions: [{ id: 'show', icon: 'comment', label: t('files.show') }, ...(canMove ? [{ id: 'move', icon: 'folder' as const, label: t('folder.move') }] : [])],
-})
+function carriedActions({ file, mine }: MessageView, t: Say): NonNullable<Row['actions']> {
+  if (file === null || file.hidden) return []
+  if (file.node === null) return [{ id: 'keep', icon: 'download', label: t('keep.do') }]
+  return [{ id: 'share', icon: 'people', label: t('file.share') }, ...(mine ? [{ id: 'copy', icon: 'copy' as const, label: t('files.copy') }] : [])]
+}
+
+const fileRow = (message: MessageView, canMove: boolean, t: Say): Row => {
+  const { id, name, at, file } = message
+  return {
+    id,
+    cells: [
+      [{ kind: 'icon', icon: file?.hidden ? 'lock' : signOf(file?.media_type ?? '', file?.name ?? ''), label: t('files.file') }, { kind: 'text', text: file ? cut(nameOf(file, t)) : '' }],
+      cut(name),
+      whenOf(at, t('locale')),
+      file && file.size > 0 ? sizeOf(file.size, t('locale')) : '',
+    ],
+    actions: [{ id: 'show', icon: 'comment', label: t('files.show') }, ...carriedActions(message, t), ...(canMove ? [{ id: 'move', icon: 'folder' as const, label: t('folder.move') }] : [])],
+  }
+}
 
 export const foldersOf = ({ folder, folders, skip }: FilesView): FolderLine[] => (folder === null && skip === 0 ? folders : [])
 

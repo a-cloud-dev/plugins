@@ -1,6 +1,6 @@
 import { useT, type Doc } from '@a-cloud/ui'
 import { remove } from '../generated.ts'
-import type { Teller } from '../shared/act.ts'
+import { within, type Teller } from '../shared/act.ts'
 import { addressTitle, fill } from '../shared/format.ts'
 import { isAddress } from '../shared/people.ts'
 import type { Conversation, Frame, Message, Sent } from '../shared/types.ts'
@@ -59,8 +59,9 @@ function changing({ latest, running, dropped, files, drive, put, touch, redraw }
 
 type Uses = { frame: Frame; teller: Teller; refresh: () => Promise<void> | void; begun?: Begun; onSent: (answer: Sent) => void; onDiscard: (start: Begun) => void }
 
-export function useCompose({ frame, teller, refresh, begun, onSent, onDiscard }: Uses): Compose {
+export function useCompose({ frame, teller: given, refresh, begun, onSent, onDiscard }: Uses): Compose {
   const t = useT()
+  const teller = within(frame, given)
   const box = useDraft(teller, begun ?? null)
   const { latest, writing, version, state, uploads, files, drive } = box
 

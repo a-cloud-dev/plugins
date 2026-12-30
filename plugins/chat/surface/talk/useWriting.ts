@@ -7,7 +7,7 @@ import { readReminder } from '../../page/shared/remind.ts'
 import { useLink } from './context.ts'
 import { useBeginning } from './useBeginning.ts'
 import { SOUGHT } from '../sealed/finding.ts'
-import { newKey, onlyOnce, type Pending, type Quote } from './link.ts'
+import { newKey, onlyOnce, PICKED, type PickedFile, type Pending, type Quote } from './link.ts'
 
 const TYPING_MS = 4000
 const DRAFT_MS = 400
@@ -15,7 +15,10 @@ const UNSAVED_MS = 2000
 const MOST_FILES = 10
 
 export type Writing = ReturnType<typeof useWriting>
-export type Chosen = { key: string; name: string; id: string | null; held: (() => Promise<string>) | null; failed: boolean }
+export type Chosen = { key: string; name: string; id: string | null; held: (() => Promise<string>) | null; failed: boolean; node?: string; copied?: boolean; size?: number }
+export type Linked = { nodes: string[]; copies: string[] }
+
+export const linkedIn = (files: readonly Chosen[]): Linked => ({ nodes: files.flatMap((one) => (one.node && !one.copied ? [one.node] : [])), copies: files.flatMap((one) => (one.node && one.copied ? [one.node] : [])) })
 
 function useBeats(thread: string | null, saved: string) {
   const { call, data, begins } = useLink()
@@ -70,7 +73,7 @@ function useBeats(thread: string | null, saved: string) {
   }
 }
 
-export function useFiles() {
+export function useFiles(into: string) {
   const { upload, tell, t, data, begins, sealed: { desk } } = useLink()
   const [files, setFiles] = useState<Chosen[]>([])
   const add = (list: Iterable<File>) => {
@@ -92,7 +95,24 @@ export function useFiles() {
       brings.then((id) => settle({ id }), () => settle({ failed: true }))
     }
   }
-  return { files, add, drop: (key: string) => setFiles((before) => before.filter((one) => one.key !== key)), clear: () => setFiles([]) }
+  useEffect(() => {
+    const take = (event: Event) => {
+      const { into: at, file } = (event as CustomEvent<PickedFile>).detail
+      if (at !== into) return
+      setFiles((before) => {
+        if (before.length < MOST_FILES) return before.some((one) => one.node === file.id) ? before : [...before, { key: newKey(), name: file.name, id: null, held: null, failed: false, node: file.id, copied: false, size: file.size }]
+        tell('say', t('write.tooMany'))
+        return before
+      })
+    }
+    addEventListener(PICKED, take)
+    return () => removeEventListener(PICKED, take)
+  }, [])
+  const turn = ({ key, size = 0, copied }: Chosen) => {
+    if (!copied && size > MOST_BYTES) return tell('say', t('write.tooLarge'))
+    setFiles((before) => before.map((one) => (one.key === key ? { ...one, copied: !copied } : one)))
+  }
+  return { files, turn, add, drop: (key: string) => setFiles((before) => before.filter((one) => one.key !== key)), clear: () => setFiles([]) }
 }
 
 type Asked = { asPost: boolean; thread: string | null; draft: string; quote: Quote | null; onQuote: (quote: Quote | null) => void; onPending: (change: (before: Pending[]) => Pending[]) => void }
@@ -134,7 +154,7 @@ export function useWriting({ asPost, thread, draft, quote, onQuote, onPending }:
   const [level, setLevel] = useState('')
   const [also, setAlso] = useState<string[]>([])
   const beats = useBeats(thread, draft)
-  const chosen = useFiles()
+  const chosen = useFiles(thread ?? '')
   const write = (next: string) => {
     setText(next)
     if (next !== '' && !next.startsWith('/')) beats.typing()
@@ -188,24 +208,26 @@ export function useWriting({ asPost, thread, draft, quote, onQuote, onPending }:
     } else if (value?.note) tell('say', t(value.note))
     if (value?.go) tell('go', value.go)
   }
-  const isReady = (text.trim() !== '' || chosen.files.length > 0) && chosen.files.every((one) => one.id !== null || one.held !== null) && beginning?.isReady !== false
+  const isReady = (text.trim() !== '' || chosen.files.length > 0) && chosen.files.every((one) => one.id !== null || one.held !== null || one.node !== undefined) && beginning?.isReady !== false
   const send = () => {
     const typed = withEmoji(text.trim())
     const said = typed === '' ? typed : withSubject(subject, typed)
     const files = chosen.files.flatMap((one) => (one.id === null ? [] : [one.id]))
-    if (!isReady || (files.length === 0 && subject === '' && local(said))) return false
+    const linked = linkedIn(chosen.files)
+    const count = files.length + linked.nodes.length + linked.copies.length
+    if (!isReady || (count === 0 && subject === '' && local(said))) return false
     if (beginning) {
-      beginning.send({ text: said, files: chosen.files.flatMap((one) => (one.held ? [one.held] : [])), level })
+      beginning.send({ text: said, files: chosen.files.flatMap((one) => (one.held ? [one.held] : [])), linked, level })
       return false
     }
     clear()
-    if (said.startsWith('/') && files.length === 0) {
+    if (said.startsWith('/') && count === 0) {
       void command(said, text)
       return true
     }
     const key = newKey()
-    const input = { text: said, thread, quote: quote?.event ?? null, everywhere, level, key }
-    const pending: Pending = { key, text: said, files: files.length, failed: '', thread, quote: quote?.event ?? null, level, event: '', again: () => void say(pending, input, files, also) }
+    const input = { text: said, thread, quote: quote?.event ?? null, everywhere, level, key, ...linked }
+    const pending: Pending = { key, text: said, files: count, failed: '', thread, quote: quote?.event ?? null, level, event: '', again: () => void say(pending, input, files, also) }
     void say(pending, input, files, also)
     return true
   }

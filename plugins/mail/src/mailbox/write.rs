@@ -56,16 +56,25 @@ pub fn move_to(messages: &[String], folder: &str) -> Result<()> {
     each(messages, |turn, ids| store::move_letters(turn, ids, to))
 }
 
-pub fn remove(messages: &[String]) -> Result<()> {
-    let trash = i64::from(store::of_kind(&person()?, store::TRASH)?.id);
-    each(messages, |turn, ids| {
-        let rows = store::rows(&turn.person, ids, false)?;
-        let (gone, kept): (Vec<_>, Vec<_>) =
-            rows.into_iter().partition(|row| row.folders == [trash]);
-        let ids = |rows: Vec<store::Found>| rows.iter().map(|row| row.id).collect::<Vec<i64>>();
-        store::move_letters(turn, &ids(kept), trash)?;
-        store::remove(turn, &ids(gone))
-    })
+#[derive(Default)]
+pub struct Expelled {
+    pub taken: Vec<String>,
+    pub gone: Vec<String>,
+}
+
+pub fn expel(messages: &[String], folder: &str) -> Result<Expelled> {
+    let from = number(folder)?;
+    let mut expelled = Expelled::default();
+    if messages.is_empty() {
+        return Ok(expelled);
+    }
+    let turn = Turn::take(&person()?)?;
+    for some in messages.chunks(CHOSEN_AT_ONCE) {
+        let some = store::unlink(&turn, &numbers(some), from)?;
+        expelled.taken.extend(some.taken.iter().map(i64::to_string));
+        expelled.gone.extend(some.gone.iter().map(i64::to_string));
+    }
+    Ok(expelled)
 }
 
 #[derive(Default)]

@@ -1,42 +1,21 @@
-import { Button, CommandPicker, DateField, Dialog, FileLink, Form, Image, RichText, Row, Text, TextField, ToggleChip, useState, useT } from '@a-cloud/ui'
+import { Button, Dialog, FileActions, FileLink, Form, Image, MomentPicker, Row, Text, TextField, ToggleChip, useState, useT } from '@a-cloud/ui'
 import { post, type Frame, type MessageView } from '../generated.ts'
 import { newKey, type Act } from '../shared/act.ts'
-import { dayKey, isoAt, whenOf } from '../shared/clock.ts'
-import { plainOf } from '../shared/plain.ts'
-import { REMINDERS, reminderAt, type ReminderChoice } from '../shared/remind.ts'
+import { whenOf } from '../shared/clock.ts'
+import { isPicture, nameOf, wordsOf } from '../shared/carried.ts'
+import { remindersIn } from '../shared/remind.ts'
 import { Jump } from '../shared/Frame.tsx'
+import { Keeping } from '../files/Keeping.tsx'
+import { Sharing } from '../files/Sharing.tsx'
 import { useOpen } from '../shared/closed.ts'
 import { newest, titleOf } from '../shared/rooms.ts'
 import { MOST_BYTES, sizeOf } from '../shared/sizes.ts'
 
-export type Wished = { wish: 'remind' | 'forward' | 'file'; message: MessageView; more: MessageView[] } | null
-
-function OwnTime({ onChoose, onClose }: { onChoose: (at: string) => void; onClose: () => void }) {
-  const t = useT()
-  const [day, setDay] = useState(dayKey(Date.now() + 86_400_000))
-  const [time, setTime] = useState('09:00')
-  const [, hours, minutes] = /^(\d{1,2}):(\d{2})$/.exec(time.trim()) ?? []
-  const isTime = hours !== undefined && Number(hours) < 24 && Number(minutes) < 60
-  return (
-    <Dialog title={t('remind.do')} open onClose={onClose}>
-      <Form label={t('remind.do')} onSubmit={() => (isTime && day !== '' ? onChoose(isoAt(day, Number(hours), Number(minutes))) : undefined)}>
-        <DateField label={t('remind.day')} value={day} min={dayKey(Date.now())} onChange={setDay} />
-        <TextField label={t('remind.time')} value={time} onChange={setTime} error={isTime ? undefined : t('remind.badTime')} />
-        <Row align="end" gap={2}>
-          <Button onPress={onClose}>{t('cancel')}</Button>
-          <Button type="submit" variant="filled" disabled={!isTime || day === ''}>{t('remind.do')}</Button>
-        </Row>
-      </Form>
-    </Dialog>
-  )
-}
+export type Wished = { wish: 'remind' | 'forward' | 'file' | 'keep' | 'share'; message: MessageView; more: MessageView[] } | null
 
 export function Reminding({ onChoose, onClose }: { onChoose: (at: string) => void; onClose: () => void }) {
   const t = useT()
-  const [own, setOwn] = useState(false)
-  if (own) return <OwnTime onChoose={onChoose} onClose={onClose} />
-  const options = [...REMINDERS.map((id) => ({ id, label: `${t(`remind.${id}`)} · ${whenOf(reminderAt(id), t('locale'))}` })), { id: 'own', label: t('remind.own') }]
-  return <CommandPicker label={t('remind.do')} placeholder={t('remind.do')} open options={options} onChoose={(id) => (id === 'own' ? setOwn(true) : onChoose(reminderAt(id as ReminderChoice)))} onClose={() => (own ? undefined : onClose())} />
+  return <MomentPicker label={t('remind.do')} open choices={remindersIn(t)} onChoose={onChoose} onClose={onClose} />
 }
 
 function Forwarding({ frame, message, more, act, onClose }: { frame: Frame; message: MessageView; more: MessageView[]; act: Act; onClose: () => void }) {
@@ -59,7 +38,7 @@ function Forwarding({ frame, message, more, act, onClose }: { frame: Frame; mess
           {state === 'known' ? <Button onPress={() => setPicking(true)}>{t('forward.to')}</Button> : <Text tone="muted">{t('forward.unsure')}</Text>}
         </Row>
         <TextField label={t('forward.words')} value={text} onChange={setText} />
-        {[message, ...more].slice(0, 3).map((one) => <Text key={one.id} tone="muted" size="small">{`${one.name}: ${(plainOf(one.text) || (one.file?.name ?? '')).slice(0, 200)}`}</Text>)}
+        {[message, ...more].slice(0, 3).map((one) => <Text key={one.id} tone="muted" size="small">{`${one.name}: ${wordsOf(one, t).slice(0, 200)}`}</Text>)}
         {more.length > 2 ? <Text tone="muted" size="small">{t('forward.more').replace('{count}', String(more.length - 2))}</Text> : null}
         <Row align="end" gap={2}>
           <Button onPress={onClose}>{t('cancel')}</Button>
@@ -71,16 +50,22 @@ function Forwarding({ frame, message, more, act, onClose }: { frame: Frame; mess
   )
 }
 
-function Opened({ message, onClose }: { message: MessageView; onClose: () => void }) {
+function Opened({ message, act, onClose }: { message: MessageView; act: Act; onClose: () => void }) {
   const t = useT()
   const { file } = message
+  const [isKeeping, setKeeping] = useState(false)
   if (file === null) return null
-  const isPicture = message.kind === 'image' || file.media_type.startsWith('image/')
+  if (isKeeping) return <Keeping message={message} act={act} onClose={onClose} />
   return (
-    <Dialog title={file.name} description={`${message.name} · ${whenOf(message.at, t('locale'))}`} open onClose={onClose}>
-      {file.ready ? null : <Text tone="muted">{t(file.size > MOST_BYTES ? 'write.tooLarge' : 'file.waits')}</Text>}
-      {isPicture && file.ready ? <Image file={`i:${file.address}`} alt={file.name} /> : null}
-      {file.ready ? <FileLink label={file.size > 0 ? `${t('file.load')} · ${sizeOf(file.size, t('locale'))}` : t('file.load')} file={`d:${file.address}`} /> : null}
+    <Dialog title={nameOf(file, t)} description={`${message.name} · ${whenOf(message.at, t('locale'))}`} open onClose={onClose}>
+      {file.ready || file.node !== null ? null : <Text tone="muted">{t(file.size > MOST_BYTES ? 'write.tooLarge' : 'file.waits')}</Text>}
+      {isPicture(message) && file.ready ? <Image file={`i:${file.address}`} alt={file.name} /> : null}
+      {file.hidden ? <Text tone="muted">{t('file.hiddenAbout')}</Text> : null}
+      {file.node !== null && !file.hidden ? <Row gap={2} wrap><FileLink label={t('file.open')} node={Number(file.node)} name={file.name} variant="filled" /><FileActions node={file.node} actions={['share', 'download']} /></Row> : null}
+      <Row gap={2} wrap>
+        {file.ready && file.node === null ? <FileLink label={file.size > 0 ? `${t('file.load')} · ${sizeOf(file.size, t('locale'))}` : t('file.load')} file={`d:${file.address}`} /> : null}
+        {file.node === null && message.sealed === null ? <Button onPress={() => setKeeping(true)}>{t('keep.do')}</Button> : null}
+      </Row>
     </Dialog>
   )
 }
@@ -102,5 +87,7 @@ export function Wishes({ wished, frame, act, onClose }: { wished: Wished; frame:
       />
     )
   }
-  return <Opened message={message} onClose={onClose} />
+  if (wish === 'keep') return <Keeping key={message.id} message={message} act={act} onClose={onClose} />
+  if (wish === 'share') return message.file?.node ? <Sharing files={[{ id: message.file.node, name: message.file.name }]} onClose={onClose} /> : null
+  return <Opened message={message} act={act} onClose={onClose} />
 }

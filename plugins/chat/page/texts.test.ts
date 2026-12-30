@@ -13,6 +13,7 @@ declare global {
 }
 
 const FAMILIES: Record<string, string[]> = {
+  'people.why.': ['nobody', 'several', 'failed'],
   'activity.here.': ['mention', 'answer', 'reaction'],
   'activity.did.': ['mention', 'answer', 'reaction', 'call'],
   'activity.only.': ['mention', 'answer', 'reaction', 'call'],

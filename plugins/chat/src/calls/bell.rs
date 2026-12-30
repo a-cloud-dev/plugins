@@ -14,7 +14,11 @@ pub struct Unanswered {
 pub fn ring(caller: &Caller, room: &str, call: &Call, people: &[String]) -> Result<()> {
     Notification::new("ringing", call, format!("/call/{room}"))
         .argument("name", &caller.name)
-        .send(people)?;
+        .send(people)
+        .map(drop)
+}
+
+pub fn wait(call: &Call) -> Result<()> {
     let at = Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() + RINGING);
     work::UNANSWERED
         .at(at)

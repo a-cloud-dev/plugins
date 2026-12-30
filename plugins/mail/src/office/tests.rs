@@ -195,7 +195,7 @@ fn an_absence_answers_each_person_once_and_never_a_machine() {
 
     let answers = app.run(|| found("2")).unwrap();
     assert_eq!(answers.len(), 1);
-    assert_eq!(answers[0].subject, "Re: Boat");
+    assert_eq!(answers[0].subject, "Automatic reply / Automatische Antwort");
     assert_eq!(answers[0].preview, "Back on Monday.");
     let shape = app
         .run(|| store::contents("2", &[answers[0].id]))
@@ -205,6 +205,17 @@ fn an_absence_answers_each_person_once_and_never_a_machine() {
     let envelope = shape.envelope.unwrap();
     assert!(envelope.is_automatic);
     assert_eq!(envelope.answers.as_deref(), Some("1@x"));
+}
+
+#[test]
+fn an_absence_quotes_the_subject_only_to_people_one_wrote_to() {
+    let mut app = app();
+    app.run(|| store::set_absence("1", &away("Back on Monday.")))
+        .unwrap();
+    write_to(&mut app, "ben@example.org");
+    write_to_ada(&mut app, "ben@example.org", "");
+    let answers = app.run(|| found("2")).unwrap();
+    assert!(answers.iter().any(|one| one.subject == "Re: Boat"));
 }
 
 #[test]
@@ -243,10 +254,10 @@ fn write_to(app: &mut TestApp, to: &str) {
     let raw = format!("From: <ada@example.org>\r\nTo: <{to}>\r\nSubject: Boat\r\n\r\nHi\r\n");
     let send = || {
         let blob = blobs::store("message.eml", "message/rfc822", raw.as_bytes())?;
-        let sent = send("1", "ada@example.org", blob, &order(to))?;
-        leave(sent.id.into())
+        send("1", "ada@example.org", blob, &order(to))
     };
-    app.run(send).unwrap();
+    let sent = app.run(send).unwrap();
+    app.run(|| leave(sent.id.into())).unwrap();
 }
 
 fn order(key: &str) -> Order {

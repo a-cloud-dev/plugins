@@ -2,6 +2,7 @@ use acloud::blobs::Blob;
 use acloud::prelude::*;
 
 use super::log;
+use super::weight::{Weighed, fitting, weighed};
 use crate::context::Caller;
 
 const NEWEST: i64 = i64::MAX;
@@ -16,6 +17,7 @@ pub struct Removed {
 #[data]
 pub struct Line {
     pub event: String,
+    pub room: String,
     pub person: String,
     pub kind: String,
     pub emote: bool,
@@ -23,6 +25,7 @@ pub struct Line {
     pub whom_name: String,
     pub text: String,
     pub file: Option<Blob>,
+    pub node: Option<String>,
     pub root: Option<String>,
     pub quoted: Option<String>,
     pub about: Option<String>,
@@ -81,16 +84,16 @@ pub struct Reach {
 
 macro_rules! line {
     () => {
-        r#"SELECT s."position", s."at", jsonb_build_object('event', s."event", 'person', s."person",
+        r#"SELECT s."position", s."at", jsonb_build_object('event', s."event", 'room', s."room", 'person', s."person",
             'kind', s."kind", 'emote', s."emote", 'whom', s."whom", 'whom_name', coalesce((
                 SELECT o."name" FROM "membership" o WHERE o."room" = s."room" AND o."person" = s."whom"), ''),
-            'text', s."text", 'file', s."file", 'root', s."root", 'quoted', s."quoted", 'about', s."about",
+            'text', s."text", 'file', s."file", 'node', s."node", 'root', s."root", 'quoted', s."quoted", 'about', s."about",
             'redacted', s."redacted", 'key', CASE WHEN s."person" = $1 THEN s."key" END,
             'mentions', coalesce((SELECT jsonb_agg(n."person" ORDER BY n."id") FROM "mention" n
                 WHERE n."event" = s."event"), '[]'::jsonb),
             'removed', CASE WHEN s."redacted" THEN (SELECT jsonb_build_object('event', r."event",
                 'person', r."person", 'at', floor(extract(epoch FROM r."at") * 1000)::bigint)
-                FROM "said" r WHERE r."about" = s."event" AND r."kind" = 'removal' LIMIT 1) END)
+                FROM "said" r WHERE r."about" = s."event" AND r."kind" = 'removal' LIMIT 1) END) AS "entry"
             FROM "said" s "#
     };
 }
@@ -106,16 +109,28 @@ macro_rules! seen {
     };
 }
 
-const BEFORE: &str = seen!(r#"AND s."position" < $3 ORDER BY s."position" DESC LIMIT $4"#);
-const AFTER: &str = seen!(r#"AND s."position" >= $3 ORDER BY s."position" LIMIT $4"#);
-const ONE: &str = seen!(r#"AND s."event" = $3"#);
-const ABOUT_BEFORE: &str = seen!(
-    r#"AND (s."about" = $5 OR s."root" = $5) AND ($6 = '' OR s."kind" = $6 OR ($6 = 'edit' AND s."kind" = 'change'))
-        AND s."position" < $3 ORDER BY s."position" DESC LIMIT $4"#
+const BEFORE: &str = weighed!(
+    r#"q."position" DESC"#,
+    seen!(r#"AND s."position" < $3 ORDER BY s."position" DESC LIMIT $4"#)
 );
-const ABOUT_AFTER: &str = seen!(
-    r#"AND (s."about" = $5 OR s."root" = $5) AND ($6 = '' OR s."kind" = $6 OR ($6 = 'edit' AND s."kind" = 'change'))
+const AFTER: &str = weighed!(
+    r#"q."position""#,
+    seen!(r#"AND s."position" >= $3 ORDER BY s."position" LIMIT $4"#)
+);
+const ONE: &str = seen!(r#"AND s."event" = $3"#);
+const ABOUT_BEFORE: &str = weighed!(
+    r#"q."position" DESC"#,
+    seen!(
+        r#"AND (s."about" = $5 OR s."root" = $5) AND ($6 = '' OR s."kind" = $6 OR ($6 = 'edit' AND s."kind" = 'change'))
+        AND s."position" < $3 ORDER BY s."position" DESC LIMIT $4"#
+    )
+);
+const ABOUT_AFTER: &str = weighed!(
+    r#"q."position""#,
+    seen!(
+        r#"AND (s."about" = $5 OR s."root" = $5) AND ($6 = '' OR s."kind" = $6 OR ($6 = 'edit' AND s."kind" = 'change'))
         AND s."position" >= $3 ORDER BY s."position" LIMIT $4"#
+    )
 );
 const PARTING: &str = concat!(
     line!(),
@@ -156,12 +171,10 @@ const THREADS: &str = r#"SELECT s."root", max(s."position"), count(*),
 
 type Row = (i64, Timestamp, Json<Line>);
 
-fn counted(rows: Vec<Row>, limit: u32) -> Lines {
-    let limit = usize::try_from(limit).unwrap_or(usize::MAX);
-    let more = rows.len() > limit;
+fn counted(rows: Vec<Weighed<Line>>, limit: u32) -> Lines {
+    let (rows, more) = fitting(rows, limit);
     let found = rows
         .into_iter()
-        .take(limit)
         .map(|(position, at, line)| (position, at, line.0))
         .collect();
     Lines { found, more }

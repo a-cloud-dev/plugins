@@ -3,7 +3,7 @@ import { post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import { UndoLine } from '../shared/Frame.tsx'
 import { many } from '../shared/format.ts'
-import { mailPath, placePath } from '../shared/paths.ts'
+import { isFar, mailPath, placePath } from '../shared/paths.ts'
 import type { Act, Mail } from '../shared/types.ts'
 import { QuickSearch } from './QuickSearch.tsx'
 import type { Mailbox } from '../state/useMailbox.ts'
@@ -46,6 +46,8 @@ function Everything({ view, box, teller }: Pick<Props, 'view' | 'box' | 'teller'
 function EmptyPlace({ view, teller, box }: Pick<Props, 'view' | 'teller' | 'box'>) {
   const t = useT()
   const [asking, setAsking] = useState(false)
+  const sure = t(isFar(view.frame.person) ? 'empty.sure.far' : 'empty.sure')
+  const why = view.kept > 0 ? `${sure} ${many(t, 'kept', view.kept)}` : sure
   const empty = async () => {
     setAsking(false)
     for (let step = 0; step < STEPS; step += 1) {
@@ -57,7 +59,7 @@ function EmptyPlace({ view, teller, box }: Pick<Props, 'view' | 'teller' | 'box'
   return (
     <>
       <Button variant="outlined" onPress={() => setAsking(true)}>{t(`empty.now.${view.place}`)}</Button>
-      <Dialog title={t(`empty.now.${view.place}`)} description={t('empty.sure')} open={asking} onClose={() => setAsking(false)}>
+      <Dialog title={t(`empty.now.${view.place}`)} description={why} open={asking} onClose={() => setAsking(false)}>
         <Row gap={2} align="end">
           <Button variant="text" onPress={() => setAsking(false)}>{t('cancel')}</Button>
           <Button variant="danger" onPress={() => void empty()}>{t('message.delete')}</Button>
@@ -122,7 +124,7 @@ export function ListBar({ view, box, teller, bar, narrow, onFilter, onDates }: P
         {chosen.length === rows.length && box.more && !view.list.unsure ? <Everything view={view} box={box} teller={teller} /> : null}
       </SelectionBar>
       {narrow && view.query === '' ? <UndoLine teller={teller} /> : null}
-      {isBin && rows.length > 0 ? <Text tone="muted" size="small">{t('bin.note')}</Text> : null}
+      {isBin && rows.length > 0 ? <Text tone="muted" size="small">{t(isFar(view.frame.person) ? 'bin.note.far' : 'bin.note')}</Text> : null}
     </Stack>
   )
 }

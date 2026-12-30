@@ -1,12 +1,12 @@
-import { Diff, Empty, Stack, Text, useT } from '@a-cloud/ui'
+import { Diff, Empty, Stack, Text, useFormat, useT } from '@a-cloud/ui'
 import { changes } from '../shared/changes.ts'
-import { fill } from '../shared/format.ts'
 import type { DiffLine, LookChange } from '../shared/types.ts'
 
 function Looks({ looks }: { looks: LookChange[] }) {
   const t = useT()
+  const { fill } = useFormat()
   if (looks.length === 0) return null
-  const told = looks.map((look) => `${t(`history.look.${look.change}`)}: ${t(`history.what.${look.what}`)}${look.text === '' ? '' : ` ${fill(t('quoted'), { text: look.text })}`}`)
+  const told = looks.map((look) => `${t(`history.look.${look.change}`)}: ${t(`history.what.${look.what}`)}${look.text === '' ? '' : ` ${fill('quoted', { text: look.text })}`}`)
   return (
     <Text size="small" tone="muted">
       {told.join(' · ')}
@@ -16,6 +16,7 @@ function Looks({ looks }: { looks: LookChange[] }) {
 
 export function Compared({ lines }: { lines: DiffLine[] }) {
   const t = useT()
+  const { fill } = useFormat()
   if (lines.length === 0) return <Empty title={t('history.same')} />
   return (
     <Stack gap={2}>
@@ -36,7 +37,7 @@ export function Compared({ lines }: { lines: DiffLine[] }) {
           )
         return (
           <Text key={at} size="small" tone="muted">
-            {line.kind === 'skipped' ? fill(t('history.skipped'), { count: line.after }) : line.after}
+            {line.kind === 'skipped' ? fill('history.skipped', { count: line.after }) : line.after}
           </Text>
         )
       })}

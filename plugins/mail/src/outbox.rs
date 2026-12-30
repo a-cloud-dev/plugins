@@ -2,21 +2,37 @@ use std::collections::HashSet;
 
 use acloud::prelude::*;
 
+use crate::connected;
+use crate::held;
 use crate::language::{refuse, say};
 use crate::listing::{Listing, Row};
 use crate::mailbox::{self, Fate, Handed};
 use crate::office;
 use crate::people;
-use crate::tables::{NewOutgoing, Outgoing, Writing};
+use crate::posting;
+use crate::refusals;
+use crate::tables::{Connected, NewOutgoing, Outgoing};
 
 const KEPT: i64 = 86_400;
 
 #[data]
+#[serde(rename_all = "snake_case")]
+pub enum Hitch {
+    Undelivered,
+    Unsent,
+    Unsure,
+}
+
+#[data]
 pub struct Trouble {
     pub id: Id,
+    pub mailbox: Option<i64>,
+    pub from: String,
+    pub kind: Hitch,
     pub subject: String,
     pub people: Vec<String>,
     pub reason: String,
+    pub details: String,
 }
 
 fn of(person: &str) -> acloud::db::Select<Outgoing> {
@@ -129,7 +145,7 @@ pub fn arrived(person: &str) -> Result<Vec<String>> {
     Ok(sent)
 }
 
-fn explained(reason: &str) -> String {
+fn explained(reason: &str) -> (String, String) {
     let text = match reason {
         office::TOO_MANY => say(
             "You can write to 2,000 people outside in one day. Send this message tomorrow.",
@@ -139,13 +155,56 @@ fn explained(reason: &str) -> String {
             "Nobody here has this address.",
             "Diese Adresse hat hier niemand.",
         ),
-        reason => reason,
+        office::OFF => say(
+            "Your administrator has switched off mailboxes at other providers.",
+            "Deine Administration hat Postfächer bei anderen Anbietern abgeschaltet.",
+        ),
+        office::PASSWORD => say(
+            "Your provider did not accept the password. Enter it again in the settings under Accounts.",
+            "Dein Anbieter hat das Passwort nicht angenommen. Gib es in den Einstellungen unter Konten neu ein.",
+        ),
+        office::NO_WAY => say(
+            "Your provider offers no safe way to send from here.",
+            "Dein Anbieter bietet keinen sicheren Weg, von hier zu senden.",
+        ),
+        office::UNREACHED => say(
+            "Your provider could not be reached for two hours.",
+            "Dein Anbieter war zwei Stunden lang nicht erreichbar.",
+        ),
+        "" => "",
+        reason => {
+            let refusal = refusals::read(reason);
+            return (refusal.plain(), refusal.said.to_owned());
+        }
     };
-    text.to_owned()
+    (text.to_owned(), String::new())
 }
 
-pub fn settle(outbox: &Outbox) -> Result<Vec<Trouble>> {
-    let past = &outbox.past;
+fn trouble(row: &Outgoing, one: &Handed, from: Option<&Connected>) -> Option<Trouble> {
+    let kind = match (one.fate, from) {
+        (Fate::Unsure, _) => Hitch::Unsure,
+        (Fate::Failed, Some(_)) => Hitch::Unsent,
+        (Fate::Failed, None) => Hitch::Undelivered,
+        _ => return None,
+    };
+    let failed = one.people.iter().filter(|one| one.status == office::FAILED);
+    let detail = one.people.iter().map(|one| one.detail.as_str());
+    let mut reasons = std::iter::once(one.error.as_str()).chain(detail);
+    let reason = reasons.find(|reason| !reason.is_empty());
+    let (reason, details) = explained(reason.unwrap_or_default());
+    Some(Trouble {
+        id: row.id,
+        mailbox: from.map(|row| row.id.into()),
+        from: from.map_or_else(String::new, |row| row.address.clone()),
+        kind,
+        subject: one.subject.clone(),
+        people: failed.map(|one| one.address.clone()).collect(),
+        reason,
+        details,
+    })
+}
+
+fn of_one(past: &[Outgoing], from: Option<&Connected>) -> Result<Vec<Trouble>> {
     if past.is_empty() {
         return Ok(Vec::new());
     }
@@ -153,47 +212,55 @@ pub fn settle(outbox: &Outbox) -> Result<Vec<Trouble>> {
     let found = mailbox::handed(&ids)?;
     let mut troubles = Vec::new();
     for row in past {
-        let one = found.iter().find(|one| one.id == row.submission);
-        match one {
-            Some(one) if one.fate == Fate::Failed => {
-                let failed = one.people.iter().filter(|one| one.status == office::FAILED);
-                let detail = one.people.iter().map(|one| one.detail.as_str());
-                let mut reasons = std::iter::once(one.error.as_str()).chain(detail);
-                let reason = reasons.find(|reason| !reason.is_empty());
-                troubles.push(Trouble {
-                    id: row.id,
-                    subject: one.subject.clone(),
-                    people: failed.map(|one| one.address.clone()).collect(),
-                    reason: explained(reason.unwrap_or_default()),
-                });
-            }
-            Some(_) => {}
+        match found.iter().find(|one| one.id == row.submission) {
+            Some(one) => troubles.extend(trouble(row, one, from)),
             None => Outgoing::delete(row.id)?,
         }
     }
     Ok(troubles)
 }
 
+pub fn settle(person: &str, outbox: &Outbox) -> Result<Vec<Trouble>> {
+    let own = connected::of(person)?;
+    let mut troubles = of_one(&outbox.past, own.as_ref())?;
+    if own.is_none() {
+        for row in connected::all(person)? {
+            let owner = connected::owner(row.id);
+            let past = Outbox::load(&owner)?.past;
+            troubles.extend(mailbox::on_behalf_of(&owner, || of_one(&past, Some(&row)))?);
+        }
+    }
+    Ok(troubles)
+}
+
+fn found(person: &str, id: Id) -> Result<Outgoing> {
+    let row = Outgoing::find(id)?.ok_or_else(Error::not_found)?;
+    let is_own = row.person == person || connected::person_of(&row.person)? == person;
+    is_own.then_some(row).ok_or_else(Error::not_found)
+}
+
+fn parcel(row: &Outgoing) -> Result<Id> {
+    row.submission.parse().map_err(|_| Error::not_found())
+}
+
 pub fn dismiss(person: &str, id: Id) -> Result<()> {
-    let row = of(person).filter(Outgoing::ID.eq(id)).first()?;
-    Outgoing::delete(row.ok_or_else(Error::not_found)?.id)
+    let row = found(person, id)?;
+    if connected::is_connected(&row.person) {
+        posting::leave_it(parcel(&row)?)?;
+    }
+    Outgoing::delete(row.id)
+}
+
+pub fn again(person: &str, id: Id) -> Result<()> {
+    let row = found(person, id)?;
+    posting::again(&row.person, parcel(&row)?)
 }
 
 pub fn cancel(person: &str, submission: &str) -> Result<String> {
     let row = of(person).filter(Outgoing::SUBMISSION.eq(submission.to_owned()));
     let row = row.first()?.ok_or_else(Error::not_found)?;
     let draft = row.draft.clone();
-    let held = Writing::query()
-        .filter(Writing::PERSON.eq(person.to_owned()))
-        .filter(Writing::MESSAGE.eq(draft.clone()))
-        .first()?;
-    if let Some(held) = held {
-        Writing {
-            gone_at: None,
-            ..held
-        }
-        .update()?;
-    }
+    held::hold_on(person, &draft)?;
     Outgoing::delete(row.id)?;
     mailbox::cancel(submission).map_err(|error| match error.kind() {
         acloud::ErrorKind::Conflict | acloud::ErrorKind::NotFound => refuse(

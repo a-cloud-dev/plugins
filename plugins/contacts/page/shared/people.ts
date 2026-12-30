@@ -80,13 +80,13 @@ export function changes(before: Fields, after: Fields): Partial<Fields> {
 }
 
 const MOST_IN_LINK = 1900
-const MOST_IN_FIELD = 15_000
+const MOST_COPIED = 100_000
 
-export function inFields(addresses: string[]): string[] {
+export function parcels(addresses: string[]): string[] {
   const fields: string[] = []
   for (const address of addresses) {
     const last = fields.at(-1)
-    if (last === undefined || last.length + address.length > MOST_IN_FIELD) fields.push(address)
+    if (last === undefined || last.length + address.length > MOST_COPIED) fields.push(address)
     else fields[fields.length - 1] = `${last}, ${address}`
   }
   return fields

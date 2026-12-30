@@ -11,24 +11,26 @@ use crate::frame::{self, Frame};
 use crate::language::refuse;
 use crate::moves::{self, MoveInput};
 use crate::names::Names;
+use crate::part::{Part, Turn};
 use crate::undoing::{self, Back};
 use crate::{removal, social};
 
 const MOST: usize = 200;
-const MOST_LISTED: i64 = 1000;
+const LISTED: i64 = 100;
 
 const ROWS: &str = crate::visible!(
     "SELECT p.id, p.title, p.emoji, CASE WHEN ",
     crate::sees!("q"),
     " THEN q.title END, p.editor, p.edited_at,
-            (SELECT string_agg(l.label, ', ' ORDER BY l.label) FROM page_label l WHERE l.page = p.id)
+            (SELECT string_agg(l.label, ', ' ORDER BY l.label) FROM page_label l WHERE l.page = p.id),
+            count(*) OVER ()
      FROM wiki_page p JOIN space s ON s.id = p.space LEFT JOIN wiki_page q ON q.id = p.parent
      WHERE p.space = $5 AND p.state = 'current' AND p.published IS NOT NULL AND NOT p.is_post
        AND p.id IS DISTINCT FROM s.home_page
        AND strpos(lower(p.title), lower($6)) > 0 AND ",
     crate::may_see!(),
     " ORDER BY CASE WHEN $7 = 'old' THEN p.edited_at END, CASE WHEN $7 = 'new' THEN p.edited_at END DESC, lower(p.title), p.id
-     LIMIT $8"
+     LIMIT $8 OFFSET $9"
 );
 
 #[data]
@@ -39,7 +41,7 @@ pub struct ChoiceInput {
     #[serde(default)]
     pub sort: String,
     #[serde(default)]
-    pub count: Option<i64>,
+    pub page: String,
 }
 
 #[data]
@@ -70,7 +72,7 @@ pub struct SpacePages {
     pub frame: Frame,
     pub filter: ChoiceInput,
     pub rows: Vec<ChoiceRow>,
-    pub more: bool,
+    pub part: Option<Part>,
 }
 
 type Row = (
@@ -81,25 +83,23 @@ type Row = (
     Option<String>,
     Option<Timestamp>,
     Option<String>,
+    i64,
 );
 
 pub fn screen(access: &Access, key: &str, asked: ChoiceInput) -> Result<Answer> {
     let space = frame::by_key(access, key)?;
-    let listed = asked
-        .count
-        .unwrap_or(0)
-        .clamp(i64::try_from(MOST)?, MOST_LISTED);
     let words: String = asked.q.trim().chars().take(200).collect();
-    let mut found: Vec<Row> = access
-        .ask(ROWS)
-        .bind(space.id)
-        .bind(words)
-        .bind(asked.sort.clone())
-        .bind(listed + 1)
-        .rows()?;
-    let listed = usize::try_from(listed)?;
-    let more = found.len() > listed;
-    found.truncate(listed);
+    let (found, turn): (Vec<Row>, Turn) = Turn::to(&asked.page, LISTED).read(|turn| {
+        access
+            .ask(ROWS)
+            .bind(space.id)
+            .bind(words.clone())
+            .bind(asked.sort.clone())
+            .bind(turn.size)
+            .bind(turn.skip())
+            .rows()
+    })?;
+    let part = turn.part(found.len(), found.first().map_or(0, |row| row.7));
     let names = Names::of(found.iter().filter_map(|row| row.4.as_ref()))?;
     let rows = found.into_iter().map(|row| ChoiceRow {
         id: row.0,
@@ -114,7 +114,7 @@ pub fn screen(access: &Access, key: &str, asked: ChoiceInput) -> Result<Answer> 
         rows: rows.collect(),
         frame: Frame::in_space(access, &space)?,
         filter: asked,
-        more,
+        part,
     })?;
     Ok(crate::live::with_tree(answer, space.id))
 }

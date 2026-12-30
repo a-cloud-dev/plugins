@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use super::errands::{Outgoing, dispatch, may_post};
+use crate::connected;
 use crate::language::{german, refuse};
 use crate::letter::{self, Letter, new_id};
 use crate::mailbox::Contact;
@@ -14,6 +15,7 @@ pub struct Post<'a> {
     pub text: String,
     pub parent: Option<String>,
     pub is_automatic: bool,
+    pub is_signed: bool,
 }
 
 pub fn write_to(post: &Post<'_>) -> Result<()> {
@@ -27,6 +29,9 @@ pub fn write_to(post: &Post<'_>) -> Result<()> {
 }
 
 pub(super) fn write(post: &Post<'_>) -> Result<()> {
+    if connected::is_connected(post.person) {
+        return Err(Error::denied());
+    }
     let who = |address: &str| Contact {
         name: String::new(),
         address: address.to_owned(),
@@ -54,6 +59,7 @@ pub(super) fn write(post: &Post<'_>) -> Result<()> {
             sender: if post.is_automatic { "" } else { post.from },
             blob: &blob,
             is_german: german(),
+            is_signed: post.is_signed,
         };
         return dispatch(&outgoing, &[post.to.to_owned()]);
     };

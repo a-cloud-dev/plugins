@@ -1,7 +1,6 @@
-import { Button, Callout, ProgressBar, Section, Surface, Text, useEffect, useState, useSurface, useT } from '@a-cloud/ui'
+import { Button, Callout, ProgressBar, Section, Surface, Text, useEffect, useState, useSurface, useFormat, useT } from '@a-cloud/ui'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct } from '../shared/act.ts'
-import { count, fill } from '../shared/format.ts'
 import { inParcels, onPaper, parted } from '../shared/paper.ts'
 import { withQuery } from '../shared/paths.ts'
 import type { Fields, FrameData, Query } from '../shared/types.ts'
@@ -15,6 +14,7 @@ const HEIGHT = 640
 
 export function Print({ frame, query, ids }: PrintData) {
   const t = useT()
+  const { fill, count } = useFormat()
   const act = useAct()
   const sheet = useSurface()
   const [loaded, setLoaded] = useState({ people: 0, total: ids.length, portions: 0, pages: 1 })
@@ -45,7 +45,7 @@ export function Print({ frame, query, ids }: PrintData) {
     <Frame title={t('print')} frame={frame} at="person" act={act} here={here} quiet actions={print}>
       {isCut ? (
         <Callout>
-          <Text>{fill(t('print.most'), { n: count(t, MOST_PAGES * PAGE) })}</Text>
+          <Text>{fill('print.most', { n: count(MOST_PAGES * PAGE) })}</Text>
         </Callout>
       ) : null}
       {stopped ? (
@@ -53,7 +53,7 @@ export function Print({ frame, query, ids }: PrintData) {
           <Button onPress={() => stop(false)}>{t('print.again')}</Button>
         </Section>
       ) : null}
-      {ready || stopped ? null : <ProgressBar label={fill(t('print.running'), { n: count(t, loaded.people), total: count(t, loaded.total) })} value={at / loaded.pages} />}
+      {ready || stopped ? null : <ProgressBar label={fill('print.running', { n: count(loaded.people), total: count(loaded.total) })} value={at / loaded.pages} />}
       {ready && loaded.people === 0 ? <Text tone="muted">{t('print.nothing')}</Text> : null}
       <Surface name="paper" label={t('print.sheet')} surface={sheet} height={HEIGHT} data={{ notes: t('field.notes') }} />
     </Frame>

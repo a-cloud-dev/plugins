@@ -1,4 +1,4 @@
-import { Avatar, Button, Callout, Empty, Hotkey, IconButton, Menu, Row, Stack, Text, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
+import { Avatar, Button, Callout, Empty, Hotkey, IconButton, Menu, Row, Stack, Text, useNarrow, useState, useFormat, useT, useVisit } from '@a-cloud/ui'
 import { More, Reach, Ways } from '../parts/Details.tsx'
 import { Numbers } from '../parts/Numbers.tsx'
 import { Labels, Notes } from '../parts/Own.tsx'
@@ -6,7 +6,7 @@ import { PersonHistory } from '../parts/PersonHistory.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
-import { fill, short } from '../shared/format.ts'
+import { short } from '../shared/format.ts'
 import { lastList, withQuery } from '../shared/paths.ts'
 import { role } from '../shared/people.ts'
 import { bookTitle, canWrite, type Fields, type FrameData, type Person as Shown } from '../shared/types.ts'
@@ -24,11 +24,11 @@ function Star({ person, act }: { person: Shown; act: Act }) {
 }
 
 function Head({ frame, person, title, act }: HeadProps) {
-  const t = useT()
+  const { fill } = useFormat()
   const isNarrow = useNarrow()
   return (
     <Row gap={3} align="start">
-      <Avatar name={short(title, 100)} size="large" file={person.photo ? 'photo' : undefined} label={person.photo ? short(fill(t('photo.of'), { name: title }), 100) : undefined} />
+      <Avatar name={short(title, 100)} size="large" file={person.photo ? 'photo' : undefined} label={person.photo ? short(fill('photo.of', { name: title }), 100) : undefined} />
       <Stack gap={2}>
         {role(person.fields) === '' ? null : <Text tone="muted">{role(person.fields)}</Text>}
         <Labels frame={frame} person={person} act={act} />
@@ -40,6 +40,7 @@ function Head({ frame, person, title, act }: HeadProps) {
 
 function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: Act; onHistory: () => void; onDelete: () => void }) {
   const t = useT()
+  const { fill } = useFormat()
   const isNarrow = useNarrow()
   const visit = useVisit()
   const ids = [person.id]
@@ -56,7 +57,7 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
     else if (action === 'export') void act.go('/export', { ids: [person.id], format: 'vcard' })
     else if (action !== 'link') void carry(book, action === 'copy')
   }
-  const moves = targets.flatMap((book) => [...(person.can_write ? [{ id: `move:${book.id}`, label: fill(t('move.to'), { book: book.name }) }] : []), { id: `copy:${book.id}`, label: fill(t('copy.to'), { book: book.name }) }])
+  const moves = targets.flatMap((book) => [...(person.can_write ? [{ id: `move:${book.id}`, label: fill('move.to', { book: book.name }) }] : []), { id: `copy:${book.id}`, label: fill('copy.to', { book: book.name }) }])
   return (
     <>
       {isNarrow ? null : <Star person={person} act={act} />}
@@ -102,6 +103,7 @@ export function Person({ frame, person }: { frame: FrameData; person: Shown | nu
 
 function Open({ frame, person }: PersonData) {
   const t = useT()
+  const { fill } = useFormat()
   const act = useAct()
   const visit = useVisit()
   const [opened, open] = useState<'history' | 'delete' | null>(null)
@@ -113,7 +115,7 @@ function Open({ frame, person }: PersonData) {
   const actions = <Tools frame={frame} person={person} act={act} onHistory={() => open(opened === 'history' ? null : 'history')} onDelete={() => open('delete')} />
   return (
     <Frame title={title} above={{ label: t('nav.all'), to: lastList() }} frame={frame} at="person" act={act} here={`/c/${person.id}`} actions={actions} readable>
-      {opened === 'delete' ? <Confirm question={fill(t('delete.sure.name'), { name: title })} action={t('delete')} busy={act.busy} onConfirm={() => void remove()} onCancel={() => open(null)} /> : null}
+      {opened === 'delete' ? <Confirm question={fill('delete.sure.name', { name: title })} action={t('delete')} busy={act.busy} onConfirm={() => void remove()} onCancel={() => open(null)} /> : null}
       {person.damaged ? <Callout tone="warning">
           <Text>{t('damaged')}</Text>
         </Callout> : null}
@@ -125,7 +127,7 @@ function Open({ frame, person }: PersonData) {
       {person.fields.emails.length > 0 ? <Numbers id={person.id} act={act} /> : null}
       {frame.books.length > 1 ? (
         <Text tone="muted" size="small">
-          {fill(t('person.book'), { book: book ? bookTitle(book) : person.book_name })}
+          {fill('person.book', { book: book ? bookTitle(book) : person.book_name })}
         </Text>
       ) : null}
       {opened === 'history' ? <PersonHistory id={person.id} version={person.version} act={act} onClose={() => open(null)} /> : null}

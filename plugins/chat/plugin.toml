@@ -24,6 +24,10 @@ de = "Erinnerung: {title}"
 en = "{name}: {text}"
 de = "{name}: {text}"
 
+[notifications.file]
+en = "{name} sent a file"
+de = "{name} hat eine Datei geschickt"
+
 [notifications.sealed]
 en = "{name} sent an encrypted message"
 de = "{name} hat eine verschlüsselte Nachricht geschickt"

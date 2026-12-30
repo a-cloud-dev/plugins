@@ -1,0 +1,15 @@
+^/lib/(site_perl/)?5\.38\.2/(Test|Test2|TAP|Debconf|Debian|Dpkg|Git|CPAN|Benchmark)(/|\.pm$)
+/Module/CoreList
+/(perl5db|dumpvar|perlfaq|_charnames_all|buildcustomize)\.p[lm]$
+/DateTime/TimeZone/(?!Local|UTC|Floating|OffsetOnly|Catalog|OlsonDB)
+/DateTime-Locale/(?!en-US\.pl|en\.pl|und\.pl)
+/Unicode/Collate/CJK/(?!GB2312|Pinyin|Stroke|JISX0208|Zhuyin|Big5|Korean)
+/unicore/(TestProp|TestNorm)
+/\.exists$
+\.(so|bs|ld|al\.bak|c|h|xs|typemap)$
+/debian/
+/(Net/Ping|Tie/File|Archive/Tar|B/Concise|B/Deparse|JSON/PP|CPAN|HTTP/Tiny|Log/Log4perl/FAQ)\.pm$
+/IO/Socket/SSL
+/Pod/(Man|Perldoc|Html)
+/ExtUtils/(MM_(?!Unix|Any)|ParseXS|Typemaps|CBuilder|Constant|Manifest|Embed|Miniperl)
+/(IO/Compress|IO/Uncompress|Compress|Digest/SHA|Module/Build)/?

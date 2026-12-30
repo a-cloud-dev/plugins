@@ -1,4 +1,4 @@
-import { Button, Dialog, Row, Select, Stack, StatusChip, TextField, ToggleChip, useEffect, useState, useT } from '@a-cloud/ui'
+import { Dialog, Row, Select, Stack, StatusChip, TextField, ToggleChip, useEffect, useState, useT } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
 import { COLOURS, READY, signalOf, statusLabel } from '../shared/status.ts'
 import type { Status } from '../shared/types.ts'
@@ -17,7 +17,7 @@ export function StatusPick({ page, space, act, onClose }: Props) {
     if (await act.run('put', `/pages/${page.id}/status`, status)) onClose()
   }
   return (
-    <Dialog title={t('status.title')} open onClose={onClose}>
+    <Dialog title={t('status.title')} open confirm={{ label: t('save'), disabled: act.busy || text.trim() === '' }} onConfirm={() => void save({ text: text.trim(), colour })} onClose={onClose}>
       <Stack gap={3}>
         <Row gap={1} wrap>
           {[...READY, ...known].map((one) => (
@@ -33,12 +33,6 @@ export function StatusPick({ page, space, act, onClose }: Props) {
             <StatusChip label={text.trim()} signal={signalOf({ text, colour })} />
           </Row>
         )}
-        <Row align="end" gap={2}>
-          <Button onPress={onClose}>{t('cancel')}</Button>
-          <Button variant="filled" disabled={act.busy || text.trim() === ''} onPress={() => void save({ text: text.trim(), colour })}>
-            {t('save')}
-          </Button>
-        </Row>
       </Stack>
     </Dialog>
   )

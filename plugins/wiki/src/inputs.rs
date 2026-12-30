@@ -143,9 +143,9 @@ pub struct ExportInput {
 }
 
 #[data]
-pub struct Older {
+pub struct Turned {
     #[serde(default)]
-    pub older: i64,
+    pub page: String,
 }
 
 #[data]
