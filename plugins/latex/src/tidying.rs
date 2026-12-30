@@ -2,7 +2,6 @@ use acloud::blobs::Blob;
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use crate::history;
 use crate::work::{ProjectWork, jobs};
 
 const AT_ONCE: i64 = 200;
@@ -35,7 +34,12 @@ pub fn ask_all() -> Result<()> {
 }
 
 pub fn thin(project: Id) -> Result<()> {
-    history::hold(project)?;
+    let is_there: Option<(Id,)> = statement("SELECT id FROM project WHERE id = $1 FOR UPDATE")
+        .bind(project)
+        .one()?;
+    if is_there.is_none() {
+        return Ok(());
+    }
     statement(
         "DELETE FROM version WHERE id IN (
              SELECT id FROM (

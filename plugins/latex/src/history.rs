@@ -42,10 +42,10 @@ const LEFT: &str = "left";
 pub const BEFORE: &str = "before";
 
 pub fn hold(project: Id) -> Result<()> {
-    let _: Vec<(Id,)> = statement("SELECT id FROM project WHERE id = $1 FOR UPDATE")
+    let held: Option<(Id,)> = statement("SELECT id FROM project WHERE id = $1 FOR UPDATE")
         .bind(project)
-        .rows()?;
-    Ok(())
+        .one()?;
+    held.map(drop).ok_or_else(Error::not_found)
 }
 
 fn latest(project: Id) -> Result<Option<Version>> {

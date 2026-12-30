@@ -175,6 +175,7 @@ pub fn from_text(blob: &Blob) -> Result<Project> {
 }
 
 pub fn copy(held: &Held, title: &str) -> Result<Project> {
+    history::hold(held.project.id)?;
     let mut files = Vec::new();
     for entry in entries::of(held.project.id)? {
         let holds = match entries::blob_of(&entry)? {
