@@ -8,9 +8,10 @@ const team = { kind: 'group', id: 'team', name: 'Team', address: 'principal:prin
 const person = (id: string, name: string) => ({ kind: 'user', id, name, address: id })
 const members = [person('ben', 'Ben'), person('mia', 'Mia')]
 
-async function editor() {
+async function editor(found = team, asked: string[] = []) {
   const page = await open(({ path }) => {
-    if (path.startsWith('/guests')) return { value: [team] }
+    asked.push(path)
+    if (path.startsWith('/guests')) return { value: [found] }
     if (path.startsWith('/members')) return { value: members }
     if (path.startsWith('/people')) return { value: [] }
     return { value: { events: [], next: null } }
@@ -49,6 +50,24 @@ test('removing the group removes the people it brought', async () => {
   await invite(page)
   await page.fire(page.find('ListItem', 'Team'), 'action', 'remove')
   expect(rows(page)).toEqual([])
+})
+
+test('a group that is too large says the limit and cannot be chosen', async () => {
+  const asked: string[] = []
+  const page = await editor({ ...team, count: 104 }, asked)
+  const found = await invite(page)
+  expect(found).toMatchObject({ description: '104 people, at most 99' })
+  expect(rows(page)).toEqual([])
+  expect(page.find('PeopleField').props.value).toEqual([])
+  expect(asked.filter((path) => path.startsWith('/members'))).toEqual([])
+})
+
+test('the limit is what is left beside the guests already there', async () => {
+  const page = await editor({ ...team, count: 99 })
+  await page.fire(page.find('PeopleField'), 'change', [{ id: 'zoe@example.org', title: 'zoe@example.org' }])
+  const found = await invite(page)
+  expect(found).toMatchObject({ description: '99 people, at most 98' })
+  expect(rows(page).map(([title]) => title)).toEqual(['zoe@example.org'])
 })
 
 async function card(members: Record<string, string[]>) {

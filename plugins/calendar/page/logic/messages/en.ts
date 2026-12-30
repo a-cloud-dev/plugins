@@ -87,6 +87,7 @@ export const enCalendar = {
   'cal.description': 'Description',
   'cal.guests': 'Guests',
   'cal.guests.group': 'Group · {n} people',
+  'cal.guests.group.most': '{n} people, at most {most}',
   'cal.guests.group.one': 'Group · 1 person',
   'cal.guests.group.later': 'Later members are not invited',
   'cal.guests.group.large': '{name} is too large to be invited at once.',

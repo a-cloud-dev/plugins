@@ -89,6 +89,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.description': 'Beschreibung',
   'cal.guests': 'Gäste',
   'cal.guests.group': 'Gruppe · {n} Personen',
+  'cal.guests.group.most': '{n} Personen, höchstens {most}',
   'cal.guests.group.one': 'Gruppe · 1 Person',
   'cal.guests.group.later': 'Spätere Mitglieder werden nicht eingeladen',
   'cal.guests.group.large': '{name} ist zu groß, um auf einmal eingeladen zu werden.',
