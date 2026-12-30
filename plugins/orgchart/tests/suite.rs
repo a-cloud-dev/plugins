@@ -29,6 +29,9 @@ mod leading;
 mod leaving;
 
 #[cfg(test)]
+mod racing;
+
+#[cfg(test)]
 mod reading;
 
 #[cfg(test)]
