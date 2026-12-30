@@ -1,7 +1,10 @@
 use acloud::db::statement;
+use acloud::fetch::Body;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 
 use crate::kit::Desk;
 use crate::kit::coded::{API, Code, FIRST, MAIN, PAGE, SECOND, THIRD, blob, far, mark, on};
@@ -93,6 +96,30 @@ fn files_kept_elsewhere_by_the_list_of_git_are_left_out() {
     code.put("", "a.pdf", b"%PDF mine");
     code.takes(SECOND);
     assert_eq!(Desk::answered(&code.send("Mine"))["kept"], json!(["a.pdf"]));
+}
+
+#[test]
+fn a_large_file_leaves_in_small_pieces() {
+    let large: Vec<u8> = (0..3_000_001_u32).map(|at| (at % 251) as u8).collect();
+    let mut code = Code::start(&[("main.tex", MAIN.as_bytes())]);
+    code.put("", "a.pdf", &large);
+    code.takes(SECOND);
+    let told = Desk::answered(&code.send("A picture"));
+    assert_eq!(told["sent"], 1, "{told}");
+    let sent = code.sent();
+    let body = sent.iter().find(|(_, url, _)| url.ends_with("/git/blobs"));
+    let content = &body.expect("a file").2["content"];
+    let content = STANDARD.decode(content.as_str().expect("a text"));
+    assert!(content.expect("base64") == large);
+    let held = code.desk.app.stand_ins();
+    for one in &held.requests {
+        if let Body::Bytes(bytes) = &one.body {
+            assert!(bytes.len() < 500_000, "{}", one.url);
+        }
+        if let Body::Blob(id) = &one.body {
+            assert!(held.blob(id).is_some_and(|(_, is_kept)| !is_kept));
+        }
+    }
 }
 
 fn alone(code: &mut Code) -> Vec<String> {

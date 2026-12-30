@@ -46,7 +46,7 @@ fn body(project: Id, local: &Local, contents: &Contents) -> Result<(Sent, Base)>
     };
     if local.item.kind == "file" {
         let blob = entries::blob_of(&local.item)?.ok_or_else(Error::not_found)?;
-        return Ok((Sent::Bytes(blob.bytes()?), base));
+        return Ok((Sent::File(blob), base));
     }
     let known = contents.get(&local.item.id);
     let content = known.filter(|(_, digest)| *digest == local.mark);
@@ -100,7 +100,7 @@ impl Sending<'_> {
             sent,
             made: None,
         };
-        match self.tree.fit(&change) {
+        match self.tree.fit(&change)? {
             Fit::Kept => self.told.kept.push(change.path),
             Fit::Same => self.same.push(Packed { change, base }),
             Fit::Send => {
@@ -118,7 +118,7 @@ fn settle(project: Id, done: Vec<Packed>) -> Result<()> {
     for Packed { change, base } in done {
         match base {
             Some(base) => {
-                let theirs = change.marked();
+                let theirs = change.marked()?;
                 remember(project, &change.path, Base { theirs, ..base })?;
             }
             None => forget(project, &change.path)?,

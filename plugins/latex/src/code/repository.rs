@@ -1,18 +1,17 @@
 use acloud::blobs::Blob;
 use acloud::http::Method;
 use acloud::prelude::*;
-use acloud::serde_json::{Value, json};
-use base64::Engine;
-use base64::engine::general_purpose::STANDARD;
+use acloud::serde_json::Value;
 
 use super::hosts::{Host, Kind, absent, branch_name, branch_path};
+use super::packing::{Fields, Part};
 use super::tree::Tree;
 use crate::language::refuse;
 use crate::marks;
 
 pub enum Sent {
     Text(String),
-    Bytes(Vec<u8>),
+    File(Blob),
     Gone,
 }
 
@@ -23,24 +22,25 @@ pub struct Change {
     pub made: Option<String>,
 }
 
-const MOST_MARKED: usize = 1024 * 1024;
+const MOST_MARKED: u64 = 1024 * 1024;
 
 impl Change {
-    fn bytes(&self) -> &[u8] {
-        match &self.sent {
-            Sent::Text(text) => text.as_bytes(),
-            Sent::Bytes(bytes) => bytes,
-            Sent::Gone => &[],
+    pub fn is(&self, mark: &str) -> Result<bool> {
+        let size = match &self.sent {
+            Sent::Text(text) => text.len() as u64,
+            Sent::File(blob) => blob.size,
+            Sent::Gone => 0,
+        };
+        Ok(size <= MOST_MARKED && self.marked()? == mark)
+    }
+
+    pub fn marked(&self) -> Result<String> {
+        match (&self.made, &self.sent) {
+            (Some(made), _) => Ok(made.clone()),
+            (None, Sent::Text(text)) => Ok(marks::of(text.as_bytes())),
+            (None, Sent::File(blob)) => marks::of_blob(blob),
+            (None, Sent::Gone) => Ok(String::new()),
         }
-    }
-
-    pub fn is(&self, mark: &str) -> bool {
-        self.bytes().len() <= MOST_MARKED && marks::of(self.bytes()) == mark
-    }
-
-    pub fn marked(&self) -> String {
-        let known = self.made.clone();
-        known.unwrap_or_else(|| marks::of(self.bytes()))
     }
 }
 
@@ -127,30 +127,43 @@ impl Host {
         message: &str,
         changes: &mut [Change],
     ) -> Result<String> {
-        let mut files = Vec::new();
-        for Change {
-            path, sent, made, ..
-        } in changes
-        {
-            let mut one = json!({"path": path, "mode": tree.mode(path), "type": "blob"});
-            match sent {
-                Sent::Text(text) => one["content"] = json!(text),
-                Sent::Gone => one["sha"] = Value::Null,
-                Sent::Bytes(bytes) => {
-                    let body = json!({"content": STANDARD.encode(bytes), "encoding": "base64"});
-                    let mark = text(&self.told(Method::Post, "/git/blobs", &body)?, "/sha");
-                    one["sha"] = json!(mark);
-                    *made = Some(mark);
-                }
+        for change in changes.iter_mut() {
+            if let Sent::File(blob) = &change.sent {
+                let encoding = ("encoding", Part::Word("base64"));
+                let body = Fields::from([("content", Part::File(blob)), encoding]);
+                let made = self.told(Method::Post, "/git/blobs", &body)?;
+                change.made = Some(text(&made, "/sha"));
             }
-            files.push(one);
         }
-        let body = json!({"base_tree": tree.root, "tree": files});
-        let tree = self.told(Method::Post, "/git/trees", &body)?;
-        let body = json!({"message": message, "tree": tree["sha"], "parents": [head]});
+        let files = changes.iter().map(|change| {
+            let what = match &change.sent {
+                Sent::Text(text) => ("content", Part::Word(text)),
+                Sent::Gone => ("sha", Part::Nothing),
+                Sent::File(_) => (
+                    "sha",
+                    Part::Word(change.made.as_deref().unwrap_or_default()),
+                ),
+            };
+            Fields::from([
+                ("path", Part::Word(&change.path)),
+                ("mode", Part::Word(tree.mode(&change.path))),
+                ("type", Part::Word("blob")),
+                what,
+            ])
+        });
+        let body = Fields::from([
+            ("base_tree", Part::Word(&tree.root)),
+            ("tree", Part::All(files.collect())),
+        ]);
+        let tree = text(&self.told(Method::Post, "/git/trees", &body)?, "/sha");
+        let body = Fields::from([
+            ("message", Part::Word(message)),
+            ("tree", Part::Word(&tree)),
+            ("parents", Part::Words(vec![head])),
+        ]);
         let made = text(&self.told(Method::Post, "/git/commits", &body)?, "/sha");
         let path = format!("/git/refs/heads/{}", branch_path(branch));
-        let body = json!({"sha": made, "force": false});
+        let body = Fields::from([("sha", Part::Word(&made)), ("force", Part::Flag(false))]);
         self.told(Method::Patch, &path, &body)?;
         Ok(made)
     }
@@ -162,54 +175,24 @@ impl Host {
         message: &str,
         changes: &[Change],
     ) -> Result<String> {
-        let action = |Change {
-                          path, before, sent, ..
-                      }: &Change| {
-            let how = match (sent, before) {
-                (Sent::Gone, _) => "delete",
-                (_, Some(_)) => "update",
-                (_, None) => "create",
-            };
-            let mut one = json!({"action": how, "file_path": path});
-            if before.is_some() {
-                one["last_commit_id"] = json!(head);
-            }
-            match sent {
-                Sent::Text(text) => one["content"] = json!(text),
-                Sent::Bytes(bytes) => {
-                    one["content"] = json!(STANDARD.encode(bytes));
-                    one["encoding"] = json!("base64");
-                }
-                Sent::Gone => {}
-            }
-            one
-        };
-        let actions: Vec<Value> = changes.iter().map(action).collect();
-        let body = json!({"branch": branch, "commit_message": message, "actions": actions});
+        let body = Fields::from([
+            ("branch", Part::Word(branch)),
+            ("commit_message", Part::Word(message)),
+            (
+                "actions",
+                Part::All(changes.iter().map(|one| action(one, head)).collect()),
+            ),
+        ]);
         let made = self.told(Method::Post, "/repository/commits", &body)?;
         Ok(text(&made, "/id"))
     }
 
     fn on_gitea(&self, branch: &str, message: &str, changes: &[Change]) -> Result<String> {
-        let file = |Change {
-                        path, before, sent, ..
-                    }: &Change| {
-            let (how, bytes) = match (sent, before) {
-                (Sent::Gone, _) => ("delete", None),
-                (Sent::Text(text), before) => (named(before), Some(text.as_bytes())),
-                (Sent::Bytes(bytes), before) => (named(before), Some(bytes.as_slice())),
-            };
-            let mut one = json!({"operation": how, "path": path});
-            if let Some(before) = before {
-                one["sha"] = json!(before);
-            }
-            if let Some(bytes) = bytes {
-                one["content"] = json!(STANDARD.encode(bytes));
-            }
-            one
-        };
-        let files: Vec<Value> = changes.iter().map(file).collect();
-        let body = json!({"branch": branch, "message": message, "files": files});
+        let body = Fields::from([
+            ("branch", Part::Word(branch)),
+            ("message", Part::Word(message)),
+            ("files", Part::All(changes.iter().map(file).collect())),
+        ]);
         let made = self.told(Method::Post, "/contents", &body)?;
         Ok(text(&made, "/commit/sha"))
     }
@@ -220,4 +203,48 @@ fn named(before: &Option<String>) -> &'static str {
         Some(_) => "update",
         None => "create",
     }
+}
+
+fn action<'a>(change: &'a Change, head: &'a str) -> Fields<'a> {
+    let how = match (&change.sent, &change.before) {
+        (Sent::Gone, _) => "delete",
+        (_, before) => named(before),
+    };
+    let mut one = Fields::from([
+        ("action", Part::Word(how)),
+        ("file_path", Part::Word(&change.path)),
+    ]);
+    if change.before.is_some() {
+        one.insert("last_commit_id", Part::Word(head));
+    }
+    match &change.sent {
+        Sent::Text(text) => {
+            one.insert("content", Part::Word(text));
+        }
+        Sent::File(blob) => {
+            one.insert("content", Part::File(blob));
+            one.insert("encoding", Part::Word("base64"));
+        }
+        Sent::Gone => {}
+    }
+    one
+}
+
+fn file(change: &Change) -> Fields<'_> {
+    let (how, content) = match &change.sent {
+        Sent::Gone => ("delete", None),
+        Sent::Text(text) => (named(&change.before), Some(Part::Encoded(text))),
+        Sent::File(blob) => (named(&change.before), Some(Part::File(blob))),
+    };
+    let mut one = Fields::from([
+        ("operation", Part::Word(how)),
+        ("path", Part::Word(&change.path)),
+    ]);
+    if let Some(before) = &change.before {
+        one.insert("sha", Part::Word(before));
+    }
+    if let Some(content) = content {
+        one.insert("content", content);
+    }
+    one
 }

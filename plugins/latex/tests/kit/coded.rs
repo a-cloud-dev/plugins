@@ -181,7 +181,11 @@ impl Code {
         let held = self.desk.app.stand_ins();
         let body = |body: &Body| match body {
             Body::Bytes(bytes) => from_slice(bytes).unwrap_or_default(),
-            _ => Value::Null,
+            Body::Blob(id) => {
+                let stored = held.blob(id).map(|(bytes, _)| bytes);
+                from_slice(stored.unwrap_or_default()).unwrap_or_default()
+            }
+            Body::Empty => Value::Null,
         };
         let told = held.requests.iter();
         let told = told.filter(|one| one.method != Method::Get);

@@ -96,26 +96,26 @@ impl Tree {
         Change { before, ..change }
     }
 
-    pub fn fit(&self, change: &Change) -> Fit {
+    pub fn fit(&self, change: &Change) -> Result<Fit> {
         let there = self.files.get(&change.path);
         if matches!(change.sent, Sent::Gone) {
-            return match there {
+            return Ok(match there {
                 None => Fit::Same,
                 Some(far) if change.before.as_ref() == Some(&far.mark) => Fit::Send,
                 Some(_) => Fit::Kept,
-            };
+            });
         }
-        match (there, &change.before) {
+        Ok(match (there, &change.before) {
             (Some(far), _) if far.mode == LINK => Fit::Kept,
             (Some(far), Some(before)) if far.mark == *before => Fit::Send,
-            (Some(far), _) if change.is(&far.mark) => Fit::Same,
+            (Some(far), _) if change.is(&far.mark)? => Fit::Same,
             (Some(_), _) | (None, Some(_)) => Fit::Kept,
             (None, None) => {
                 let is_blocked = self.folders.contains(&change.path)
                     || paths::folders(&change.path).iter().any(|one| self.has(one));
                 if is_blocked { Fit::Kept } else { Fit::Send }
             }
-        }
+        })
     }
 }
 

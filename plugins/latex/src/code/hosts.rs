@@ -11,6 +11,7 @@ use acloud::serde_json::Value;
 use acloud::servers::{self, Server};
 use sha2::{Digest, Sha256};
 
+use super::packing::{Fields, Packed, packed};
 use crate::language::refuse;
 
 const PATIENCE: Duration = Duration::from_secs(30);
@@ -249,11 +250,18 @@ impl Host {
         self.read(&reply).map(Some)
     }
 
-    pub fn told(&self, method: Method, path: &str, body: &Value) -> Result<Value> {
+    pub fn told(&self, method: Method, path: &str, fields: &Fields) -> Result<Value> {
         let request = fetch::request(method, format!("{}{path}", self.api))
             .header("accept", "application/json")
-            .json(body)?;
-        let reply = self.sent(request)?;
+            .header("content-type", "application/json");
+        let reply = match packed(fields)? {
+            Packed::Small(bytes) => self.sent(request.body(bytes))?,
+            Packed::Large(blob) => {
+                let reply = self.sent(request.blob(&blob));
+                blob.release()?;
+                reply?
+            }
+        };
         self.read(&reply)
     }
 

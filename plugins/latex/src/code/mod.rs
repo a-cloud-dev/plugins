@@ -2,6 +2,7 @@ mod compare;
 mod hosts;
 mod looking;
 mod news;
+mod packing;
 mod plan;
 mod pointing;
 mod pull;
