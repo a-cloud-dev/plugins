@@ -12,6 +12,8 @@ Needs a.cloud 0.8.3 or newer.
 
 What could not be read is listed under "Not read" with the reason.
 
+What a person noted (sender, tags, fields) outlives the file for a year: a file or folder that comes back from the bin, or a right that comes back, has it again. Until then nothing of it is shown, and its text and preview are deleted at once. Only taking a folder out in the app itself deletes the notes right away. At 20,000 documents the ones already there stay, new ones are not taken in, and the page says so.
+
 ## Reading
 
 - Scans are read in German and English. PDFs and Office files with text of their own can be in any language.

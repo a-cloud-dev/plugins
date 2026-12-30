@@ -29,6 +29,7 @@ pub fn desk(person: &str) -> Result<Option<Inbox>> {
                  AND (NOT p."mixed" OR p."checked" > $2)
                  AND (p."id" = b."id" OR starts_with(p."name", concat(b."name", ' / ')))), 0)::bigint
            FROM "desk" k LEFT JOIN "place" b ON b."person" = k."person" AND b."folder" = k."folder"
+               AND NOT EXISTS (SELECT 1 FROM "source" s WHERE s."id" = b."source" AND s."is_out")
            WHERE k."person" = $1"#,
     )
     .bind(person.to_owned())

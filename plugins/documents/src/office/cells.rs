@@ -1,5 +1,7 @@
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
+use super::MOST_TEXT;
 use super::looks::Looks;
 use super::pack::{Pack, Seen, told, walk};
 use crate::pdf::Trouble;
@@ -76,20 +78,23 @@ struct Desk<'b> {
 }
 
 impl Desk<'_> {
-    fn text(&self, cell: &Cell) -> String {
+    fn text<'c>(&'c self, cell: &'c Cell) -> Cow<'c, str> {
         match cell.sort.as_str() {
             "s" => {
                 let known = cell.held.parse::<usize>().ok();
                 let known = known.and_then(|at| self.shared.get(at));
-                known.cloned().unwrap_or_default()
+                known.map_or("", String::as_str).into()
             }
-            "b" | "e" => String::new(),
-            "" | "n" => self.looks.shown(&cell.held, cell.look, self.is_later),
-            _ => cell.held.clone(),
+            "b" | "e" => "".into(),
+            "" | "n" => self
+                .looks
+                .shown(&cell.held, cell.look, self.is_later)
+                .into(),
+            _ => cell.held.as_str().into(),
         }
     }
 
-    fn page(&self, bytes: &[u8]) -> Result<String, Trouble> {
+    fn page(&self, bytes: &[u8], room: usize) -> Result<String, Trouble> {
         let (mut text, mut cell) = (String::new(), Cell::default());
         walk(bytes, |seen| match seen {
             Seen::Open(b"c", tag) => {
@@ -105,7 +110,7 @@ impl Desk<'_> {
             Seen::Text(part) if cell.is_held => cell.held.push_str(part),
             Seen::Close(b"c") => {
                 let shown = self.text(&cell);
-                if !shown.trim().is_empty() {
+                if !shown.trim().is_empty() && text.len() + shown.len() < room {
                     text.push_str(shown.trim());
                     text.push('\t');
                 }
@@ -129,9 +134,10 @@ pub fn read(pack: &mut Pack) -> Result<Vec<String>, Trouble> {
         looks: &looks,
         is_later: book.is_later,
     };
-    let mut pages = Vec::new();
+    let (mut pages, mut room) = (Vec::new(), MOST_TEXT);
     for sheet in &book.sheets {
-        let text = desk.page(&pack.maybe(&sheet.file)?)?;
+        let text = desk.page(&pack.maybe(&sheet.file)?, room)?;
+        room = room.saturating_sub(text.len());
         if !text.is_empty() {
             pages.push(format!("{}\n{text}", sheet.name));
         }

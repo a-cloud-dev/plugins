@@ -113,11 +113,13 @@ pub fn bring_one(person: &str, name: (&str, &str), blob: &Blob) -> Result<Option
 }
 
 fn take_in(person: &str, folder: &str, added: &[Entry]) -> Result<()> {
-    let place =
-        statement(r#"SELECT "id", "run" FROM "place" WHERE "person" = $1 AND "folder" = $2"#)
-            .bind(person.to_owned())
-            .bind(folder.to_owned())
-            .one::<(i64, i64)>()?;
+    let place = statement(
+        r#"SELECT p."id", p."run" FROM "place" p JOIN "source" s ON s."id" = p."source"
+           WHERE p."person" = $1 AND p."folder" = $2 AND NOT s."is_out""#,
+    )
+    .bind(person.to_owned())
+    .bind(folder.to_owned())
+    .one::<(i64, i64)>()?;
     match place {
         Some(place) => keep_all(added, person, place),
         None => add(folder).map(|_| ()),

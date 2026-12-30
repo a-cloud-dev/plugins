@@ -4,6 +4,7 @@ mod suite {
     mod filing;
     mod formats;
     mod inbox;
+    mod kept;
     mod order;
     mod privacy;
     #[cfg(feature = "programs")]

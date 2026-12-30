@@ -1,5 +1,5 @@
 import { CommandPicker, DateField, Dialog, TextField, useFormat, useState, useT } from '@a-cloud/ui'
-import { post, type Named, type Row, type Shelf } from '../generated.ts'
+import { type Named, type Row, type Shelf } from '../generated.ts'
 import { useFields, useKinds, useMoney } from './said.ts'
 import type { Browsing } from './useShelf.ts'
 
@@ -13,9 +13,9 @@ type Shown = { field: Quickly; row: Row; shelf: Shelf; browsing: Browsing; onClo
 
 function useSet({ field, row, browsing, onClose }: Omit<Shown, 'shelf'>) {
   return async (value: string) => {
-    const { act, chosen } = browsing
+    const { change, chosen } = browsing
     const ids = chosen.length > 0 ? chosen.map(Number) : [row.id]
-    const done = field === 'tags' ? act.run('post', post('/tags'), { ids, tag: value, on: true }) : act.run('post', post('/fields'), { ids, fields: { [field]: value } })
+    const done = field === 'tags' ? change('/tags', ids, { tag: value, on: true }) : change('/fields', ids, { fields: { [field]: value } })
     if (await done) onClose()
   }
 }
@@ -26,8 +26,9 @@ function Typed({ start, ...shown }: Omit<Shown, 'shelf'> & { start: string }) {
   const { field, onClose } = shown
   const [value, setValue] = useState(start)
   const set = useSet(shown)
+  const isSeveral = shown.browsing.chosen.length > 1
   return (
-    <Dialog title={fill('key.set', { name: t(field) })} open onClose={onClose} confirm={{ label: t('save') }} onConfirm={() => void set(value)}>
+    <Dialog title={fill('key.set', { name: t(field) })} open onClose={onClose} confirm={{ label: t('save'), disabled: isSeveral && !value.trim() }} onConfirm={() => void set(value)}>
       {field === 'date' ? <DateField label={t('date')} value={value} onChange={setValue} /> : <TextField label={t(field)} value={value} onChange={setValue} autoFocus />}
     </Dialog>
   )

@@ -17,7 +17,7 @@ Finds every document of a person by the words in it: PDF, pictures and Office fi
 - `src/assistant.rs` holds the tools for assistants. They are built only with the feature `assistants`, which is off; their tests run with `cargo test --features assistants`.
 - `page/` is the page, made of the kit alone. `surface/paper.ts` draws the PDF beside the fields with the view engine of `kit/pdf`, `surface/scan.ts` turns photographed pages into a PDF; `engine/engine.sh` copies it from the PDF app into `surface/assets/`, which is not in git.
 
-Limits: 30 MB and 500 pages for a file, 0.9 million dots for WebP and 3 million for progressive JPEG, 60,000 bytes of text for a page, 20,000 documents for a person. Asian scripts whose letters are not packed into the PDF give no text. Scans are read with the German model, which reads English too.
+Limits: 30 MB and 500 pages for a file, 0.9 million dots for WebP and 3 million for progressive JPEG, 60,000 bytes of text for a page, 20,000 documents for a person. What a person noted is kept hidden for a year when a file goes away or may not be read any more; its text and preview go at once (`src/source/gone.rs`). Asian scripts whose letters are not packed into the PDF give no text. Scans are read with the German model, which reads English too.
 
 What the first version cannot do yet: [limits](docs/limits.md).
 

@@ -98,6 +98,22 @@ fn written(text: &str) -> Result<Option<String>> {
     Ok(Some(text.to_owned()).filter(|text| !text.is_empty()))
 }
 
+impl Fields {
+    pub fn is_clearing(&self) -> bool {
+        let given = [
+            &self.sender,
+            &self.kind,
+            &self.date,
+            &self.amount,
+            &self.number,
+        ];
+        given
+            .into_iter()
+            .flatten()
+            .any(|text| text.trim().is_empty())
+    }
+}
+
 pub fn set_fields(ids: &[i64], fields: &Fields) -> Result<()> {
     let person = me()?.id;
     let mut settled = Settled::default();

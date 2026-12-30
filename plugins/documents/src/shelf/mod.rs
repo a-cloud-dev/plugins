@@ -3,6 +3,7 @@ mod fields;
 mod labels;
 mod list;
 mod passage;
+mod past;
 mod screen;
 mod text;
 #[cfg(feature = "assistants")]
@@ -19,6 +20,7 @@ pub use labels::{Group, change_label, drop_label, label};
 pub use list::state;
 pub(crate) use list::{mine, said, worded};
 pub use passage::passages;
+pub use past::{Was, bring_past, changed, keep_past};
 pub use screen::{Shelf, screen};
 #[cfg(feature = "assistants")]
 pub(crate) use text::paper_of;

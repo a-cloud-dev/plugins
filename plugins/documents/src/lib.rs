@@ -34,6 +34,7 @@ mod screens {
     use crate::filing::{self, Language, Plan};
     use crate::inbox;
     use crate::order;
+    use crate::queue;
     use crate::shelf::{self, Fields, NewRule, Wanted};
     use crate::source;
 
@@ -88,14 +89,15 @@ mod screens {
 
     #[delete("/folders/{id}")]
     fn drop_folder(id: Id) -> Result<Answer> {
-        source::drop_source(id.get(), &me()?.id)?;
+        source::take_out(id.get(), &me()?.id)?;
         Ok(done())
     }
 
     #[post("/fields")]
     fn set_fields(change: Json<Change>) -> Result<Answer> {
+        let past = shelf::keep_past(&change.ids, change.fields.is_clearing())?;
         shelf::set_fields(&change.ids, &change.fields)?;
-        Ok(done())
+        shelf::changed(past)
     }
 
     #[data]
@@ -106,6 +108,18 @@ mod screens {
     #[post("/confirmed")]
     fn confirm(chosen: Json<Ids>) -> Result<Answer> {
         shelf::confirm(&chosen.ids)?;
+        Ok(done())
+    }
+
+    #[post("/undone/{id}")]
+    fn undo(id: Id) -> Result<Answer> {
+        shelf::bring_past(id.get())?;
+        Ok(done())
+    }
+
+    #[post("/again")]
+    fn read_again(chosen: Json<Ids>) -> Result<Answer> {
+        queue::read_again(&chosen.ids)?;
         Ok(done())
     }
 
@@ -216,8 +230,9 @@ mod screens {
 
     #[post("/tags")]
     fn tag(tagging: Json<Tagging>) -> Result<Answer> {
+        let past = shelf::keep_past(&tagging.ids, false)?;
         shelf::tag(&tagging.ids, &tagging.tag, tagging.on)?;
-        Ok(done())
+        shelf::changed(past)
     }
 
     #[put("/labels/{id}")]
@@ -272,7 +287,7 @@ mod heard {
 
     #[on(platform::FOLDER_WITHDRAWN)]
     fn withdrawn(node: Node) -> Result<()> {
-        source::withdrawn(&node)
+        source::removed(&node)
     }
 
     #[on(platform::PERSON_REMOVED)]

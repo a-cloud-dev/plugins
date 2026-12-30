@@ -32,6 +32,11 @@ mod service {
     }
 
     #[step]
+    fn tidy_up() -> Result<()> {
+        source::tidy()
+    }
+
+    #[step]
     fn put_folder_off(source: i64) -> Result<()> {
         source::put_off(source)
     }
@@ -87,8 +92,13 @@ mod service {
     }
 
     #[step]
-    fn try_again(paper: i64) -> Result<()> {
-        queue::try_again(paper)
+    fn is_out(paper: i64) -> Result<bool> {
+        queue::is_out(paper)
+    }
+
+    #[step]
+    fn try_again(paper: i64, is_out: bool) -> Result<()> {
+        queue::try_again(paper, is_out)
     }
 
     #[step]
@@ -146,6 +156,9 @@ mod service {
     #[worker]
     async fn walking(mut news: News) -> Result<()> {
         news.listen(source::FOLDERS)?;
+        if let Err(error) = tidy_up().await {
+            acloud::log::warn!("old papers are cleared later: {:?}", error.kind());
+        }
         let mut rest = LONGEST;
         while awake(&mut news, rest).await? {
             while let Some(source) = next_folder().await? {
@@ -177,7 +190,8 @@ mod service {
                 let paper = task.paper;
                 if let Err(error) = work_on(task, &mut reader).await {
                     acloud::log::warn!("a page is tried again: {:?}", error.kind());
-                    try_again(paper).await?;
+                    let is_out = is_out(paper).await.unwrap_or(true);
+                    try_again(paper, is_out).await?;
                 }
                 if news.is_ending() {
                     return Ok(());

@@ -4,11 +4,11 @@ use acloud::db::statement;
 use acloud::files;
 use acloud::prelude::*;
 
-use super::walk::{is_missing, keep_all, lose, others};
-use super::{drop_source, never};
+use super::gone::{hide, is_missing};
+use super::never;
 
 const FRESH: Duration = Duration::from_secs(60);
-const FOLDERS_AT_ONCE: i64 = 10;
+const FOLDERS_AT_ONCE: i64 = 200;
 
 pub fn fresh() -> Timestamp {
     Timestamp::now().minus(FRESH)
@@ -16,62 +16,56 @@ pub fn fresh() -> Timestamp {
 
 pub fn look() -> Result<bool> {
     let person = me()?.id;
-    let sources = statement(r#"SELECT "id", "folder" FROM "source" WHERE "person" = $1"#)
-        .bind(person.clone())
-        .rows::<(i64, String)>()?;
+    let sources =
+        statement(r#"SELECT "id", "folder" FROM "source" WHERE "person" = $1 AND NOT "is_out""#)
+            .bind(person.clone())
+            .rows::<(i64, String)>()?;
+    let mut open = Vec::new();
     for (source, folder) in sources {
-        match files::get(&folder) {
-            Ok(_) => {}
-            Err(error) if is_missing(&error) => drop_source(source, &person)?,
-            Err(error) => return Err(error),
+        if may_read(&folder)? {
+            open.push(source);
+        } else {
+            hide(source)?;
         }
     }
     let old = statement(
-        r#"SELECT "id", "folder", "run" FROM "place"
-           WHERE "person" = $1 AND "mixed" AND "checked" < $2 ORDER BY "checked", "id" LIMIT $3"#,
+        r#"SELECT p."id", p."folder" FROM "place" p JOIN "source" s ON s."id" = p."source"
+           WHERE p."person" = $1 AND p."mixed" AND coalesce(p."asked" < $2, true)
+             AND s."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($4) AS e)
+           ORDER BY p."folder" <> s."folder", p."asked" NULLS FIRST, p."id" LIMIT $3"#,
     )
-    .bind(person.clone())
+    .bind(person)
     .bind(fresh())
     .bind(FOLDERS_AT_ONCE)
-    .rows::<(i64, String, i64)>()?;
+    .bind(Json(open))
+    .rows::<(i64, String)>()?;
     let is_more = old.len() as i64 == FOLDERS_AT_ONCE;
-    for (place, folder, run) in old {
-        check(&person, (place, run), &folder)?;
+    let mut answers: [Vec<i64>; 2] = Default::default();
+    for (place, folder) in old {
+        answers[usize::from(may_read(&folder)?)].push(place);
     }
+    let [closed, readable] = answers;
+    note(closed, never())?;
+    note(readable, Timestamp::now())?;
     Ok(is_more)
 }
 
-fn check(person: &str, (place, run): (i64, i64), folder: &str) -> Result<()> {
-    let (entries, is_there) = match files::all(Some(folder)) {
-        Ok(entries) => (entries, true),
-        Err(error) if is_missing(&error) => (Vec::new(), false),
-        Err(error) => return Err(error),
-    };
-    keep_all(&entries, person, (place, run))?;
-    let seen: Vec<&str> = entries.iter().map(|entry| entry.id.as_str()).collect();
-    let gone = statement(
-        r#"SELECT d."id", w."file" FROM "document" d JOIN "paper" w ON w."id" = d."paper"
-           WHERE d."person" = $1 AND d."place" = $2
-             AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text($3) AS s(file)
-                             WHERE s.file = w."file")"#,
+fn may_read(folder: &str) -> Result<bool> {
+    match files::get(folder) {
+        Ok(_) => Ok(true),
+        Err(error) if is_missing(&error) => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
+fn note(places: Vec<i64>, checked: Timestamp) -> Result<()> {
+    statement(
+        r#"UPDATE "place" SET "checked" = $2, "asked" = $3
+           WHERE "id" IN (SELECT e::bigint FROM jsonb_array_elements_text($1) AS e)"#,
     )
-    .bind(person.to_owned())
-    .bind(place)
-    .bind(Json(
-        seen.iter()
-            .map(|id| (*id).to_owned())
-            .collect::<Vec<String>>(),
-    ))
-    .rows::<(i64, String)>()?;
-    lose(&gone)?;
-    statement(r#"UPDATE "place" SET "checked" = $2, "others" = $3 WHERE "id" = $1"#)
-        .bind(place)
-        .bind(if is_there {
-            Timestamp::now()
-        } else {
-            never().plus(FRESH)
-        })
-        .bind(others(&entries))
-        .execute()
-        .map(|_| ())
+    .bind(Json(places))
+    .bind(checked)
+    .bind(Timestamp::now())
+    .execute()
+    .map(|_| ())
 }

@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use acloud::ErrorKind;
 use acloud::blobs;
 use acloud::db::statement;
 use acloud::files;
@@ -11,12 +12,15 @@ use crate::opened::Opened;
 use crate::order;
 use crate::parts;
 use crate::pdf::Trouble;
+use crate::source::{PAPERS, is_gone, is_missing, lose_file};
 
 const CLAIM: Duration = Duration::from_secs(5 * 60);
 const MOST_TRIES: i64 = 3;
+const AGAIN_AT_ONCE: i64 = 200;
 const PAGES_AT_ONCE: i64 = 8;
 const LEAST_LETTERS: i64 = 20;
 const PAUSE: Duration = Duration::from_secs(5);
+const OUTAGE: Duration = Duration::from_secs(60);
 
 type Taken = (i64, String, i64, i64);
 
@@ -110,12 +114,7 @@ pub fn open(paper: i64) -> Result<()> {
         .execute()?;
     let entry = match files::get(&file) {
         Ok(entry) => entry,
-        Err(error) if crate::source::is_missing(&error) => {
-            return statement(r#"DELETE FROM "paper" WHERE "id" = $1"#)
-                .bind(paper)
-                .execute()
-                .map(|_| ());
-        }
+        Err(error) if is_gone(&error) => return lose_file(&file),
         Err(error) => return Err(error),
     };
     if entry.size > MOST_BYTES {
@@ -142,12 +141,59 @@ pub fn open(paper: i64) -> Result<()> {
     .map(|_| ())
 }
 
-pub fn try_again(paper: i64) -> Result<()> {
-    statement(r#"UPDATE "paper" SET "due" = $2 WHERE "id" = $1 AND "state" = 'reading'"#)
+fn is_outage(error: &Error) -> bool {
+    matches!(error.kind(), ErrorKind::Unavailable | ErrorKind::Denied)
+}
+
+pub fn is_out(paper: i64) -> Result<bool> {
+    let held = statement(r#"SELECT "file" FROM "paper" WHERE "id" = $1"#)
         .bind(paper)
-        .bind(Timestamp::now().plus(PAUSE))
-        .execute()
-        .map(|_| ())
+        .one::<(String,)>()?;
+    let asked = held.map(|(file,)| files::get(&file)?.open()?.read(0, 1));
+    Ok(asked.is_some_and(|asked| asked.is_err_and(|error| is_outage(&error))))
+}
+
+pub fn try_again(paper: i64, is_out: bool) -> Result<()> {
+    statement(
+        r#"UPDATE "paper" SET "due" = $2, "tries" = greatest("tries" - $3, 0)
+           WHERE "id" = $1 AND "state" = 'reading'"#,
+    )
+    .bind(paper)
+    .bind(Timestamp::now().plus(if is_out { OUTAGE } else { PAUSE }))
+    .bind(i64::from(is_out))
+    .execute()
+    .map(|_| ())
+}
+
+pub fn read_again(ids: &[i64]) -> Result<()> {
+    let papers: Vec<(i64, String)> = statement(
+        r#"SELECT DISTINCT w."id", w."file" FROM "document" d JOIN "paper" w ON w."id" = d."paper"
+           JOIN "place" p ON p."id" = d."place"
+           WHERE d."person" = $1 AND p."person" = $1 AND w."state" IN ('failed', 'done')
+             AND w."reason" IS NOT NULL
+             AND d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e) LIMIT $3"#,
+    )
+    .bind(me()?.id)
+    .bind(Json(ids.to_vec()))
+    .bind(AGAIN_AT_ONCE)
+    .rows()?;
+    let mut open = Vec::new();
+    for (paper, file) in papers {
+        match files::get(&file) {
+            Ok(_) => open.push(paper),
+            Err(error) if is_missing(&error) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    statement(
+        r#"UPDATE "paper" SET "state" = 'waiting', "reason" = NULL, "tries" = 0, "pages" = 0,
+               "due" = $2
+           WHERE "id" IN (SELECT e::bigint FROM jsonb_array_elements_text($1) AS e)"#,
+    )
+    .bind(Json(open))
+    .bind(Timestamp::now())
+    .execute()?;
+    parts::tell(PAPERS, "")
 }
 
 pub fn close(paper: i64) -> Result<()> {
@@ -172,5 +218,22 @@ pub fn close(paper: i64) -> Result<()> {
 pub fn release(blob: &str) {
     if let Err(error) = blobs::release(blob) {
         acloud::log::info!("a page picture was gone already: {:?}", error.kind());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_an_outage_gives_the_try_back() {
+        let told = [
+            ErrorKind::Unavailable,
+            ErrorKind::Denied,
+            ErrorKind::NotFound,
+            ErrorKind::Limit,
+        ];
+        let told = told.map(|kind| is_outage(&Error::new(kind, "no")));
+        assert_eq!(told, [true, true, false, false]);
     }
 }

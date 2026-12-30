@@ -22,7 +22,7 @@ export function Chosen({ shelf, browsing, queue, resting }: { shelf: Shelf; brow
   const label = WAYS.find(({ what }) => what === asking)?.label
   const set = async () => {
     const ids = chosen.map(Number)
-    const done = asking === 'tag' ? act.run('post', post('/tags'), { ids, tag: name, on: true }) : act.run('post', post('/fields'), { ids, fields: { [String(asking)]: name } })
+    const done = asking === 'tag' ? browsing.change('/tags', ids, { tag: name, on: true }) : browsing.change('/fields', ids, { fields: { [String(asking)]: name } })
     if (await done) setAsking(null)
   }
   const bringBack = async () => {
