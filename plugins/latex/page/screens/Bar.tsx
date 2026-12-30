@@ -4,7 +4,7 @@ export type Told = { state: 'saved' | 'saving' | 'offline' | 'read' | 'long' | '
 
 export const UNTOLD: Told = { state: 'saved', busy: false, undo: false, redo: false, auto: true, draft: false, halt: false, check: true, spelling: true, vim: false, losing: false, suggesting: false, rich: false, letters: 2 }
 
-type Props = { title: string; told: Told; open: number; mayWrite: boolean; mayShare: boolean; onAction: (id: string) => void; onRename: (title: string) => void; onSearch: (words: string) => void; onBack: () => void; isPages: boolean; hasCode?: boolean }
+type Props = { title: string; told: Told; open: number; mayWrite: boolean; mayShare: boolean; onAction: (id: string) => void; onRename: (title: string) => void; onSearch: (words: string) => void; onBack: () => void; isPages: boolean; hasCode?: boolean; hasZotero?: boolean }
 
 const STATES = {
   saved: { icon: 'accept' },
@@ -15,7 +15,7 @@ const STATES = {
   long: { icon: 'warning', signal: 'red' },
 } as const
 
-export function Bar({ title, told, open, mayWrite, mayShare, onAction, onRename, onSearch, onBack, isPages, hasCode = false }: Props) {
+export function Bar({ title, told, open, mayWrite, mayShare, onAction, onRename, onSearch, onBack, isPages, hasCode = false, hasZotero = false }: Props) {
   const t = useT()
   const isNarrow = useNarrow()
   const run = { id: told.busy ? 'stop' : 'typeset', label: t(told.busy ? 'bar.stop' : 'bar.typeset'), icon: told.busy ? ('close' as const) : ('play' as const), main: true }
@@ -47,6 +47,7 @@ export function Bar({ title, told, open, mayWrite, mayShare, onAction, onRename,
             { id: 'symbols', label: t('bar.symbols'), icon: 'function' },
             ...(isNarrow ? [] : [{ id: 'find', label: t('bar.find'), icon: 'search' as const, keys: 'mod+shift+f' }, { id: 'count', label: t('bar.count'), icon: 'sum' as const }]),
             ...(hasCode ? [{ id: 'code', label: t('code'), icon: 'refresh' as const }] : []),
+            ...(hasZotero ? [{ id: 'zotero', label: t('zotero'), icon: 'download' as const }] : []),
             { id: 'settings', label: t('settings'), icon: 'settings', separator: true },
           ],
         },

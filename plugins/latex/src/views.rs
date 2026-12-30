@@ -31,6 +31,7 @@ pub struct Desk {
     pub fetches: bool,
     pub has_doi: bool,
     pub has_code: bool,
+    pub has_zotero: bool,
     pub file: Option<Id>,
     pub remark: Option<Id>,
     pub kept_pdf: Option<drive::InFiles>,

@@ -1,11 +1,14 @@
 use std::collections::BTreeSet;
 
 use acloud::blobs::Blob;
+use acloud::pages::{Answer, data};
 use acloud::prelude::*;
 
+use crate::access::{Role, current};
 use crate::entries::{self, Holds, Item, add, at, holding, room_left, taken};
+use crate::people::wrote;
 use crate::tables::{Kept, Project};
-use crate::{contents, history, paths};
+use crate::{contents, history, paths, room};
 
 #[data]
 #[derive(PartialEq, Eq)]
@@ -14,7 +17,22 @@ pub struct Fresh {
     pub content: Id,
 }
 
-pub fn take(project: &Project, folder: &str, blob: Blob) -> Result<Option<Fresh>> {
+pub fn all(id: Id, folder: &str, blobs: Vec<Blob>) -> Result<Answer> {
+    room::save(&current(id, Role::Edit)?, false)?;
+    let project = current(id, Role::Edit)?.project;
+    history::before_change(&project)?;
+    let count = blobs.len();
+    let mut fresh = Vec::new();
+    for blob in blobs {
+        fresh.extend(take(&project, folder, blob)?);
+    }
+    if fresh.len() < count {
+        wrote(id)?;
+    }
+    data(&fresh)
+}
+
+fn take(project: &Project, folder: &str, blob: Blob) -> Result<Option<Fresh>> {
     let mut room = room_left(project.id)?;
     let name = blob.name.rsplit(['/', '\\']).next().unwrap_or_default();
     let path = paths::clean(&paths::inside(folder, name))?;

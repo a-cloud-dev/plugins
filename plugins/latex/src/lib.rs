@@ -34,6 +34,7 @@ pub mod tidying;
 mod unpacking;
 mod views;
 mod work;
+mod zotero;
 
 #[acloud::search_source]
 fn findable(after: Option<String>, limit: u32) -> acloud::Result<acloud::search::Batch> {

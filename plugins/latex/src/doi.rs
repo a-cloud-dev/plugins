@@ -15,6 +15,12 @@ struct Options {
     sources_by_doi: bool,
     #[setting(default = false)]
     code_hosts: bool,
+    #[setting(default = false)]
+    zotero: bool,
+}
+
+pub fn has_zotero() -> Result<bool> {
+    Ok(Options::load()?.zotero)
 }
 
 pub fn has_code() -> Result<bool> {

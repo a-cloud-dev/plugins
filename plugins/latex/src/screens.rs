@@ -1,6 +1,5 @@
 #[acloud::pages]
 mod handlers {
-    use acloud::blobs::Blob;
     use acloud::pages::{Answer, data, done, files, invalid, redirect, show};
     use acloud::prelude::*;
 
@@ -20,9 +19,15 @@ mod handlers {
     use crate::remarks::{self, RemarkInput, StateInput};
     use crate::tables::Project;
     use crate::views::{Open, Past, Projects, brought, to, written};
+    use crate::zotero::{Chosen, ZoteroKey};
     use crate::{
         changes, desk, doi, drive, history, links, notify, room, shelf, sources, taking, unpacking,
+        zotero,
     };
+
+    fn did<T>(made: Result<T>) -> Result<Answer> {
+        made.map(|_| done())
+    }
 
     fn changing(id: Id) -> Result<Project> {
         let project = current(id, Role::Edit)?.project;
@@ -75,20 +80,17 @@ mod handlers {
 
     #[put("/projects/{id}/code")]
     fn code_connect(id: Id, input: Json<Wanted>) -> Result<Answer> {
-        code::connect(&current(id, Role::Owner)?, &input)?;
-        Ok(done())
+        did(code::connect(&current(id, Role::Owner)?, &input))
     }
 
     #[delete("/projects/{id}/code")]
     fn code_unlink(id: Id) -> Result<Answer> {
-        code::unlink(current(id, Role::Owner)?.project.id)?;
-        Ok(done())
+        did(code::unlink(current(id, Role::Owner)?.project.id))
     }
 
     #[put("/projects/{id}/code/key")]
     fn code_key(id: Id, input: Json<KeyInput>) -> Result<Answer> {
-        code::write_key(&current(id, Role::Edit)?, &input.key)?;
-        Ok(done())
+        did(code::write_key(&current(id, Role::Edit)?, &input.key))
     }
 
     #[post("/projects/{id}/code/fetch")]
@@ -104,6 +106,22 @@ mod handlers {
     #[post("/projects/{id}/code/send")]
     fn code_send(id: Id, input: Json<PushInput>) -> Result<Answer> {
         data(&code::push(&current(id, Role::Edit)?, input.0)?)
+    }
+
+    #[get("/projects/{id}/zotero")]
+    fn zotero_shown(id: Id) -> Result<Answer> {
+        data(&zotero::shown(&current(id, Role::Edit)?)?)
+    }
+
+    #[put("/projects/{id}/zotero")]
+    fn zotero_key(id: Id, input: Json<ZoteroKey>) -> Result<Answer> {
+        did(zotero::write_key(&current(id, Role::Edit)?, &input.key))
+    }
+
+    #[post("/projects/{id}/zotero")]
+    fn zotero_fetch(id: Id, input: Json<Chosen>) -> Result<Answer> {
+        let blob = zotero::fetched(&current(id, Role::Edit)?, &input)?;
+        taking::all(id, "", vec![blob])
     }
 
     #[post("/projects/from-files")]
@@ -126,8 +144,7 @@ mod handlers {
 
     #[put("/projects/{id}")]
     fn change(id: Id, input: Json<ProjectInput>) -> Result<Answer> {
-        projects::change(current(id, Role::Edit)?.project, input.0)?;
-        Ok(done())
+        did(projects::change(current(id, Role::Edit)?.project, input.0))
     }
 
     #[post("/projects/{id}/copy")]
@@ -140,40 +157,34 @@ mod handlers {
     #[put("/projects/{id}/starred")]
     fn star(id: Id, input: Json<On>) -> Result<Answer> {
         any(id, Role::View)?;
-        shelf::star(id, input.on)?;
-        Ok(done())
+        did(shelf::star(id, input.on))
     }
 
     #[put("/projects/{id}/archived")]
     fn archive(id: Id, input: Json<On>) -> Result<Answer> {
         any(id, Role::View)?;
-        shelf::archive(id, input.on)?;
-        Ok(done())
+        did(shelf::archive(id, input.on))
     }
 
     #[put("/projects/{id}/tags")]
     fn tag(id: Id, input: Json<TagsInput>) -> Result<Answer> {
         any(id, Role::View)?;
-        shelf::tag(id, &input.tags)?;
-        Ok(done())
+        did(shelf::tag(id, &input.tags))
     }
 
     #[put("/rich")]
     fn write_rich(input: Json<On>) -> Result<Answer> {
-        shelf::write_rich(input.on)?;
-        Ok(done())
+        did(shelf::write_rich(input.on))
     }
 
     #[put("/projects/{id}/template")]
     fn offer(id: Id, input: Json<On>) -> Result<Answer> {
-        projects::offer(&any(id, Role::Owner)?.project, input.on)?;
-        Ok(done())
+        did(projects::offer(&any(id, Role::Owner)?.project, input.on))
     }
 
     #[put("/projects/{id}/trashed")]
     fn trash(id: Id, input: Json<On>) -> Result<Answer> {
-        projects::trash(&any(id, Role::Owner)?.project, input.on)?;
-        Ok(done())
+        did(projects::trash(&any(id, Role::Owner)?.project, input.on))
     }
 
     #[delete("/projects/{id}")]
@@ -190,28 +201,15 @@ mod handlers {
     #[post("/projects/{id}/keep")]
     fn keep(id: Id, input: Json<KeepInput>) -> Result<Answer> {
         room::settled(&current(id, Role::Edit)?, input.anyway)?;
-        history::keep(&current(id, Role::Edit)?.project, history::BEFORE)?;
-        Ok(done())
+        did(history::keep(
+            &current(id, Role::Edit)?.project,
+            history::BEFORE,
+        ))
     }
 
     #[post("/projects/{id}/entries/{entry}/bring")]
     fn bring_text(id: Id, entry: Id) -> Result<Answer> {
-        room::bring(&current(id, Role::Edit)?, entry)?;
-        Ok(done())
-    }
-
-    fn take(id: Id, folder: &str, blobs: Vec<Blob>) -> Result<Answer> {
-        room::save(&current(id, Role::Edit)?, false)?;
-        let project = changing(id)?;
-        let count = blobs.len();
-        let mut fresh = Vec::new();
-        for blob in blobs {
-            fresh.extend(taking::take(&project, folder, blob)?);
-        }
-        if fresh.len() < count {
-            wrote(id)?;
-        }
-        data(&fresh)
+        did(room::bring(&current(id, Role::Edit)?, entry))
     }
 
     #[post("/projects/{id}/entries")]
@@ -228,7 +226,7 @@ mod handlers {
 
     #[post("/projects/{id}/files")]
     fn add_files(id: Id, input: Json<FolderInput>) -> Result<Answer> {
-        take(id, &input.folder, files())
+        taking::all(id, &input.folder, files())
     }
 
     #[post("/projects/{id}/pictures")]
@@ -248,7 +246,7 @@ mod handlers {
             return Ok(done());
         }
         let blob = drive::copied(&input.file)?;
-        take(id, &input.folder, vec![blob])
+        taking::all(id, &input.folder, vec![blob])
     }
 
     #[post("/projects/{id}/entries/{entry}/own")]
@@ -315,14 +313,16 @@ mod handlers {
 
     #[put("/projects/{id}/sharing")]
     fn share(id: Id, input: Json<ShareInput>) -> Result<Answer> {
-        people::let_in(&any(id, Role::Owner)?, &input.id, input.role)?;
-        Ok(done())
+        did(people::let_in(
+            &any(id, Role::Owner)?,
+            &input.id,
+            input.role,
+        ))
     }
 
     #[put("/projects/{id}/owner")]
     fn give(id: Id, input: Json<OwnerInput>) -> Result<Answer> {
-        people::give(&current(id, Role::Owner)?, &input.id)?;
-        Ok(done())
+        did(people::give(&current(id, Role::Owner)?, &input.id))
     }
 
     #[get("/projects/{id}/versions", read_only)]
@@ -362,16 +362,15 @@ mod handlers {
     #[post("/projects/{id}/versions")]
     fn name_version(id: Id, input: Json<LabelInput>) -> Result<Answer> {
         let project = current(id, Role::Edit)?.project;
-        history::label(&project, input.version, &input.label)?;
-        Ok(done())
+        did(history::label(&project, input.version, &input.label))
     }
 
     #[post("/projects/{id}/restore")]
     fn restore(id: Id, input: Json<RestoreInput>) -> Result<Answer> {
         room::settled(&current(id, Role::Edit)?, input.anyway)?;
         let project = current(id, Role::Edit)?.project;
-        history::restore(&project, input.version, input.path.as_deref())?;
-        Ok(done())
+        let path = input.path.as_deref();
+        did(history::restore(&project, input.version, path))
     }
 
     #[post("/projects/{id}/late")]
@@ -381,19 +380,20 @@ mod handlers {
 
     #[post("/projects/{id}/remarks")]
     fn remark(id: Id, input: Json<RemarkInput>) -> Result<Answer> {
-        remarks::add(&current(id, Role::Comment)?, input.0)?;
-        Ok(done())
+        did(remarks::add(&current(id, Role::Comment)?, input.0))
     }
 
     #[put("/projects/{id}/remarks/{remark}")]
     fn change_remark(id: Id, remark: Id, input: Json<StateInput>) -> Result<Answer> {
-        remarks::change(&current(id, Role::Comment)?, remark, &input)?;
-        Ok(done())
+        did(remarks::change(
+            &current(id, Role::Comment)?,
+            remark,
+            &input,
+        ))
     }
 
     #[delete("/projects/{id}/remarks/{remark}")]
     fn delete_remark(id: Id, remark: Id) -> Result<Answer> {
-        remarks::delete(&current(id, Role::Comment)?, remark)?;
-        Ok(done())
+        did(remarks::delete(&current(id, Role::Comment)?, remark))
     }
 }

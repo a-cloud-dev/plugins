@@ -2,10 +2,10 @@
 keeps = true
 
 [fetch]
-hosts = ["doi.org", "api.crossref.org", "data.crosscite.org", "api.github.com", "codeload.github.com", "gitlab.com"]
+hosts = ["doi.org", "api.crossref.org", "data.crosscite.org", "api.github.com", "codeload.github.com", "gitlab.com", "api.zotero.org"]
 
 [secrets]
-own_keys = "Leave this empty: everyone brings an own key for GitHub, GitLab, Gitea or Forgejo"
+own_keys = "Leave this empty: everyone brings an own key for GitHub, GitLab, Gitea, Forgejo or Zotero"
 
 [servers.code]
 why = { en = "Projects are kept in step with repositories on these servers for GitLab, Gitea or Forgejo", de = "Projekte werden mit Repositories auf diesen Servern für GitLab, Gitea oder Forgejo abgeglichen" }
@@ -18,6 +18,10 @@ hint = { en = "Whoever types a DOI into \\cite can have its details fetched from
 [settings.code_hosts]
 name = { en = "GitHub and GitLab", de = "GitHub und GitLab" }
 hint = { en = "Whoever may write in a project can send its files to a repository and fetch them from there, each with an own key. The files then leave this cloud.", de = "Wer in einem Projekt schreiben darf, kann dessen Dateien an ein Repository senden und von dort holen, jede Person mit eigenem Schlüssel. Die Dateien verlassen dabei diese Cloud." }
+
+[settings.zotero]
+name = { en = "Sources from Zotero", de = "Quellen aus Zotero" }
+hint = { en = "Whoever may write in a project can fetch a list of sources from Zotero, each with an own key. The key and the name of the list go to api.zotero.org, nothing of the project does.", de = "Wer in einem Projekt schreiben darf, kann eine Liste von Quellen aus Zotero holen, jede Person mit eigenem Schlüssel. An api.zotero.org gehen der Schlüssel und die Angabe der Liste, nichts aus dem Projekt." }
 
 [notifications.mention]
 en = "{person} mentioned you in {title}"

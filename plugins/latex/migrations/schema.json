@@ -1,5 +1,5 @@
 {
-  "migration": 9,
+  "migration": 11,
   "floor": 0,
   "tables": [
     {
@@ -237,6 +237,44 @@
           "project",
           "person"
         ]
+      ]
+    },
+    {
+      "name": "library",
+      "columns": [
+        {
+          "name": "project",
+          "type": "i64",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": "project",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
       ]
     },
     {

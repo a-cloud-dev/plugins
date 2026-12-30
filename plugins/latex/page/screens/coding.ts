@@ -14,7 +14,7 @@ const MOST_WAIT_MS = 10_000
 const WHATS = ['new', 'changed', 'gone'] as const
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
-const fields = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {})
+export const fields = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {})
 const words = (value: unknown): string => (typeof value === 'string' ? value : '')
 const count = (value: unknown): number => (typeof value === 'number' ? value : 0)
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])

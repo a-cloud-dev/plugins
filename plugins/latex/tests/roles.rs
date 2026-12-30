@@ -57,6 +57,31 @@ fn past_ways(version: &Value) -> Vec<Way> {
     ]
 }
 
+fn far_ways() -> Vec<Way> {
+    vec![
+        way(Method::Get, "/code", json!({}), EDIT),
+        way(Method::Put, "/code", json!({"page": "x"}), OWNER),
+        way(Method::Delete, "/code", json!({}), OWNER),
+        way(Method::Put, "/code/key", json!({"key": "x"}), EDIT),
+        way(Method::Get, "/code/change?q=main.tex", json!({}), EDIT),
+        way(Method::Post, "/code/fetch", json!({}), EDIT),
+        way(
+            Method::Post,
+            "/code/send",
+            json!({"message": "x", "page": "x", "branch": "x", "files": []}),
+            EDIT,
+        ),
+        way(Method::Get, "/zotero", json!({}), EDIT),
+        way(Method::Put, "/zotero", json!({"key": "x"}), EDIT),
+        way(
+            Method::Post,
+            "/zotero",
+            json!({"source": "users/1", "name": "x"}),
+            EDIT,
+        ),
+    ]
+}
+
 fn ways(entry: i64, spare: i64, linked: i64, packed: i64, version: &Value) -> Vec<Way> {
     let at = format!("/entries/{entry}");
     let zip = format!("/zip/{packed}");
@@ -72,18 +97,6 @@ fn ways(entry: i64, spare: i64, linked: i64, packed: i64, version: &Value) -> Ve
         way(Method::Get, "/sources?q=x", json!({}), COMMENT),
         way(Method::Get, "/doi?q=x", json!({}), COMMENT),
         way(Method::Post, "/save", json!({}), EDIT),
-        way(Method::Get, "/code", json!({}), EDIT),
-        way(Method::Put, "/code", json!({"page": "x"}), OWNER),
-        way(Method::Delete, "/code", json!({}), OWNER),
-        way(Method::Put, "/code/key", json!({"key": "x"}), EDIT),
-        way(Method::Get, "/code/change?q=main.tex", json!({}), EDIT),
-        way(Method::Post, "/code/fetch", json!({}), EDIT),
-        way(
-            Method::Post,
-            "/code/send",
-            json!({"message": "x", "page": "x", "branch": "x", "files": []}),
-            EDIT,
-        ),
         way(Method::Get, &zip, json!({}), EDIT),
         way(Method::Post, &zip, json!({"on": false}), EDIT),
         way(Method::Put, "/template", json!({"on": true}), OWNER),
@@ -112,6 +125,7 @@ fn ways(entry: i64, spare: i64, linked: i64, packed: i64, version: &Value) -> Ve
         ),
     ];
     ways.extend(past_ways(version));
+    ways.extend(far_ways());
     ways.push(way(Method::Put, "/sharing", share, OWNER));
     ways.push(way(Method::Put, "/owner", json!({"id": "user:3"}), OWNER));
     ways.push(way(Method::Put, "/trashed", json!({"on": false}), OWNER));

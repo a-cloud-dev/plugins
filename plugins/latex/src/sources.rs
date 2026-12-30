@@ -34,7 +34,7 @@ fn whole(from: &str) -> Option<&str> {
     None
 }
 
-fn entries(body: &str) -> Vec<&str> {
+pub fn entries(body: &str) -> Vec<&str> {
     let mut found = Vec::new();
     let mut in_vain = 0;
     let mut next = 0;
