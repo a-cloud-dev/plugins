@@ -11,10 +11,26 @@ pub fn is_other(entry: &Entry) -> bool {
     !entry.is_folder() && !name.starts_with('.') && !BY_THE_WAY.contains(&name.as_str())
 }
 
+fn put_inbox_tag(person: &str, place: i64, new: &[i64]) -> Result<()> {
+    let tag = statement(
+        r#"SELECT l."id" FROM "label" l JOIN "place" p ON p."person" = l."person"
+           JOIN "source" s ON s."id" = p."source"
+           WHERE l."person" = $1 AND l."is_inbox" AND p."id" = $2 AND s."walked" IS NOT NULL"#,
+    )
+    .bind(person.to_owned())
+    .bind(place)
+    .one::<(i64,)>()?;
+    if let Some((tag,)) = tag {
+        put_tag(person, new, tag)?;
+    }
+    Ok(())
+}
+
 pub fn arrived(person: &str, place: i64, new: &[i64]) -> Result<()> {
     if new.is_empty() {
         return Ok(());
     }
+    put_inbox_tag(person, place, new)?;
     let inner = statement(
         r#"SELECT substr(p."name", length(b."name") + 4) FROM "desk" k
            JOIN "place" b ON b."person" = k."person" AND b."folder" = k."folder"

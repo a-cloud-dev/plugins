@@ -1,5 +1,5 @@
 {
-  "migration": 8,
+  "migration": 9,
   "floor": 0,
   "tables": [
     {
@@ -389,6 +389,30 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "parent",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "colour",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "is_inbox",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ],
       "unique": [
@@ -396,6 +420,45 @@
           "person",
           "sort",
           "folded"
+        ]
+      ]
+    },
+    {
+      "name": "link",
+      "columns": [
+        {
+          "name": "field",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "slot",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "document",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "document",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "other",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "document",
+          "on_delete": "cascade"
+        }
+      ],
+      "unique": [
+        [
+          "field",
+          "document",
+          "other"
         ]
       ]
     },
@@ -872,6 +935,62 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "if_field",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "if_holds",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "if_least",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "if_most",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "own",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "own_text",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "day_field",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ]
     },
@@ -932,6 +1051,65 @@
         [
           "paper",
           "number"
+        ]
+      ]
+    },
+    {
+      "name": "slot",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "folded",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "sort",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "choices",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "is_column",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "folded"
         ]
       ]
     },
@@ -1073,6 +1251,65 @@
         [
           "rule",
           "document"
+        ]
+      ]
+    },
+    {
+      "name": "value",
+      "columns": [
+        {
+          "name": "document",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "document",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "field",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "slot",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "folded",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "amount",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "document",
+          "field"
+        ]
+      ],
+      "index": [
+        [
+          "field",
+          "amount"
         ]
       ]
     },

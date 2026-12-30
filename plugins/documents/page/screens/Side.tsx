@@ -2,12 +2,14 @@ import { Dialog, NavAction, NavItem, NavSection, Text, useFormat, useState, useT
 import { remove, type Shelf } from '../generated.ts'
 import { Desk, useOthers } from './Desk.tsx'
 import { FilingSetup } from './Filing.tsx'
+import { OwnFields } from './OwnFields.tsx'
 import { Rules } from './Rules.tsx'
+import { Tags } from './Tags.tsx'
 import type { Browsing } from './useShelf.ts'
 import { FILES, type Uploads } from './useUploads.ts'
 import { addressOf, isSame, NOTHING } from './wanted.ts'
 
-export type Asking = { path: `/folders/${string}` | `/views/${string}` | `/rules/${string}`; title: string; text: string; label: string }
+export type Asking = { path: `/folders/${string}` | `/views/${string}` | `/rules/${string}` | `/labels/${string}`; title: string; text: string; label: string }
 
 export type Entry = (next: Shelf['wanted']) => { to: string; active: boolean; onPress: () => void }
 
@@ -15,6 +17,7 @@ function Adding({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsing: B
   const t = useT()
   const { fill } = useFormat()
   const [isFiling, setFiling] = useState(false)
+  const [isOwn, setOwn] = useState(false)
   const [isDesk, setDesk] = useState(false)
   return (
     <>
@@ -27,11 +30,13 @@ function Adding({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsing: B
           { id: 'folder', label: t('folder.add'), icon: 'folder' },
           { id: 'desk', label: shelf.desk === null ? t('desk') : fill('desk.now', { name: shelf.desk.name }), icon: 'inbox', separator: true },
           { id: 'filing', label: t('filing'), icon: 'archive' },
+          { id: 'own', label: t('own'), icon: 'edit' },
         ]}
-        onChoose={(id) => (id === 'folder' ? onAdd() : id === 'camera' ? uploads.shoot() : id === 'filing' ? setFiling(true) : setDesk(true))}
+        onChoose={(id) => (id === 'folder' ? onAdd() : id === 'camera' ? uploads.shoot() : id === 'filing' ? setFiling(true) : id === 'own' ? setOwn(true) : setDesk(true))}
         onFile={({ files }) => uploads.take(files)}
       />
       {isDesk ? <Desk shelf={shelf} browsing={browsing} uploads={uploads} onClose={() => setDesk(false)} /> : null}
+      {isOwn ? <OwnFields shelf={shelf} browsing={browsing} onClose={() => setOwn(false)} /> : null}
       {isFiling ? <FilingSetup shelf={shelf} browsing={browsing} onClose={() => setFiling(false)} /> : null}
     </>
   )
@@ -71,6 +76,7 @@ export function Side({ shelf, browsing, uploads, isChecking, onAdd }: { shelf: S
           ))}
         </NavSection>
       ) : null}
+      <Tags shelf={shelf} browsing={browsing} entry={entry} onAsk={setAsking} />
       <Rules shelf={shelf} browsing={browsing} entry={entry} onAsk={setAsking} />
       {folders.length > 0 ? (
         <NavSection title={t('folders')}>

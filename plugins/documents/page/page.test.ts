@@ -194,7 +194,7 @@ test('with several chosen the keys work on all of them', async () => {
 })
 
 test('a letter leads to a field, and a built-in kind has the word of the reader', async () => {
-  const page = await open(inbox({ kinds: [{ id: 8, name: '', code: 'reminder' }] }))
+  const page = await open(inbox({ kinds: [{ id: 8, name: '', code: 'reminder', parent: null, colour: null, is_inbox: false }] }))
 
   await press(page, 'y')
   const options = page.find('CommandPicker').props.options

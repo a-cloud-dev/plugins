@@ -33,6 +33,9 @@ pub struct Named {
     pub id: i64,
     pub name: String,
     pub code: Option<Class>,
+    pub parent: Option<i64>,
+    pub colour: Option<String>,
+    pub is_inbox: bool,
 }
 
 pub struct Groups {
@@ -41,18 +44,32 @@ pub struct Groups {
     pub tags: Vec<Named>,
 }
 
+type Row = (
+    i64,
+    String,
+    String,
+    Option<String>,
+    Option<i64>,
+    Option<String>,
+    bool,
+);
+
 pub fn groups(person: &str) -> Result<Groups> {
-    let rows: Vec<(i64, String, String, Option<String>)> = statement(
-        r#"SELECT "id", "sort", "name", "code" FROM "label" WHERE "person" = $1 ORDER BY "folded""#,
+    let rows: Vec<Row> = statement(
+        r#"SELECT "id", "sort", "name", "code", "parent", "colour", "is_inbox"
+           FROM "label" WHERE "person" = $1 ORDER BY "folded""#,
     )
     .bind(person.to_owned())
     .rows()?;
     let of = |group: Group| {
         let mine = rows.iter().filter(|(_, sort, ..)| sort == group.name());
-        mine.map(|(id, _, name, code)| Named {
+        mine.map(|(id, _, name, code, parent, colour, is_inbox)| Named {
             id: *id,
             name: name.clone(),
             code: code.as_deref().and_then(Class::coded),
+            parent: *parent,
+            colour: colour.clone(),
+            is_inbox: *is_inbox,
         })
         .collect()
     };
@@ -165,6 +182,13 @@ pub fn drop_label(id: i64) -> Result<()> {
     statement(
         r#"DELETE FROM "rule" WHERE "person" = $2 AND $1 IN ("sender", "kind", "tag", "is_kind",
                "has_tag", "names", "takes")"#,
+    )
+    .bind(id)
+    .bind(person.clone())
+    .execute()?;
+    statement(
+        r#"UPDATE "label" SET "parent" = (SELECT l."parent" FROM "label" l WHERE l."id" = $1)
+           WHERE "parent" = $1 AND "person" = $2"#,
     )
     .bind(id)
     .bind(person.clone())

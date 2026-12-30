@@ -1,6 +1,7 @@
 import { List, ListItem, useFormat, useT, type TrailMark } from '@a-cloud/ui'
 import type { Row, Shelf } from '../generated.ts'
 import { frontOf, nameOf, useFields, useMoney, useSaid } from './said.ts'
+import { signalOf } from './tags.ts'
 import type { Browsing } from './useShelf.ts'
 
 export function Rows({ shelf, browsing, tiles }: { shelf: Shelf; browsing: Browsing; tiles: boolean }) {
@@ -25,7 +26,7 @@ export function Rows({ shelf, browsing, tiles }: { shelf: Shelf; browsing: Brows
     return [
       ...(trouble ? [{ kind: 'chip' as const, label: trouble, signal: row.state === 'failed' ? ('red' as const) : row.reason ? ('amber' as const) : ('gray' as const) }] : []),
       ...(row.copies > 1 ? [{ kind: 'chip' as const, label: fill('copies', { count: String(row.copies) }), signal: 'violet' as const, hideOnNarrow: true }] : []),
-      ...row.tags.map((id) => ({ kind: 'tag' as const, label: nameOf(tags, id), hideOnNarrow: true })),
+      ...row.tags.map((id) => ({ kind: 'tag' as const, label: nameOf(tags, id), signal: signalOf(shelf, id), hideOnNarrow: true })),
       ...(row.about.proposed.length > 0 && !trouble && !isInbox ? [{ kind: 'chip' as const, label: t('proposed'), signal: 'indigo' as const }] : []),
       ...(isInbox ? [] : [{ kind: 'date' as const, value: row.date }]),
     ]

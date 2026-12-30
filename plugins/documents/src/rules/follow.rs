@@ -7,6 +7,7 @@ use super::fit::{Met, met};
 use super::held;
 use crate::model::Rule;
 use crate::order::Guessed;
+use crate::own::put_missing;
 use crate::shelf::put_tag;
 
 pub fn follow(person: &str, guessed: &mut [Guessed]) -> Result<BTreeSet<i64>> {
@@ -44,6 +45,9 @@ fn act(rule: &Rule, document: i64) -> Result<bool> {
     let mut changed = 0;
     if let Some(tag) = rule.tag {
         changed += put_tag(&rule.person, &[document], tag)?;
+    }
+    if let (Some(field), Some(text)) = (rule.own, &rule.own_text) {
+        changed += put_missing(&rule.person, document, field, text)?;
     }
     if let Some(tag) = rule.takes {
         changed += statement(r#"DELETE FROM "tagged" WHERE "document" = $1 AND "label" = $2"#)

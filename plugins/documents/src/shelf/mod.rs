@@ -2,6 +2,7 @@ mod about;
 mod fields;
 mod labels;
 mod list;
+mod nested;
 mod passage;
 mod pointed;
 mod screen;
@@ -15,10 +16,11 @@ use acloud::prelude::*;
 use crate::facts::Class;
 
 pub use about::{About, Field, about};
-pub use fields::{Fields, confirm, put_tag, set_fields, tag};
+pub use fields::{Fields, confirm, is_day, put_tag, set_fields, tag};
 pub use labels::{Group, change_label, drop_label, label};
-pub use list::{count, state};
+pub use list::{count, find, state};
 pub(crate) use list::{mine, said, worded};
+pub use nested::{Shape, make_tag, shape_tag, with_inner};
 pub use passage::passages;
 pub use pointed::{Pointed, pointed};
 pub use screen::{Shelf, screen};
@@ -67,4 +69,8 @@ pub struct Wanted {
     pub order: Option<Order>,
     pub part: Option<i64>,
     pub one: Option<i64>,
+    pub field: Option<i64>,
+    pub holds: Option<String>,
+    pub least: Option<String>,
+    pub most: Option<String>,
 }

@@ -7,6 +7,7 @@ import { Filters } from './Filters.tsx'
 import { Inbox } from './Inbox.tsx'
 import { Rows } from './Rows.tsx'
 import { Side } from './Side.tsx'
+import { Table } from './Table.tsx'
 import { useKinds } from './said.ts'
 import { useQueue, type Queue } from './useQueue.ts'
 import { useShelf, type Browsing } from './useShelf.ts'
@@ -49,10 +50,10 @@ function Library({ shelf, browsing, queue }: { shelf: Props; browsing: Browsing;
     <>
       <Stack gap={3}>
         <Going state={state} checking={shelf.checking} />
-        <Chosen shelf={shelf} browsing={browsing} queue={queue} resting={<Filters shelf={shelf} browsing={browsing} tiles={look === 'tiles'} onTiles={(on) => setLook(on ? 'tiles' : 'rows')} />} />
+        <Chosen shelf={shelf} browsing={browsing} queue={queue} resting={<Filters shelf={shelf} browsing={browsing} look={look} onLook={setLook} />} />
         {isBlank && isNarrowed(wanted) ? <Empty icon={isAllChecked ? 'check' : 'search'} title={t(isAllChecked ? 'empty.open' : 'empty')} body={t(isAllChecked ? 'empty.open.text' : 'empty.text')} /> : null}
         {isBlank && !isNarrowed(wanted) && !browsing.isBusy ? <Empty icon="folder" title={t('empty.folder')} body={t('empty.folder.text')} /> : null}
-        {isBlank ? null : <Rows shelf={shelf} browsing={browsing} tiles={look === 'tiles'} />}
+        {isBlank ? null : look === 'table' ? <Table shelf={shelf} browsing={browsing} /> : <Rows shelf={shelf} browsing={browsing} tiles={look === 'tiles'} />}
       </Stack>
       {row ? <Details row={row} shelf={shelf} browsing={browsing} queue={queue} /> : null}
     </>

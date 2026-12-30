@@ -2,6 +2,7 @@ import { Button, Callout, FileLink, List, ListItem, Row as Line, SidePanel, Stac
 import { get, post, type Row, type Shelf } from '../generated.ts'
 import { Fields } from './Fields.tsx'
 import { FilingOf } from './Filing.tsx'
+import { OwnValues } from './OwnValues.tsx'
 import { BLANK, type Draft } from './draft.ts'
 import { Rule } from './Rule.tsx'
 import { frontOf, useFields, useSaid } from './said.ts'
@@ -62,6 +63,7 @@ export function About({ row, shelf, browsing, queue }: Shown) {
       {row.about.proposed.length > 0 && !isInbox ? <Text tone="muted">{t('proposed.text')}</Text> : null}
       {row.about.doubted.length > 0 ? <Callout tone="warning">{`${t('proposed.doubted')}: ${row.about.doubted.map((field) => t(field)).join(', ')}`}</Callout> : null}
       <Fields key={`${row.id} ${row.about.checked}`} row={row} shelf={shelf} browsing={browsing} />
+      <OwnValues key={`own ${row.id}`} row={row} shelf={shelf} browsing={browsing} />
       <FilingOf row={row} shelf={shelf} />
       <Button onPress={() => setRule({ ...BLANK, sender: senderOf(row) })}>{t('rule.from')}</Button>
       <Reading key={row.id} row={row} browsing={browsing} />

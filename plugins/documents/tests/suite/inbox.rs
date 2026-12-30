@@ -179,7 +179,7 @@ fn a_built_in_kind_is_one_in_every_language() -> acloud::Result<()> {
     let named = json!({ "ids": [all[0]], "fields": { "kind": "Rechnung" } });
     post(&mut app, "/fields", &named);
 
-    let is_one = json!([{ "id": kinds[0]["id"], "name": "", "code": "invoice" }]);
+    let is_one = json!([{ "id": kinds[0]["id"], "name": "", "code": "invoice", "parent": null, "colour": null, "is_inbox": false }]);
     assert_eq!(kinds, is_one);
     let after = shelf(&mut app, "")["kinds"].clone();
     assert_eq!(after.as_array().map(Vec::len), Some(1));

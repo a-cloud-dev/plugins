@@ -175,6 +175,7 @@ fn confirm_one(person: &str, row: Waiting) -> Result<()> {
     let held = Before {
         tags: put_tags(person, id, &tags.unwrap_or_default())?,
         settled: before.clone(),
+        taken: take_inbox_tag(person, id)?,
     };
     let settled = Settled {
         letters: ALL.chars().filter(|letter| is_open(*letter)).collect(),
@@ -202,6 +203,17 @@ fn put_tags(person: &str, document: i64, tags: &[i64]) -> Result<Vec<i64>> {
         }
     }
     Ok(put)
+}
+
+fn take_inbox_tag(person: &str, document: i64) -> Result<Vec<i64>> {
+    let taken: Vec<(i64,)> = statement(
+        r#"DELETE FROM "tagged" USING "label" l WHERE l."id" = "tagged"."label" AND l."is_inbox"
+           AND l."person" = $1 AND "tagged"."document" = $2 RETURNING "tagged"."label""#,
+    )
+    .bind(person.to_owned())
+    .bind(document)
+    .rows()?;
+    Ok(taken.into_iter().map(|(tag,)| tag).collect())
 }
 
 pub fn put_tag(person: &str, ids: &[i64], tag: i64) -> Result<u64> {

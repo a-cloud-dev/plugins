@@ -1,7 +1,8 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::{Order, Show, Wanted};
+use super::{Order, Show, Wanted, with_inner};
+use crate::own::{trial, worth};
 use crate::source::fresh;
 use crate::words::Words;
 
@@ -103,12 +104,15 @@ const FIND: &str = concat!(
       AND ($6::bigint IS NULL OR m."kind" = $6)
       AND ($15::text IS NULL OR m."class" = $15)
       AND ($16::bigint IS NULL OR m."id" = $16)
-      AND ($7::bigint IS NULL OR EXISTS (SELECT 1 FROM "tagged" t
-               WHERE t."document" = m."id" AND t."label" = $7))
+      AND ($7::jsonb IS NULL OR EXISTS (SELECT 1 FROM "tagged" t
+               WHERE t."document" = m."id" AND t."label" IN (SELECT e::bigint FROM jsonb_array_elements_text($7) AS e)))
       AND ($8::text IS NULL OR m."day" >= $8) AND ($9::text IS NULL OR m."day" <= $9)
       AND ($10::bigint IS NULL OR EXISTS (SELECT 1 FROM "place" c WHERE c."id" = $10
                AND c."person" = $1 AND c."source" = m."source"
                AND (m."place" = c."name" OR starts_with(m."place", concat(c."name", ' / ')))))
+"#,
+    worth!(r#"m."id""#, "$17", "$18", "$19", "$20", "$21"),
+    r#"
       AND CASE $11 WHEN 'open' THEN m."state" = 'done' AND length(m."settled") < 6 AND NOT m."aside"
                    WHEN 'aside' THEN m."aside" AND length(m."settled") < 6
                    WHEN 'unread' THEN m."state" = 'failed' OR m."reason" IS NOT NULL
@@ -152,6 +156,8 @@ pub fn find_from(person: &str, wanted: &Wanted, words: &Words, from: i64) -> Res
         Order::Name => "name",
         Order::Added => "added",
     };
+    let least = (wanted.least.as_deref(), wanted.most.as_deref());
+    let trial = trial(person, wanted.field, wanted.holds.as_deref(), least)?;
     let rows: Vec<Found> = statement(FIND)
         .bind(person.to_owned())
         .bind(fresh())
@@ -159,7 +165,7 @@ pub fn find_from(person: &str, wanted: &Wanted, words: &Words, from: i64) -> Res
         .bind(Json(words.unwanted.clone()))
         .bind(wanted.sender)
         .bind(wanted.kind)
-        .bind(wanted.tag)
+        .bind(with_inner(person, wanted.tag)?)
         .bind(wanted.from.clone())
         .bind(wanted.to.clone())
         .bind(wanted.place)
@@ -169,6 +175,11 @@ pub fn find_from(person: &str, wanted: &Wanted, words: &Words, from: i64) -> Res
         .bind(from)
         .bind(wanted.class.map(|class| class.name().to_owned()))
         .bind(wanted.one)
+        .bind(trial.field)
+        .bind(trial.holds)
+        .bind(trial.is_exact)
+        .bind(trial.least)
+        .bind(trial.most)
         .rows()?;
     Ok(rows.into_iter().map(hit).collect())
 }

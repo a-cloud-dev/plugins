@@ -2,9 +2,9 @@ import type { Wanted } from '../generated.ts'
 
 type Narrow = Omit<Wanted, 'words' | 'order' | 'part'>
 
-const NARROW: (keyof Narrow)[] = ['sender', 'kind', 'class', 'tag', 'place', 'from', 'to', 'show', 'one']
+const NARROW: (keyof Narrow)[] = ['sender', 'kind', 'class', 'tag', 'place', 'from', 'to', 'show', 'one', 'field']
 
-export const NOTHING: Wanted = { words: '', sender: null, kind: null, class: null, tag: null, place: null, from: null, to: null, show: null, order: null, part: null, one: null }
+export const NOTHING: Wanted = { words: '', sender: null, kind: null, class: null, tag: null, place: null, from: null, to: null, show: null, order: null, part: null, one: null, field: null, holds: null, least: null, most: null }
 
 export const queryOf = (wanted: Wanted): Record<string, string> =>
   Object.fromEntries(

@@ -9,6 +9,8 @@ use crate::parts;
 pub struct Before {
     pub settled: String,
     pub tags: Vec<i64>,
+    #[serde(default)]
+    pub taken: Vec<i64>,
 }
 
 pub fn set_aside(ids: Option<Vec<i64>>, is_on: bool) -> Result<i64> {
@@ -34,6 +36,16 @@ pub fn reopen(ids: &[i64]) -> Result<()> {
            AND d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)
            AND "tagged"."label" IN
                (SELECT e::bigint FROM jsonb_array_elements_text(d."before"->'tags') AS e)"#,
+    )
+    .bind(person.clone())
+    .bind(Json(ids.to_vec()))
+    .execute()?;
+    statement(
+        r#"INSERT INTO "tagged" ("document", "label")
+           SELECT d."id", l."id" FROM "document" d JOIN "label" l ON l."person" = d."person"
+           WHERE d."person" = $1 AND d."before"->'taken' @> to_jsonb(l."id")
+             AND d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)
+           ON CONFLICT ("document", "label") DO NOTHING"#,
     )
     .bind(person.clone())
     .bind(Json(ids.to_vec()))

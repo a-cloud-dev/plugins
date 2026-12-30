@@ -49,6 +49,7 @@ pub enum Base {
     #[default]
     Date,
     Added,
+    Own,
 }
 
 impl Base {
@@ -56,7 +57,14 @@ impl Base {
         match self {
             Self::Date => "date",
             Self::Added => "added",
+            Self::Own => "own",
         }
+    }
+
+    fn named(name: &str) -> Self {
+        let all = [Self::Added, Self::Own];
+        let found = all.into_iter().find(|one| one.name() == name);
+        found.unwrap_or_default()
     }
 }
 
@@ -86,6 +94,13 @@ pub struct Workflow {
     pub tells_me: bool,
     pub people: Vec<Somebody>,
     pub note: String,
+    pub if_field: Option<i64>,
+    pub if_holds: Option<String>,
+    pub if_least: Option<String>,
+    pub if_most: Option<String>,
+    pub own: Option<i64>,
+    pub own_text: Option<String>,
+    pub day_field: Option<i64>,
 }
 
 fn held(person: &str) -> Result<Vec<Rule>> {
@@ -104,11 +119,7 @@ pub fn rules(person: &str) -> Result<Vec<Workflow>> {
     let rules = held.into_iter().map(|rule| Workflow {
         id: rule.id.get(),
         moment: Moment::named(&rule.moment),
-        base: if rule.base == Base::Added.name() {
-            Base::Added
-        } else {
-            Base::Date
-        },
+        base: Base::named(&rule.base),
         days: rule.days,
         sender: rule.sender,
         words: rule.words,
@@ -122,6 +133,13 @@ pub fn rules(person: &str) -> Result<Vec<Workflow>> {
         tells_me: rule.tells_me,
         people: people.remove(&rule.id.get()).unwrap_or_default(),
         note: rule.note,
+        if_field: rule.if_field,
+        if_holds: rule.if_holds,
+        if_least: rule.if_least,
+        if_most: rule.if_most,
+        own: rule.own,
+        own_text: rule.own_text,
+        day_field: rule.day_field,
     });
     Ok(rules.collect())
 }

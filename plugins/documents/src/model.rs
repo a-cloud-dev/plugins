@@ -2,6 +2,7 @@ use acloud::prelude::*;
 
 use crate::facts::Facts;
 use crate::inbox::Before;
+use crate::own::Choice;
 use crate::shelf::Wanted;
 
 #[derive(Table)]
@@ -164,6 +165,13 @@ pub struct Rule {
     pub made: Timestamp,
     pub zone: String,
     pub looked: Option<String>,
+    pub if_field: Option<i64>,
+    pub if_holds: Option<String>,
+    pub if_least: Option<String>,
+    pub if_most: Option<String>,
+    pub own: Option<i64>,
+    pub own_text: Option<String>,
+    pub day_field: Option<i64>,
 }
 
 #[derive(Table)]
@@ -214,6 +222,50 @@ pub struct Label {
     pub name: String,
     pub folded: String,
     pub code: Option<String>,
+    #[index]
+    pub parent: Option<i64>,
+    pub colour: Option<String>,
+    pub is_inbox: bool,
+}
+
+#[derive(Table)]
+#[table(unique(person, folded))]
+pub struct Slot {
+    pub id: Id,
+    #[person(goes)]
+    pub person: String,
+    pub name: String,
+    pub folded: String,
+    pub sort: String,
+    pub choices: Json<Vec<Choice>>,
+    pub is_column: bool,
+}
+
+#[derive(Table)]
+#[table(unique(document, field), index(field, amount))]
+pub struct Value {
+    pub id: Id,
+    #[references(Document, on_delete = cascade)]
+    pub document: Id,
+    #[references(Slot, on_delete = cascade)]
+    pub field: Id,
+    pub text: String,
+    pub folded: String,
+    pub amount: Option<i64>,
+}
+
+#[derive(Table)]
+#[table(unique(field, document, other))]
+pub struct Link {
+    pub id: Id,
+    #[references(Slot, on_delete = cascade)]
+    pub field: Id,
+    #[index]
+    #[references(Document, on_delete = cascade)]
+    pub document: Id,
+    #[index]
+    #[references(Document, on_delete = cascade)]
+    pub other: Id,
 }
 
 #[derive(Table)]

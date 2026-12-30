@@ -36,7 +36,7 @@ export function useKinds() {
     named: (kinds: Named[]): Named[] => kinds.map((kind) => (kind.code && !kind.name ? { ...kind, name: t(`class.${kind.code}`) } : kind)).sort(byName),
     offered: (kinds: Named[]): Named[] => {
       const missing = CLASSES.filter((code) => !kinds.some((kind) => kind.code === code))
-      return [...kinds, ...missing.map((code, at) => ({ id: -1 - at, name: t(`class.${code}`), code }))].sort(byName)
+      return [...kinds, ...missing.map((code, at) => ({ id: -1 - at, name: t(`class.${code}`), code, parent: null, colour: null, is_inbox: false }))].sort(byName)
     },
   }
 }

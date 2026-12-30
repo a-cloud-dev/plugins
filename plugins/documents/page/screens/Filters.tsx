@@ -1,12 +1,21 @@
-import { DateField, Dialog, IconButton, Popover, Row, Select, Stack, TextField, useFormat, useNarrow, useState, useT } from '@a-cloud/ui'
+import { DateField, Dialog, IconButton, Menu, Popover, Row, Select, Stack, TextField, useFormat, useNarrow, useState, useT } from '@a-cloud/ui'
 import { post, type Named, type Order, type Shelf } from '../generated.ts'
+import { OwnTrial, type Trial } from './OwnInput.tsx'
+import { useOwn } from './own.ts'
 import { useKinds } from './said.ts'
+import { indented, treeOf } from './tags.ts'
 import type { Browsing } from './useShelf.ts'
 import { isNarrowed, NOTHING, usedIn } from './wanted.ts'
 
 const ORDERS: Order[] = ['newest', 'oldest', 'name', 'added']
 
 const MANY = 12
+
+const LOOKS = [
+  { id: 'rows', icon: 'list' },
+  { id: 'table', icon: 'table' },
+  { id: 'tiles', icon: 'board' },
+] as const
 
 type Given = { label: string; value: number | null; options: Pick<Named, 'id' | 'name'>[]; onChange: (value: number | null) => void }
 type Shown = { shelf: Shelf; browsing: Browsing }
@@ -60,10 +69,25 @@ function Choices({ shelf, browsing }: Shown) {
     <>
       <One label={t('sender')} value={wanted.sender} options={senders} onChange={(sender) => narrow({ sender })} />
       <One label={t('kind')} value={chosen ?? null} options={all} onChange={pick} />
-      <One label={t('tag')} value={wanted.tag} options={tags} onChange={(tag) => narrow({ tag })} />
+      <One label={t('tag')} value={wanted.tag} options={treeOf(tags).map((branch) => ({ id: branch.tag.id, name: indented(branch) }))} onChange={(tag) => narrow({ tag })} />
       {folders.length > 1 ? <One label={t('folder')} value={wanted.place} options={folders} onChange={(place) => narrow({ place })} /> : null}
     </>
   )
+}
+
+function Own({ shelf, browsing }: Shown) {
+  const t = useT()
+  const { read, typed } = useOwn()
+  const { wanted, fields } = shelf
+  const field = fields.find(({ id }) => id === wanted.field)
+  const value: Trial = { field: wanted.field, holds: wanted.holds ?? '', least: typed(field, wanted.least ?? ''), most: typed(field, wanted.most ?? '') }
+  const change = (next: Trial) => {
+    const least = read(field, next.least)
+    const most = read(field, next.most)
+    if (least === null || most === null) return browsing.act.say(t('own.wrong'))
+    browsing.narrow({ field: next.field, holds: next.holds || null, least: least || null, most: most || null })
+  }
+  return <OwnTrial key={`${wanted.field}`} fields={fields} value={value} onChange={change} />
 }
 
 function Sorting({ shelf, browsing }: Shown) {
@@ -71,7 +95,7 @@ function Sorting({ shelf, browsing }: Shown) {
   return <Select label={t('order')} compact value={shelf.wanted.order ?? (shelf.wanted.show === 'open' ? 'added' : 'newest')} onChange={(order) => browsing.narrow({ order: ORDERS.find((one) => one === order) ?? null })} options={ORDERS.map((value) => ({ value, label: t(`order.${value}`) }))} />
 }
 
-export function Filters({ shelf, browsing, tiles, onTiles }: Shown & { tiles?: boolean; onTiles?: (tiles: boolean) => void }) {
+export function Filters({ shelf, browsing, look, onLook }: Shown & { look?: string; onLook?: (look: string) => void }) {
   const t = useT()
   const { fill, when } = useFormat()
   const isNarrow = useNarrow()
@@ -82,6 +106,8 @@ export function Filters({ shelf, browsing, tiles, onTiles }: Shown & { tiles?: b
   const day = (value: string | null) => (value ? when(value, 'date') : '…')
   const isShort = isNarrow || browsing.open !== null
   const period = wanted.from || wanted.to ? `${day(wanted.from)} – ${day(wanted.to)}` : t('period')
+  const hasOwn = shelf.fields.some(({ sort }) => sort !== 'link')
+  const own = shelf.fields.find(({ id }) => id === wanted.field)?.name
   return (
     <Row gap={2}>
       {isShort ? (
@@ -89,6 +115,7 @@ export function Filters({ shelf, browsing, tiles, onTiles }: Shown & { tiles?: b
           <Stack gap={3}>
             <Choices shelf={shelf} browsing={browsing} />
             <Days shelf={shelf} browsing={browsing} />
+            {hasOwn ? <Own shelf={shelf} browsing={browsing} /> : null}
             <Sorting shelf={shelf} browsing={browsing} />
           </Stack>
         </Popover>
@@ -96,10 +123,11 @@ export function Filters({ shelf, browsing, tiles, onTiles }: Shown & { tiles?: b
         <>
           <Choices shelf={shelf} browsing={browsing} />
           <Popover label={period}><Stack gap={3}><Days shelf={shelf} browsing={browsing} /></Stack></Popover>
+          {hasOwn ? <Popover label={own ?? t('own')}><Own shelf={shelf} browsing={browsing} /></Popover> : null}
           <Sorting shelf={shelf} browsing={browsing} />
         </>
       )}
-      {onTiles ? <IconButton icon={tiles ? 'list' : 'board'} label={t(tiles ? 'rows' : 'tiles')} onPress={() => onTiles(!tiles)} /> : null}
+      {onLook ? <Menu label={t('look')} icon={LOOKS.find(({ id }) => id === look)?.icon ?? 'list'} items={LOOKS.map(({ id, icon }) => ({ id, icon, label: t(id) }))} onChoose={onLook} /> : null}
       {wanted.one === null && isNarrowed(wanted) && (!isInbox || used > 0) ? <KeepView shelf={shelf} browsing={browsing} /> : null}
       {used > 0 ? <IconButton icon="close" label={t('clear')} onPress={() => show({ ...NOTHING, show: isInbox ? 'open' : null, words: wanted.words, order: wanted.order })} /> : null}
     </Row>

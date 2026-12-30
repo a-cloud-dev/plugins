@@ -1,4 +1,4 @@
-import type { Base, Moment, Shelf, Workflow } from '../generated.ts'
+import type { Base, Moment, OwnField, Shelf, Workflow } from '../generated.ts'
 import { nameOf } from './said.ts'
 
 export type Draft = {
@@ -18,11 +18,20 @@ export type Draft = {
   tells_me: boolean
   people: { id: string; name: string }[]
   note: string
+  if_field: number | null
+  if_holds: string
+  if_least: string
+  if_most: string
+  own: number | null
+  own_text: string
+  day_field: number | null
 }
 
-export const BLANK: Draft = { moment: 'fits', base: 'date', days: '14', isBefore: false, sender: '', words: '', is_kind: '', has_tag: '', place: null, names: '', kind: '', tag: '', takes: '', tells_me: false, people: [], note: '' }
+type Said = (field: OwnField | undefined, text: string) => string | null
 
-export const draftOf = (rule: Workflow, { senders, kinds, tags }: Shelf): Draft => ({
+export const BLANK: Draft = { moment: 'fits', base: 'date', days: '14', isBefore: false, sender: '', words: '', is_kind: '', has_tag: '', place: null, names: '', kind: '', tag: '', takes: '', tells_me: false, people: [], note: '', if_field: null, if_holds: '', if_least: '', if_most: '', own: null, own_text: '', day_field: null }
+
+export const draftOf = (rule: Workflow, { senders, kinds, tags, fields }: Shelf, typed: Said): Draft => ({
   moment: rule.moment,
   base: rule.base,
   days: rule.moment === 'day' ? String(Math.abs(rule.days)) : BLANK.days,
@@ -39,20 +48,36 @@ export const draftOf = (rule: Workflow, { senders, kinds, tags }: Shelf): Draft 
   tells_me: rule.tells_me,
   people: rule.people,
   note: rule.note,
+  if_field: rule.if_field,
+  if_holds: rule.if_holds ?? '',
+  if_least: typed(fields.find(({ id }) => id === rule.if_field), rule.if_least ?? '') ?? '',
+  if_most: typed(fields.find(({ id }) => id === rule.if_field), rule.if_most ?? '') ?? '',
+  own: rule.own,
+  own_text: typed(fields.find(({ id }) => id === rule.own), rule.own_text ?? '') ?? '',
+  day_field: rule.day_field,
 })
 
 export const isTelling = ({ tells_me, people }: Draft): boolean => tells_me || people.length > 0
 
 export const isSameTag = ({ tag, takes }: Draft): boolean => tag !== '' && tag === takes
 
-export const hasCondition = ({ sender, words, is_kind, has_tag, place }: Draft): boolean => [sender, words.trim(), is_kind, has_tag].some((one) => one !== '') || place !== null
+export const hasCondition = ({ sender, words, is_kind, has_tag, place, if_field }: Draft): boolean => [sender, words.trim(), is_kind, has_tag].some((one) => one !== '') || place !== null || if_field !== null
 
-export const isSetting = ({ names, kind, tag, takes }: Draft): boolean => [names, kind, tag, takes].some((one) => one !== '')
+export const isSetting = ({ names, kind, tag, takes, own }: Draft): boolean => [names, kind, tag, takes].some((one) => one !== '') || own !== null
 
 export const isReady = (draft: Draft): boolean => {
-  const { moment, days } = draft
+  const { moment, days, base, day_field, own, own_text } = draft
+  const isWhole = (own === null || own_text.trim() !== '') && (moment !== 'day' || base !== 'own' || day_field !== null)
   const isDay = moment !== 'day' || /^\d{1,4}$/.test(days.trim())
-  return (hasCondition(draft) || moment !== 'fits') && (isSetting(draft) || isTelling(draft)) && isDay && !isSameTag(draft)
+  return (hasCondition(draft) || moment !== 'fits') && (isSetting(draft) || isTelling(draft)) && isDay && isWhole && !isSameTag(draft)
+}
+
+export const readOf = (draft: Draft, fields: OwnField[], read: Said): Draft | null => {
+  const asked = fields.find(({ id }) => id === draft.if_field)
+  const if_least = read(asked, draft.if_least)
+  const if_most = read(asked, draft.if_most)
+  const own_text = read(fields.find(({ id }) => id === draft.own), draft.own_text)
+  return if_least === null || if_most === null || own_text === null ? null : { ...draft, if_least, if_most, own_text }
 }
 
 export const sentOf = ({ isBefore, days, people, note, ...draft }: Draft) => ({

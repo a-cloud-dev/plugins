@@ -4,6 +4,7 @@ use acloud::prelude::*;
 
 use super::{Base, Moment, Somebody};
 use crate::order::ORDER;
+use crate::own::{Sort, one, valid};
 use crate::parts;
 use crate::shelf::{Group, label};
 use crate::words::Words;
@@ -33,6 +34,13 @@ pub struct NewWorkflow {
     pub tells_me: bool,
     pub people: Vec<String>,
     pub note: String,
+    pub if_field: Option<i64>,
+    pub if_holds: Option<String>,
+    pub if_least: Option<String>,
+    pub if_most: Option<String>,
+    pub own: Option<i64>,
+    pub own_text: Option<String>,
+    pub day_field: Option<i64>,
 }
 
 impl NewWorkflow {
@@ -42,6 +50,7 @@ impl NewWorkflow {
             .into_iter()
             .any(is_said)
             || self.place.is_some()
+            || self.if_field.is_some()
             || !Words::of(&self.words).wanted.is_empty();
         if !has_condition && self.moment == Moment::Fits {
             return Err(Error::invalid("a rule needs a condition"));
@@ -49,6 +58,7 @@ impl NewWorkflow {
         let has_result = [&self.names, &self.kind, &self.tag, &self.takes]
             .into_iter()
             .any(is_said)
+            || self.own.is_some()
             || self.tells_me
             || !self.people.is_empty();
         if !has_result {
@@ -74,6 +84,7 @@ pub fn keep(old: Option<i64>, new: &NewWorkflow) -> Result<()> {
     if let Some(place) = new.place {
         own_place(&person.id, place)?;
     }
+    let own_text = own_fields(&person.id, new)?;
     if let Some(old) = old
         && drop_rule(&person.id, old)? == 0
     {
@@ -83,9 +94,12 @@ pub fn keep(old: Option<i64>, new: &NewWorkflow) -> Result<()> {
     let made = statement(
         r#"INSERT INTO "rule" ("person", "sender", "words", "kind", "tag", "moment", "base",
                                "days", "is_kind", "has_tag", "place", "names", "takes",
-                               "tells_me", "note", "made", "zone", "looked", "maker")
+                               "tells_me", "note", "made", "zone", "looked", "maker",
+                               "if_field", "if_holds", "if_least", "if_most", "own", "own_text",
+                               "day_field")
            SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
-                  to_char((now() AT TIME ZONE $17) - interval '8 hours', 'YYYY-MM-DD'), $19
+                  to_char((now() AT TIME ZONE $17) - interval '8 hours', 'YYYY-MM-DD'), $19,
+                  $20, $21, $22, $23, $24, $25, $26
            WHERE (SELECT count(*) FROM "rule" WHERE "person" = $1) < $18 RETURNING "id""#,
     )
     .bind(person.id.clone())
@@ -107,6 +121,13 @@ pub fn keep(old: Option<i64>, new: &NewWorkflow) -> Result<()> {
     .bind(person.time_zone.unwrap_or_else(|| "UTC".to_owned()))
     .bind(MOST)
     .bind(person.name)
+    .bind(new.if_field)
+    .bind(new.if_holds.clone().filter(|_| new.if_field.is_some()))
+    .bind(new.if_least.clone().filter(|_| new.if_field.is_some()))
+    .bind(new.if_most.clone().filter(|_| new.if_field.is_some()))
+    .bind(new.own)
+    .bind(own_text)
+    .bind(new.day_field.filter(|_| is_day && new.base == Base::Own))
     .one::<(i64,)>()?;
     let Some((rule,)) = made else {
         return Err(Error::invalid("there are too many rules already"));
@@ -116,6 +137,28 @@ pub fn keep(old: Option<i64>, new: &NewWorkflow) -> Result<()> {
         .bind(person.id)
         .execute()?;
     parts::tell(ORDER, "")
+}
+
+fn own_fields(person: &str, new: &NewWorkflow) -> Result<Option<String>> {
+    if let Some(field) = new.if_field {
+        one(person, field)?;
+    }
+    let is_own_day = new.moment == Moment::Day && new.base == Base::Own;
+    if is_own_day {
+        let field = new
+            .day_field
+            .ok_or_else(|| Error::invalid("a day needs a field"))?;
+        if one(person, field)?.sort != Sort::Day {
+            return Err(Error::invalid("this field is no day"));
+        }
+    }
+    let Some(field) = new.own else {
+        return Ok(None);
+    };
+    let text = new.own_text.as_deref().unwrap_or_default();
+    valid(&one(person, field)?, text)?
+        .map(|kept| Some(kept.text))
+        .ok_or_else(|| Error::invalid("this field needs a value"))
 }
 
 fn own_place(person: &str, place: i64) -> Result<()> {

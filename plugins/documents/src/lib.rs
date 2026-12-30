@@ -10,6 +10,7 @@ mod model;
 mod office;
 mod opened;
 mod order;
+mod own;
 mod parts;
 pub mod pdf;
 mod pictures;
@@ -23,8 +24,8 @@ mod source;
 mod words;
 
 pub use model::{
-    Desk, Document, Filing, Followed, Label, Listener, Marks, Paper, Place, Rule, Sheet, Source,
-    Tagged, Telling, View,
+    Desk, Document, Filing, Followed, Label, Link, Listener, Marks, Paper, Place, Rule, Sheet,
+    Slot, Source, Tagged, Telling, Value, View,
 };
 pub use shelf::{Pointed, Shelf};
 
@@ -35,8 +36,9 @@ mod screens {
 
     use crate::filing::{self, Language, Plan};
     use crate::inbox;
+    use crate::own::{self, NewField};
     use crate::rules::{self, NewWorkflow};
-    use crate::shelf::{self, Fields, Wanted};
+    use crate::shelf::{self, Fields, Shape, Wanted};
     use crate::source;
 
     #[data]
@@ -223,6 +225,7 @@ mod screens {
 
     #[data]
     struct Asked {
+        #[serde(default)]
         words: String,
     }
 
@@ -251,6 +254,80 @@ mod screens {
     fn tag(tagging: Json<Tagging>) -> Result<Answer> {
         shelf::tag(&tagging.ids, &tagging.tag, tagging.on)?;
         Ok(done())
+    }
+
+    #[post("/labels")]
+    fn make_tag(shape: Json<Shape>) -> Result<Answer> {
+        shelf::make_tag(&shape)?;
+        Ok(done())
+    }
+
+    #[put("/tags/{id}")]
+    fn shape_tag(id: Id, shape: Json<Shape>) -> Result<Answer> {
+        shelf::change_label(id.get(), &shape.name)?;
+        shelf::shape_tag(id.get(), &shape)?;
+        Ok(done())
+    }
+
+    #[post("/own")]
+    fn add_field(field: Json<NewField>) -> Result<Answer> {
+        own::keep_field(None, &field)?;
+        Ok(done())
+    }
+
+    #[put("/own/{id}")]
+    fn change_field(id: Id, field: Json<NewField>) -> Result<Answer> {
+        own::keep_field(Some(id.get()), &field)?;
+        Ok(done())
+    }
+
+    #[delete("/own/{id}")]
+    fn drop_field(id: Id) -> Result<Answer> {
+        own::drop_field(id.get())?;
+        Ok(done())
+    }
+
+    #[data]
+    struct Filled {
+        ids: Vec<i64>,
+        field: i64,
+        text: String,
+    }
+
+    #[post("/values")]
+    fn fill(filled: Json<Filled>) -> Result<Answer> {
+        own::set(&filled.ids, filled.field, &filled.text)?;
+        Ok(done())
+    }
+
+    #[data]
+    struct Linking {
+        id: i64,
+        field: i64,
+        other: i64,
+        on: bool,
+    }
+
+    #[post("/links")]
+    fn link(linking: Json<Linking>) -> Result<Answer> {
+        let Linking {
+            id,
+            field,
+            other,
+            on,
+        } = linking.0;
+        own::link(id, field, other, on)?;
+        Ok(done())
+    }
+
+    #[get("/documents/{id}/links", read_only)]
+    fn links(id: Id) -> Result<Answer> {
+        data(&own::links(id.get())?)
+    }
+
+    #[get("/documents/{id}/linkable", read_only)]
+    fn linkable(id: Id, asked: Query<Asked>) -> Result<Answer> {
+        data(&own::linkable(id.get(), &asked.words)?)
     }
 
     #[put("/labels/{id}")]

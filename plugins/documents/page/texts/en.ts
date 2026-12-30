@@ -1,3 +1,5 @@
+import { own } from './own.en.ts'
+
 export const en = {
   language: 'en',
   all: 'All documents',
@@ -251,4 +253,5 @@ export const en = {
   'key.new': 'New name …',
   'keys.check': 'Check documents',
   keys: 'Keys',
+  ...own,
 }

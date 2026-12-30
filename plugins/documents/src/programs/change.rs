@@ -33,7 +33,7 @@ fn refused(one: &Found, sent: &Sent) -> Option<Response> {
         }
     }
     if is_filled("custom_fields") {
-        return Some(no("custom_fields", "Documents does not have this yet."));
+        return Some(no("custom_fields", "Fields cannot be set from here yet."));
     }
     let owner = sent.get("owner").filter(|owner| !owner.is_null());
     if owner.is_some_and(|owner| owner.as_i64() != Some(ME)) || is_shared(sent) {

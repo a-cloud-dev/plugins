@@ -1,3 +1,5 @@
+import { own } from './own.de.ts'
+
 import type { en } from './en.ts'
 
 export const de: Record<keyof typeof en, string> = {
@@ -253,4 +255,5 @@ export const de: Record<keyof typeof en, string> = {
   'key.new': 'Neuer Name …',
   'keys.check': 'Dokumente prüfen',
   keys: 'Tasten',
+  ...own,
 }

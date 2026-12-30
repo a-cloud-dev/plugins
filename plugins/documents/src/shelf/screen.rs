@@ -14,6 +14,7 @@ use super::views::{Kept, views};
 use crate::filing::{Plan, Proposal, SetUp, filing, proposals};
 use crate::format::{Look, look as look_of};
 use crate::inbox::{Inbox, desk};
+use crate::own::{Held, OwnField, fields, held};
 use crate::rules::{Workflow, rules};
 use crate::source::{is_missing, look, look_again};
 use crate::words::Words;
@@ -38,6 +39,7 @@ pub struct Row {
     pub copies: i64,
     pub passage: Option<Passage>,
     pub filing: Option<Proposal>,
+    pub own: Vec<Held>,
 }
 
 #[data]
@@ -60,6 +62,7 @@ pub struct Shelf {
     pub senders: Vec<Named>,
     pub kinds: Vec<Named>,
     pub tags: Vec<Named>,
+    pub fields: Vec<OwnField>,
     pub views: Vec<Kept>,
     pub rules: Vec<Workflow>,
     pub desk: Option<Inbox>,
@@ -88,6 +91,7 @@ pub fn screen(wanted: Wanted) -> Result<Answer> {
         senders,
         kinds,
         tags,
+        fields: fields(&person)?,
         views: views(&person)?,
         rules: rules(&person)?,
         desk: desk(&person)?,
@@ -159,6 +163,7 @@ fn rows(
     .bind(Json(ids.clone()))
     .rows()?;
     let mut told = about(&ids)?;
+    let mut own = held(&ids)?;
     let rows = hits.into_iter().map(|hit| Row {
         tags: tagged
             .iter()
@@ -172,6 +177,7 @@ fn rows(
         passage: found.remove(&hit.paper),
         about: told.remove(&hit.id).unwrap_or_default(),
         filing: filed.remove(&hit.id),
+        own: own.remove(&hit.id).unwrap_or_default(),
         id: hit.id,
         file: hit.file,
         look: look_of(&hit.name),
