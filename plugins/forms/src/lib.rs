@@ -1,8 +1,9 @@
+pub mod answer;
 mod change;
 mod editing;
 mod forms;
 mod language;
-mod paper;
+pub mod paper;
 mod pictures;
 mod rights;
 mod screens;
