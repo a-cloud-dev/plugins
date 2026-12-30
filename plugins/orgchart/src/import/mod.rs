@@ -56,13 +56,14 @@ pub fn take(reach: &Reach) -> Result<Import> {
     let file = sent
         .first()
         .ok_or_else(|| refuse("Choose a file first", "Wähle zuerst eine Datei"))?;
-    heads::rows(read::cells(file)?)?;
-    file.keep()?;
+    let cells = read::cells(file)?;
+    let kept = read::kept(file, &cells)?;
+    heads::rows(cells)?;
     Import::insert(NewImport {
         chart: reach.chart.id,
         person: reach.me.id.clone(),
         name: text::cut(&file.name, 200),
-        blob: file.id.clone(),
+        blob: kept.id,
         step: String::new(),
         taken: 0,
         made_at: Timestamp::now(),

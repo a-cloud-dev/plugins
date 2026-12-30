@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::io::{self, Cursor, Read};
 
-use acloud::blobs::Blob;
+use acloud::blobs::{self, Blob};
 use acloud::prelude::*;
 use calamine::{Data, Reader, Xlsx, open_workbook_from_rs};
 use zip::ZipArchive;
@@ -14,9 +14,10 @@ const MOST_BYTES: u64 = 8 * 1024 * 1024;
 const MOST_TEXT: usize = 2_500_000;
 const MOST_CELL: usize = 700;
 const MOST_COLUMNS: usize = 100;
-const MOST_UNPACKED: u64 = 24 * 1024 * 1024;
+const MOST_UNPACKED: u64 = 5 * 1024 * 1024;
 const MOST_PARTS: usize = 1_000;
-const MOST_CELLS: usize = 600_000;
+const MOST_CELLS: usize = 40_000;
+const TABLE: &str = "text/x-orgchart-table";
 const ZIP: &[u8] = b"PK\x03\x04";
 const OLD_EXCEL: &[u8] = &[0xD0, 0xCF, 0x11, 0xE0];
 
@@ -50,7 +51,27 @@ pub fn cells(file: &Blob) -> Result<Cells> {
             "Die Datei ist größer als 8 MB",
         ));
     }
+    if file.media_type == TABLE {
+        return table(&decoded(&file.bytes()?), b',');
+    }
     of_bytes(&file.bytes()?)
+}
+
+pub fn kept(file: &Blob, cells: &Cells) -> Result<Blob> {
+    if !file.bytes()?.starts_with(ZIP) {
+        file.keep()?;
+        return Ok(file.clone());
+    }
+    let mut writer = csv::WriterBuilder::new()
+        .flexible(true)
+        .from_writer(Vec::new());
+    for row in cells {
+        writer.write_record(row).map_err(|_| unreadable())?;
+    }
+    let bytes = writer.into_inner().map_err(|_| unreadable())?;
+    let kept = blobs::store(&file.name, TABLE, &bytes)?;
+    kept.keep()?;
+    Ok(kept)
 }
 
 pub fn of_bytes(bytes: &[u8]) -> Result<Cells> {
@@ -63,7 +84,8 @@ pub fn of_bytes(bytes: &[u8]) -> Result<Cells> {
     let found = if bytes.starts_with(ZIP) {
         workbook(bytes)?
     } else {
-        table(&decoded(bytes))?
+        let text = decoded(bytes);
+        table(&text, delimiter(&text))?
     };
     if found.len() > MOST_SEATS + 1 {
         return Err(too_long());
@@ -92,11 +114,11 @@ fn delimiter(text: &str) -> u8 {
     best.unwrap_or(b',')
 }
 
-fn table(text: &str) -> Result<Cells> {
+fn table(text: &str, delimiter: u8) -> Result<Cells> {
     let mut reader = csv::ReaderBuilder::new()
         .has_headers(false)
         .flexible(true)
-        .delimiter(delimiter(text))
+        .delimiter(delimiter)
         .from_reader(text.as_bytes());
     let mut found = Cells::new();
     for record in reader.records() {
@@ -127,6 +149,9 @@ fn check_size(bytes: &[u8]) -> Result<()> {
     let mut room = MOST_UNPACKED;
     for at in 0..parts.len() {
         let part = parts.by_index(at).map_err(|_| unreadable())?;
+        if part.name().starts_with("xl/media/") {
+            continue;
+        }
         if part.size() > room {
             return Err(too_large());
         }

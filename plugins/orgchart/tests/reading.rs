@@ -94,6 +94,29 @@ fn workbook(sheet: impl Fn(&mut dyn Write)) -> Vec<u8> {
     book.finish().expect("a workbook").into_inner()
 }
 
+#[test]
+fn a_workbook_with_more_cells_than_one_request_can_read_is_refused() {
+    let wide = |rows: u32| {
+        workbook(|to| {
+            for at in 1..=rows {
+                let cells: String = (b'A'..=b'T')
+                    .map(|column| cell(&format!("{}{at}", char::from(column)), "Name"))
+                    .collect();
+                to.write_all(row(at, &cells).as_bytes()).expect("written");
+            }
+        })
+    };
+    assert_eq!(
+        read::of_bytes(&wide(1_900)).map(|rows| rows.len()).ok(),
+        Some(1_900)
+    );
+    let why = read::of_bytes(&wide(2_100))
+        .expect_err("too large")
+        .message()
+        .to_string();
+    assert!(why.contains("CSV"), "{why}");
+}
+
 fn cell(at: &str, words: &str) -> String {
     format!(r#"<c r="{at}" t="inlineStr"><is><t>{words}</t></is></c>"#)
 }

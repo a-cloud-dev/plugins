@@ -168,6 +168,19 @@ fn a_file_left_lying_is_let_go_after_a_day() {
 }
 
 #[test]
+fn a_workbook_is_read_once_and_kept_as_a_plain_table() {
+    let mut kit = Kit::start();
+    kit.bring("firma.xlsx", WORKBOOK);
+    let kept: acloud::Result<Vec<u8>> = kit.app.run(|| {
+        let row: Option<(String,)> =
+            acloud::db::statement(r#"SELECT "blob" FROM "import""#).one()?;
+        acloud::blobs::get(&row.unwrap_or_default().0)?.bytes()
+    });
+    let kept = kept.expect("the table");
+    assert!(!kept.starts_with(b"PK") && kept.contains(&b','));
+}
+
+#[test]
 fn a_row_never_lands_on_another_account_of_the_same_name() {
     let mut kit = Kit::start();
     let seat = kit.account("2", "Mechanic", None);
