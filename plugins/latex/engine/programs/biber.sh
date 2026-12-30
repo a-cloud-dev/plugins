@@ -35,3 +35,4 @@ rm -f perl slim.js slim.wasm
 make perl EMPERL_OUTPUT=slim.js \
   EMPERL_LINK_FLAGS="-O2 -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=biber -sENVIRONMENT=worker,node --pre-js /recipe/browser_prerun.js"
 cp slim.js slim.wasm /build/
+chmod -R a+rX /build
