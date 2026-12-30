@@ -102,7 +102,7 @@ fn a_deleted_file_and_its_text_are_gone_at_once() -> acloud::Result<()> {
 }
 
 #[test]
-fn a_folder_taken_back_leaves_nothing() -> acloud::Result<()> {
+fn a_folder_taken_back_shows_nothing_and_keeps_no_word() -> acloud::Result<()> {
     let mut app = started()?;
     let folder = folder_with(&mut app, &[("power.pdf", LETTER)])?;
 
@@ -111,7 +111,8 @@ fn a_folder_taken_back_leaves_nothing() -> acloud::Result<()> {
     app.deliver_file_events()?;
     let left = app.run(|| {
         acloud::db::statement(
-            r#"SELECT (SELECT count(*) FROM "paper"), (SELECT count(*) FROM "source")"#,
+            r#"SELECT (SELECT count(*) FROM "sheet"), (SELECT count(*) FROM "paper"
+                   WHERE "facts" IS NOT NULL OR "traits" IS NOT NULL OR "print" IS NOT NULL)"#,
         )
         .one::<(i64, i64)>()
     })?;

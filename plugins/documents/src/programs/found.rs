@@ -6,7 +6,7 @@ use acloud::serde_json::to_value;
 use super::filter::Filter;
 use crate::format::parted;
 use crate::shelf::{mine, said};
-use crate::source::{fresh, is_missing, lose};
+use crate::source::{fresh, is_gone, is_missing, lose};
 
 const MOST_WORDS: usize = 8;
 
@@ -181,7 +181,8 @@ pub fn still_there(found: Vec<Found>) -> Result<Vec<Found>> {
     for one in found {
         match files::get(&one.file) {
             Ok(_) => seen.push(one),
-            Err(error) if is_missing(&error) => gone.push((one.id, one.file)),
+            Err(error) if is_gone(&error) => gone.push((one.id, one.file)),
+            Err(error) if is_missing(&error) => {}
             Err(error) => return Err(error),
         }
     }

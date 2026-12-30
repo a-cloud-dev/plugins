@@ -1,5 +1,9 @@
+use std::collections::BTreeSet;
+
 use super::pack::{Pack, Seen, told, walk};
 use crate::pdf::Trouble;
+
+const MOST_EDGE: usize = 64 * 1024;
 
 #[derive(Default)]
 struct Page {
@@ -60,17 +64,18 @@ fn plain(bytes: &[u8]) -> Result<Vec<String>, Trouble> {
 }
 
 fn edges(pack: &mut Pack, start: &str) -> Result<String, Trouble> {
-    let mut lines: Vec<String> = Vec::new();
+    let (mut text, mut known) = (String::new(), BTreeSet::new());
     for name in pack.names(start) {
         for page in plain(&pack.part(&name)?)? {
             for line in page.lines().filter(|line| !line.trim().is_empty()) {
-                if !lines.iter().any(|known| known == line) {
-                    lines.push(line.to_owned());
+                if text.len() + line.len() < MOST_EDGE && known.insert(line.to_owned()) {
+                    text.push_str(line);
+                    text.push('\n');
                 }
             }
         }
     }
-    Ok(lines.iter().map(|line| format!("{line}\n")).collect())
+    Ok(text)
 }
 
 pub fn read(pack: &mut Pack) -> Result<Vec<String>, Trouble> {

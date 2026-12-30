@@ -1,10 +1,11 @@
 import { useAct, useEffect, useState, useVisit } from '@a-cloud/ui'
-import { get, type Shelf, type Wanted } from '../generated.ts'
+import { get, post, type Shelf, type Wanted } from '../generated.ts'
 import { queryOf } from './wanted.ts'
 
 const PAUSE = 4000
-const FRESH = ['rows', 'total', 'state', 'checking', 'folders', 'senders', 'kinds', 'tags', 'fields', 'rules', 'filing', 'desk']
+const FRESH = ['rows', 'total', 'state', 'checking', 'full', 'folders', 'senders', 'kinds', 'tags', 'fields', 'rules', 'filing', 'desk']
 
+export type Undo = { what: 'confirmed' | 'aside' | 'changed'; ids: number[]; at: number; past?: number }
 export type Browsing = ReturnType<typeof useShelf>
 
 export function useShelf({ wanted, state, checking }: Shelf) {
@@ -12,6 +13,7 @@ export function useShelf({ wanted, state, checking }: Shelf) {
   const act = useAct()
   const [chosen, setChosen] = useState<string[]>([])
   const [open, setOpen] = useState<number | null>(wanted.one)
+  const [undo, setUndo] = useState<Undo | null>(null)
   const isBusy = state.waiting > 0 || state.looking || state.ordering || checking
 
   const show = (next: Wanted) => {
@@ -21,11 +23,20 @@ export function useShelf({ wanted, state, checking }: Shelf) {
   const narrow = (changes: Partial<Wanted>) => show({ ...wanted, part: null, one: null, ...changes })
   const seek = (words: string) => void visit('get', get('/'), queryOf({ ...wanted, words, part: null, one: null }), { background: true })
 
+  const change = async (path: '/fields' | '/tags' | '/values', ids: number[], more: Record<string, unknown>): Promise<boolean> => {
+    if (ids.length < 2) return act.run('post', post(path), { ids, ...more })
+    const past = await act.ask<number>('post', post(path), { ids, ...more })
+    if (past === undefined) return false
+    setUndo({ what: 'changed', ids, at: Date.now(), past })
+    await visit('get', get('/'), queryOf(wanted), { only: FRESH, background: true })
+    return true
+  }
+
   useEffect(() => {
     if (!isBusy) return
     const timer = setInterval(() => void visit('get', get('/'), queryOf(wanted), { only: FRESH, background: true }), PAUSE)
     return () => clearInterval(timer)
   }, [isBusy, JSON.stringify(wanted)])
 
-  return { act, chosen, setChosen, open, setOpen, show, narrow, seek, isBusy }
+  return { undo, setUndo, change, act, chosen, setChosen, open, setOpen, show, narrow, seek, isBusy }
 }

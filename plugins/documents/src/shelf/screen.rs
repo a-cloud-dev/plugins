@@ -16,7 +16,7 @@ use crate::format::{Look, look as look_of};
 use crate::inbox::{Inbox, desk};
 use crate::own::{Held, OwnField, fields, held};
 use crate::rules::{Workflow, rules};
-use crate::source::{is_missing, look, look_again};
+use crate::source::{is_full, is_gone, is_missing, look, look_again};
 use crate::words::Words;
 
 const MOST_PLACES: i64 = 1_000;
@@ -58,6 +58,7 @@ pub struct Shelf {
     pub shown: i64,
     pub state: State,
     pub checking: bool,
+    pub full: bool,
     pub folders: Vec<Folder>,
     pub senders: Vec<Named>,
     pub kinds: Vec<Named>,
@@ -87,6 +88,7 @@ pub fn screen(wanted: Wanted) -> Result<Answer> {
         shown: SHOWN,
         state: state(&person)?,
         checking,
+        full: is_full(&person)?,
         folders: folders(&person)?,
         senders,
         kinds,
@@ -109,31 +111,51 @@ pub fn screen(wanted: Wanted) -> Result<Answer> {
 
 type Entries = BTreeMap<String, Entry>;
 
+fn put_away(person: &str, gone: Vec<i64>, closed: Vec<i64>) -> Result<()> {
+    if !gone.is_empty() {
+        statement(
+            r#"UPDATE "document" SET "place" = 0, "lost" = $3 WHERE "person" = $1
+               AND "id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)"#,
+        )
+        .bind(person.to_owned())
+        .bind(Json(gone))
+        .bind(Timestamp::now())
+        .execute()?;
+        look_again()?;
+    }
+    if !closed.is_empty() {
+        statement(
+            r#"UPDATE "place" SET "mixed" = true, "checked" = $3, "asked" = $4
+               WHERE "person" = $1 AND "id" IN (SELECT d."place" FROM "document" d WHERE d."id" IN
+                   (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e))"#,
+        )
+        .bind(person.to_owned())
+        .bind(Json(closed))
+        .bind(Timestamp::from_unix_seconds(0))
+        .bind(Timestamp::now())
+        .execute()?;
+    }
+    Ok(())
+}
+
 fn seen(person: &str, wanted: &Wanted, words: &Words) -> Result<(Vec<Hit>, Entries)> {
     let hits = find(person, wanted, words)?;
     let mut entries = Entries::new();
-    let mut gone = Vec::new();
+    let (mut gone, mut closed) = (Vec::new(), Vec::new());
     for hit in &hits {
         match files::get(&hit.file) {
             Ok(entry) => {
                 entries.insert(hit.file.clone(), entry);
             }
-            Err(error) if is_missing(&error) => gone.push(hit.id),
+            Err(error) if is_gone(&error) => gone.push(hit.id),
+            Err(error) if is_missing(&error) => closed.push(hit.id),
             Err(error) => return Err(error),
         }
     }
-    if gone.is_empty() {
+    if gone.is_empty() && closed.is_empty() {
         return Ok((hits, entries));
     }
-    statement(
-        r#"UPDATE "document" SET "place" = 0, "lost" = $3 WHERE "person" = $1
-           AND "id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)"#,
-    )
-    .bind(person.to_owned())
-    .bind(Json(gone))
-    .bind(Timestamp::now())
-    .execute()?;
-    look_again()?;
+    put_away(person, gone, closed)?;
     let mut hits = find(person, wanted, words)?;
     hits.retain(|hit| entries.contains_key(&hit.file));
     Ok((hits, entries))
@@ -197,7 +219,7 @@ fn folders(person: &str) -> Result<Vec<Folder>> {
     let rows: Vec<(i64, i64, String, bool)> = statement(
         r#"SELECT p."id", p."source", p."name", p."folder" = s."folder" FROM "place" p
            JOIN "source" s ON s."id" = p."source"
-           WHERE p."person" = $1 AND (p."folder" = s."folder" OR NOT p."mixed" OR p."checked" > $2)
+           WHERE p."person" = $1 AND NOT s."is_out" AND (NOT p."mixed" OR p."checked" > $2)
            ORDER BY s."name", s."id", p."name" LIMIT $3"#,
     )
     .bind(person.to_owned())

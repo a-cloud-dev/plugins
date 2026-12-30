@@ -10,6 +10,8 @@ import type { Queue } from './useQueue.ts'
 import type { Browsing } from './useShelf.ts'
 import { NOTHING } from './wanted.ts'
 
+const AGAIN = ['stopped', 'pages', 'damaged']
+
 type Read = { pages: { number: number; text: string; unread: boolean }[]; more: number | null }
 function Reading({ row, browsing }: { row: Row; browsing: Browsing }) {
   const t = useT()
@@ -46,7 +48,14 @@ export function About({ row, shelf, browsing, queue }: Shown) {
   const isOpen = isInbox || row.about.proposed.length > 0
   return (
     <Stack gap={4}>
-      {trouble ? <Callout tone={row.state === 'failed' || row.reason ? 'warning' : 'info'}>{trouble}</Callout> : null}
+      {trouble ? (
+        <Callout tone={row.state === 'failed' || row.reason ? 'warning' : 'info'}>
+          <Line gap={2} wrap>
+            {trouble}
+            {AGAIN.some((one) => one === row.reason) ? <Button onPress={() => void browsing.act.run('post', post('/again'), { ids: [row.id] })}>{t('again')}</Button> : null}
+          </Line>
+        </Callout>
+      ) : null}
       {row.copies > 1 ? (
         <Callout tone="info">
           <Line gap={2} wrap>

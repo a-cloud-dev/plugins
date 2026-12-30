@@ -1,4 +1,4 @@
-import { Button, DropArea, Empty, FilePicker, Page, ProgressBar, Stack, Text, Toast, useFormat, useNarrow, useRemember, useState, useT } from '@a-cloud/ui'
+import { Button, Callout, DropArea, Empty, FilePicker, Page, ProgressBar, Stack, Text, Toast, useFormat, useNarrow, useRemember, useState, useT } from '@a-cloud/ui'
 import { post, type Shelf as Props } from '../generated.ts'
 import { Camera } from './Camera.tsx'
 import { Chosen } from './Chosen.tsx'
@@ -85,6 +85,7 @@ export function Shelf(given: Props) {
   return (
     <Page title={title} fill={isInbox && (!isNarrow || row !== undefined)} search={{ placeholder: t('search'), value: wanted.words }} onSearch={seek} onSearchChange={seek}>
       <Side isChecking={row !== undefined} shelf={shelf} browsing={browsing} uploads={uploads} onAdd={() => setAdding(true)} />
+      {shelf.full ? <Callout tone="warning">{t('full')}</Callout> : null}
       <DropArea label={t('upload.drop')} accept={FILES} onDrop={uploads.take} />
       {folders.length === 0 ? (
         <Empty icon="folder" title={t('start')} body={t('start.text')}>

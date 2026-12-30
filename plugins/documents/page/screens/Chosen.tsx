@@ -24,7 +24,7 @@ function OwnSetting({ shelf, browsing, onClose }: { shelf: Shelf; browsing: Brow
   const field = fields.find((one) => one.id === id)
   const text = read(field, value)
   const set = async () => {
-    if (await browsing.act.run('post', post('/values'), { ids: browsing.chosen.map(Number), field: id ?? 0, text: text ?? '' })) onClose()
+    if (await browsing.change('/values', browsing.chosen.map(Number), { field: id ?? 0, text: text ?? '' })) onClose()
   }
   const choose = (next: string) => {
     setId(Number(next))
@@ -50,7 +50,7 @@ export function Chosen({ shelf, browsing, queue, resting }: { shelf: Shelf; brow
   const label = WAYS.find(({ what }) => what === asking)?.label
   const set = async () => {
     const ids = chosen.map(Number)
-    const done = asking === 'tag' ? act.run('post', post('/tags'), { ids, tag: name, on: true }) : act.run('post', post('/fields'), { ids, fields: { [String(asking)]: name } })
+    const done = asking === 'tag' ? browsing.change('/tags', ids, { tag: name, on: true }) : browsing.change('/fields', ids, { fields: { [String(asking)]: name } })
     if (await done) setAsking(null)
   }
   const bringBack = async () => {

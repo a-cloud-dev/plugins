@@ -1,5 +1,5 @@
 {
-  "migration": 9,
+  "migration": 10,
   "floor": 0,
   "tables": [
     {
@@ -676,6 +676,35 @@
       ]
     },
     {
+      "name": "past",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "made",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "held",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
       "name": "place",
       "columns": [
         {
@@ -763,6 +792,14 @@
           "name": "others",
           "type": "i64",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "asked",
+          "type": "timestamp",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null
@@ -1176,6 +1213,14 @@
           "name": "since",
           "type": "timestamp",
           "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "is_out",
+          "type": "bool",
+          "nullable": false,
           "unique": false,
           "index": false,
           "references": null

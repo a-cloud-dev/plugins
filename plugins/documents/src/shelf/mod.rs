@@ -4,6 +4,7 @@ mod labels;
 mod list;
 mod nested;
 mod passage;
+mod past;
 mod pointed;
 mod screen;
 mod text;
@@ -22,6 +23,7 @@ pub use list::{count, find, state};
 pub(crate) use list::{mine, said, worded};
 pub use nested::{Shape, make_tag, shape_tag, with_inner};
 pub use passage::passages;
+pub use past::{Was, bring_past, changed, keep_past};
 pub use pointed::{Pointed, pointed};
 pub use screen::{Shelf, screen};
 #[cfg(feature = "assistants")]

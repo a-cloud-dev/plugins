@@ -1,5 +1,7 @@
+mod gone;
 mod heard;
 mod mine;
+mod out;
 mod walk;
 
 use std::time::Duration;
@@ -12,9 +14,11 @@ use crate::folded::folded;
 use crate::format::{self, Format};
 use crate::parts;
 
-pub use heard::{changed, person_gone, removed, withdrawn};
+pub use gone::{is_gone, is_missing, lose, lose_file, tidy};
+pub use heard::{changed, person_gone, removed};
 pub use mine::{fresh, look};
-pub use walk::{is_missing, keep_all, lose, next, put_off, soon, walk};
+pub use out::take_out;
+pub use walk::{is_full, keep_all, next, put_off, soon, walk};
 
 pub const FOLDERS: &str = "folders";
 pub const PAPERS: &str = "papers";
@@ -39,48 +43,40 @@ pub fn add(folder: &str) -> Result<Added> {
     if !entry.is_folder() {
         return Err(Error::invalid("choose a folder"));
     }
-    let known = statement(r#"SELECT count(*) FROM "place" WHERE "person" = $1 AND "folder" = $2"#)
-        .bind(person.clone())
-        .bind(entry.id.clone())
-        .one::<(i64,)>()?;
+    let known = statement(
+        r#"SELECT count(*) FROM "place" p JOIN "source" s ON s."id" = p."source"
+           WHERE p."person" = $1 AND p."folder" = $2 AND NOT s."is_out""#,
+    )
+    .bind(person.clone())
+    .bind(entry.id.clone())
+    .one::<(i64,)>()?;
     if known.is_some_and(|(count,)| count > 0) {
+        look_again()?;
         return Ok(Added::Known);
     }
     let source = statement(
         r#"INSERT INTO "source" ("person", "folder", "name", "run", "is_open", "due")
-           VALUES ($1, $2, $3, 0, false, $4) RETURNING "id""#,
+           VALUES ($1, $2, $3, 0, false, $4)
+           ON CONFLICT ("person", "folder") DO UPDATE SET "is_out" = false, "is_open" = false,
+               "due" = excluded."due", "walked" = NULL, "since" = NULL
+           RETURNING "id", "run""#,
     )
     .bind(person.clone())
     .bind(entry.id.clone())
     .bind(entry.name.clone())
     .bind(Timestamp::now())
-    .one::<(i64,)>()?;
-    if let Some((source,)) = source {
+    .one::<(i64, i64)>()?;
+    if let Some((source, run)) = source {
         let place = walk::Found {
             source,
             person: &person,
             parent: None,
-            run: 0,
+            run,
         };
         place.keep(&entry, &entry.name)?;
     }
     parts::tell(FOLDERS, "")?;
     Ok(Added::New)
-}
-
-pub fn drop_source(source: i64, person: &str) -> Result<()> {
-    statement(
-        r#"DELETE FROM "document" USING "place" WHERE "place"."id" = "document"."place"
-           AND "place"."source" = $1 AND "document"."person" = $2"#,
-    )
-    .bind(source)
-    .bind(person.to_owned())
-    .execute()?;
-    statement(r#"DELETE FROM "source" WHERE "id" = $1 AND "person" = $2"#)
-        .bind(source)
-        .bind(person.to_owned())
-        .execute()?;
-    drop_unheld()
 }
 
 pub fn drop_unheld() -> Result<()> {
@@ -93,7 +89,7 @@ pub fn drop_unheld() -> Result<()> {
 }
 
 pub fn look_again() -> Result<()> {
-    statement(r#"UPDATE "source" SET "due" = least("due", $1)"#)
+    statement(r#"UPDATE "source" SET "due" = least("due", $1) WHERE NOT "is_out""#)
         .bind(Timestamp::now().plus(SOON))
         .execute()?;
     parts::tell(FOLDERS, "")
@@ -110,7 +106,7 @@ fn is_read(entry: &Entry) -> bool {
 fn keep_paper(entry: &Entry, person: &str) -> Result<Option<i64>> {
     let kept = statement(
         r#"WITH "old" AS (UPDATE "document" SET "changed" = $8 FROM "paper" w
-               WHERE w."id" = "document"."paper" AND w."file" = $1 AND w."version" <> $2)
+               WHERE w."id" = "document"."paper" AND w."file" = $1 AND w."version" NOT IN ($2, ''))
            INSERT INTO "paper" ("file", "version", "name", "folded", "size", "changed",
                                 "state", "turn", "due", "tries", "pages", "wordless")
            VALUES ($1, $2, $3, $4, $5, $6, 'waiting',

@@ -2,8 +2,8 @@ use acloud::db::statement;
 use acloud::files::{self, Node};
 use acloud::prelude::*;
 
-use super::walk::is_missing;
-use super::{PAPERS, drop_source, drop_unheld, is_read, keep_paper, look_again, never};
+use super::gone::{is_gone, is_missing, lose_file, lose_places};
+use super::{PAPERS, drop_unheld, is_read, keep_paper, look_again, never};
 use crate::parts;
 
 pub fn changed(node: &Node) -> Result<()> {
@@ -23,7 +23,8 @@ pub fn changed(node: &Node) -> Result<()> {
                 parts::tell(PAPERS, "")?;
             }
             Ok(_) => return removed(node),
-            Err(error) if is_missing(&error) => return removed(node),
+            Err(error) if is_gone(&error) => return removed(node),
+            Err(error) if is_missing(&error) => {}
             Err(error) => return Err(error),
         }
     }
@@ -31,52 +32,34 @@ pub fn changed(node: &Node) -> Result<()> {
 }
 
 pub fn removed(node: &Node) -> Result<()> {
-    statement(r#"UPDATE "place" SET "checked" = $1 WHERE "mixed""#)
+    statement(r#"UPDATE "place" SET "checked" = $1, "asked" = NULL WHERE "mixed""#)
         .bind(never())
         .execute()?;
-    let is_gone = match files::get(node.id()) {
+    let has_gone = match files::get(node.id()) {
         Ok(entry) => !entry.is_folder() && !is_read(&entry),
-        Err(error) if is_missing(&error) => true,
+        Err(error) if is_missing(&error) => is_gone(&error),
         Err(error) => return Err(error),
     };
     match node {
-        Node::File(file) if is_gone => {
-            statement(r#"DELETE FROM "paper" WHERE "file" = $1"#)
-                .bind(file.clone())
-                .execute()?;
-        }
-        Node::Folder(folder) if is_gone => folder_gone(folder)?,
+        Node::File(file) if has_gone => lose_file(file)?,
+        Node::Folder(folder) if has_gone => folder_gone(folder)?,
         _ => {}
     }
     look_again()
 }
 
 fn folder_gone(folder: &str) -> Result<()> {
-    statement(
+    let inside: Vec<(i64,)> = statement(
         r#"WITH RECURSIVE "inside" AS (
                SELECT "id", "person", "folder" FROM "place" WHERE "folder" = $1
                UNION
                SELECT p."id", p."person", p."folder" FROM "place" p
                JOIN "inside" i ON i."folder" = p."parent" AND i."person" = p."person")
-           DELETE FROM "document" WHERE "place" IN (SELECT "id" FROM "inside")"#,
+           SELECT "id" FROM "inside""#,
     )
     .bind(folder.to_owned())
-    .execute()?;
-    drop_unheld()
-}
-
-pub fn withdrawn(node: &Node) -> Result<()> {
-    removed(node)?;
-    let held = statement(r#"SELECT "id", "person" FROM "source" WHERE "folder" = $1"#)
-        .bind(node.id().to_owned())
-        .rows::<(i64, String)>()?;
-    if held.is_empty() || files::get(node.id()).is_ok() {
-        return Ok(());
-    }
-    for (source, person) in held {
-        drop_source(source, &person)?;
-    }
-    Ok(())
+    .rows()?;
+    lose_places(&inside.into_iter().map(|(place,)| place).collect::<Vec<_>>())
 }
 
 pub fn person_gone(person: &str) -> Result<()> {

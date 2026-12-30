@@ -3,7 +3,7 @@ use acloud::prelude::*;
 use crate::facts::Facts;
 use crate::inbox::Before;
 use crate::own::Choice;
-use crate::shelf::Wanted;
+use crate::shelf::{Wanted, Was};
 
 #[derive(Table)]
 #[table(unique(person, folder))]
@@ -19,6 +19,7 @@ pub struct Source {
     pub due: Timestamp,
     pub walked: Option<Timestamp>,
     pub since: Option<Timestamp>,
+    pub is_out: bool,
 }
 
 #[derive(Table)]
@@ -39,6 +40,17 @@ pub struct Place {
     pub mixed: bool,
     pub checked: Timestamp,
     pub others: i64,
+    pub asked: Option<Timestamp>,
+}
+
+#[derive(Table)]
+pub struct Past {
+    pub id: Id,
+    #[person(goes)]
+    #[unique]
+    pub person: String,
+    pub made: Timestamp,
+    pub held: Json<Vec<Was>>,
 }
 
 #[derive(Table)]

@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use acloud::ErrorKind;
@@ -5,6 +6,8 @@ use acloud::db::statement;
 use acloud::files::{self, Entry};
 use acloud::prelude::*;
 
+use super::gone::{hide, is_gone, lose, lose_places, tidy};
+use super::out::is_mixed;
 use super::{FOLDERS, MOST_DOCUMENTS, PAPERS, SOON, is_read, keep_paper, never};
 use crate::inbox::{arrived, is_other};
 use crate::parts;
@@ -40,7 +43,7 @@ impl Found<'_> {
         .bind(never())
         .execute()?;
         statement(
-            r#"UPDATE "place" SET "mixed" = true, "checked" = $3
+            r#"UPDATE "place" SET "mixed" = true, "checked" = $3, "asked" = NULL
                WHERE "folder" = $1 AND "person" <> $2 AND NOT "mixed""#,
         )
         .bind(folder.id.clone())
@@ -79,7 +82,7 @@ pub fn next() -> Result<Option<i64>> {
         r#"UPDATE "source" SET "is_open" = true,
                "run" = "run" + CASE WHEN "is_open" THEN 0 ELSE 1 END,
                "due" = CASE WHEN "is_open" THEN "due" ELSE $2 END
-           WHERE "id" = (SELECT "id" FROM "source" WHERE "is_open" OR "due" <= $1
+           WHERE "id" = (SELECT "id" FROM "source" WHERE NOT "is_out" AND ("is_open" OR "due" <= $1)
                          ORDER BY "is_open" DESC, "due", "id" LIMIT 1 FOR UPDATE SKIP LOCKED)
            RETURNING "id""#,
     )
@@ -123,14 +126,12 @@ pub fn walk(source: i64) -> Result<()> {
     };
     let listing = match files::children(Some(&inner), after.as_deref(), PAGE) {
         Ok(listing) => listing,
-        Err(error) if is_missing(&error) && inner == folder => {
-            return super::drop_source(source, &person);
+        Err(error) if is_gone(&error) && inner == folder => return root_gone(source),
+        Err(error) if is_gone(&error) => {
+            return inner_gone(place);
         }
-        Err(error) if is_missing(&error) => {
-            return statement(r#"UPDATE "place" SET "run" = -1 WHERE "id" = $1"#)
-                .bind(place)
-                .execute()
-                .map(|_| ());
+        Err(error) if error.kind() == ErrorKind::Denied && inner != folder => {
+            return pass_by(source, place, run);
         }
         Err(error) => return Err(error),
     };
@@ -160,6 +161,50 @@ pub fn walk(source: i64) -> Result<()> {
     keep_all(&listing.entries, &person, (place, run))
 }
 
+fn inner_gone(place: i64) -> Result<()> {
+    statement(r#"UPDATE "place" SET "run" = -1 WHERE "id" = $1"#)
+        .bind(place)
+        .execute()
+        .map(|_| ())
+}
+
+fn root_gone(source: i64) -> Result<()> {
+    let places: Vec<(i64,)> = statement(r#"SELECT "id" FROM "place" WHERE "source" = $1"#)
+        .bind(source)
+        .rows()?;
+    lose_places(&places.into_iter().map(|(place,)| place).collect::<Vec<_>>())?;
+    hide(source)?;
+    statement(r#"UPDATE "source" SET "is_open" = false, "walked" = coalesce("walked", $2) WHERE "id" = $1"#)
+        .bind(source)
+        .bind(Timestamp::now())
+        .execute()?;
+    tidy()
+}
+
+fn pass_by(source: i64, place: i64, run: i64) -> Result<()> {
+    let passed: Vec<(i64,)> = statement(
+        r#"UPDATE "place" SET "run" = $3, "listed" = $3, "after" = NULL, "mixed" = true,
+               "asked" = NULL FROM "place" b
+           WHERE b."id" = $2 AND "place"."source" = $1
+             AND ("place"."id" = b."id" OR starts_with("place"."name", concat(b."name", ' / ')))
+           RETURNING "place"."id""#,
+    )
+    .bind(source)
+    .bind(place)
+    .bind(run)
+    .rows()?;
+    statement(
+        r#"UPDATE "document" SET "run" = $2
+           WHERE "place" IN (SELECT e::bigint FROM jsonb_array_elements_text($1) AS e)"#,
+    )
+    .bind(Json(
+        passed.into_iter().map(|(place,)| place).collect::<Vec<_>>(),
+    ))
+    .bind(run)
+    .execute()
+    .map(|_| ())
+}
+
 fn shown_name(place: i64, inner: &str, root: &str, name: &str) -> Result<String> {
     if inner == root {
         let shown = files::get(root).map_or_else(|_| name.to_owned(), |entry| entry.name);
@@ -178,32 +223,6 @@ fn shown_name(place: i64, inner: &str, root: &str, name: &str) -> Result<String>
     Ok(held.map(|(name,)| name).unwrap_or_default())
 }
 
-pub fn is_missing(error: &Error) -> bool {
-    matches!(error.kind(), ErrorKind::NotFound | ErrorKind::Denied)
-}
-
-fn is_mixed(folder: &str, parent: Option<&str>, person: &str) -> Result<bool> {
-    let granted = files::granted()?;
-    let granted: Vec<[String; 2]> = granted
-        .into_iter()
-        .map(|grant| [grant.folder.id, grant.person])
-        .collect();
-    let mixed = statement(
-        r#"SELECT EXISTS (SELECT 1 FROM "place" WHERE "folder" = $1 AND "person" <> $3)
-               OR EXISTS (SELECT 1 FROM "place" WHERE "folder" = $2 AND "person" = $3 AND "mixed")
-               OR EXISTS (SELECT 1 FROM "source" WHERE "person" <> $3 AND "walked" IS NULL)
-               OR EXISTS (SELECT 1 FROM jsonb_array_elements($4) AS g(pair)
-                          WHERE NOT EXISTS (SELECT 1 FROM "place" p
-                              WHERE p."folder" = g.pair->>0 AND p."person" = g.pair->>1))"#,
-    )
-    .bind(folder.to_owned())
-    .bind(parent.unwrap_or_default().to_owned())
-    .bind(person.to_owned())
-    .bind(Json(granted))
-    .one::<(bool,)>()?;
-    Ok(mixed.is_none_or(|(mixed,)| mixed))
-}
-
 pub fn others(entries: &[Entry]) -> i64 {
     let others = entries
         .iter()
@@ -212,21 +231,48 @@ pub fn others(entries: &[Entry]) -> i64 {
 }
 
 pub fn soon() -> Result<bool> {
-    let soon = statement(r#"SELECT EXISTS (SELECT 1 FROM "source" WHERE "due" < $1)"#)
-        .bind(Timestamp::now().plus(SOON).plus(SOON))
-        .one::<(bool,)>()?;
+    let soon =
+        statement(r#"SELECT EXISTS (SELECT 1 FROM "source" WHERE "due" < $1 AND NOT "is_out")"#)
+            .bind(Timestamp::now().plus(SOON).plus(SOON))
+            .one::<(bool,)>()?;
     Ok(soon.is_some_and(|(is_soon,)| is_soon))
 }
 
+fn known(entries: &[&Entry], person: &str) -> Result<BTreeSet<String>> {
+    let files: Vec<String> = entries.iter().map(|entry| entry.id.clone()).collect();
+    let known: Vec<(String,)> = statement(
+        r#"SELECT w."file" FROM "document" d JOIN "paper" w ON w."id" = d."paper"
+           WHERE d."person" = $1 AND w."file" IN (SELECT jsonb_array_elements_text($2))"#,
+    )
+    .bind(person.to_owned())
+    .bind(Json(files))
+    .rows()?;
+    Ok(known.into_iter().map(|(file,)| file).collect())
+}
+
+fn room(person: &str) -> Result<i64> {
+    let held =
+        statement(r#"SELECT count(*) FROM "document" WHERE "person" = $1 AND "lost" IS NULL"#)
+            .bind(person.to_owned())
+            .one::<(i64,)>()?;
+    Ok(MOST_DOCUMENTS - held.map_or(0, |(count,)| count))
+}
+
+pub fn is_full(person: &str) -> Result<bool> {
+    Ok(room(person)? <= 0)
+}
+
 pub fn keep_all(entries: &[Entry], person: &str, (place, run): (i64, i64)) -> Result<()> {
-    let held = statement(r#"SELECT count(*) FROM "document" WHERE "person" = $1"#)
-        .bind(person.to_owned())
-        .one::<(i64,)>()?;
-    let held = held.map_or(0, |(count,)| count);
+    let entries: Vec<&Entry> = entries.iter().filter(|entry| is_read(entry)).collect();
+    let known = known(&entries, person)?;
+    let mut room = room(person)?;
     let mut new = Vec::new();
-    for entry in entries.iter().filter(|entry| is_read(entry)) {
-        if held + new.len() as i64 >= MOST_DOCUMENTS {
-            break;
+    for entry in entries {
+        if !known.contains(&entry.id) {
+            if room <= 0 {
+                continue;
+            }
+            room -= 1;
         }
         let Some(paper) = keep_paper(entry, person)? else {
             continue;
@@ -257,7 +303,7 @@ fn finish(source: i64, person: &str, run: i64) -> Result<()> {
         r#"SELECT d."id", w."file" FROM "document" d
            JOIN "place" p ON p."id" = d."place" JOIN "paper" w ON w."id" = d."paper"
            WHERE p."source" = $1 AND d."person" = $2
-             AND (p."run" < $3 OR (d."run" < $3 AND NOT p."mixed")) LIMIT $4"#,
+             AND (p."run" < $3 OR d."run" < $3) LIMIT $4"#,
     )
     .bind(source)
     .bind(person.to_owned())
@@ -271,10 +317,6 @@ fn finish(source: i64, person: &str, run: i64) -> Result<()> {
         .bind(source)
         .bind(run)
         .execute()?;
-    statement(r#"DELETE FROM "document" WHERE "person" = $1 AND "place" = 0 AND "lost" < $2"#)
-        .bind(person.to_owned())
-        .bind(Timestamp::now().minus(DAY))
-        .execute()?;
     statement(
         r#"UPDATE "source" SET "is_open" = false, "walked" = $2,
                "since" = coalesce("since", $2) WHERE "id" = $1"#,
@@ -282,31 +324,6 @@ fn finish(source: i64, person: &str, run: i64) -> Result<()> {
     .bind(source)
     .bind(Timestamp::now())
     .execute()?;
-    super::drop_unheld()?;
+    tidy()?;
     parts::tell(FOLDERS, "")
-}
-
-pub fn lose(documents: &[(i64, String)]) -> Result<()> {
-    let mut is_elsewhere = false;
-    for (document, file) in documents {
-        match files::get(file) {
-            Ok(_) => {
-                is_elsewhere = true;
-                statement(r#"UPDATE "document" SET "place" = 0, "lost" = $2 WHERE "id" = $1"#)
-                    .bind(*document)
-                    .bind(Timestamp::now())
-                    .execute()?;
-            }
-            Err(error) if is_missing(&error) => {
-                statement(r#"DELETE FROM "document" WHERE "id" = $1"#)
-                    .bind(*document)
-                    .execute()?;
-            }
-            Err(error) => return Err(error),
-        }
-    }
-    if is_elsewhere {
-        super::look_again()?;
-    }
-    super::drop_unheld()
 }

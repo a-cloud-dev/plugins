@@ -12,6 +12,7 @@ use pack::Pack;
 
 const MOST_PAGES: usize = 500;
 const LONGEST: usize = 20_000;
+const MOST_TEXT: usize = 4 * 1024 * 1024;
 const LOCKED: &[u8] = b"\xD0\xCF\x11\xE0";
 
 pub fn read(bytes: Vec<u8>) -> Result<Vec<String>, Trouble> {
