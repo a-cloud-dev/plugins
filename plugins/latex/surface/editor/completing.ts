@@ -1,11 +1,12 @@
-import { snippet, snippetCompletion, type Completion, type CompletionContext, type CompletionResult, type CompletionSource } from '@codemirror/autocomplete'
+import { pickedCompletion, snippet, snippetCompletion, type Completion, type CompletionContext, type CompletionResult, type CompletionSource } from '@codemirror/autocomplete'
+import type { EditorView } from '@codemirror/view'
 import { doiIn } from '../core/source.ts'
 import type { Entry } from '../core/given.ts'
 import { CLASSES, ENVIRONMENTS, inside, PACKAGES, PLAIN, TAKING } from './known.ts'
 import type { Facts, Source } from './scan.ts'
 
 export type Elsewhere = Source & { words: string; project: string }
-export type Sourcing = { fetch: (file: string, doi: string) => void; elsewhere: (typed: string) => Promise<Elsewhere[]>; bring: (source: Elsewhere) => void }
+export type Sourcing = { fetch: (file: string, doi: string, at: number) => void; elsewhere: (typed: string) => Promise<Elsewhere[]>; bring: (source: Elsewhere) => void }
 export type Project = { facts: () => Facts[]; entries: () => readonly Entry[]; file?: string; hasDoi?: () => boolean; sourcing?: () => Sourcing | null }
 
 const FEW = 3
@@ -21,6 +22,22 @@ const COMMANDS: Completion[] = [
   ...PLAIN.map((name) => command(name, 0)),
   ...TAKING.map(([name, count]) => command(name, count, 1)),
 ]
+
+const CLOSED = /^[^\s{}\\,]*(?:\s*,\s*[^\s{}\\,]*)*\s*\}/
+const MOST_AHEAD = 2000
+
+export function choose(view: Pick<EditorView, 'state' | 'dispatch'>, completion: Completion, words: string, from: number, to: number): void {
+  const isClosed = CLOSED.test(view.state.sliceDoc(to, to + MOST_AHEAD))
+  const insert = isClosed ? words : `${words}}`
+  view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, scrollIntoView: true, userEvent: 'input.complete', annotations: pickedCompletion.of(completion) })
+}
+
+const choosing =
+  (words: string, then?: (from: number) => void): NonNullable<Completion['apply']> =>
+  (view, completion, from, to) => {
+    choose(view, completion, words, from, to)
+    then?.(from)
+  }
 
 const environment = (name: string): Completion => ({
   label: name,
@@ -59,7 +76,7 @@ export function sourcesFor(typed: string, sources: readonly Source[]): Completio
     const all = folded([key, author, title, year].join(' '))
     if (!words.every((word) => all.includes(word))) return []
     const start = folded(key).startsWith(folded(typed)) ? 0 : 1
-    return [{ start, option: { label: key, detail: [author.split(' and ')[0], year].filter(Boolean).join(' '), info: title, type: 'constant' } }]
+    return [{ start, option: { label: key, detail: [author.split(' and ')[0], year].filter(Boolean).join(' '), info: title, type: 'constant', apply: choosing(key) } }]
   })
   return unique(found.sort((one, other) => one.start - other.start).map(({ option }) => option))
 }
@@ -69,11 +86,7 @@ function fetched(typed: string, project: Project): Completion[] {
   const { file } = project
   const sourcing = project.hasDoi?.() ? project.sourcing?.() : null
   if (!doi || !file || !sourcing) return []
-  const apply: Completion['apply'] = (view, _, from, to) => {
-    view.dispatch({ changes: { from, to, insert: doi }, userEvent: 'input.complete' })
-    sourcing.fetch(file, doi)
-  }
-  return [{ label: doi, detail: 'doi.org', type: 'constant', apply }]
+  return [{ label: doi, detail: 'doi.org', type: 'constant', apply: choosing(doi, (at) => sourcing.fetch(file, doi, at)) }]
 }
 
 const citedIn = ({ state, pos }: CompletionContext): string | null => {
@@ -94,10 +107,7 @@ export function completingElsewhere(project: Project): CompletionSource {
       detail: [source.author.split(' and ')[0], source.year, `· ${source.project}`].filter(Boolean).join(' '),
       info: source.title,
       type: 'constant',
-      apply: (view, _, from, to) => {
-        view.dispatch({ changes: { from, to, insert: source.key }, userEvent: 'input.complete' })
-        sourcing.bring(source)
-      },
+      apply: choosing(source.key, () => sourcing.bring(source)),
     }))
     return { from: context.pos - typed.length, options, filter: false }
   }
@@ -129,7 +139,7 @@ export function completing(project: Project): CompletionSource {
       const found = shape.exec(before)
       if (!found) continue
       const typed = (found[1] ?? '').split(',').at(-1)?.trimStart() ?? ''
-      return { from: context.pos - typed.length, options: unique(options(context)), validFor: /^[^{},\\]*$/ }
+      return { from: context.pos - typed.length, options: unique(options(context)).map((option) => ({ apply: choosing(option.label), ...option })), validFor: /^[^{},\\]*$/ }
     }
     const typed = /\\[A-Za-z@]*$/.exec(before)
     if (!typed || (typed[0].length < FEW - 1 && !context.explicit && typed[0] !== '\\')) return null

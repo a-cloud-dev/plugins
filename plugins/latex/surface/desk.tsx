@@ -38,7 +38,7 @@ export default function draw(surface: SurfaceArea): void {
     surface.send('news', { words, undo: back !== undefined })
   }
   const around: Around = { work, runner, tell }
-  work.sourcing = { fetch: (file, doi) => void fetchSource(around, file, doi), elsewhere: (typed) => sourcesElsewhere(around, typed), bring: (source) => bringSource(around, source) }
+  work.sourcing = { fetch: (file, doi, at) => void fetchSource(around, file, doi, at), elsewhere: (typed) => sourcesElsewhere(around, typed), bring: (source) => bringSource(around, source) }
   surface.onFocus(work.focus)
   surface.onMessage(({ type, data }) => {
     if (type === 'undo') undo?.()

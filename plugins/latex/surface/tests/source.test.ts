@@ -1,6 +1,6 @@
 import { ChangeSet } from '@codemirror/state'
 import { expect, test } from 'vitest'
-import { keyFor, tidied } from '../core/source.ts'
+import { keyFor, keyOfDoi, tidied } from '../core/source.ts'
 import { bringSource, fetchSource, sourcesElsewhere } from '../ui/sourcing.ts'
 import { deskOf } from './desk.ts'
 
@@ -23,7 +23,7 @@ const CITED = 'see \\cite{knuth, 10.1038/171737a0}.'
 async function desk(role: string, files: Record<string, string>) {
   const made = await deskOf({ role, files, answer: (type) => (type === 'source' ? WATSON : null) })
   const id = made.work.at('main.tex')?.id ?? ''
-  return { ...made, id, get: () => fetchSource(made.around, id, '10.1038/171737a0') }
+  return { ...made, id, get: () => fetchSource(made.around, id, '10.1038/171737a0', files['main.tex']?.lastIndexOf('10.1038') ?? 0) }
 }
 
 test('the source goes into the list and its key into the text', async () => {
@@ -38,6 +38,23 @@ test('a source that is there already is not fetched again', async () => {
   await get()
   expect(words('main.tex')).toBe('see \\cite{knuth, own}.')
   expect(sent.filter(({ type }) => type === 'source')).toEqual([])
+})
+
+test('a source is only the same with the whole doi', () => {
+  const list = '@book{long,\n  doi = {10.1000/12},\n  note = {see 10.1000/1},\n}\n@book{own, title={x}, DOI = "https://doi.org/10.1000/1"}'
+  expect([keyOfDoi(list, '10.1000/1'), keyOfDoi(list, '10.1000/12'), keyOfDoi(list, '10.1000/2')]).toEqual(['own', 'long', null])
+})
+
+test('the key goes to the place that was chosen', async () => {
+  const twice = 'at 10.1038/171737a0 see \\cite{10.1038/171737a0}'
+  const { get, words } = await desk('edit', { 'main.tex': twice, 'a.bib': '' })
+  await get()
+  expect(words('main.tex')).toBe('at 10.1038/171737a0 see \\cite{watson1953}')
+})
+
+test('a value in quotes with unequal braces is refused', () => {
+  expect([tidied('@misc{x, title="a } b"}', []), tidied('@misc{x, title="a { b"}', [])]).toEqual([null, null])
+  expect(tidied('@misc{x, title="The {"}Old{"} Quay"}', [])?.words).toContain('{The {"}Old{"} Quay}')
 })
 
 test('without a list of sources it says what is missing', async () => {

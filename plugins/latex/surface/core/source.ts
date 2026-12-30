@@ -7,6 +7,17 @@ const MOST_KEY = 40
 
 export const doiIn = (typed: string): string | null => /^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)?(10\.[\d.]{4,}\/[^\s"<>\\^`{|}]+)$/i.exec(typed.trim())?.[1] ?? null
 
+const FIELD = /\bdoi\s*=\s*(?:\{([^{}]{1,500})\}|"([^"]{1,500})")/gi
+
+export function keyOfDoi(list: string, doi: string): string | null {
+  for (const { 1: braced, 2: quoted, index } of list.matchAll(FIELD)) {
+    if (doiIn(braced ?? quoted ?? '')?.toLowerCase() !== doi.toLowerCase()) continue
+    const key = [...list.slice(0, index).matchAll(/@\w+\s*\{\s*([^,\s{}]+)\s*,/g)].at(-1)?.[1]
+    if (key) return key
+  }
+  return null
+}
+
 const plain = (words: string): string => words.normalize('NFKD').replace(/[^A-Za-z0-9]/g, '').toLowerCase()
 
 export function keyFor(author: string, year: string, title: string): string {
@@ -25,6 +36,18 @@ function isNew(key: string, known: readonly string[]): string {
   }
 }
 
+function quoteEnd(source: string, from: number): number {
+  let depth = 0
+  for (let at = from; at < source.length; at += 1) {
+    const sign = source[at]
+    if (sign === '\\') at += 1
+    else if (sign === '{') depth += 1
+    else if (sign === '}' && (depth -= 1) < 0) return -1
+    else if (sign === '"' && depth === 0) return at
+  }
+  return -1
+}
+
 function fieldsIn(source: string, from: number): [string, string][] | null {
   const pairs = pairsIn(source)
   const fields: [string, string][] = []
@@ -35,7 +58,7 @@ function fieldsIn(source: string, from: number): [string, string][] | null {
     if (!found) return fields
     const start = next.lastIndex
     const sign = source[start]
-    const end = sign === '{' ? pairs.get(start) : sign === '"' ? source.indexOf('"', start + 1) : start + (/^[^,}]*/.exec(source.slice(start, start + 100))?.[0].length ?? 0)
+    const end = sign === '{' ? pairs.get(start) : sign === '"' ? quoteEnd(source, start + 1) : start + (/^[^,}]*/.exec(source.slice(start, start + 100))?.[0].length ?? 0)
     if (end === undefined || end < 0) return null
     fields.push([(found[1] ?? '').toLowerCase(), source.slice(sign === '{' || sign === '"' ? start + 1 : start, end).trim()])
     at = end + (sign === '{' || sign === '"' ? 1 : 0)

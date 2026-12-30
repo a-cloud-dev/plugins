@@ -1,10 +1,11 @@
 import { ChangeSet, Text } from '@codemirror/state'
 import { isRecord, text } from '../core/fields.ts'
-import { tidied } from '../core/source.ts'
+import { keyOfDoi, tidied } from '../core/source.ts'
 import { said, type Words } from '../core/words.ts'
 import type { Workspace } from '../core/workspace.ts'
 import type { Elsewhere } from '../editor/completing.ts'
 import { factsOf } from '../editor/scan.ts'
+import { hold, move, spots } from '../editor/spots.ts'
 import type { Around } from './around.ts'
 
 const NO_LIST: Words = ['Make a file for the sources first, such as sources.bib.', 'Leg zuerst eine Datei für die Quellen an, zum Beispiel quellen.bib.']
@@ -39,18 +40,23 @@ export function bringSource({ work, tell }: Pick<Around, 'work' | 'tell'>, { key
   tell(said([`${key} is in ${list.path} now.`, `${key} steht jetzt in ${list.path}.`], locale))
 }
 
-export async function fetchSource({ work, tell }: Pick<Around, 'work' | 'tell'>, file: string, doi: string): Promise<void> {
+export async function fetchSource({ work, tell }: Pick<Around, 'work' | 'tell'>, file: string, doi: string, at: number): Promise<void> {
+  const spot = hold(work, file)
+  if (!spot) return
+  move(work, file, spot, at)
+  await fetched({ work, tell }, doi, (key) => {
+    const state = work.written(file)
+    const from = state?.field(spots, false)?.get(spot)
+    if (state && from !== undefined && state.sliceDoc(from, from + doi.length) === doi) work.type(file, ChangeSet.of({ from, to: from + doi.length, insert: key }, state.doc.length))
+  })
+  move(work, file, spot, null)
+}
+
+async function fetched({ work, tell }: Pick<Around, 'work' | 'tell'>, doi: string, name: (key: string) => void): Promise<void> {
   const say = (words: Words) => tell(said(words, work.surface.theme.locale))
-  const name = (key: string) => {
-    const doc = work.written(file)?.doc
-    const at = doc?.toString().indexOf(doi) ?? -1
-    if (doc && at >= 0) work.type(file, ChangeSet.of({ from: at, to: at + doi.length, insert: key }, doc.length))
-  }
   const lists = listsIn(work)
   for (const { id } of lists) {
-    const words = work.written(id)?.doc.toString() ?? ''
-    const at = words.toLowerCase().indexOf(doi.toLowerCase())
-    const key = at < 0 ? undefined : [...words.slice(0, at).matchAll(/@\w+\s*\{\s*([^,\s]+)/g)].at(-1)?.[1]
+    const key = keyOfDoi(work.written(id)?.doc.toString() ?? '', doi)
     if (key) return name(key)
   }
   const [list] = lists
