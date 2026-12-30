@@ -1,3 +1,5 @@
+#[cfg(feature = "assistants")]
+mod assistant;
 pub mod facts;
 mod folded;
 mod inbox;

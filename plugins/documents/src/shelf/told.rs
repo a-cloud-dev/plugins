@@ -1,0 +1,165 @@
+use acloud::files;
+use acloud::prelude::*;
+
+use super::Wanted;
+use super::about::{About, Field, about};
+use super::fields::is_day;
+use super::labels::{Named, groups};
+use super::list::{Hit, find_from};
+use super::passage::{Passage, passages};
+use crate::facts::Class;
+use crate::folded::folded;
+use crate::source::is_missing;
+use crate::words::Words;
+
+const MOST: usize = 20;
+const MOST_NAMES: usize = 100;
+
+#[data]
+#[derive(Clone, Debug)]
+pub struct Told {
+    pub document: i64,
+    pub file: String,
+    pub sender: Option<String>,
+    pub kind: Option<String>,
+    pub date: Option<String>,
+    pub amount: Option<String>,
+    pub number: Option<String>,
+    pub pages: i64,
+    pub unconfirmed: Vec<Field>,
+    pub hard_to_read: Vec<Field>,
+    pub passage: Option<String>,
+}
+
+pub struct Asked {
+    pub words: Option<String>,
+    pub sender: Option<String>,
+    pub kind: Option<String>,
+    pub tag: Option<String>,
+    pub from: Option<String>,
+    pub to: Option<String>,
+}
+
+fn word_of(named: &Named) -> String {
+    match named.code.filter(|_| named.name.is_empty()) {
+        Some(class) => class.words()[0].to_owned(),
+        None => named.name.clone(),
+    }
+}
+
+fn known(names: &[Named], name: Option<String>, what: &str) -> Result<Option<i64>> {
+    let Some(name) = name.filter(|name| !name.trim().is_empty()) else {
+        return Ok(None);
+    };
+    let wanted = folded(name.trim());
+    let found = names.iter().find(|one| folded(&one.name) == wanted);
+    let found = found.map(|one| Some(one.id));
+    found.ok_or_else(|| {
+        Error::invalid(format!(
+            "no {what} of this name is known. Leave it out and look for it with words"
+        ))
+    })
+}
+
+fn kind_of(kinds: &[Named], name: Option<String>) -> Result<(Option<i64>, Option<Class>)> {
+    match name.as_deref().and_then(Class::named) {
+        Some(class) => Ok((None, Some(class))),
+        None => Ok((known(kinds, name, "kind")?, None)),
+    }
+}
+
+fn day(text: Option<String>) -> Result<Option<String>> {
+    match text.filter(|text| !text.is_empty()) {
+        Some(text) if !is_day(&text) => Err(Error::invalid("write days as 2025-12-31")),
+        text => Ok(text),
+    }
+}
+
+pub fn asked(asked: Asked) -> Result<Wanted> {
+    let names = groups(&me()?.id)?;
+    let (kind, class) = kind_of(&names.kinds, asked.kind)?;
+    Ok(Wanted {
+        class,
+        words: asked.words.unwrap_or_default(),
+        sender: known(&names.senders, asked.sender, "sender")?,
+        kind,
+        tag: known(&names.tags, asked.tag, "tag")?,
+        from: day(asked.from)?,
+        to: day(asked.to)?,
+        ..Wanted::default()
+    })
+}
+
+fn visible(hits: Vec<Hit>, from: i64) -> Result<(Vec<Hit>, Option<i64>)> {
+    let mut seen = Vec::new();
+    for (hit, at) in hits.into_iter().zip(from..) {
+        match files::get(&hit.file) {
+            Ok(_) if seen.len() == MOST => return Ok((seen, Some(at))),
+            Ok(_) => seen.push(hit),
+            Err(error) if is_missing(&error) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok((seen, None))
+}
+
+pub fn told(wanted: &Wanted, from: i64) -> Result<(Vec<Told>, Option<i64>)> {
+    let person = me()?.id;
+    let words = Words::of(&wanted.words);
+    let from = from.clamp(0, 100_000);
+    let (hits, next) = visible(find_from(&person, wanted, &words, from)?, from)?;
+    let ids: Vec<i64> = hits.iter().map(|hit| hit.id).collect();
+    let mut facts = about(&ids)?;
+    let mut found = passages(&hits, &words)?;
+    let names = groups(&person)?;
+    let rows = hits.into_iter().map(|hit| {
+        let about = facts.remove(&hit.id).unwrap_or_default();
+        let passage = found.iter().position(|(paper, _)| *paper == hit.paper);
+        let passage = passage.map(|at| found.swap_remove(at).1);
+        let name = |names: &[Named], id: Option<i64>| {
+            names.iter().find(|one| Some(one.id) == id).map(word_of)
+        };
+        let sender = name(&names.senders, hit.sender);
+        let kind = name(&names.kinds, hit.kind);
+        one(hit, about, (sender, kind), passage)
+    });
+    Ok((rows.collect(), next))
+}
+
+fn one(
+    hit: Hit,
+    about: About,
+    (sender, kind): (Option<String>, Option<String>),
+    passage: Option<Passage>,
+) -> Told {
+    let class = about.class.map(|class| class.words()[0].to_owned());
+    let currency = about.currency.unwrap_or_default();
+    let money = |cents: i64| {
+        let sign = if cents < 0 { "-" } else { "" };
+        let cents = cents.unsigned_abs();
+        format!("{sign}{}.{:02} {currency}", cents / 100, cents % 100)
+    };
+    Told {
+        document: hit.id,
+        file: hit.name,
+        sender: sender.or(about.named),
+        kind: kind.or(class),
+        date: about.dated.then_some(hit.date),
+        amount: about.amount.map(|cents| money(cents).trim_end().to_owned()),
+        number: about.number,
+        pages: hit.pages,
+        unconfirmed: about.proposed,
+        hard_to_read: about.doubted,
+        passage: passage.map(|one| format!("{}{}{}", one.before, one.word, one.after)),
+    }
+}
+
+pub fn names() -> Result<[Vec<String>; 3]> {
+    let names = groups(&me()?.id)?;
+    let words = |names: &[Named]| names.iter().map(word_of).take(MOST_NAMES).collect();
+    Ok([
+        words(&names.senders),
+        words(&names.kinds),
+        words(&names.tags),
+    ])
+}

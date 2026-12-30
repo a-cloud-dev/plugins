@@ -5,14 +5,24 @@ mod list;
 mod passage;
 mod screen;
 mod text;
+#[cfg(feature = "assistants")]
+mod told;
 mod views;
 
 use acloud::prelude::*;
 
+use crate::facts::Class;
+
+#[cfg(feature = "assistants")]
+pub use about::Field;
 pub use fields::{Fields, NewRule, confirm, keep_rule, set_fields, tag};
 pub use labels::{change_label, drop_label};
 pub use screen::{Shelf, screen};
+#[cfg(feature = "assistants")]
+pub(crate) use text::paper_of;
 pub use text::text;
+#[cfg(feature = "assistants")]
+pub use told::{Asked, Told, asked, names, told};
 pub use views::{drop_view, keep_view};
 
 #[data]
@@ -44,6 +54,7 @@ pub struct Wanted {
     pub words: String,
     pub sender: Option<i64>,
     pub kind: Option<i64>,
+    pub class: Option<Class>,
     pub tag: Option<i64>,
     pub place: Option<i64>,
     pub from: Option<String>,

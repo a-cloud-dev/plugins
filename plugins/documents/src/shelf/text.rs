@@ -22,7 +22,7 @@ pub struct Text {
     pub more: Option<i64>,
 }
 
-pub fn text(document: i64, from: i64) -> Result<Text> {
+pub fn paper_of(document: i64) -> Result<i64> {
     let held = statement(
         r#"SELECT w."id", w."file" FROM "document" d JOIN "place" p ON p."id" = d."place"
            JOIN "paper" w ON w."id" = d."paper"
@@ -35,6 +35,11 @@ pub fn text(document: i64, from: i64) -> Result<Text> {
     .one::<(i64, String)>()?;
     let (paper, file) = held.ok_or_else(Error::not_found)?;
     files::get(&file)?;
+    Ok(paper)
+}
+
+pub fn text(document: i64, from: i64) -> Result<Text> {
+    let paper = paper_of(document)?;
     let mut rows: Vec<(i64, String, String, Option<Json<Sure>>)> = statement(
         r#"SELECT "number", "text", "state", "sure" FROM (
                SELECT "number", "text", "state", "sure",

@@ -7,6 +7,9 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+assistants = []
+
 [dependencies]
 acloud = { path = "../../.sdk/crates/acloud" }
 base64 = { version = "0.22", default-features = false, features = ["alloc"] }

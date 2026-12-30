@@ -314,3 +314,19 @@ fn a_document_of_another_person_cannot_be_changed_by_its_number() -> acloud::Res
     assert!(!shelf(&mut app, "").to_string().contains("Falsch"));
     Ok(())
 }
+
+#[test]
+fn a_kind_that_was_only_read_can_be_looked_for() -> acloud::Result<()> {
+    let mut app = started()?;
+    three(&mut app)?;
+    let read = names(&shelf(&mut app, "?class=invoice"));
+    confirm(&mut app, "a.pdf");
+    let known = names(&shelf(&mut app, "?class=invoice"));
+    learnt(&mut app)?;
+
+    assert!(read.len() > 1, "{read:?}");
+    assert_eq!(known, read);
+    assert_eq!(names(&shelf(&mut app, "?class=invoice")), read);
+    assert!(names(&shelf(&mut app, "?class=offer")).is_empty());
+    Ok(())
+}

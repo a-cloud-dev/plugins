@@ -44,7 +44,7 @@ struct Settled {
     number: Option<String>,
 }
 
-fn is_day(text: &str) -> bool {
+pub fn is_day(text: &str) -> bool {
     let parts: Vec<&str> = text.split('-').collect();
     let number = |at: usize, long: usize| {
         let part = parts.get(at).filter(|part| part.len() == long)?;
