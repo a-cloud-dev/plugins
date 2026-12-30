@@ -3,7 +3,7 @@ import type { Asked } from '../editor/choosing.ts'
 import { lookAt, markedAt, setRemarks } from '../editor/marked.ts'
 import type { Decided } from './deciding.ts'
 import { mayWrite } from './given.ts'
-import { placeOf, quoteOf, type Remark } from './remarks.ts'
+import { placeOf, quoteOf, type Remark, type Span } from './remarks.ts'
 import { textOf } from './shared.ts'
 import { Store } from './store.ts'
 import { mentionedIn } from './mentions.ts'
@@ -14,6 +14,7 @@ type Talking = { chosen: string | null; draft: Remark | null }
 export const DRAFT = 'draft'
 
 export class Talk {
+  readonly span = new Store<Span | null>(null)
   readonly state = new Store<Talking>({ chosen: null, draft: null })
   private readonly work: Workspace
   private readonly taken = new Map<string, { file: string; from: number }>()
@@ -167,6 +168,12 @@ export class Talk {
     const place = doc && this.placeOf(remark, doc)
     if (place) this.work.point(remark.entry, place.from)
     this.mark()
+  }
+
+  spanned(): void {
+    const { from = 0, to = 0 } = this.work.editor?.state.selection.main ?? {}
+    if (from !== to) this.span.set({ from: this.work.based(from), to: this.work.based(to) })
+    else if (this.span.get()) this.span.set(null)
   }
 
   readonly choose = (id: string): void => {

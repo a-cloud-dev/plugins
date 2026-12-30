@@ -197,6 +197,7 @@ export class Workspace {
     if (transactions.some(({ selection, docChanged }) => selection || docChanged)) {
       this.tellPlace()
       this.moved()
+      this.talk.spanned()
     }
     this.tellDepth()
   }

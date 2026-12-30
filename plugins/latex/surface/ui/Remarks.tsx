@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { mayRemark, mayWrite } from '../core/given.ts'
-import { threadsOf, type Remark, type Thread } from '../core/remarks.ts'
+import { threadsOf, withinOf, type Remark, type Thread } from '../core/remarks.ts'
 import { useStore } from '../core/store.ts'
 import { DRAFT } from '../core/talk.ts'
 import { useWords } from '../core/words.ts'
@@ -49,8 +49,13 @@ function Deciding({ remark }: { remark: Remark }) {
   )
 }
 
-function Together({ remarks }: { remarks: Remark[] }) {
+function Together({ remarks: every }: { remarks: Remark[] }) {
   const { work, tell } = useAround()
+  const { active } = useStore(work.seen)
+  const span = useStore(work.talk.span)
+  const chosen = span ? withinOf(every.filter(({ entry }) => entry === active), (one) => work.talk.current(one), span) : []
+  const isPart = chosen.length > 0
+  const remarks = isPart ? chosen : every
   const say = useWords()
   const [isBusy, setBusy] = useState(false)
   const back = async (done: Remark[]) => {
@@ -67,9 +72,9 @@ function Together({ remarks }: { remarks: Remark[] }) {
   }
   return (
     <div className="deciding together">
-      <span>{say([`${remarks.length} suggestions`, `${remarks.length} Vorschläge`])}</span>
-      <button type="button" className="ac-button" disabled={isBusy} onClick={() => void run('accepted')}>{say(['Accept all', 'Alle annehmen'])}</button>
-      <button type="button" className="ac-button" disabled={isBusy} onClick={() => void run('refused')}>{say(['Refuse all', 'Alle ablehnen'])}</button>
+      <span>{isPart ? say([`${remarks.length} of ${every.length} in the selected text`, `${remarks.length} von ${every.length} im markierten Text`]) : say([`${remarks.length} suggestions`, `${remarks.length} Vorschläge`])}</span>
+      <button type="button" className="ac-button" disabled={isBusy} onClick={() => void run('accepted')}>{isPart ? say([`Accept ${remarks.length}`, `${remarks.length} annehmen`]) : say(['Accept all', 'Alle annehmen'])}</button>
+      <button type="button" className="ac-button" disabled={isBusy} onClick={() => void run('refused')}>{isPart ? say([`Refuse ${remarks.length}`, `${remarks.length} ablehnen`]) : say(['Refuse all', 'Alle ablehnen'])}</button>
     </div>
   )
 }

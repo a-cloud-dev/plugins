@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { withinOf } from '../core/remarks.ts'
 import type { Remark } from '../core/remarks.ts'
 import { deskOf } from './desk.ts'
 
@@ -32,4 +33,11 @@ test('refusing all leaves the text alone', async () => {
   expect(await work.talk.all(BOTH, 'refused')).toMatchObject({ left: 0 })
   expect(words('main.tex')).toBe('the old quay')
   expect(sent.filter(({ type }) => type === 'remark')).toHaveLength(3)
+})
+
+test('only the suggestions in the selected text are taken', () => {
+  const at = (id: string, from: number, to: number) => ({ id, from, to })
+  const all = [at('a', 0, 4), at('b', 10, 10), at('c', 20, 25)]
+  const inside = (from: number, to: number) => withinOf(all, (one) => one, { from, to }).map(({ id }) => id)
+  expect([inside(3, 12), inside(10, 20), inside(26, 30), inside(5, 5)]).toEqual([['a', 'b'], ['b'], [], []])
 })
