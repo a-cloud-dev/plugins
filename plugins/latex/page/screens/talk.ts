@@ -74,5 +74,10 @@ export function useTalk(id: string, tell: (wrong: string) => void, surface: Surf
     const found = await call('get', get(`/projects/${id}/doi`), { q: doi })
     answer(key, found.errors, found.data)
   }
-  return { remark, past, readers, picture, source }
+  const sources = async (data: unknown) => {
+    const { key, typed } = sourceIn(data)
+    const found = await call('get', get(`/projects/${id}/sources`), { q: typed })
+    answer(key, found.errors, found.data)
+  }
+  return { remark, past, readers, picture, source, sources }
 }

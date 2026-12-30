@@ -7,7 +7,7 @@ import { gotoLine, highlightSelectionMatches, search, searchKeymap } from '@code
 import { Compartment, EditorSelection, EditorState, type Extension, type StateEffect } from '@codemirror/state'
 import { drawSelection, dropCursor, EditorView, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers, rectangularSelection, type Command } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
-import { completing, type Project } from './completing.ts'
+import { completing, completingElsewhere, type Project } from './completing.ts'
 import { environments } from './pairs.ts'
 import { phrases } from './phrases.ts'
 import { spelling } from './spelling.ts'
@@ -102,7 +102,7 @@ export function setup(project: Project, locale: string, mayWrite: boolean, wante
     closeBrackets(),
     environments,
     folds,
-    autocompletion({ override: [completing(project)], icons: false, activateOnCompletion: ({ label }) => label === '\\begin' || /cite|ref|include|input/.test(label) }),
+    autocompletion({ override: [completing(project), completingElsewhere(project)], icons: false, activateOnCompletion: ({ label }) => label === '\\begin' || /cite|ref|include|input/.test(label) }),
     rectangularSelection(),
     highlightSelectionMatches(),
     search({ top: true }),

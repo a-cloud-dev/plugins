@@ -14,6 +14,7 @@ import { Drafts, placeOf, showPeople, theirs, type Place } from './drafts.ts'
 import { heardBeside } from './beside.ts'
 import { Asking } from './asking.ts'
 import { Readers } from './mentions.ts'
+import type { Sourcing } from '../editor/completing.ts'
 import { factsIn, sourcesIn } from './sources.ts'
 import { savingOf, type Saving } from './saving.ts'
 import { handOver, keepLast } from './late.ts'
@@ -43,7 +44,7 @@ export class Workspace {
   editor: EditorView | null = null
   private shown: string | null = null
   isClosed = false
-  wanted: (file: string, doi: string) => void = () => undefined
+  sourcing: Sourcing | null = null
 
   constructor(surface: SurfaceArea) {
     this.surface = surface

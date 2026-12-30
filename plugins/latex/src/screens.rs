@@ -18,19 +18,8 @@ mod handlers {
     use crate::projects::{self, ProjectInput};
     use crate::remarks::{self, RemarkInput, StateInput};
     use crate::tables::Project;
-    use crate::views::{Desk, Open, Past, Projects};
-    use crate::{changes, doi, drive, history, links, notify, room, shelf, taking};
-
-    fn to(project: &Project) -> Answer {
-        redirect(format!("/projects/{}", project.id))
-    }
-
-    fn brought(project: &Project, left_out: usize) -> Answer {
-        if left_out == 0 {
-            return to(project);
-        }
-        redirect(format!("/projects/{}?left={left_out}", project.id))
-    }
+    use crate::views::{Desk, Open, Past, Projects, brought, to};
+    use crate::{changes, doi, drive, history, links, notify, room, shelf, sources, taking};
 
     fn changing(id: Id) -> Result<Project> {
         let project = current(id, Role::Edit)?.project;
@@ -281,6 +270,12 @@ mod handlers {
     fn source(id: Id, asked: Query<Words>) -> Result<Answer> {
         any(id, Role::Comment)?;
         data(&doi::entry(&asked.q)?)
+    }
+
+    #[get("/projects/{id}/sources", read_only)]
+    fn other_sources(id: Id, asked: Query<Words>) -> Result<Answer> {
+        any(id, Role::Comment)?;
+        data(&sources::elsewhere(id, &asked.q)?)
     }
 
     #[get("/projects/{id}/entries/{entry}", read_only)]

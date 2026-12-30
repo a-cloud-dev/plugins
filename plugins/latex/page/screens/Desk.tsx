@@ -83,6 +83,7 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     if (type === 'remark') void talk.remark(data)
     if (type === 'picture') void talk.picture(data)
     if (type === 'source') void talk.source(data)
+    if (type === 'sources') void talk.sources(data)
     if (type === 'readers') void talk.readers(data)
     if (type === 'linked') {
       setLinked(typeof data === 'string' ? data : '')

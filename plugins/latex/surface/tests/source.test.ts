@@ -1,7 +1,7 @@
 import { ChangeSet } from '@codemirror/state'
 import { expect, test } from 'vitest'
 import { keyFor, tidied } from '../core/source.ts'
-import { fetchSource } from '../ui/sourcing.ts'
+import { bringSource, fetchSource, sourcesElsewhere } from '../ui/sourcing.ts'
 import { deskOf } from './desk.ts'
 
 const WATSON = '@article{WATSON_1953, title={Molecular Structure of <i>Nucleic</i> Acids &amp; more: {DNA}}, volume={171}, url={http://dx.doi.org/10.1038/171737a0}, DOI={10.1038/171737a0}, author={WATSON, J. D. and Müller, F.}, year={1953}, month=Apr, pages={737–738} }'
@@ -52,4 +52,13 @@ test('what was typed meanwhile stays', async () => {
   work.type(id, ChangeSet.of({ from: 0, insert: 'Now ' }, CITED.length))
   await done
   expect([words('main.tex'), words('a.bib')]).toEqual(['Now see \\cite{knuth, watson1953}.', TIDY])
+})
+
+test('a source of another project comes along with its key', async () => {
+  const made = await deskOf({ role: 'edit', files: { 'main.tex': 'see \\cite{tides}', 'a.bib': '' }, answer: (type) => (type === 'sources' ? [{ project: 'Harbour', entry: '@book{berg2020,\n  title = {Tides},\n  author = {Berg, Lea},\n  year = 2020\n}' }] : null) })
+  const [found] = await sourcesElsewhere(made.around, 'tides')
+  expect(found).toMatchObject({ key: 'berg2020', title: 'Tides', author: 'Berg, Lea', project: 'Harbour' })
+  if (found) bringSource(made.around, found)
+  expect(made.words('a.bib')).toBe('@book{berg2020,\n  title = {Tides},\n  author = {Berg, Lea},\n  year = 2020\n}\n')
+  expect(await sourcesElsewhere(made.around, 'tides')).toEqual([])
 })

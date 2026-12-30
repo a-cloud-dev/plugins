@@ -12,5 +12,6 @@ mod remarks;
 mod roles;
 mod sharing;
 mod shelf;
+mod sources;
 mod together;
 mod zips;

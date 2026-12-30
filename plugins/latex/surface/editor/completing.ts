@@ -4,9 +4,12 @@ import type { Entry } from '../core/given.ts'
 import { CLASSES, ENVIRONMENTS, inside, PACKAGES, PLAIN, TAKING } from './known.ts'
 import type { Facts, Source } from './scan.ts'
 
-export type Project = { facts: () => Facts[]; entries: () => readonly Entry[]; fetch?: () => ((doi: string) => void) | null }
+export type Elsewhere = Source & { words: string; project: string }
+export type Sourcing = { fetch: (file: string, doi: string) => void; elsewhere: (typed: string) => Promise<Elsewhere[]>; bring: (source: Elsewhere) => void }
+export type Project = { facts: () => Facts[]; entries: () => readonly Entry[]; file?: string; hasDoi?: () => boolean; sourcing?: () => Sourcing | null }
 
 const FEW = 3
+const REST_MS = 200
 const PLACES = ['', '${}', '${}{${}}', '${}{${}}{${}}']
 
 const command = (name: string, count: number, boost = 0): Completion =>
@@ -63,13 +66,41 @@ export function sourcesFor(typed: string, sources: readonly Source[]): Completio
 
 function fetched(typed: string, project: Project): Completion[] {
   const doi = doiIn(typed)
-  const fetch = doi ? project.fetch?.() : null
-  if (!doi || !fetch) return []
+  const { file } = project
+  const sourcing = project.hasDoi?.() ? project.sourcing?.() : null
+  if (!doi || !file || !sourcing) return []
   const apply: Completion['apply'] = (view, _, from, to) => {
     view.dispatch({ changes: { from, to, insert: doi }, userEvent: 'input.complete' })
-    fetch(doi)
+    sourcing.fetch(file, doi)
   }
   return [{ label: doi, detail: 'doi.org', type: 'constant', apply }]
+}
+
+const citedIn = ({ state, pos }: CompletionContext): string | null => {
+  const line = state.doc.lineAt(pos)
+  const cited = CITATIONS.exec(line.text.slice(0, pos - line.from))
+  return cited ? ((cited[1] ?? '').split(',').at(-1)?.trimStart() ?? '') : null
+}
+
+export function completingElsewhere(project: Project): CompletionSource {
+  return async (context) => {
+    const typed = citedIn(context)
+    const sourcing = project.sourcing?.()
+    if (typed === null || typed.trim().length < FEW || doiIn(typed) || !sourcing) return null
+    await new Promise((resolve) => setTimeout(resolve, REST_MS))
+    const found = context.aborted ? [] : await sourcing.elsewhere(typed)
+    const options = found.map((source): Completion => ({
+      label: source.key,
+      detail: [source.author.split(' and ')[0], source.year, `· ${source.project}`].filter(Boolean).join(' '),
+      info: source.title,
+      type: 'constant',
+      apply: (view, _, from, to) => {
+        view.dispatch({ changes: { from, to, insert: source.key }, userEvent: 'input.complete' })
+        sourcing.bring(source)
+      },
+    }))
+    return { from: context.pos - typed.length, options, filter: false }
+  }
 }
 
 export function completing(project: Project): CompletionSource {
@@ -89,9 +120,9 @@ export function completing(project: Project): CompletionSource {
   return (context: CompletionContext): CompletionResult | null => {
     const line = context.state.doc.lineAt(context.pos)
     const before = line.text.slice(0, context.pos - line.from)
-    const cited = CITATIONS.exec(before)
-    if (cited) {
-      const typed = (cited[1] ?? '').split(',').at(-1)?.trimStart() ?? ''
+    const cited = citedIn(context)
+    if (cited !== null) {
+      const typed = cited
       return { from: context.pos - typed.length, options: [...fetched(typed, project), ...sourcesFor(typed, facts().flatMap(({ sources }) => sources))], filter: false }
     }
     for (const [shape, options] of inBraces) {

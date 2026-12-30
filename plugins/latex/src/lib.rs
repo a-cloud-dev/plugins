@@ -20,6 +20,7 @@ mod remarks;
 mod room;
 mod screens;
 mod shelf;
+mod sources;
 pub mod tables;
 mod taking;
 mod templates;

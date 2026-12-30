@@ -1,7 +1,9 @@
+use acloud::pages::{Answer, redirect};
 use acloud::prelude::*;
 
 use crate::access::Role;
 use crate::people::Sharing;
+use crate::tables::Project;
 use crate::{drive, entries, history, projects, remarks};
 
 #[acloud::view]
@@ -44,4 +46,15 @@ pub struct Open {
 #[data]
 pub struct Past {
     pub versions: Vec<history::Moment>,
+}
+
+pub fn to(project: &Project) -> Answer {
+    redirect(format!("/projects/{}", project.id))
+}
+
+pub fn brought(project: &Project, left_out: usize) -> Answer {
+    if left_out == 0 {
+        return to(project);
+    }
+    redirect(format!("/projects/{}?left={left_out}", project.id))
 }

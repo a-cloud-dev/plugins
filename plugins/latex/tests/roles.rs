@@ -68,6 +68,7 @@ fn ways(entry: i64, spare: i64, linked: i64, version: &Value) -> Vec<Way> {
         way(Method::Put, "/tags", json!({"tags": ["a"]}), VIEW),
         way(Method::Get, &at, json!({}), VIEW),
         way(Method::Get, "/people", json!({}), COMMENT),
+        way(Method::Get, "/sources?q=x", json!({}), COMMENT),
         way(Method::Get, "/doi?q=x", json!({}), COMMENT),
         way(Method::Post, "/save", json!({}), EDIT),
         way(Method::Put, "/template", json!({"on": true}), OWNER),
