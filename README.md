@@ -13,6 +13,7 @@ The apps of [a.cloud](https://github.com/a-cloud-dev/a.cloud). They are installe
 | [Mail](plugins/mail/README.md) | `plugins/mail` | Your own mail server and mailbox |
 | [Office](plugins/office/README.md) | `plugins/office` | Documents, spreadsheets and presentations |
 | [PDF](plugins/pdf/README.md) | `plugins/pdf` | Reading and changing PDF files |
+| [Photos](plugins/photos/README.md) | `plugins/photos` | All your photos and videos, by day, person and place |
 | [Projects](plugins/projects/README.md) | `plugins/projects` | Issues, boards and releases |
 | [Wiki](plugins/wiki/README.md) | `plugins/wiki` | Pages written together |
 

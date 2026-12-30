@@ -55,6 +55,12 @@
       "changelog-path": "CHANGELOG.md",
       "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
     },
+    "plugins/photos": {
+      "release-type": "simple",
+      "component": "photos",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
     "plugins/projects": {
       "release-type": "simple",
       "component": "projects",
