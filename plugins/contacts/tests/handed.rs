@@ -1,3 +1,4 @@
+use acloud::ErrorKind;
 use acloud::db::statement;
 use acloud::events::platform::{PERSON_REMOVED, THING_DELETED};
 use acloud::farewell::GivenTo;
@@ -60,12 +61,13 @@ fn a_book_nobody_was_chosen_for_waits_and_goes_whole_to_whom_an_administrator_na
 }
 
 #[test]
-fn a_waiting_book_is_deleted_when_an_administrator_says_so_also_when_told_twice() {
+fn a_waiting_book_is_deleted_when_an_administrator_says_so_and_deleting_again_is_harmless() {
     let mut kit = Kit::start();
     let book = bens(&mut kit);
     leave(&mut kit, team());
     kit.app.delete_left("address_book", &book).unwrap();
-    kit.app.deliver(THING_DELETED, &book).unwrap();
+    let again = || contacts::shelf::discard(book.parse()?);
+    kit.app.run(again).unwrap();
     assert_eq!(count(&mut kit, "SELECT count(*) FROM card"), 0);
     let gone = "SELECT count(*) FROM address_book WHERE owner = ''";
     assert_eq!(count(&mut kit, gone), 0);
@@ -80,6 +82,7 @@ fn private_contacts_of_a_shared_book_wait_on_their_own_and_nobody_sees_them() {
     assert_eq!(kit.ada().names("/"), ["Ida Lund"]);
     let left = waiting(&mut kit);
     assert_eq!(left.kind, "private_side");
+    assert_eq!(left.name, "Contacts (private)");
 
     kit.app.deliver(PERSON_REMOVED, "2").unwrap();
     assert_eq!(waiting(&mut kit), left);
@@ -154,4 +157,11 @@ fn a_book_for_somebody_who_is_disabled_waits_for_an_administrator() {
     assert_eq!(waiting(&mut kit).id, book);
     let owned = "SELECT count(*) FROM address_book WHERE owner = '3'";
     assert_eq!(count(&mut kit, owned), 1);
+}
+
+#[test]
+fn a_decision_about_a_kind_nobody_knows_is_not_called_done() {
+    let mut kit = Kit::start();
+    let heard = kit.app.deliver(THING_DELETED, "1");
+    assert_eq!(heard.unwrap_err().kind(), ErrorKind::Internal);
 }

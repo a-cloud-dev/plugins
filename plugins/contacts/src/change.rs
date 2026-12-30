@@ -202,11 +202,7 @@ pub fn each(
     if ids.len() > MOST_SELECTED {
         return Err(Error::invalid("choose at most 25,000 contacts at once"));
     }
-    for held in ids.chunks(CHECKED_AT_ONCE) {
-        if has_read_only(books, held)? {
-            return Err(Error::denied());
-        }
-    }
+    require_write(books, ids)?;
     let (mut count, mut left, mut budget) = (0, ids, call_budget());
     while !left.is_empty() && !budget.is_spent() {
         let some = &left[..left.len().min(AT_ONCE)];
@@ -222,17 +218,27 @@ pub fn each(
     })
 }
 
-fn has_read_only(books: &Books, ids: &[Id]) -> Result<bool> {
-    let rows: Vec<(i64,)> = acloud::db::statement(
-        "SELECT DISTINCT scope FROM card
-         WHERE id = ANY(cast(cast($1 AS text) AS bigint[]))",
-    )
-    .bind(text::id_list(ids))
-    .rows()?;
-    let mut seen = rows
-        .iter()
-        .filter_map(|(scope,)| books.by_scope(*scope).ok());
-    Ok(seen.any(|book| !book.can_write()))
+fn require_write(books: &Books, ids: &[Id]) -> Result<()> {
+    let mut is_any_seen = ids.is_empty();
+    for some in ids.chunks(CHECKED_AT_ONCE) {
+        let rows: Vec<(i64,)> = acloud::db::statement(
+            "SELECT DISTINCT scope FROM card
+             WHERE id = ANY(cast(cast($1 AS text) AS bigint[]))",
+        )
+        .bind(text::id_list(some))
+        .rows()?;
+        for (scope,) in rows {
+            if let Ok(book) = books.by_scope(scope) {
+                book.require_write()?;
+                is_any_seen = true;
+            }
+        }
+    }
+    if is_any_seen {
+        Ok(())
+    } else {
+        Err(Error::denied())
+    }
 }
 
 pub fn new_uid() -> String {

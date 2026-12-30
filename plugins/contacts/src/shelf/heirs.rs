@@ -71,7 +71,7 @@ pub fn part_off(book: Id) -> Result<Option<Id>> {
     let made: Option<(Id,)> = statement(
         "INSERT INTO address_book
            (owner, uri, name, description, colour, usual, turn, floor, sheets, noted, made_at)
-         SELECT owner, gen_random_uuid()::text, name, '', colour, false, turn, turn, 0, noted, now()
+         SELECT owner, gen_random_uuid()::text, left(name, 100) || ' (private)', '', colour, false, turn, turn, 0, noted, now()
          FROM address_book WHERE id = $1
            AND (EXISTS (SELECT 1 FROM card WHERE book = $1 AND private)
              OR EXISTS (SELECT 1 FROM change WHERE scope = -cast($1 AS bigint)))
@@ -89,7 +89,7 @@ pub fn part_off(book: Id) -> Result<Option<Id>> {
          WHERE scope = -cast($1 AS bigint)",
         "UPDATE change SET book = $2, scope = -cast($2 AS bigint)
          WHERE scope = -cast($1 AS bigint)",
-        "UPDATE card SET book = $2, scope = sign(scope)::bigint * cast($2 AS bigint)
+        "UPDATE card SET book = $2, scope = CASE WHEN scope = 0 THEN 0 ELSE -cast($2 AS bigint) END
          WHERE book = $1 AND private",
     ] {
         statement(text).bind(book).bind(apart).execute()?;

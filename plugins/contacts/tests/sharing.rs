@@ -20,7 +20,7 @@ fn nobody_sees_the_contacts_of_others() {
     assert_eq!(kit.put(&path, json!({"patch": {"job": "x"}})), refused());
     let answer = kit.post("/delete", json!({"ids": [id]}));
     let unknown = kit.post("/delete", json!({"ids": [999_999]}));
-    assert_eq!(answer, unknown);
+    assert_eq!((answer, unknown), (Answer::Denied, Answer::Denied));
     assert_eq!(kit.ada().names("/"), ["Ida Lund"]);
     assert_eq!(kit.person(id)["fields"]["job"], "");
 }
