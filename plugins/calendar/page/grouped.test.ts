@@ -119,3 +119,25 @@ test('birthdays stand under other calendars and offer nothing but to show them a
   expect(labels('Other calendars')).toEqual(['Birthdays'])
   expect(labels('My calendars')).toEqual(['Work'])
 })
+
+async function birthday(href: string | null) {
+  const rights = { ...home('work', 'Work').rights, mayWriteAll: false, mayWriteOwn: false, mayAdmin: false, mayDelete: false }
+  const links: CalendarEvent['links'] = href ? { [href]: { href, kind: 'other', title: 'Open contact' } } : {}
+  const event = { ...makeEvent('birthday-7', { title: 'Anna Keller, birthday', start: `${today()}T00:00:00`, duration: 'P1D', showWithoutTime: true }), calendarId: 'birthdays', links }
+  const page = await open(nothing, true, { events: [event], others: [{ ...home('birthdays', 'Birthdays'), kind: 'birthdays', rights }] })
+  await page.fire(page.find('Calendar'), 'open', page.all('Calendar')[0]?.props.entries[0]?.id ?? '')
+  return page
+}
+
+test('a birthday has no menu to duplicate it, and a way to its contact', async () => {
+  const href = 'https://cloud.example.org/apps/contacts/c/7'
+  const page = await birthday(href)
+  expect(page.all('Menu').filter(({ props }) => props.label === 'More')).toEqual([])
+  expect(page.find('Button', 'Open contact').props.to).toBe(href)
+})
+
+test('a birthday without a way to its contact has nothing to offer', async () => {
+  const page = await birthday(null)
+  expect(page.all('Menu').filter(({ props }) => props.label === 'More')).toEqual([])
+  expect(() => page.find('Button', 'Open contact')).toThrow()
+})

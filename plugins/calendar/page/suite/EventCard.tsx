@@ -47,7 +47,11 @@ function Places({ fields }: Pick<Occurrence, 'fields'>) {
   )
 }
 
-function Details({ meeting, calendars, signals, actions }: Props) {
+function Contact({ fields }: Pick<Occurrence, 'fields'>) {
+  return Object.values(fields.links).filter(({ href }) => canOpen(href)).map(({ href, title }) => <Row key={href}><Button variant="outlined" to={href}>{title}</Button></Row>)
+}
+
+function Details({ meeting, calendars, signals, actions, isBirthday }: Props & { isBirthday: boolean }) {
   const env = useEnv()
   const { t } = env
   const occurrence = meeting.main
@@ -57,7 +61,7 @@ function Details({ meeting, calendars, signals, actions }: Props) {
   const home = signals.get(occurrence.calendarId) ?? 'blue'
   return (
     <Properties>
-      <Places fields={fields} />
+      <Places fields={isBirthday ? { ...fields, links: {} } : fields} />
       {fields.alerts.length > 0 ? <Property label={t('cal.notification')}><Text>{fields.alerts.map(({ minutesBefore }) => reminderText(minutesBefore, occurrence.allDay, env)).join(', ')}</Text></Property> : null}
       {fields.freeBusyStatus === 'free' ? <Property label={t('cal.status')}><Text>{t('cal.free')}</Text></Property> : null}
       {fields.privacy === 'public' ? null : <Property label={t('cal.visibility')}><Text>{t(`cal.visibility.${fields.privacy}`)}</Text></Property>}
@@ -84,7 +88,9 @@ export function EventCard(props: Props) {
   const { meeting, calendars, actions } = props
   const occurrence = meeting.main
   const { fields, source } = occurrence
-  const canEdit = calendars.find(({ id }) => id === occurrence.calendarId)?.rights.mayWriteAll === true
+  const own = calendars.find(({ id }) => id === occurrence.calendarId)
+  const canEdit = own?.rights.mayWriteAll === true
+  const isBirthday = own?.kind === 'birthdays'
   const isCalledOff = occurrence.isInvitation && occurrence.status === 'cancelled'
   const address = fields.status === 'cancelled' ? null : meetingOf(fields)
   const rule = source.recurrenceRules[0]
@@ -111,9 +117,10 @@ export function EventCard(props: Props) {
       {occurrence.myStatus !== null && occurrence.isInvitation && !isCalledOff ? <Answers key={occurrence.id} occurrence={occurrence} onAnswer={actions.answer} /> : null}
       {address ? <Button variant="filled" to={address}>{t('cal.join')}</Button> : null}
       {fields.description ? <Description fields={fields} /> : null}
+      {isBirthday ? <Contact fields={fields} /> : null}
       {guests.length > 0 ? <Guests occurrence={occurrence} onAccept={canEdit && mayChange(occurrence) ? actions.accept : null} /> : null}
       <FileRows links={Object.values(fields.links)} event={occurrence.id.split('#')[0] ?? null} onOpen={actions.file} />
-      <Details {...props} />
+      <Details {...props} isBirthday={isBirthday} />
       {isCalledOff && canEdit ? <Row align="end"><Button onPress={actions.remove}>{t('cal.cancelled.remove')}</Button></Row> : null}
     </Stack>
   )

@@ -20,6 +20,7 @@ pub struct Words {
     pub untitled: &'static str,
     pub birthdays: &'static str,
     turns: &'static str,
+    pub open_contact: &'static str,
     days: [&'static str; 7],
     months: [&'static str; 12],
 }
@@ -48,6 +49,7 @@ const ENGLISH: Words = Words {
     untitled: "(No title)",
     birthdays: "Birthdays",
     turns: "Turns",
+    open_contact: "Open contact",
     days: [
         "Monday",
         "Tuesday",
@@ -97,6 +99,7 @@ const GERMAN: Words = Words {
     untitled: "(Kein Titel)",
     birthdays: "Geburtstage",
     turns: "Wird",
+    open_contact: "Kontakt öffnen",
     days: [
         "Montag",
         "Dienstag",

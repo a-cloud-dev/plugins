@@ -34,17 +34,28 @@ fn words() -> Result<&'static Words> {
     Ok(Words::of(me()?.language.as_deref()))
 }
 
-fn written(one: &Birthday, words: &Words) -> String {
+fn way(one: &Birthday, words: &Words, cloud: &str) -> String {
+    if !cloud.starts_with("https://") {
+        return String::new();
+    }
+    format!(
+        "ATTACH;FILENAME={}:{cloud}/apps/contacts/c/{}\r\n",
+        words.open_contact, one.contact
+    )
+}
+
+fn written(one: &Birthday, words: &Words, cloud: &str) -> String {
     let date = one.date.replace('-', "");
     let told = one.age.map_or_else(String::new, |age| {
         format!("DESCRIPTION:{}\r\n", words.age(age))
     });
     format!(
         "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:birthday-{}-{date}\r\n\
-         DTSTART;VALUE=DATE:{date}\r\nTRANSP:TRANSPARENT\r\nSUMMARY:{}\r\n{told}\
+         DTSTART;VALUE=DATE:{date}\r\nTRANSP:TRANSPARENT\r\nSUMMARY:{}\r\n{told}{}\
          END:VEVENT\r\nEND:VCALENDAR\r\n",
         one.contact,
-        escape(&words.birthday(&one.name))
+        escape(&words.birthday(&one.name)),
+        way(one, words, cloud)
     )
 }
 
@@ -82,10 +93,10 @@ pub fn events(from: i64, to: i64) -> Result<Vec<EventView>> {
     if found.is_empty() {
         return Ok(Vec::new());
     }
-    let words = words()?;
+    let (words, cloud) = (words()?, acloud::cloud_address()?);
     found
         .iter()
-        .map(|one| ical::view(&written(one, words), ID))
+        .map(|one| ical::view(&written(one, words, &cloud), ID))
         .collect()
 }
 

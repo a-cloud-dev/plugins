@@ -18,6 +18,7 @@ export type MenuActions = { answerAgain: (status: ParticipationStatus) => void; 
 type Signals = ReadonlyMap<string, Signal>
 
 export function menuOf(occurrence: Occurrence, calendars: readonly CalendarInfo[], signals: Signals, { t, myAddresses }: CalendarEnv): Items {
+  if (calendars.some(({ id, kind }) => id === occurrence.calendarId && kind === 'birthdays')) return []
   const home = homeFor(calendars, occurrence.calendarId)
   const others = calendars.filter(({ id, rights }) => rights.mayWriteAll && id !== home)
   const addresses = Object.values(occurrence.fields.participants).filter(isOnePerson).map(({ email }) => email).filter((email) => email !== '' && !isMe(myAddresses, email))

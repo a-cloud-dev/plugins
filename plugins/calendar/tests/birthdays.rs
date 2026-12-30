@@ -138,3 +138,17 @@ fn the_search_finds_a_birthday_and_says_that_it_is_one() {
     assert_eq!(found[0]["calendarId"], "birthdays");
     assert_eq!(other, json!([]));
 }
+
+#[test]
+fn a_birthday_leads_to_its_contact() {
+    let mut w = World::new();
+    contacts(&mut w);
+
+    let found = birthdays(&mut w);
+
+    let links: Vec<&Value> = found[0]["links"].as_object().unwrap().values().collect();
+    let href = links[0]["href"].as_str().unwrap();
+    assert!(href.starts_with("https://"), "{href}");
+    assert!(href.ends_with("/apps/contacts/c/7"), "{href}");
+    assert_eq!(links[0]["title"], "Open contact");
+}
