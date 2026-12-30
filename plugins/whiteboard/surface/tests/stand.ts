@@ -131,6 +131,7 @@ export class Drive {
   isAway = false
   onStoring: (() => void) | null = null
   onStored: (() => void) | null = null
+  onFailing: (() => void) | null = null
   private text = '[]'
   private meta: Plain = {}
 
@@ -157,7 +158,11 @@ export class Drive {
     store: async ({ things, meta }, version): Promise<Stored> => {
       const held = things.map((thing) => ({ ...thing }))
       await soon()
-      if (this.isAway) return { outcome: 'failed', version: null }
+      if (this.isAway) {
+        this.onFailing?.()
+        await soon()
+        return { outcome: 'failed', version: null }
+      }
       if (version !== String(this.version)) return { outcome: 'conflict', version: null }
       this.onStoring?.()
       this.put(held, meta)

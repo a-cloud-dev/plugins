@@ -85,6 +85,22 @@ describe('every confirmed step is in the file, once', () => {
     expect(new Set(ids(drive)).size).toBe(9)
   })
 
+  it('soon after the line is back, though a save was lost with it', async () => {
+    const [hall, drive] = [new Hall(), new Drive()]
+    const desk = await sit(hall, drive, '1', true, 600_000)
+    there = [desk]
+    await until(() => isEven(there))
+    drive.isAway = true
+    drive.onFailing = () => {
+      drive.onFailing = null
+      desk.cut()
+      desk.back()
+      drive.isAway = false
+    }
+    desk.change(boxes('a', 3))
+    await settledOn(drive, [['a', 3]])
+  })
+
   it('when the only one who saves was away and others may only look', async () => {
     const [hall, drive] = [new Hall(), new Drive([box('old0')])]
     const [writer] = await opened(hall, drive, 1)

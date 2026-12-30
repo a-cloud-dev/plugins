@@ -10,6 +10,7 @@ export class Keeper {
   private isSaving = false
   private isFull = false
   private isAgain = false
+  private fails = 0
   private mark: Mark | null = null
 
   constructor(
@@ -51,6 +52,7 @@ export class Keeper {
     const { board, shelf, members, sender, store, times, bell, log, isSettled } = this.shared
     if (!isSettled() || this.isSaving || !members.writes || !board.isBehind || sender.isShut) return
     this.isSaving = true
+    this.isAgain = false
     const upto = log.end
     const { outcome, version } = await shelf.store({ things: board.settled(), meta: board.meta }, this.version).catch((): Stored => ({ outcome: 'failed', version: null }))
     this.due = 0
@@ -63,9 +65,9 @@ export class Keeper {
     if (outcome === 'conflict') await this.moved()
     if (outcome === 'refused' || outcome === 'failed') {
       store.set({ saved: outcome })
-      this.isAgain = false
-      await bell.until(() => sender.isShut || this.isAgain, times.longest)
-    }
+      this.fails += 1
+      await bell.until(() => sender.isShut || this.isAgain, Math.min(times.longest, times.rest * 2 ** this.fails))
+    } else this.fails = 0
     this.isSaving = false
     this.plan()
   }
