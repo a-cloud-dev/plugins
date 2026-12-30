@@ -11,7 +11,8 @@ declare global {
 const KINDS_ASKED = ['short', 'long', 'one', 'many', 'drop', 'scale', 'stars', 'grid', 'number', 'date', 'time', 'address', 'file', 'text', 'picture', 'section']
 const FAMILIES: Record<string, string[]> = {
   'kind.': [...KINDS_ASKED, 'text.title', 'picture.title', 'section.title'],
-  'state.': ['draft', 'open', 'closed'],
+  'state.': ['draft', 'open', 'closed', 'draft.told', 'open.told', 'closed.told'],
+  'role.': ['view', 'answers', 'edit', 'both'],
   'starter.': ['blank', 'feedback', 'registration', 'order', 'request', 'quiz'],
   'check.like.': ['any', 'mail', 'link', 'phone', 'digits', 'letters', 'has', 'mask'],
   'check.day.': ['low', 'high'],
@@ -23,7 +24,7 @@ const FAMILIES: Record<string, string[]> = {
   'wrong.': ['needed', 'needed.rows', 'long', 'number', 'whole', 'low', 'high', 'letters.low', 'letters.high', 'count.low', 'count.high', 'day.low', 'day.high', 'mail', 'link', 'phone', 'digits', 'letters', 'has', 'mask', 'place'],
 }
 
-const WORDS = new Set(['stars', 'picture', 'date', 'saving', 'one', 'mail', 'scale', 'any', 'day', 'hint'])
+const WORDS = new Set(['stars', 'picture', 'date', 'saving', 'one', 'mail', 'scale', 'any', 'day', 'hint', 'datetime', 'full', 'both', 'edit', 'answers'])
 
 const sources = import.meta.glob(['./**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts'], { query: '?raw', import: 'default', eager: true })
 const source = Object.values(sources).join('\n')

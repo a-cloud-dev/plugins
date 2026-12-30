@@ -4,9 +4,9 @@ use acloud::prelude::*;
 
 use crate::change::{self, Change};
 use crate::language::refuse;
-use crate::paper::{Paper, check_head, check_items};
+use crate::paper::{Paper, Rules, check_head, check_items};
 use crate::tables::Form;
-use crate::{pictures, rights};
+use crate::{pictures, rights, sending};
 
 pub fn locked(id: Id) -> Result<Form> {
     let held: Option<(Id,)> = statement(r#"SELECT "id" FROM "form" WHERE "id" = $1 FOR UPDATE"#)
@@ -83,6 +83,41 @@ pub fn set_state(id: Id, state: &str) -> Result<Saved> {
     }
     save(Form {
         state: state.to_owned(),
+        ..form
+    })
+}
+
+const MOST_WORDS: usize = 2000;
+
+pub fn set_rules(id: Id, rules: Rules) -> Result<Saved> {
+    rights::to_edit(id)?;
+    let form = locked(id)?;
+    let is_long = |text: &String| text.chars().count() > MOST_WORDS;
+    if is_long(&rules.closed) || is_long(&rules.thanks) {
+        return Err(refuse(
+            "One of the texts is too long. Shorten it.",
+            "Einer der Texte ist zu lang. Kürze ihn.",
+        ));
+    }
+    if rules
+        .from
+        .zip(rules.until)
+        .is_some_and(|(from, until)| from >= until)
+    {
+        return Err(refuse(
+            "The end has to be later than the start.",
+            "Das Ende muss nach dem Anfang liegen.",
+        ));
+    }
+    let is_kept = form.rules.names == rules.names && form.rules.once == rules.once;
+    if !is_kept && sending::count(id)? > 0 {
+        return Err(refuse(
+            "There are answers already. Whether names are kept, and one answer each, stay as they are.",
+            "Es gibt schon Antworten. Ob Namen gespeichert werden und eine Antwort je Person bleiben, wie sie sind.",
+        ));
+    }
+    save(Form {
+        rules: Json(rules),
         ..form
     })
 }

@@ -43,4 +43,13 @@ export const filling = {
   'wrong.has': '„{mask}“ muss darin vorkommen.',
   'wrong.mask': 'Das muss aussehen wie {mask}: A ist ein Buchstabe, 9 eine Ziffer.',
   'wrong.place': 'Bitte gib Straße, Postleitzahl und Ort an.',
+  'fill.again': 'Noch eine Antwort senden',
+  'fill.answered': 'Du hast dieses Formular schon ausgefüllt. Danke.',
+  'fill.closed': 'Dieses Formular nimmt keine Antworten mehr an.',
+  'fill.full': 'Dieses Formular hat schon alle Antworten, die es annehmen kann.',
+  'fill.early': 'Du kannst ab {when} antworten.',
+  'fill.names': 'Dein Name wird zusammen mit deiner Antwort gespeichert.',
+  'fill.nameless': 'Dieses Formular ist ohne Namen. Niemand kann sehen, von wem welche Antwort ist.',
+  'fill.nameless.once': 'Dieses Formular ist ohne Namen. Gespeichert wird nur, dass du teilgenommen hast, damit jede Person einmal antwortet, nie welche Antwort von dir ist.',
+  'fill.not.sent': 'Nicht gesendet',
 }

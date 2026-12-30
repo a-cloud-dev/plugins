@@ -6,6 +6,8 @@ use acloud::sharing::accessible;
 
 use crate::paper::{Head, Item, Rules};
 use crate::rights::{self, Held};
+use crate::sending::{self, Door};
+use crate::visitor::visitor;
 
 const AT_ONCE: i64 = 50;
 
@@ -140,9 +142,80 @@ pub fn look(id: Id) -> Result<Look> {
     let held = rights::held(id)?;
     Ok(Look {
         frame: frame(&held)?,
+        left: sending::left(&held.form)?,
         head: held.form.head.0,
         items: held.form.paper.0.items,
         rules: held.form.rules.0,
-        left: BTreeMap::new(),
+    })
+}
+
+#[acloud::view]
+pub struct Fill {
+    pub id: Id,
+    pub head: Head,
+    pub items: Vec<Item>,
+    pub left: BTreeMap<String, i64>,
+    pub door: Door,
+    pub from: Option<Timestamp>,
+    pub closed: String,
+    pub names: bool,
+    pub once: bool,
+    pub progress: bool,
+    pub answered: bool,
+}
+
+fn without_solutions(item: Item) -> Item {
+    Item {
+        right: Vec::new(),
+        praise: String::new(),
+        correction: String::new(),
+        ..item
+    }
+}
+
+pub fn fill(id: Id) -> Result<Fill> {
+    let (who, form) = visitor(id)?;
+    let door = sending::door(&form)?;
+    let answered = form.rules.once && sending::has_answered(&form, &who)?;
+    let is_shown = door == Door::Open && !answered;
+    let left = if is_shown {
+        sending::left(&form)?
+    } else {
+        BTreeMap::new()
+    };
+    let items = if is_shown {
+        form.paper.0.items
+    } else {
+        Vec::new()
+    };
+    let rules = form.rules.0;
+    Ok(Fill {
+        id,
+        head: form.head.0,
+        items: items.into_iter().map(without_solutions).collect(),
+        left,
+        door,
+        from: rules.from,
+        closed: rules.closed,
+        names: rules.names,
+        once: rules.once,
+        progress: rules.progress,
+        answered,
+    })
+}
+
+#[acloud::view]
+pub struct Settings {
+    pub frame: Frame,
+    pub rules: Rules,
+    pub answered: bool,
+}
+
+pub fn settings(id: Id) -> Result<Settings> {
+    let held = rights::to_edit(id)?;
+    Ok(Settings {
+        frame: frame(&held)?,
+        rules: held.form.rules.0,
+        answered: sending::count(id)? > 0,
     })
 }

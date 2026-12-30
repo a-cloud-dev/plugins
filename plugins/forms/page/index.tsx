@@ -1,8 +1,10 @@
 import { definePlugin } from '@a-cloud/ui'
 import { Edit } from './screens/Edit.tsx'
 import { Home } from './screens/Home.tsx'
+import { Fill } from './screens/Fill.tsx'
 import { Look } from './screens/Look.tsx'
+import { Settings } from './screens/Settings.tsx'
 import { de } from './texts/de/index.ts'
 import { en } from './texts/en/index.ts'
 
-definePlugin({ views: { Home, Edit, Look }, messages: { en, de } })
+definePlugin({ views: { Home, Edit, Fill, Look, Settings }, messages: { en, de } })

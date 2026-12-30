@@ -124,7 +124,8 @@ The person who ordered the app asks for three things. They are part of the plan 
 | Step | State |
 |---|---|
 | 1 Make a form | all 16 kinds of parts, checks, moving, copying, undo and redo, saving by itself, six templates, colour, picture and logo on top, preview. Missing: README, listing, pictures, the commit that registers the app |
-| 2 Answer it | the page for answering exists and is used by the preview. Nothing can be sent yet, and the tabs Answers and Settings lead nowhere yet |
-| 3 to 7, brands | not begun |
+| 2 Answer it | a page of its own with picture and logo, progress, draft, sending, page of thanks, names or no names, one answer each, open from and until, closed after N, places per choice, files, link, people and groups. Missing: changing one's own answer, the list "To fill in" |
+| 3 Answers | not begun, the tab leads nowhere yet |
+| 4 to 7, brands | branches, conditions, texts from earlier answers and places work already. Quiz marks, values from the link, reminders, approval, search, assistants and brands are not begun |
 
-Checked: 13 tests of the server on real PostgreSQL, 73 tests of the page, looked at in a running a.cloud at 1440 px light and 390 px light and dark, in English. **Not checked:** German on the screen, dragging with the mouse, a screen reader, the full `./build.sh test forms`.
+Checked: 26 tests of the server on real PostgreSQL, four answers at the same moment for one place among them, 78 tests of the page, looked at in a running a.cloud at 1440 px light and 390 px light and dark, in English. **Not checked:** German on the screen, dragging with the mouse, a screen reader, the full `./build.sh test forms`.

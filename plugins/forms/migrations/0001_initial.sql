@@ -18,6 +18,49 @@ CREATE TABLE "form" (
 
 CREATE INDEX "form_owner_idx" ON "form" ("tenant", "owner");
 
+CREATE TABLE "answer" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "form" bigint NOT NULL,
+    "code" text NOT NULL,
+    "person" text,
+    "sent_at" timestamptz,
+    "changed_at" timestamptz,
+    "given" jsonb NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "answer_form_fkey" FOREIGN KEY ("tenant", "form") REFERENCES "form" ("tenant", "id") ON DELETE CASCADE
+);
+
+CREATE INDEX "answer_form_idx" ON "answer" ("tenant", "form");
+
+CREATE INDEX "answer_code_idx" ON "answer" ("tenant", "code");
+
+CREATE INDEX "answer_person_idx" ON "answer" ("tenant", "person");
+
+CREATE TABLE "answer_file" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "answer" bigint NOT NULL,
+    "item" text NOT NULL,
+    "name" text NOT NULL,
+    "blob" text NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "answer_file_answer_fkey" FOREIGN KEY ("tenant", "answer") REFERENCES "answer" ("tenant", "id") ON DELETE CASCADE
+);
+
+CREATE INDEX "answer_file_answer_idx" ON "answer_file" ("tenant", "answer");
+
+CREATE TABLE "crowd" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "form" bigint NOT NULL,
+    "people" jsonb NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "crowd_form_fkey" FOREIGN KEY ("tenant", "form") REFERENCES "form" ("tenant", "id") ON DELETE CASCADE
+);
+
+CREATE INDEX "crowd_form_idx" ON "crowd" ("tenant", "form");
+
 CREATE TABLE "picture" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,

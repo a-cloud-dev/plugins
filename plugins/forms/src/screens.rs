@@ -4,8 +4,11 @@ mod handlers {
     use acloud::prelude::*;
 
     use crate::change::Change;
+    use crate::paper::Rules;
+    use crate::sending::Filled;
+    use crate::sharing::Given;
     use crate::views::{self, HomeInput};
-    use crate::{editing, forms, pictures};
+    use crate::{editing, forms, pictures, sending, sharing};
 
     #[get("/", read_only)]
     fn home(input: Query<HomeInput>) -> Result<Answer> {
@@ -56,6 +59,58 @@ mod handlers {
     #[put("/forms/{id}/state")]
     fn set_state(id: Id, input: Json<State>) -> Result<Answer> {
         data(&editing::set_state(id, &input.state)?)
+    }
+
+    #[get("/f/{id}", read_only)]
+    fn fill(id: Id) -> Result<Answer> {
+        pictures::shown(id, show(&views::fill(id)?)?)
+    }
+
+    #[post("/f/{id}")]
+    fn send(id: Id, input: Json<Filled>) -> Result<Answer> {
+        sending::send(id, input.0, &files())
+    }
+
+    #[put("/forms/{id}/rules")]
+    fn set_rules(id: Id, input: Json<Rules>) -> Result<Answer> {
+        data(&editing::set_rules(id, input.0)?)
+    }
+
+    #[get("/forms/{id}/settings", read_only)]
+    fn settings(id: Id) -> Result<Answer> {
+        let page = show(&views::settings(id)?)?;
+        Ok(page.watch(Subject::new("form", id), &["frame", "rules"]))
+    }
+
+    #[get("/forms/{id}/people", read_only)]
+    fn people(id: Id) -> Result<Answer> {
+        data(&sharing::list(id)?)
+    }
+
+    #[data]
+    struct Asked {
+        #[serde(default)]
+        q: String,
+    }
+
+    #[get("/forms/{id}/people/find", read_only)]
+    fn find_people(id: Id, input: Query<Asked>) -> Result<Answer> {
+        data(&sharing::find(id, &input.q)?)
+    }
+
+    #[put("/forms/{id}/people")]
+    fn give(id: Id, input: Json<Given>) -> Result<Answer> {
+        data(&sharing::give(id, &input)?)
+    }
+
+    #[data]
+    struct Wide {
+        wide: bool,
+    }
+
+    #[put("/forms/{id}/wide")]
+    fn set_wide(id: Id, input: Json<Wide>) -> Result<Answer> {
+        data(&sharing::set_wide(id, input.wide)?)
     }
 
     #[post("/forms/{id}/copy")]

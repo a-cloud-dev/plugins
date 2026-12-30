@@ -43,4 +43,13 @@ export const filling = {
   'wrong.has': '“{mask}” has to be in it.',
   'wrong.mask': 'This has to look like {mask}: A is a letter, 9 a digit.',
   'wrong.place': 'Please give street, postcode and city.',
+  'fill.again': 'Send another answer',
+  'fill.answered': 'You have already answered this form. Thank you.',
+  'fill.closed': 'This form takes no answers any more.',
+  'fill.full': 'This form has all the answers it can take.',
+  'fill.early': 'You can answer from {when}.',
+  'fill.names': 'Your name is kept with your answer.',
+  'fill.nameless': 'This form is without names. Nobody can see who gave which answer.',
+  'fill.nameless.once': 'This form is without names. It is only kept that you took part, so that everybody answers once, never which answer is yours.',
+  'fill.not.sent': 'Not sent',
 }

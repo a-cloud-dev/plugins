@@ -1,5 +1,6 @@
 use acloud::prelude::*;
 
+use crate::answer::Values;
 use crate::paper::{Head, Paper, Retired, Rules};
 
 #[acloud::resource("view", "edit", "share")]
@@ -35,5 +36,41 @@ pub struct Picture {
     #[index]
     pub form: Id,
     #[index]
+    pub blob: String,
+}
+
+#[derive(Table)]
+pub struct Answer {
+    pub id: Id,
+    #[references(Form, on_delete = cascade)]
+    #[index]
+    pub form: Id,
+    #[index]
+    pub code: String,
+    #[person(stays)]
+    #[index]
+    pub person: Option<String>,
+    pub sent_at: Option<Timestamp>,
+    pub changed_at: Option<Timestamp>,
+    pub given: Json<Values>,
+}
+
+#[derive(Table)]
+pub struct Crowd {
+    pub id: Id,
+    #[references(Form, on_delete = cascade)]
+    #[index]
+    pub form: Id,
+    pub people: Json<Vec<String>>,
+}
+
+#[derive(Table)]
+pub struct AnswerFile {
+    pub id: Id,
+    #[references(Answer, on_delete = cascade)]
+    #[index]
+    pub answer: Id,
+    pub item: String,
+    pub name: String,
     pub blob: String,
 }
