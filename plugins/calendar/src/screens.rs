@@ -35,31 +35,6 @@ pub struct Asked {
     pub settings: Option<String>,
 }
 
-#[acloud::data]
-pub struct Words {
-    pub q: String,
-}
-
-#[acloud::data]
-pub struct BusyAsked {
-    pub people: String,
-    pub from: i64,
-    pub to: i64,
-    pub event: Option<String>,
-    pub at: Option<i64>,
-}
-
-#[acloud::data]
-pub struct Shown {
-    pub shown: bool,
-}
-
-#[acloud::data]
-#[serde(rename_all = "camelCase")]
-pub struct UndoAsked {
-    pub change_id: String,
-}
-
 fn calendar(asked: &Asked) -> Result<Calendar> {
     let settings = settings::mine()?.settings;
     let now = Timestamp::now().unix_micros();
@@ -89,7 +64,7 @@ mod pages {
     use acloud::pages::{Answer, data, done, show};
     use acloud::prelude::*;
 
-    use super::{Asked, BusyAsked, Shown, UndoAsked, Words};
+    use super::Asked;
     use crate::around;
     use crate::calendars::{self, Wanted};
     use crate::events::days::{self, Asked as DaysAsked};
@@ -102,6 +77,7 @@ mod pages {
     use crate::importing::{self, From, Part, Text};
     use crate::people;
     use crate::provider::{self, Watched};
+    use crate::queries::{BusyAsked, Shown, UndoAsked, Words};
     use crate::settings::{self, Settings};
     use crate::sharing::{self, Wanted as Share};
     use crate::tasks::{self, Asked as Task, Spot};

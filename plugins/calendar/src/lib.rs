@@ -20,6 +20,7 @@ mod people;
 mod plain;
 mod proof;
 mod provider;
+mod queries;
 mod reached;
 mod room;
 mod schedule;
