@@ -170,3 +170,25 @@ fn an_import_belongs_to_who_brought_it() {
     let chart = kit.at("/import");
     assert_eq!(kit.cleo().post(&chart, json!({})), Answer::Denied);
 }
+
+#[test]
+fn whoever_leads_nobody_changes_nothing_when_leads_may_edit() {
+    let mut kit = Kit::start();
+    let top = kit.account("1", "Director", None);
+    let ben = kit.account("2", "Clerk", Some(top));
+    kit.settle(true, true, &[]);
+    let path = kit.at("");
+    assert_eq!(kit.ben().props(&path)["frame"]["part"], "nothing");
+    let add = kit.at("/seats");
+    let input = json!({"patch": {"title": "Helper", "lead": ben}});
+    assert!(matches!(kit.post(&add, input), Answer::Invalid(_)));
+    kit.ada().person("Omar Haddad", "Driver", Some(ben));
+    assert_eq!(kit.ben().props(&path)["frame"]["part"], "below");
+}
+
+#[test]
+fn the_import_opens_only_for_those_who_may_edit() {
+    let mut kit = Kit::start();
+    let path = kit.at("/import");
+    assert_eq!(kit.ben().get(&path), Answer::Denied);
+}

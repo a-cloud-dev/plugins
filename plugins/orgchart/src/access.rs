@@ -43,10 +43,7 @@ pub fn open(id: Id) -> Result<Reach> {
     let own = own_seat(chart.id, &me.id)?;
     let part = match own {
         _ if may("edit") => Part::All,
-        Some(own) if chart.leads_edit => Part::Below {
-            own,
-            seats: tree::below(&tree::leads(chart.id)?, own),
-        },
+        Some(own) if chart.leads_edit => below(chart.id, own)?,
         _ => Part::Nothing,
     };
     Ok(Reach {
@@ -55,6 +52,15 @@ pub fn open(id: Id) -> Result<Reach> {
         may_share: may("share"),
         part,
         own,
+    })
+}
+
+fn below(chart: Id, own: i64) -> Result<Part> {
+    let seats = tree::below(&tree::leads(chart)?, own);
+    Ok(if seats.is_empty() {
+        Part::Nothing
+    } else {
+        Part::Below { own, seats }
     })
 }
 

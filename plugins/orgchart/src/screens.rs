@@ -195,6 +195,7 @@ mod handlers {
     #[get("/c/{id}/import")]
     fn exchange(id: Id) -> Result<Answer> {
         let reach = access::open(id)?;
+        reach.require_edit()?;
         show(&views::Exchange {
             frame: Frame::of(&reach)?,
             preview: None,
