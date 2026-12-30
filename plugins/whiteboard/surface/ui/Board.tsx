@@ -4,7 +4,7 @@ import { choose } from '../core/menu.ts'
 import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { measurer } from '../draw/measure.ts'
-import { linkOf } from '../model/check.ts'
+import { opensOf } from '../model/check.ts'
 import { listen } from '../tools/keys.ts'
 import { more } from '../tools/menus.ts'
 import { built, isTemplate, type Template } from '../tools/templates.ts'
@@ -12,6 +12,7 @@ import { out, wayOf } from '../out/out.ts'
 import type { Session } from '../tools/session.ts'
 import { Chosen } from './Chosen.tsx'
 import { Cheers } from './Cheers.tsx'
+import { Links } from './Links.tsx'
 import { MeetingBar } from './Meeting.tsx'
 import { Notices } from './Notices.tsx'
 import { Outline } from './Outline.tsx'
@@ -60,8 +61,8 @@ function useLinking(session: Session): () => void {
       const answer = await area.dialog({ title: say(['Link', 'Link']), confirm: say(['Apply', 'Übernehmen']), fields: { address: text(say(['Address', 'Adresse']), { value, example: 'https://', maxLength: 2000 }) }, ...(wrong ? { errors: { address: wrong } } : {}) })
       if (!answer) return
       const wanted = answer.values.address.trim()
-      const link = linkOf(/^[\w-]+(\.[\w-]+)+/.test(wanted) ? `https://${wanted}` : wanted)
-      if (wanted !== '' && !link) return ask(wanted, say(['Only web and mail addresses are possible', 'Möglich sind nur Web- und Mailadressen']))
+      const link = opensOf(/^[\w-]+(\.[\w-]+)+/.test(wanted) ? `https://${wanted}` : wanted)
+      if (wanted !== '' && !link) return ask(wanted, say(['Only addresses with https and mail addresses are possible', 'Möglich sind nur Adressen mit https und Mailadressen']))
       editor.patch([[thing.id, { link }]])
     }
     await ask(thing.link ?? '')
@@ -148,6 +149,7 @@ export function Board({ session }: { session: Session }) {
   if (mode === 'show')
     return (
       <>
+        <Links session={session} />
         <Showing session={session} onClose={leave} />
         <Cheers session={session} />
         <Notices session={session} />
@@ -157,6 +159,7 @@ export function Board({ session }: { session: Session }) {
     <>
       <Writing session={session} measure={measure} />
       <Votes session={session} />
+      <Links session={session} />
       <Pins session={session} />
       <Tools session={session} pictures={writes ? { files: () => void fromFiles(), device: () => picker.current?.click(), template } : null} />
       <Chosen session={session} doing={doing} />

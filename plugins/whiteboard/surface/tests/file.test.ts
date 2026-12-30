@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { opensOf } from '../model/check.ts'
 import { opened, things } from '../file/read.ts'
 import { elements, written } from '../file/write.ts'
 import type { Measure } from '../model/layout.ts'
@@ -74,6 +75,11 @@ describe('a file nobody can trust', () => {
     expect(held).toHaveLength(1)
     expect(held[0]).toMatchObject({ x: 0, w: 0, stroke: INK, link: null, angle: 0 })
     expect(pictures.size).toBe(0)
+  })
+
+  it('offers only links that lead to the web or to a mail', () => {
+    const offered = ['https://a.example', 'mailto:a@b.example', 'http://a.example', 'javascript:alert(1)', ' https://a.example', 'data:text/html,x', 'httpsx://a', null].map(opensOf)
+    expect(offered).toEqual(['https://a.example', 'mailto:a@b.example', null, null, null, null, null, null])
   })
 
   it('keeps numbers, words and lists within limits', () => {

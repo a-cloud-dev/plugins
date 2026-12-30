@@ -4,7 +4,7 @@ import { bounds } from '../model/geometry.ts'
 import { PLAIN, type Thing } from '../model/thing.ts'
 import { wayOf } from '../out/out.ts'
 import { pdfOf } from '../out/pdf.ts'
-import { whole } from '../out/pieces.ts'
+import { pages, whole } from '../out/pieces.ts'
 import { scaleOf } from '../out/picture.ts'
 import { svgOf } from '../out/svg.ts'
 
@@ -41,6 +41,11 @@ describe('what goes out', () => {
     const made = await PDFDocument.load(await pdfOf([sheet, { ...sheet, piece: { name: '', rect: { x: 0, y: 0, w: 90_000, h: 10 } } }], 'Fair', measure))
     expect(made.getPages().map((page) => Math.round(page.getWidth()))).toEqual([150, 14_000])
     expect(made.getTitle()).toBe('Fair')
+  })
+
+  it('is one page for a board without a frame', () => {
+    const stage = { grown: 0, bounds({ x, y, w, h }: Thing) { return { x, y, w: w + this.grown, h } } }
+    expect(pages(stage, [box('n'), box('m', { x: 300 })])).toEqual([{ name: '', rect: { x: -24, y: -24, w: 448, h: 108 } }])
   })
 
   it('keeps the name of a frame in the picture and the picture within limits', () => {

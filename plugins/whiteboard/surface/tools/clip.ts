@@ -2,7 +2,7 @@ import { opened, picturesOf, things as read } from '../file/read.ts'
 import type { Added, Pictures, Refusal } from '../file/pictures.ts'
 import { isPicture } from '../file/pictures.ts'
 import { elements } from '../file/write.ts'
-import { isRecord, linkOf, parsed } from '../model/check.ts'
+import { isRecord, opensOf, parsed } from '../model/check.ts'
 import { united, type Point } from '../model/geometry.ts'
 import type { Measure } from '../model/layout.ts'
 import { LONGEST_TEXT, PLAIN, freshId, round, type Thing } from '../model/thing.ts'
@@ -90,7 +90,7 @@ export class Clip {
     const { x, y } = this.at ?? this.editor.middle()
     const text = plain.replaceAll('\r\n', '\n').trim().slice(0, LONGEST_TEXT)
     const isLong = text.split('\n').some((line) => this.measure(line, 20, false) > WIDEST)
-    const link = linkOf(text)
+    const link = opensOf(text)
     const thing = made('text', this.editor.state.looks.text, { id: freshId(), x: round(x), y: round(y), size: 20, by: this.editor.me, link, fixed: isLong, w: isLong ? WIDEST : 1 })
     this.editor.add([thing])
     this.editor.patch([[thing.id, { text }]], true)

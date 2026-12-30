@@ -19,9 +19,9 @@ export function whole(things: readonly Thing[], bounds: (thing: Thing) => Rect):
   return { name: '', rect: grown(united(rects), EDGE) }
 }
 
-export function pages(stage: Stage, things: readonly Thing[]): readonly Piece[] {
+export function pages(stage: Pick<Stage, 'bounds'>, things: readonly Thing[]): readonly Piece[] {
   const frames = reading(things.filter(isFrame)).filter(({ w, h }) => w >= 1 && h >= 1)
   if (frames.length > 0) return frames.map(({ text, x, y, w, h }) => ({ name: text, rect: { x, y, w, h } }))
-  const all = whole(things, stage.bounds)
+  const all = whole(things, (thing) => stage.bounds(thing))
   return all ? [all] : []
 }

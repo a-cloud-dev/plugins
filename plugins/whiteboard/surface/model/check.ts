@@ -36,6 +36,11 @@ export function linkOf(value: unknown): string | null {
   return typeof value === 'string' && value.length <= 2000 && /^(https?:\/\/|mailto:)/i.test(value) ? value : null
 }
 
+export const opensOf = (value: unknown): string | null => {
+  const link = linkOf(value)
+  return link && /^(https:\/\/|mailto:)/i.test(link) ? link : null
+}
+
 function bindOf(value: unknown): Bind | null {
   const id = isRecord(value) ? idOf(value.id) : null
   return isRecord(value) && id ? { id, fx: numberOf(value.fx, -1, 2, 0.5), fy: numberOf(value.fy, -1, 2, 0.5) } : null

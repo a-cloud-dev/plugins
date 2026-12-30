@@ -17,7 +17,7 @@ import { Peers } from './peers.ts'
 import { Pointer } from './pointer.ts'
 import { Talk } from './talk.ts'
 
-export type Notice = 'kind' | 'size' | 'full' | 'sent' | 'much' | 'taken' | 'part' | 'frames' | 'making' | 'nothing' | 'missing' | 'unmade'
+export type Notice = 'kind' | 'size' | 'full' | 'sent' | 'much' | 'taken' | 'part' | 'frames' | 'making' | 'nothing' | 'missing' | 'unmade' | 'unopened'
 export type Extra = { readonly notice: { readonly what: Notice; readonly nth: number; readonly name: string } | null; readonly following: string | null}
 
 export type Session = {

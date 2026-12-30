@@ -70,6 +70,9 @@ p, ul { margin: 0; padding: 0; }
 @keyframes cheer-still { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .cheer { animation-name: cheer-still; } }
 
+.linked { position: absolute; left: 14px; bottom: -8px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--popover, var(--background)); color: var(--foreground); box-shadow: var(--shadow-md); cursor: pointer; pointer-events: auto; }
+.linked:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.linked::after { content: ''; position: absolute; inset: 0; }
 .votes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
 .votes > div { position: absolute; left: 0; top: 0; }
 .votes > div[hidden] { display: none; }
@@ -115,6 +118,8 @@ p, ul { margin: 0; padding: 0; }
   .vote { min-height: 44px; border-radius: 22px; }
   .vote > button { width: 44px; height: 44px; }
   .pin { width: 44px; height: 44px; }
+  .linked { width: 28px; height: 28px; border-radius: 14px; }
+  .linked::after { inset: -8px; }
   .board :is(.ac-icon-button, .face) { width: 44px; height: 44px; }
   .popup .entry { min-height: 44px; }
   .swatch { width: 36px; height: 36px; margin: 4px; }

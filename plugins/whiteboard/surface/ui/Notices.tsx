@@ -18,6 +18,7 @@ const wordsOf = (what: Notice, name: string): Words =>
     nothing: ['There is nothing on this board yet.', 'Auf diesem Board ist noch nichts.'] as const,
     missing: ['Some pictures have not arrived yet. Try again in a moment.', 'Einige Bilder sind noch nicht da. Versuche es gleich noch einmal.'] as const,
     unmade: ['That did not work. Try again.', 'Das hat nicht geklappt. Versuche es noch einmal.'] as const,
+    unopened: ['This link could not be opened.', 'Dieser Link ließ sich nicht öffnen.'] as const,
     part: ['One of your changes was not accepted and was taken back.', 'Eine deiner Änderungen wurde nicht angenommen und zurückgenommen.'] as const,
   })[what]
 
