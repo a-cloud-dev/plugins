@@ -99,6 +99,13 @@ fn a_book_goes_to_who_was_chosen_with_what_was_private() {
         .iter()
         .map(|one| one["role"].as_str().unwrap())
         .collect();
+    let called: Vec<&Value> = books
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| &one["name"])
+        .collect();
+    assert_eq!(called, ["Contacts", "Contacts 2"]);
     assert_eq!(roles, ["owner", "owner"]);
     let usual: Vec<&Value> = books
         .as_array()

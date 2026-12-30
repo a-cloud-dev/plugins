@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use acloud::db::statement;
 use acloud::directory;
 use acloud::live;
@@ -26,13 +28,35 @@ pub fn owned_by(person: &str) -> Result<Vec<Id>> {
     Ok(rows.into_iter().map(|(id,)| id).collect())
 }
 
+fn free_name(name: &str, taken: &BTreeSet<String>) -> String {
+    let mut names = (2..).map(|number| format!("{name} {number}"));
+    match taken.contains(name) {
+        true => names.find(|one| !taken.contains(one)),
+        false => None,
+    }
+    .unwrap_or_else(|| name.to_owned())
+}
+
 pub fn give(book: Id, person: &str) -> Result<()> {
+    let rows: Vec<(String, bool)> =
+        statement("SELECT name, id = $2 FROM address_book WHERE owner = $1 OR id = $2")
+            .bind(person.to_owned())
+            .bind(book)
+            .rows()?;
+    let (given, own): (Vec<_>, Vec<_>) = rows.into_iter().partition(|(_, is_given)| *is_given);
+    let Some((name, _)) = given.first() else {
+        return Ok(());
+    };
+    let own = own.into_iter().map(|(name, _)| name);
+    let taken = own.chain([super::USUAL_NAME.to_owned()]).collect();
     statement(
-        "UPDATE address_book SET owner = $2, usual = false, uri = gen_random_uuid()::text
+        "UPDATE address_book
+         SET owner = $2, name = $3, usual = false, uri = gen_random_uuid()::text
          WHERE id = $1 AND owner <> $2",
     )
     .bind(book)
     .bind(person.to_owned())
+    .bind(free_name(name, &taken))
     .execute()?;
     live::changed(subject(book))
 }
