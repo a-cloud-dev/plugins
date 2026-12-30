@@ -3,7 +3,7 @@ import { NOTHING } from './screens/wanted.ts'
 
 export const ABOUT = { amount: null, currency: null, number: null, named: null, class: null, maybe: [], proposed: [], doubted: [], checked: false, dated: true }
 
-export const row = (id: number, more: Partial<Row> = {}): Row => ({ id, file: String(id + 100), version: 'v1', name: `Letter ${id}.pdf`, date: '2026-03-01', state: 'read', reason: null, pages: 2, sender: null, kind: null, tags: [], about: ABOUT, copies: 1, passage: null, filing: null, ...more })
+export const row = (id: number, more: Partial<Row> = {}): Row => ({ id, file: String(id + 100), version: 'v1', name: `Letter ${id}.pdf`, look: 'pages', date: '2026-03-01', state: 'read', reason: null, pages: 2, sender: null, kind: null, tags: [], about: ABOUT, copies: 1, passage: null, filing: null, ...more })
 
 export const shelf = (more: Partial<Shelf> = {}): Shelf => ({
   wanted: NOTHING,

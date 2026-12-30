@@ -3,7 +3,7 @@ use acloud::files::{self, Node};
 use acloud::prelude::*;
 
 use super::walk::is_missing;
-use super::{PAPERS, drop_source, drop_unheld, is_pdf, keep_paper, look_again, never};
+use super::{PAPERS, drop_source, drop_unheld, is_read, keep_paper, look_again, never};
 use crate::parts;
 
 pub fn changed(node: &Node) -> Result<()> {
@@ -18,7 +18,7 @@ pub fn changed(node: &Node) -> Result<()> {
     .one::<(String,)>()?;
     if let Some((person,)) = holder {
         match files::get(file) {
-            Ok(entry) if is_pdf(&entry) => {
+            Ok(entry) if is_read(&entry) => {
                 keep_paper(&entry, &person)?;
                 parts::tell(PAPERS, "")?;
             }
@@ -35,7 +35,7 @@ pub fn removed(node: &Node) -> Result<()> {
         .bind(never())
         .execute()?;
     let is_gone = match files::get(node.id()) {
-        Ok(entry) => !entry.is_folder() && !is_pdf(&entry),
+        Ok(entry) => !entry.is_folder() && !is_read(&entry),
         Err(error) if is_missing(&error) => true,
         Err(error) => return Err(error),
     };

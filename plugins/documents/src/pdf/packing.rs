@@ -23,6 +23,7 @@ pub struct Packing {
     pub width: usize,
     pub height: usize,
     pub bits: usize,
+    pub channels: usize,
     pub shades: Vec<u8>,
     pub told: Told,
 }
@@ -44,6 +45,7 @@ impl Packing {
             width: dict.get::<usize>(WIDTH)?,
             height: dict.get::<usize>(HEIGHT)?,
             bits,
+            channels: if shades.is_empty() { 3 } else { 1 },
             shades,
             told: Told::Plainly,
         };
@@ -59,36 +61,41 @@ impl Packing {
             _ => return None,
         };
         let is_fitting = parameters.get::<usize>(COLUMNS).unwrap_or(1) == self.width
-            && parameters.get::<usize>(COLORS).unwrap_or(1) == self.colours()
+            && parameters.get::<usize>(COLORS).unwrap_or(1) == self.channels
             && parameters.get::<usize>(BITS_PER_COMPONENT).unwrap_or(8) == self.bits;
         is_fitting.then_some(told)
     }
 
-    pub fn colours(&self) -> usize {
-        if self.shades.is_empty() { 3 } else { 1 }
-    }
-
     pub fn row(&self) -> usize {
-        (self.width * self.colours() * self.bits).div_ceil(8)
+        (self.width * self.channels * self.bits).div_ceil(8)
     }
 
     pub fn step(&self) -> usize {
-        (self.colours() * self.bits).div_ceil(8)
+        (self.channels * self.bits).div_ceil(8)
     }
 
     pub fn is_sound(&self, most: usize) -> bool {
         let dots = self.width.checked_mul(self.height);
         dots.is_some_and(|dots| (1..=most).contains(&dots))
             && match self.shades.len() {
-                0 => self.bits == 8,
-                many => matches!(self.bits, 1 | 2 | 4 | 8) && many == 1 << self.bits,
+                0 => matches!(self.bits, 8 | 16) && (1..=4).contains(&self.channels),
+                many => {
+                    self.channels == 1
+                        && matches!(self.bits, 1 | 2 | 4 | 8)
+                        && many == 1 << self.bits
+                }
             }
     }
 
     pub fn grey(&self, line: &[u8], out: &mut [u8]) {
-        if self.shades.is_empty() {
+        if self.shades.is_empty() && self.channels == 3 && self.bits == 8 {
             for (out, dot) in out.iter_mut().zip(line.as_chunks().0) {
                 *out = light(dot);
+            }
+        } else if self.shades.is_empty() {
+            let dots = line.chunks_exact(self.step());
+            for (out, dot) in out.iter_mut().zip(dots) {
+                *out = lit(dot, self.channels);
             }
         } else if self.bits == 8 {
             for (out, dot) in out.iter_mut().zip(line) {
@@ -102,6 +109,25 @@ impl Packing {
             }
         }
     }
+}
+
+pub fn lit(dot: &[u8], channels: usize) -> u8 {
+    let each = dot.len() / channels;
+    let of = |at: usize| dot[at * each];
+    let shade = if channels > 2 {
+        light(&[of(0), of(1), of(2)])
+    } else {
+        of(0)
+    };
+    match channels {
+        2 | 4 => over_paper(shade, of(channels - 1)),
+        _ => shade,
+    }
+}
+
+pub fn over_paper(shade: u8, cover: u8) -> u8 {
+    let (shade, cover) = (u32::from(shade), u32::from(cover));
+    ((shade * cover + 255 * (255 - cover)) / 255) as u8
 }
 
 fn parameters<'a>(dict: &Dict<'a>) -> Dict<'a> {

@@ -7,13 +7,15 @@ use acloud::prelude::*;
 
 use super::pages::{fail, forget_picture, whole};
 use super::{MOST_BYTES, MOST_PAGES, Task, Work, reason};
+use crate::opened::Opened;
 use crate::order;
 use crate::parts;
-use crate::pdf::{Document, Trouble};
+use crate::pdf::Trouble;
 
 const CLAIM: Duration = Duration::from_secs(5 * 60);
 const MOST_TRIES: i64 = 3;
 const PAGES_AT_ONCE: i64 = 8;
+const LEAST_LETTERS: i64 = 20;
 const PAUSE: Duration = Duration::from_secs(5);
 
 type Taken = (i64, String, i64, i64);
@@ -121,8 +123,8 @@ pub fn open(paper: i64) -> Result<()> {
     }
     let bytes = whole(&entry.open()?)?;
     let print = blake3::hash(&bytes).to_hex().to_string();
-    let pages = match Document::open(bytes) {
-        Ok(document) => i64::try_from(document.pages()).unwrap_or(MOST_PAGES),
+    let pages = match Opened::open(bytes).and_then(|opened| opened.pages()) {
+        Ok(pages) => i64::try_from(pages).unwrap_or(MOST_PAGES),
         Err(Trouble::Locked) => return fail(paper, reason::LOCKED),
         Err(Trouble::Damaged) => return fail(paper, reason::DAMAGED),
         Err(Trouble::TooLarge) => return fail(paper, reason::LARGE),
@@ -151,13 +153,18 @@ pub fn try_again(paper: i64) -> Result<()> {
 pub fn close(paper: i64) -> Result<()> {
     statement(
         r#"UPDATE "paper" SET "state" = $2, "due" = $3, "tries" = 0,
-               "reason" = CASE WHEN EXISTS (SELECT 1 FROM "sheet"
-                   WHERE "paper" = $1 AND "state" = 'failed') THEN 'pages' END
+               "wordless" = "wordless" AND NOT EXISTS (SELECT 1 FROM "sheet"
+                   WHERE "paper" = $1 AND "state" = 'failed') AND coalesce((SELECT sum(length("text")) FROM "sheet"
+                   WHERE "paper" = $1), 0) < $4,
+               "reason" = (SELECT CASE WHEN count(*) FILTER (WHERE "state" = 'failed') = 0 THEN NULL
+                   WHEN count(*) FILTER (WHERE "state" = 'failed') = count(*) THEN 'stopped'
+                   ELSE 'pages' END FROM "sheet" WHERE "paper" = $1)
            WHERE "id" = $1"#,
     )
     .bind(paper)
     .bind("done".to_owned())
     .bind(Timestamp::now())
+    .bind(LEAST_LETTERS)
     .execute()?;
     parts::tell(order::ORDER, "")
 }

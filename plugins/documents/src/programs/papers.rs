@@ -11,6 +11,7 @@ use super::filter::Filter;
 use super::found::{Found, Wish, found, still_there};
 use super::labels::Labels;
 use super::{ME, address, answer, change};
+use crate::format::media;
 use crate::shelf::{self, passages};
 use crate::source::look;
 
@@ -54,7 +55,7 @@ pub fn shown(one: &Found, labels: &Labels, content: &str) -> Value {
         "notes": [],
         "custom_fields": [],
         "page_count": one.pages,
-        "mime_type": "application/pdf",
+        "mime_type": media(&one.name),
         "duplicate_documents": [],
     })
 }
@@ -190,7 +191,7 @@ fn file(one: &Found, request: &Served, is_download: bool) -> Result<Response> {
     let mut response = if request.header("if-none-match") == Some(tag.as_str()) {
         Response::empty(304)
     } else {
-        Response::blob(entry.open()?.id, "application/pdf")
+        Response::blob(entry.open()?.id, media(&entry.name))
     };
     let way = if is_download { "attachment" } else { "inline" };
     let named = format!("{way}; filename*=UTF-8''{}", encoded(&entry.name));
@@ -206,7 +207,7 @@ fn metadata(one: &Found, is_german: bool) -> Result<Response> {
     let told = json!({
         "original_checksum": entry.version,
         "original_size": entry.size,
-        "original_mime_type": "application/pdf",
+        "original_mime_type": media(&entry.name),
         "media_filename": entry.name,
         "has_archive_version": false,
         "original_metadata": [],

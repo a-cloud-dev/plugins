@@ -10,6 +10,7 @@ use super::images::{Jpeg, opened, plain};
 use super::packing::Packing;
 use super::unpacked::Unpacked;
 use super::weave::{Field, Weave};
+use crate::pictures::tiff::Bands;
 use crate::reading::{PAPER, Picture};
 
 const ROWS: usize = 512;
@@ -25,6 +26,7 @@ pub struct Place {
     pub height: usize,
     pub transform: [f64; 6],
     pub packing: Option<Packing>,
+    pub sheet: Option<usize>,
 }
 
 pub struct Photo {
@@ -81,12 +83,14 @@ impl<'a> Device<'a> for Finder {
 enum Source<'b> {
     Photo(Box<Jpeg<'b>>),
     Packed(Unpacked<'b>),
+    Sheet(Box<Bands<'b>>),
 }
 
 impl Source<'_> {
     fn rows(&mut self, out: &mut [u8], wide: usize) -> Option<usize> {
         match self {
             Self::Packed(unpacked) => unpacked.rows(out),
+            Self::Sheet(bands) => bands.rows(out),
             Self::Photo(decoder) => {
                 let read = decoder.scanline_output().read_scanlines(out, wide);
                 match read.ok()? {
@@ -100,6 +104,11 @@ impl Source<'_> {
 }
 
 fn source<'b>(bytes: &'b [u8], place: &Place) -> Option<(Source<'b>, usize, usize)> {
+    if let Some(sheet) = place.sheet {
+        let bands = Bands::new(bytes, sheet)?;
+        let (wide, high) = (bands.width, bands.height);
+        return Some((Source::Sheet(Box::new(bands)), wide, high));
+    }
     if let Some(packing) = place.packing.clone() {
         let (wide, high) = (packing.width, packing.height);
         let unpacked = Unpacked::new(bytes, packing, MOST)?;
@@ -126,6 +135,7 @@ impl<'b> Unfolding<'b> {
         let (source, wide, high) = source(bytes, &place)?;
         let round = match &place.packing {
             Some(packing) => (ROUND / packing.row().max(1)).clamp(STRIP, ROWS),
+            None if place.sheet.is_some() => STRIP,
             None => ROWS,
         };
         let transform = Affine::new(place.transform);

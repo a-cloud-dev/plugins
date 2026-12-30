@@ -1,14 +1,16 @@
-import type { Reader, Sheet } from './reader.ts'
+import type { Sheet } from './reader.ts'
 
 const GAP = 16
 const MOST_PIXELS = 12_000_000
 const ZOOMS = [1, 1.25, 1.5, 2, 3]
 
+export type Drawing = { draw(page: number, scale: number): Promise<ImageBitmap | null> }
 type Told = (page: number, pages: number) => void
 type Drawn = { box: HTMLElement; canvas: HTMLCanvasElement; sheet: Sheet; scale: number }
 
 export class Sheets {
   private drawn: Drawn[] = []
+  private drawing: Drawing | null = null
   private turn = 0
   private zoom = 0
   private seen: IntersectionObserver
@@ -17,7 +19,6 @@ export class Sheets {
 
   constructor(
     private room: HTMLElement,
-    private reader: Reader,
     private named: (page: number) => string,
     private told: Told,
   ) {
@@ -26,8 +27,9 @@ export class Sheets {
     room.addEventListener('scroll', () => this.tell(), { passive: true })
   }
 
-  show(sheets: Sheet[]): void {
+  show(sheets: Sheet[], drawing: Drawing): void {
     this.clear()
+    this.drawing = drawing
     this.drawn = sheets.map((sheet, page) => {
       const box = document.createElement('div')
       const canvas = document.createElement('canvas')
@@ -103,7 +105,7 @@ export class Sheets {
     if (Math.abs(scale - one.scale) < 0.01) return
     const { turn } = this
     one.scale = scale
-    const picture = await this.reader.draw(page, scale)
+    const picture = await this.drawing?.draw(page, scale)
     if (!picture) return
     if (turn === this.turn && one.scale === scale) {
       canvas.width = picture.width

@@ -70,7 +70,7 @@ export function Inbox({ shelf, browsing, queue }: Shown) {
   }, [isNarrow, row === undefined, first])
   const keys = useKeys({ row, browsing, queue, surface, onQuick: setQuick })
   const about = row ? <About row={row} shelf={shelf} browsing={browsing} queue={queue} /> : null
-  const paper = row ? <Paper row={row} next={queue.next} surface={surface} onKey={(pressed) => keys.find((key) => key.keys === pressed)?.press()} height="fill" /> : null
+  const paper = row ? <Paper row={row} browsing={browsing} next={queue.next} surface={surface} onKey={(pressed) => keys.find((key) => key.keys === pressed)?.press()} height="fill" /> : null
   return (
     <>
       <ListColumn label={t('show.open')} open={isNarrow && row !== undefined} onBack={() => setOpen(null)}>

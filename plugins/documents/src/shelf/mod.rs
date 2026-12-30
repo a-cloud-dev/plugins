@@ -17,7 +17,7 @@ pub use about::{About, Field, about};
 pub use fields::{Fields, NewRule, confirm, keep_rule, put_tag, set_fields, tag};
 pub use labels::{Group, change_label, drop_label, label};
 pub use list::state;
-pub(crate) use list::{mine, said};
+pub(crate) use list::{mine, said, worded};
 pub use passage::passages;
 pub use screen::{Shelf, screen};
 #[cfg(feature = "assistants")]

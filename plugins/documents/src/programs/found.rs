@@ -4,6 +4,7 @@ use acloud::prelude::*;
 use acloud::serde_json::to_value;
 
 use super::filter::Filter;
+use crate::format::parted;
 use crate::shelf::{mine, said};
 use crate::source::{fresh, is_missing, lose};
 
@@ -107,10 +108,7 @@ pub struct Found {
 
 impl Found {
     pub fn title(&self) -> &str {
-        match self.name.len().checked_sub(4) {
-            Some(end) if self.name.to_lowercase().ends_with(".pdf") => &self.name[..end],
-            _ => &self.name,
-        }
+        parted(&self.name).0
     }
 
     pub fn is_open(&self) -> bool {

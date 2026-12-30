@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use acloud::Actor;
 use acloud::db::statement;
 use acloud::prelude::*;
@@ -6,8 +8,9 @@ use acloud::serde_json::{Map, Value, json};
 use super::labels::Labels;
 use super::marks::INBOX;
 use super::{ME, address, answer, whole};
-use crate::shelf::{Group, Order, Show, Wanted, state, views as kept};
-use crate::source::look;
+use crate::format::media;
+use crate::shelf::{Group, Order, Show, Wanted, mine, state, views as kept};
+use crate::source::{fresh, look};
 
 const PLACES: [&str; 13] = [
     "correspondents",
@@ -69,6 +72,24 @@ fn user(me: &Actor) -> Value {
     })
 }
 
+fn formats(person: &str) -> Result<Vec<Value>> {
+    let ends: Vec<(String, i64)> = statement(concat!(
+        mine!(),
+        r#" SELECT split_part(lower("name"), '.', -1), count(*) FROM "mine" GROUP BY 1 LIMIT 1000"#
+    ))
+    .bind(person.to_owned())
+    .bind(fresh())
+    .rows()?;
+    let mut counts: BTreeMap<&str, i64> = BTreeMap::new();
+    for (end, many) in ends {
+        *counts.entry(media(&format!("x.{end}"))).or_default() += many;
+    }
+    let told = counts.into_iter();
+    Ok(told
+        .map(|(kind, many)| json!({ "mime_type": kind, "mime_type_count": many }))
+        .collect())
+}
+
 fn numbers(person: &str) -> Result<Value> {
     look()?;
     let state = state(person)?;
@@ -78,9 +99,7 @@ fn numbers(person: &str) -> Result<Value> {
         "documents_inbox": state.open,
         "inbox_tag": INBOX,
         "inbox_tags": [INBOX],
-        "document_file_type_counts": [
-            { "mime_type": "application/pdf", "mime_type_count": state.all },
-        ],
+        "document_file_type_counts": formats(person)?,
         "tag_count": labels.many(Group::Tag),
         "correspondent_count": labels.many(Group::Sender),
         "document_type_count": labels.many(Group::Kind),

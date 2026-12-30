@@ -3,7 +3,7 @@ import { get, post, type Shelf } from '../generated.ts'
 import type { Browsing } from './useShelf.ts'
 import { queryOf } from './wanted.ts'
 
-export const PDFS = 'application/pdf,.pdf'
+export const FILES = 'application/pdf,.pdf,image/jpeg,image/png,image/tiff,image/webp,.docx,.xlsx,.pptx,.odt,.ods,.odp'
 
 type Brought = { asks: boolean; added: number; refused: { name: string; why: 'kind' | 'failed' }[] }
 export type Upload = { id: string; name: string }

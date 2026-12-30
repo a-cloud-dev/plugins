@@ -12,6 +12,7 @@ use super::list::{Hit, SHOWN, State, find, state};
 use super::passage::{Passage, passages};
 use super::views::{Kept, views};
 use crate::filing::{Plan, Proposal, SetUp, filing, proposals};
+use crate::format::{Look, look as look_of};
 use crate::inbox::{Inbox, desk};
 use crate::order::{Rule, rules};
 use crate::source::{is_missing, look, look_again};
@@ -25,6 +26,7 @@ pub struct Row {
     pub file: String,
     pub version: String,
     pub name: String,
+    pub look: Look,
     pub date: String,
     pub state: String,
     pub reason: Option<String>,
@@ -172,6 +174,7 @@ fn rows(
         filing: filed.remove(&hit.id),
         id: hit.id,
         file: hit.file,
+        look: look_of(&hit.name),
         name: hit.name,
         date: hit.date,
         state: hit.state,

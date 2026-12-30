@@ -13,7 +13,7 @@ test('without a folder the page says what to do', async () => {
   const page = await open(shelf({ rows: [], total: 0, folders: [] }))
 
   expect(page.all('List')).toHaveLength(0)
-  expect(page.find('Empty').props.title).toBe('Find every PDF by the words in it')
+  expect(page.find('Empty').props.title).toBe('Find every document by the words in it')
   page.close()
 })
 
@@ -274,5 +274,16 @@ test('several documents show their places in one list', async () => {
   await page.fire(page.find('IconButton', 'Proposed place'), 'press', null)
 
   expect(textsOf(page)).toEqual(expect.arrayContaining(['Letter 1.pdf', 'No place found, missing: Date']))
+  page.close()
+})
+
+test('an Office file is shown as its text and a picture as a picture', async () => {
+  const rows = [row(1, { look: 'words', name: 'Letter.docx' }), row(2, { look: 'picture', name: 'Letter.jpg' })]
+  const page = await open(shelf({ rows, wanted: { ...NOTHING, show: 'open' } }))
+
+  expect(paperOf(page)).toMatchObject({ data: { look: 'words' } })
+  await press(page, 'j')
+
+  expect(paperOf(page)).toMatchObject({ data: { look: 'picture', text: null } })
   page.close()
 })

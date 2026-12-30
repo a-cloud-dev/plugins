@@ -60,3 +60,20 @@ body {
     min-height: 44px;
   }
 }
+
+#bar[hidden] {
+  display: none;
+}
+
+.words {
+  box-sizing: border-box;
+  max-width: 48em;
+  margin: 16px auto;
+  padding: 24px;
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 6;
+}

@@ -9,6 +9,7 @@ use acloud::files::{self, Entry};
 use acloud::prelude::*;
 
 use crate::folded::folded;
+use crate::format::{self, Format};
 use crate::parts;
 
 pub use heard::{changed, person_gone, removed, withdrawn};
@@ -98,18 +99,21 @@ pub fn look_again() -> Result<()> {
     parts::tell(FOLDERS, "")
 }
 
-fn is_pdf(entry: &Entry) -> bool {
-    let name = entry.name.to_lowercase();
-    !entry.is_folder() && (entry.media_type == "application/pdf" || name.ends_with(".pdf"))
+fn format_of(entry: &Entry) -> Option<Format> {
+    format::of(&entry.name, &entry.media_type).filter(|_| !entry.is_folder())
+}
+
+fn is_read(entry: &Entry) -> bool {
+    format_of(entry).is_some()
 }
 
 fn keep_paper(entry: &Entry, person: &str) -> Result<Option<i64>> {
     let kept = statement(
         r#"INSERT INTO "paper" ("file", "version", "name", "folded", "size", "changed",
-                                "state", "turn", "due", "tries", "pages")
+                                "state", "turn", "due", "tries", "pages", "wordless")
            VALUES ($1, $2, $3, $4, $5, $6, 'waiting',
                    (SELECT count(*) FROM "document" d JOIN "paper" w ON w."id" = d."paper"
-                    WHERE d."person" = $7 AND w."state" = 'waiting'), $8, 0, 0)
+                    WHERE d."person" = $7 AND w."state" = 'waiting'), $8, 0, 0, $9)
            ON CONFLICT ("file") DO UPDATE SET
                "name" = excluded."name", "folded" = excluded."folded",
                "size" = excluded."size", "changed" = excluded."changed",
@@ -123,6 +127,8 @@ fn keep_paper(entry: &Entry, person: &str) -> Result<Option<i64>> {
                               THEN "paper"."tries" ELSE 0 END,
                "due" = CASE WHEN "paper"."version" = excluded."version"
                             THEN "paper"."due" ELSE excluded."due" END,
+               "wordless" = CASE WHEN "paper"."version" = excluded."version"
+                                 THEN "paper"."wordless" ELSE excluded."wordless" END,
                "version" = excluded."version"
            RETURNING "id""#,
     )
@@ -134,6 +140,7 @@ fn keep_paper(entry: &Entry, person: &str) -> Result<Option<i64>> {
     .bind(entry.changed_at)
     .bind(person.to_owned())
     .bind(Timestamp::now())
+    .bind(format_of(entry) == Some(Format::Picture))
     .one::<(i64,)>()?;
     Ok(kept.map(|(id,)| id))
 }

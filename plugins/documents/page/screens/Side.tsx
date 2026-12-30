@@ -5,7 +5,7 @@ import { FilingSetup } from './Filing.tsx'
 import { BLANK, Rule } from './Rule.tsx'
 import { nameOf } from './said.ts'
 import type { Browsing } from './useShelf.ts'
-import { PDFS, type Uploads } from './useUploads.ts'
+import { FILES, type Uploads } from './useUploads.ts'
 import { addressOf, isSame, NOTHING } from './wanted.ts'
 
 type Asking = { path: `/folders/${string}` | `/views/${string}` | `/rules/${string}`; title: string; text: string; label: string }
@@ -23,7 +23,7 @@ function Adding({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsing: B
         label={t('add')}
         icon="plus"
         items={[
-          { id: 'upload', label: t('upload'), icon: 'upload', file: { accept: PDFS, multiple: true } },
+          { id: 'upload', label: t('upload'), icon: 'upload', file: { accept: FILES, multiple: true } },
           { id: 'camera', label: t('camera'), icon: 'picture' },
           { id: 'folder', label: t('folder.add'), icon: 'folder' },
           { id: 'desk', label: shelf.desk === null ? t('desk') : fill('desk.now', { name: shelf.desk.name }), icon: 'inbox', separator: true },

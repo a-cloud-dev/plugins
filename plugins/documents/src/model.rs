@@ -64,6 +64,7 @@ pub struct Paper {
     pub traits: Option<Json<Vec<u32>>>,
     #[index]
     pub told: i64,
+    pub wordless: bool,
 }
 
 #[derive(Table)]

@@ -1,6 +1,6 @@
-mod canvas;
-mod images;
-mod packing;
+pub mod canvas;
+pub mod images;
+pub mod packing;
 mod photo;
 #[cfg(test)]
 mod tests;
@@ -96,6 +96,7 @@ impl Document {
                 height,
                 transform,
                 packing,
+                sheet: None,
             },
         ))
     }

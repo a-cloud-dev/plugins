@@ -5,7 +5,7 @@ use acloud::db::statement;
 use acloud::files::{self, Entry};
 use acloud::prelude::*;
 
-use super::{FOLDERS, MOST_DOCUMENTS, PAPERS, SOON, is_pdf, keep_paper, never};
+use super::{FOLDERS, MOST_DOCUMENTS, PAPERS, SOON, is_read, keep_paper, never};
 use crate::inbox::{arrived, is_other};
 use crate::parts;
 
@@ -207,7 +207,7 @@ fn is_mixed(folder: &str, parent: Option<&str>, person: &str) -> Result<bool> {
 pub fn others(entries: &[Entry]) -> i64 {
     let others = entries
         .iter()
-        .filter(|entry| is_other(entry) && !is_pdf(entry));
+        .filter(|entry| is_other(entry) && !is_read(entry));
     i64::try_from(others.count()).unwrap_or(i64::MAX)
 }
 
@@ -224,7 +224,7 @@ pub fn keep_all(entries: &[Entry], person: &str, (place, run): (i64, i64)) -> Re
         .one::<(i64,)>()?;
     let held = held.map_or(0, |(count,)| count);
     let mut new = Vec::new();
-    for entry in entries.iter().filter(|entry| is_pdf(entry)) {
+    for entry in entries.iter().filter(|entry| is_read(entry)) {
         if held + new.len() as i64 >= MOST_DOCUMENTS {
             break;
         }

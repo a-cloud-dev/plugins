@@ -6,19 +6,19 @@ en = "Documents"
 de = "Dokumente"
 
 [summaries]
-en = "Find every PDF by the words in it, also in scans, and keep them in order."
-de = "Findet jedes PDF an den Wörtern darin, auch in Scans, und hält Ordnung."
+en = "Find every document by the words in it, also in scans, and keep them in order."
+de = "Findet jedes Dokument an den Wörtern darin, auch in Scans, und hält Ordnung."
 
 [descriptions]
 en = """
-Choose folders with PDFs, and every document in them is found by the words in it. Scans and photographed pages are read too, on your own server; nothing leaves your cloud.
+Choose folders with PDFs, pictures or Office files, and every document in them is found by the words in it. Scans and photographed pages are read too, on your own server; nothing leaves your cloud.
 
 The files stay where they are in Files. Renamed or moved, a file stays the same document; deleted or no longer shared, it is gone here at once.
 
 Narrow the list by sender, kind, tag, date and folder, and keep what you need often as a view, such as "Taxes 2026". The same file stored twice is pointed out. What could not be read is listed with the reason.
 """
 de = """
-Wähle Ordner mit PDFs aus, und jedes Dokument darin lässt sich an den Wörtern darin finden. Auch Scans und fotografierte Seiten werden gelesen, auf deinem eigenen Server; nichts verlässt deine Cloud.
+Wähle Ordner mit PDFs, Bildern oder Office-Dateien aus, und jedes Dokument darin lässt sich an den Wörtern darin finden. Auch Scans und fotografierte Seiten werden gelesen, auf deinem eigenen Server; nichts verlässt deine Cloud.
 
 Die Dateien bleiben in Dateien, wo sie sind. Umbenannt oder verschoben bleibt eine Datei dasselbe Dokument; gelöscht oder nicht mehr geteilt ist sie hier sofort weg.
 
@@ -51,5 +51,5 @@ version = "0.1.0"
 date = "2026-12-29"
 
 [changelog.entries]
-en = ["Find every PDF by the words in it, also in scans; filters, tags and views."]
-de = ["Jedes PDF an den Wörtern darin finden, auch in Scans; Filter, Schlagwörter und Ansichten."]
+en = ["Find every document by the words in it, also in scans; filters, tags and views."]
+de = ["Jedes Dokument an den Wörtern darin finden, auch in Scans; Filter, Schlagwörter und Ansichten."]

@@ -22,7 +22,7 @@ test('the inbox folder is chosen from the menu', async () => {
 
 test('the inbox folder says what in it is not read and turns folders into tags', async () => {
   const page = await open(shelf({ desk: DESK }))
-  const said = '3 files in it are not PDFs and are not read.'
+  const said = '3 files in it cannot be read, their kind is not supported.'
   expect(page.find('NavItem', 'Post').props).toMatchObject({ icon: 'inbox', problem: { text: said } })
 
   await page.fire(page.find('NavAction'), 'choose', 'desk')

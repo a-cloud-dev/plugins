@@ -7,7 +7,8 @@ use base64::engine::general_purpose::STANDARD;
 
 use super::take::release;
 use crate::folded::folded;
-use crate::pdf::{Document, Place, Sight, Trouble};
+use crate::opened::Opened;
+use crate::pdf::{Place, Sight, Trouble};
 
 const PIECE: usize = 700 * 1024;
 const LONGEST: usize = 60_000;
@@ -38,7 +39,7 @@ pub fn whole(blob: &Blob) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn document(paper: i64, version: &str) -> Result<Option<Document>> {
+fn document(paper: i64, version: &str) -> Result<Option<Opened>> {
     let held = statement(r#"SELECT "file" FROM "paper" WHERE "id" = $1 AND "version" = $2"#)
         .bind(paper)
         .bind(version.to_owned())
@@ -52,7 +53,7 @@ fn document(paper: i64, version: &str) -> Result<Option<Document>> {
         return Ok(None);
     }
     let bytes = whole(&entry.open()?)?;
-    Document::open(bytes)
+    Opened::open(bytes)
         .map(Some)
         .map_err(|trouble| Error::internal(format!("a paper opened before is {trouble:?}")))
 }
@@ -159,7 +160,6 @@ pub fn photo(paper: i64, version: &str, page: i64) -> Result<Option<Drawn>> {
         super::skip(paper, page)?;
         return Ok(None);
     };
-    drop(document);
     Ok(Some(Drawn {
         picture: stored(paper, &photo.bytes)?,
         width: place.width,

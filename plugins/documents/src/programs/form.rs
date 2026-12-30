@@ -4,7 +4,7 @@ use acloud::serve::Served;
 
 const EDGE: u64 = 64 * 1024;
 const PIECE: u32 = 512 * 1024;
-const PDF: &str = "application/pdf";
+const ANY: &str = "application/octet-stream";
 
 pub struct Sent {
     pub fields: Vec<(String, String)>,
@@ -97,7 +97,7 @@ fn is_text(part: &&Part) -> bool {
 }
 
 fn cut(blob: &Blob, (from, to): (u64, u64)) -> Result<Blob> {
-    let mut file = blobs::create("upload.pdf", PDF)?;
+    let mut file = blobs::create("upload", ANY)?;
     let mut at = from;
     while at < to {
         let long = u32::try_from(to - at).unwrap_or(PIECE).min(PIECE);
@@ -119,7 +119,7 @@ fn small(bytes: &[u8], mark: &[u8]) -> Result<Sent> {
             .collect(),
         name: held.and_then(|part| part.file.clone()).unwrap_or_default(),
         file: content
-            .map(|content| blobs::store("upload.pdf", PDF, content))
+            .map(|content| blobs::store("upload", ANY, content))
             .transpose()?,
     })
 }

@@ -10,7 +10,7 @@ import { Side } from './Side.tsx'
 import { useKinds } from './said.ts'
 import { useQueue, type Queue } from './useQueue.ts'
 import { useShelf, type Browsing } from './useShelf.ts'
-import { PDFS, useUploads } from './useUploads.ts'
+import { FILES, useUploads } from './useUploads.ts'
 import { isNarrowed, usedIn } from './wanted.ts'
 
 function Going({ state, checking }: Pick<Props, 'state' | 'checking'>) {
@@ -84,7 +84,7 @@ export function Shelf(given: Props) {
   return (
     <Page title={title} fill={isInbox && (!isNarrow || row !== undefined)} search={{ placeholder: t('search'), value: wanted.words }} onSearch={seek} onSearchChange={seek}>
       <Side isChecking={row !== undefined} shelf={shelf} browsing={browsing} uploads={uploads} onAdd={() => setAdding(true)} />
-      <DropArea label={t('upload.drop')} accept={PDFS} onDrop={uploads.take} />
+      <DropArea label={t('upload.drop')} accept={FILES} onDrop={uploads.take} />
       {folders.length === 0 ? (
         <Empty icon="folder" title={t('start')} body={t('start.text')}>
           <Button variant="filled" onPress={() => setAdding(true)}>{t('folder.add')}</Button>

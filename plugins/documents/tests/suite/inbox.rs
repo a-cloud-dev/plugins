@@ -251,11 +251,11 @@ fn files_of_another_kind_in_the_inbox_are_counted_and_not_hidden() -> acloud::Re
     let inner = app.stand_ins().add_folder(Some(&folder), "Fotos");
     let elsewhere = app.stand_ins().add_folder(None, "Privat");
     let files = [
-        (&folder, "a.jpg"),
+        (&folder, "a.heic"),
         (&folder, ".DS_Store"),
         (&folder, "Thumbs.db"),
-        (&inner, "b.docx"),
-        (&elsewhere, "c.jpg"),
+        (&inner, "b.txt"),
+        (&elsewhere, "c.txt"),
     ];
     for (place, name) in files {
         app.stand_ins().add_file(Some(place), name, b"no pdf");

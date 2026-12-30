@@ -55,7 +55,7 @@ impl Canvas {
         Picture::new(self.grey, self.width, self.height).ok_or(Trouble::Damaged)
     }
 
-    fn paint(&mut self, shown: &Shown, transform: Affine) {
+    pub fn paint(&mut self, shown: &Shown, transform: Affine) {
         let (wide, high) = (shown.grey.width as f64, shown.grey.height as f64);
         let place = transform.transform_rect_bbox(Rect::new(0.0, 0.0, wide, high));
         if transform.determinant().abs() < f64::EPSILON || !place.is_finite() {

@@ -37,9 +37,19 @@ type Found = (
     i64,
 );
 
+macro_rules! worded {
+    () => {
+        r#" AND (NOT w."wordless" OR d."settled" <> '' OR EXISTS (SELECT 1 FROM "desk" k
+             JOIN "place" b ON b."person" = k."person" AND b."folder" = k."folder"
+             WHERE k."person" = $1 AND b."source" = p."source"
+               AND (p."id" = b."id" OR starts_with(p."name", concat(b."name", ' / ')))))"#
+    };
+}
+
 macro_rules! mine {
     () => {
-        r#"WITH "mine" AS (
+        concat!(
+            r#"WITH "mine" AS (
         SELECT d."id", d."mark", d."paper", d."settled", d."added", d."aside",
                CASE WHEN strpos(d."settled", 's') > 0 THEN d."sender" ELSE d."guessed_sender" END AS "sender",
                CASE WHEN strpos(d."settled", 'k') > 0 THEN d."kind" ELSE d."guessed_kind" END AS "kind",
@@ -53,10 +63,13 @@ macro_rules! mine {
                     ELSE count(*) OVER (PARTITION BY w."print") END AS "copies"
         FROM "document" d JOIN "place" p ON p."id" = d."place" JOIN "paper" w ON w."id" = d."paper"
         LEFT JOIN "label" l ON l."id" = CASE WHEN strpos(d."settled", 'k') > 0 THEN d."kind" ELSE d."guessed_kind" END
-        WHERE d."person" = $1 AND p."person" = $1 AND (NOT p."mixed" OR p."checked" > $2))"#
+        WHERE d."person" = $1 AND p."person" = $1 AND (NOT p."mixed" OR p."checked" > $2)"#,
+            $crate::shelf::worded!(),
+            ")"
+        )
     };
 }
-pub(crate) use mine;
+pub(crate) use {mine, worded};
 
 macro_rules! said {
     () => {
@@ -185,7 +198,7 @@ pub struct State {
 }
 
 pub fn state(person: &str) -> Result<State> {
-    let counted: Option<(i64, i64, i64, i64, i64, i64, bool)> = statement(
+    let counted: Option<(i64, i64, i64, i64, i64, i64, bool)> = statement(concat!(
         r#"WITH "mine" AS (SELECT w."state", w."reason", w."print",
                   length(d."settled") < 6 AS "open", d."aside", d."taught" IS NOT NULL
                       OR (d."is_stale" AND w."state" = 'done') AS "stale",
@@ -193,14 +206,16 @@ pub fn state(person: &str) -> Result<State> {
                FROM "document" d JOIN "place" p ON p."id" = d."place"
                JOIN "paper" w ON w."id" = d."paper"
                WHERE d."person" = $1 AND p."person" = $1
-                 AND (NOT p."mixed" OR p."checked" > $2))
+                 AND (NOT p."mixed" OR p."checked" > $2)"#,
+        worded!(),
+        r#")
            SELECT count(*), count(*) FILTER (WHERE "state" IN ('waiting', 'reading')),
                   count(*) FILTER (WHERE "state" = 'failed' OR "reason" IS NOT NULL),
                   count(*) FILTER (WHERE "print" IS NOT NULL AND "many" > 1),
                   count(*) FILTER (WHERE "state" = 'done' AND "open" AND NOT "aside"),
                   count(*) FILTER (WHERE "open" AND "aside"),
-                  coalesce(bool_or("stale"), false) FROM "mine""#,
-    )
+                  coalesce(bool_or("stale"), false) FROM "mine""#
+    ))
     .bind(person.to_owned())
     .bind(fresh())
     .one()?;

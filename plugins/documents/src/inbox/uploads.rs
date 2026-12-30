@@ -6,6 +6,7 @@ use acloud::pages;
 use acloud::prelude::*;
 
 use super::desk::open_desk;
+use crate::format::{self, Format, parted};
 use crate::source::{add, keep_all};
 
 const HEAD: u32 = 1024;
@@ -34,23 +35,32 @@ pub struct Brought {
     pub refused: Vec<Refused>,
 }
 
-pub fn is_pdf(blob: &Blob) -> Result<bool> {
+pub fn ending(name: &str, blob: &Blob) -> Result<Option<String>> {
     let head = blob.read(0, HEAD)?;
-    Ok(head.windows(5).any(|part| part == b"%PDF-"))
+    let end = parted(name).1.to_lowercase();
+    let told = format::of(name, "");
+    Ok(format::of_content(&head).and_then(|found| match found {
+        "office" => (told == Some(Format::Office)).then_some(end),
+        _ if format::media(name) == format::media(&format!("x.{found}")) => {
+            Some(if end.is_empty() {
+                ".pdf".to_owned()
+            } else {
+                end
+            })
+        }
+        _ => Some(format!(".{found}")),
+    }))
 }
 
-fn named(name: &str, turn: usize) -> String {
-    let stem = match name.len().checked_sub(4).and_then(|at| name.get(at..)) {
-        Some(end) if end.eq_ignore_ascii_case(".pdf") => &name[..name.len() - 4],
-        _ => name,
-    };
+fn named((name, end): (&str, &str), turn: usize) -> String {
+    let stem = parted(name).0;
     match turn {
-        0 => format!("{stem}.pdf"),
-        _ => format!("{stem} ({}).pdf", turn + 1),
+        0 => format!("{stem}{end}"),
+        _ => format!("{stem} ({}){end}", turn + 1),
     }
 }
 
-fn put(folder: &str, (name, blob): (&str, &Blob)) -> Result<Entry> {
+fn put(folder: &str, name: (&str, &str), blob: &Blob) -> Result<Entry> {
     for turn in 0..MOST_NAMES {
         match files::create(folder, &named(name, turn), blob) {
             Err(error) if matches!(error.kind(), ErrorKind::Conflict) => {}
@@ -71,8 +81,8 @@ pub fn bring() -> Result<Brought> {
     let mut brought = Brought::default();
     let mut added = Vec::new();
     for blob in pages::files() {
-        let why = if is_pdf(&blob)? {
-            match put(&folder.id, (&blob.name, &blob)) {
+        let why = if let Some(end) = ending(&blob.name, &blob)? {
+            match put(&folder.id, (&blob.name, &end), &blob) {
                 Ok(entry) => {
                     added.push(entry);
                     continue;
@@ -92,11 +102,11 @@ pub fn bring() -> Result<Brought> {
     Ok(brought)
 }
 
-pub fn bring_one(person: &str, name: &str, blob: &Blob) -> Result<Option<String>> {
+pub fn bring_one(person: &str, name: (&str, &str), blob: &Blob) -> Result<Option<String>> {
     let Some(folder) = open_desk(person)? else {
         return Ok(None);
     };
-    let entry = put(&folder.id, (name, blob))?;
+    let entry = put(&folder.id, name, blob)?;
     let file = entry.id.clone();
     take_in(person, &folder.id, &[entry])?;
     Ok(Some(file))
@@ -120,8 +130,8 @@ mod tests {
 
     #[test]
     fn a_name_that_is_taken_gets_a_number_before_its_end() {
-        assert_eq!(named("Scan.PDF", 0), "Scan.pdf");
-        assert_eq!(named("Scan.pdf", 1), "Scan (2).pdf");
-        assert_eq!(named("ä", 2), "ä (3).pdf");
+        assert_eq!(named(("Scan.PDF", ".pdf"), 0), "Scan.pdf");
+        assert_eq!(named(("Scan.pdf", ".pdf"), 1), "Scan (2).pdf");
+        assert_eq!(named(("ä", ".jpg"), 2), "ä (3).jpg");
     }
 }

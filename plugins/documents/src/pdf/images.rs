@@ -29,7 +29,7 @@ pub struct Shown {
 }
 
 impl Grey {
-    fn of(bytes: Vec<u8>, width: u32, height: u32) -> Option<Self> {
+    pub fn of(bytes: Vec<u8>, width: u32, height: u32) -> Option<Self> {
         let (width, height) = (width as usize, height as usize);
         (width > 0 && height > 0 && bytes.len() >= width * height).then_some(Self {
             bytes,

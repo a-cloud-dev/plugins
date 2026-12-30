@@ -7,7 +7,7 @@ use super::form::{Sent, form};
 use super::labels::Labels;
 use super::marks::mark;
 use super::{answer, no, tasks};
-use crate::inbox::{bring_one, is_pdf};
+use crate::inbox::{bring_one, ending};
 use crate::queue::MOST_BYTES;
 use crate::shelf::{self, Fields, Group};
 
@@ -16,9 +16,9 @@ const NO_INBOX: [&str; 2] = [
     "Choose an inbox folder in Documents first.",
     "Wähle zuerst in Dokumente einen Eingangsordner.",
 ];
-const NOT_PDF: [&str; 2] = [
-    "Documents takes only PDF files so far.",
-    "Dokumente nimmt bisher nur PDF-Dateien.",
+const NOT_READ: [&str; 2] = [
+    "Documents takes PDF files, pictures and Office files.",
+    "Dokumente nimmt PDF-Dateien, Bilder und Office-Dateien.",
 ];
 const TOO_LARGE: [&str; 2] = [
     "Files up to 30 MB can be read.",
@@ -86,14 +86,14 @@ pub fn upload(person: &str, is_german: bool, request: &Served) -> Result<Respons
             return Ok(no(name, "Documents does not have this yet."));
         }
     }
-    if !is_pdf(file)? {
-        return say(NOT_PDF);
-    }
+    let Some(end) = ending(&sent.name, file)? else {
+        return say(NOT_READ);
+    };
     if file.size > MOST_BYTES {
         return say(TOO_LARGE);
     }
     let (fields, tags) = wanted(&sent, &Labels::of(person, is_german)?)?;
-    let Some(entry) = bring_one(person, &name_of(&sent), file)? else {
+    let Some(entry) = bring_one(person, (&name_of(&sent), &end), file)? else {
         return say(NO_INBOX);
     };
     mark(person)?;
