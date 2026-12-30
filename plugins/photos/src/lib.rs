@@ -74,7 +74,7 @@ mod screens {
 
     use crate::sight::{self, InSight, Seen};
     use crate::timeline::{self, Lens};
-    use crate::{WORK, finding, marks, narrowing, parts, previews, roaming, sources};
+    use crate::{WORK, finding, following, marks, narrowing, parts, previews, roaming, sources};
 
     #[data]
     struct Folder {
@@ -145,6 +145,12 @@ mod screens {
     #[get("/photos/{id}", read_only)]
     fn photo(id: i64) -> Result<Answer> {
         data(&marks::details(id)?)
+    }
+
+    #[post("/photos/{id}/check")]
+    fn check(id: i64) -> Result<Answer> {
+        following::check(id)?;
+        Ok(done())
     }
 
     #[post("/photos/{id}/preview")]

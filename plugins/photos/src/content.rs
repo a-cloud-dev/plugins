@@ -1,5 +1,6 @@
 use std::io::{self, Read, Seek, SeekFrom};
 
+use acloud::Error;
 use acloud::blobs::Blob;
 
 const PIECE: u64 = 256 * 1024;
@@ -9,6 +10,7 @@ pub struct Content<'a> {
     at: u64,
     piece: Vec<u8>,
     start: u64,
+    failed: Option<Error>,
 }
 
 impl<'a> Content<'a> {
@@ -18,7 +20,12 @@ impl<'a> Content<'a> {
             at: 0,
             piece: Vec::new(),
             start: 0,
+            failed: None,
         }
+    }
+
+    pub fn failure(&mut self) -> Option<Error> {
+        self.failed.take()
     }
 
     fn held(&self) -> &[u8] {
@@ -33,10 +40,14 @@ impl<'a> Content<'a> {
     fn load(&mut self) -> io::Result<()> {
         let left = self.blob.size.saturating_sub(self.at).min(PIECE);
         let length = u32::try_from(left).map_err(io::Error::other)?;
-        self.piece = self
-            .blob
-            .read(self.at, length)
-            .map_err(|error| io::Error::other(error.to_string()))?;
+        self.piece = match self.blob.read(self.at, length) {
+            Ok(piece) => piece,
+            Err(error) => {
+                let message = error.to_string();
+                self.failed = Some(error);
+                return Err(io::Error::other(message));
+            }
+        };
         self.start = self.at;
         Ok(())
     }

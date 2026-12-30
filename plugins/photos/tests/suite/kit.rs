@@ -57,16 +57,31 @@ pub fn act(app: &mut TestApp, address: &str, input: &Value) {
     );
 }
 
+fn a_minute_later(app: &mut TestApp) -> acloud::Result<()> {
+    let earlier = r#"UPDATE "source" SET "begun" = "begun" - interval '1 minute',
+        "again" = "again" - interval '1 minute'"#;
+    app.run(|| acloud::db::statement(earlier).execute())
+        .map(|_| ())
+}
+
 pub fn work(app: &mut TestApp) -> acloud::Result<()> {
+    a_minute_later(app)?;
     app.run_workers()?;
     for _ in 0..3 {
         app.let_pass(Duration::from_secs(31))?;
     }
-    Ok(())
+    a_minute_later(app)
 }
 
 pub fn pick(app: &mut TestApp, folder: &str) -> acloud::Result<()> {
     app.stand_ins().give_file("1", folder, false);
+    act(app, "/folders", &json!({ "folder": folder }));
+    work(app)
+}
+
+pub fn pick_as(app: &mut TestApp, person: (&str, &str), folder: &str) -> acloud::Result<()> {
+    app.sign_in(person.0, person.1);
+    app.stand_ins().give_file(person.0, folder, false);
     act(app, "/folders", &json!({ "folder": folder }));
     work(app)
 }

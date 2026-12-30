@@ -141,6 +141,7 @@ export function viewerOf(wiring: Wiring): Viewer {
     if (again instanceof HTMLElement) again.focus()
     if (drawn === keyOf(now)) return
     drawn = keyOf(now)
+    surface.send('seen', [now.id])
     void show(now)
   }
 

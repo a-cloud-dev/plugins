@@ -76,6 +76,11 @@ export function useActs(place: Place) {
     const { data } = await call('get', get(`/photos/${id}`))
     setPicture(pictureOf(data))
   }
+  const follow = async ([id]: number[]) => {
+    if (picture === null || id === undefined || Number(picture.id) === id) return
+    setPicture(null)
+    await show([id])
+  }
   const acts: Readonly<Record<string, (data: Json) => void>> = {
     sight: (data) => void visit('post', post('/sight'), sightOf(data, place, view), { background: true }),
     range: (data) => void answer('range', spanOf(data, place)),
@@ -88,6 +93,7 @@ export function useActs(place: Place) {
     drop: (data) => void drop(idsOf(data)),
     part: (data) => void part(idsOf(data)),
     details: (data) => void show(idsOf(data)),
+    seen: (data) => void follow(idsOf(data)),
     opened: () => setOpened(true),
     closed: () => setOpened(false),
     preview: (data) => {

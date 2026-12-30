@@ -732,6 +732,14 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "begun",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ],
       "unique": [

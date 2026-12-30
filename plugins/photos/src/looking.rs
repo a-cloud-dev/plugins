@@ -8,11 +8,12 @@ use base64::engine::general_purpose::STANDARD;
 
 use crate::eyes::{self, Picture};
 use crate::knowledge::PIECE;
-use crate::{consent, grouping, indexing, people, ruling};
+use crate::{consent, grouping, indexing, open, people, ruling};
 
 const CLAIM: Duration = Duration::from_secs(300);
 pub const MOST_TRIES: i32 = 3;
 const AT_NIGHT: i64 = 500;
+const MOST_CLOSED: usize = 100;
 const LARGEST: i64 = 24 * 1024 * 1024;
 
 #[data]
@@ -50,6 +51,19 @@ pub fn claim() -> Result<Option<Task>> {
     if !ruling::has_faces()? {
         return Ok(None);
     }
+    for _ in 0..MOST_CLOSED {
+        let Some(task) = next()? else {
+            return Ok(None);
+        };
+        if open::is_for(&task.person, &task.file)? {
+            return Ok(Some(task));
+        }
+        put_one_aside(task.photo)?;
+    }
+    Ok(None)
+}
+
+fn next() -> Result<Option<Task>> {
     let night = ruling::night()?;
     let now = Timestamp::now();
     let found: Option<(i64, String, String, String)> = statement(
@@ -121,6 +135,17 @@ pub fn put_aside(file: &str) -> Result<()> {
     indexing::hide(file)
 }
 
+fn put_one_aside(photo: i64) -> Result<()> {
+    statement(
+        r#"UPDATE "looked" SET "tries" = 0, "due" = $1
+           WHERE "due" IS NOT NULL AND "photo" = $2"#,
+    )
+    .bind(Timestamp::now())
+    .bind(photo)
+    .execute()?;
+    indexing::hide_one(photo)
+}
+
 pub fn piece(file: &str, number: u64) -> Result<String> {
     let blob = files::open(file)?;
     let at = number * u64::from(PIECE);
@@ -133,6 +158,9 @@ pub fn piece(file: &str, number: u64) -> Result<String> {
 pub fn keep(task: &Task, faces: Vec<Seen>) -> Result<()> {
     if !consent::holds(&task.person)? {
         return Ok(());
+    }
+    if !open::is_for(&task.person, &task.file)? {
+        return put_one_aside(task.photo);
     }
     let done = statement(
         r#"UPDATE "looked" SET "due" = NULL WHERE "photo" = $1 AND "version" = $2

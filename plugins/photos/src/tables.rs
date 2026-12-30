@@ -17,6 +17,7 @@ pub struct Source {
     pub walked: bool,
     pub gone: Option<Timestamp>,
     pub used: Option<Timestamp>,
+    pub begun: Option<Timestamp>,
 }
 
 #[derive(Table)]

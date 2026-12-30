@@ -160,6 +160,8 @@ fn a_folder_closed_for_a_while_comes_back_with_all_its_marks() -> acloud::Result
 #[test]
 fn what_is_gone_for_thirty_days_is_deleted_with_its_faces() -> acloud::Result<()> {
     let mut app = started()?;
+    let other = app.stand_ins().add_folder(None, "Other");
+    pick(&mut app, &other)?;
     let (folder, ..) = marked(&mut app)?;
     app.stand_ins().take_back_file("1", &folder);
     app.deliver_file_events()?;
@@ -167,14 +169,15 @@ fn what_is_gone_for_thirty_days_is_deleted_with_its_faces() -> acloud::Result<()
 
     for (days, left) in [(29, 1), (31, 0)] {
         for since in [
-            r#"UPDATE "photo" SET "gone" = $1"#,
-            r#"UPDATE "source" SET "gone" = $1"#,
+            r#"UPDATE "photo" SET "gone" = $1 WHERE "gone" IS NOT NULL"#,
+            r#"UPDATE "source" SET "gone" = $1 WHERE "gone" IS NOT NULL"#,
         ] {
             let day = Duration::from_secs(days * 24 * 60 * 60);
             app.run(|| statement(since).bind(Timestamp::now().minus(day)).execute())?;
         }
         app.run_job("look_after", "")?;
-        assert_eq!(kept(&mut app)?, [left; 5], "{days} days");
+        let kept = kept(&mut app)?;
+        assert_eq!(kept, [left, left + 1, left, left, left], "{days} days");
     }
     Ok(())
 }
@@ -197,5 +200,68 @@ fn a_picture_closed_before_it_is_looked_at_waits_and_is_looked_at_later() -> acl
     work(&mut app)?;
     let looked = r#"SELECT count(*) FROM "looked" WHERE "due" IS NULL"#;
     assert_eq!(app.run(|| statement(looked).one::<(i64,)>())?, Some((1,)));
+    Ok(())
+}
+
+#[test]
+fn a_picture_put_into_the_trash_leaves_at_once_and_keeps_its_marks() -> acloud::Result<()> {
+    let mut app = started()?;
+    let trip = trip(&mut app)?;
+    let marked = json!({ "ids": [trip.beach_id], "on": true });
+    act(&mut app, "/favourite", &marked);
+    let check = format!("/photos/{}/check", trip.beach_id);
+    act(&mut app, &check, &json!({}));
+    assert_eq!(see(&mut app, "/")["total"], 2);
+
+    app.sign_in("2", "Ben");
+    act(&mut app, &check, &json!({}));
+    app.sign_in("1", "Ada");
+    assert_eq!(see(&mut app, "/")["total"], 2);
+
+    app.stand_ins().remove_file(&trip.beach);
+    act(&mut app, &check, &json!({}));
+    let gone = r#"SELECT count(*) FROM "photo" WHERE "gone" IS NOT NULL AND "favourite""#;
+    assert_eq!(app.run(|| statement(gone).one::<(i64,)>())?, Some((1,)));
+    assert_eq!(names(&see(&mut app, "/")), ["plain.png"]);
+    Ok(())
+}
+
+#[test]
+fn a_picture_taken_out_of_the_trash_again_is_back_at_the_next_look() -> acloud::Result<()> {
+    let mut app = started()?;
+    let (folder, beach, _) = marked(&mut app)?;
+    let check = format!("/photos/{beach}/check");
+    app.stand_ins().take_back_file("1", &folder);
+    act(&mut app, &check, &json!({}));
+    assert_eq!(names(&see(&mut app, "/favourites")), Vec::<String>::new());
+
+    app.stand_ins().give_file("1", &folder, false);
+    act(&mut app, &check, &json!({}));
+    assert_eq!(names(&see(&mut app, "/favourites")), ["beach.jpg"]);
+    Ok(())
+}
+
+#[test]
+fn the_days_do_not_count_for_who_can_open_nothing_at_all() -> acloud::Result<()> {
+    let mut app = started()?;
+    let (folder, _, who) = marked(&mut app)?;
+    app.stand_ins().take_back_file("1", &folder);
+    app.deliver_file_events()?;
+    work(&mut app)?;
+    for since in [
+        r#"UPDATE "photo" SET "gone" = $1"#,
+        r#"UPDATE "source" SET "gone" = $1"#,
+    ] {
+        let day = Duration::from_secs(90 * 24 * 60 * 60);
+        app.run(|| statement(since).bind(Timestamp::now().minus(day)).execute())?;
+    }
+    app.run_job("look_after", "")?;
+    assert_eq!(kept(&mut app)?, [1; 5]);
+
+    app.stand_ins().give_file("1", &folder, false);
+    app.run_job("look_after", "")?;
+    work(&mut app)?;
+    let person = format!("/people/{who}");
+    assert_eq!(names(&see(&mut app, &person)), ["beach.jpg"]);
     Ok(())
 }

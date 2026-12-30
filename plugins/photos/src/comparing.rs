@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 
 use crate::content::Content;
 use crate::tables::Photo;
-use crate::{glance, likeness};
+use crate::{glance, likeness, open};
 
 const CLAIM: Duration = Duration::from_secs(120);
 const LONG_CLAIM: Duration = Duration::from_secs(1_800);
@@ -20,18 +20,18 @@ const PART: u64 = 4 * 1024 * 1024;
 
 pub fn claim() -> Result<Vec<i64>> {
     let now = Timestamp::now();
-    let taken: Vec<(i64,)> = statement(
+    let taken: Vec<(i64, String, String)> = statement(
         r#"UPDATE "photo" SET "due" = $1, "tries" = "tries" + 1, "compared" = "tries" >= $4
            WHERE "id" IN (SELECT "id" FROM "photo" WHERE "state" = 'read' AND "gone" IS NULL AND NOT "compared"
                           AND "due" <= $2 ORDER BY "due", "id" LIMIT $3 FOR UPDATE SKIP LOCKED)
-           RETURNING "id""#,
+           RETURNING "id", "person", "file""#,
     )
     .bind(now.plus(CLAIM))
     .bind(now)
     .bind(AT_ONCE)
     .bind(MOST_TRIES - 1)
     .rows()?;
-    Ok(taken.into_iter().map(|(id,)| id).collect())
+    open::for_owners(taken)
 }
 
 fn printed(photo: &Photo) -> Result<Vec<u8>> {
@@ -63,7 +63,7 @@ pub fn print(id: i64) -> Result<()> {
 
 pub fn claim_same_size() -> Result<Option<i64>> {
     let now = Timestamp::now();
-    let taken: Option<(i64,)> = statement(
+    let taken: Option<(i64, String, String)> = statement(
         r#"UPDATE "photo" SET "due" = $1, "tries" = "tries" + 1
            WHERE "id" = (SELECT "id" FROM "photo" WHERE "state" = 'read' AND "gone" IS NULL AND "compared"
                          AND "sum" = '' AND "tries" < $3 AND "due" <= $2 AND EXISTS (
@@ -72,13 +72,14 @@ pub fn claim_same_size() -> Result<Option<i64>> {
                              AND "other"."size" = "photo"."size" AND "other"."id" <> "photo"."id"
                              AND "other"."state" = 'read')
                          ORDER BY "id" LIMIT 1 FOR UPDATE SKIP LOCKED)
-           RETURNING "id""#,
+           RETURNING "id", "person", "file""#,
     )
     .bind(now.plus(LONG_CLAIM))
     .bind(now)
     .bind(MOST_TRIES)
     .one()?;
-    Ok(taken.map(|(id,)| id))
+    let open = open::for_owners(taken.into_iter().collect())?;
+    Ok(open.first().copied())
 }
 
 pub fn add_up(id: i64, part: u64, before: &str) -> Result<Option<String>> {
