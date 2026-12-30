@@ -10,6 +10,7 @@ use crate::tables::{Entry, Kept, NewEntry, Project};
 use crate::{history, links, paths, remarks, tidying};
 
 pub const MOST_ENTRIES: usize = 2000;
+pub const MOST_TEXT_FILES: usize = 800;
 const MOST_NAMES: usize = 200_000;
 pub const MOST_TEXT: usize = 2 * 1024 * 1024;
 pub const MOST_TEXTS: i64 = 6 * 1024 * 1024;
@@ -178,9 +179,8 @@ pub fn put_all(project: Id, wanted: Vec<(String, Holds)>) -> Result<()> {
         }
     }
     let names: usize = rows.iter().map(|row| row.path.len()).sum();
-    if rows.len() > MOST_ENTRIES || names > MOST_NAMES {
-        return Err(too_many());
-    }
+    let texts = rows.iter().filter(|row| row.kind == "text").count();
+    may_hold(rows.len(), texts, names)?;
     while !rows.is_empty() {
         let rest = rows.split_off(rows.len().min(200));
         Entry::insert_all(std::mem::replace(&mut rows, rest))?;
@@ -192,11 +192,14 @@ pub fn put_all(project: Id, wanted: Vec<(String, Holds)>) -> Result<()> {
     Ok(())
 }
 
-fn too_many() -> Error {
-    refuse(
-        "A project holds at most 2,000 files",
-        "Ein Projekt fasst höchstens 2.000 Dateien",
-    )
+fn may_hold(files: usize, texts: usize, names: usize) -> Result<()> {
+    if files > MOST_ENTRIES || names > MOST_NAMES || texts > MOST_TEXT_FILES {
+        return Err(refuse(
+            "A project holds at most 2,000 files, 800 of them texts",
+            "Ein Projekt fasst höchstens 2.000 Dateien, davon 800 Texte",
+        ));
+    }
+    Ok(())
 }
 
 fn above(project: Id, path: &str) -> Result<()> {
@@ -234,16 +237,13 @@ pub fn add(project: &Project, path: &str, holds: Holds) -> Result<Item> {
 }
 
 fn still_fits(project: Id) -> Result<()> {
-    let held: Option<(i64, i64)> = statement(
-        "SELECT count(*), coalesce(sum(octet_length(path)), 0)::bigint FROM entry WHERE project = $1",
+    let held: Option<(i64, i64, i64)> = statement(
+        "SELECT count(*), count(*) FILTER (WHERE kind = 'text'), coalesce(sum(octet_length(path)), 0)::bigint FROM entry WHERE project = $1",
     )
     .bind(project)
     .one()?;
-    let (count, names) = held.unwrap_or_default();
-    if usize::try_from(count)? > MOST_ENTRIES || usize::try_from(names)? > MOST_NAMES {
-        return Err(too_many());
-    }
-    Ok(())
+    let (count, texts, names) = held.unwrap_or_default();
+    may_hold(count.try_into()?, texts.try_into()?, names.try_into()?)
 }
 
 pub fn fits(blob: &Blob) -> Result<()> {

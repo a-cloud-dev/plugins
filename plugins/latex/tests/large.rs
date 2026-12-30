@@ -73,9 +73,9 @@ fn as_many_files_as_a_project_may_have_go_through_a_version() {
     let fill = move || {
         acloud::db::statement(
             "INSERT INTO entry (project, path, kind, body, blob, media_type, size, changed_at)
-             SELECT $1, one #>> '{}', 'text', 'Text',
-                 NULL, 'text/plain', 4, now()
-             FROM jsonb_array_elements($2) AS one",
+             SELECT $1, one #>> '{}', CASE WHEN at < 800 THEN 'text' ELSE 'folder' END,
+                 CASE WHEN at < 800 THEN one #>> '{}' ELSE '' END, NULL, 'text/plain', 4, now()
+             FROM jsonb_array_elements($2) WITH ORDINALITY AS all_names (one, at)",
         )
         .bind(acloud::prelude::Id::from(project))
         .bind(acloud::prelude::Json(names))
@@ -89,6 +89,19 @@ fn as_many_files_as_a_project_may_have_go_through_a_version() {
     desk.delete(&format!("{path}/entries/{one}"));
     let back = json!({"version": version, "path": name(7)});
     assert_eq!(desk.post(&format!("{path}/restore"), back), Answer::Done);
+    let change = move || {
+        acloud::db::statement(
+            "UPDATE entry SET body = 'new ' || path WHERE project = $1 AND kind = 'text'",
+        )
+        .bind(acloud::prelude::Id::from(project))
+        .execute()
+    };
+    desk.app.run(change).expect("every text is another");
+    let all = json!({"version": version});
+    assert_eq!(desk.post(&format!("{path}/restore"), all), Answer::Done);
+    assert_eq!(text(&mut desk, project, &name(9)), name(9));
+    let copy = desk.post(&format!("{path}/copy"), json!({"title": "Copy"}));
+    assert!(Desk::made(&copy) > project);
     let more = desk.post(&format!("{path}/entries"), json!({"path": "more.tex"}));
     assert!(matches!(more, Answer::Invalid(_)), "{more:?}");
 }

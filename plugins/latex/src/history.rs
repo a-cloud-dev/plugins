@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use std::time::Duration;
 
 use acloud::db::statement;
@@ -303,19 +305,27 @@ fn holding(project: Id, kept: &Kept) -> Result<Holds> {
 
 pub fn restore(project: &Project, version: Id, path: Option<&str>) -> Result<()> {
     let version = get(project.id, version)?;
-    keep(project, BEFORE)?;
+    let before = keep(project, BEFORE)?;
     if let Some(path) = path {
         let kept = version.kept.0.iter().find(|kept| kept.path == path);
         let kept = kept.ok_or_else(Error::not_found)?;
-        put_back(project, kept)?;
+        put_back(project, kept, entries::at(project.id, path)?)?;
     } else {
+        let mut there = BTreeMap::new();
         for entry in entries::of(project.id)? {
-            if !version.kept.0.iter().any(|kept| kept.path == entry.path) {
+            if version.kept.0.iter().any(|kept| kept.path == entry.path) {
+                there.insert(entry.path.clone(), entry);
+            } else {
                 entries::take_out(&entry)?;
             }
         }
+        let now = get(project.id, before)?.kept.0;
+        let now: BTreeMap<&str, &Kept> = now.iter().map(|one| (one.path.as_str(), one)).collect();
         for kept in &version.kept.0 {
-            put_back(project, kept)?;
+            if now.get(kept.path.as_str()) == Some(&kept) {
+                continue;
+            }
+            put_back(project, kept, there.remove(&kept.path))?;
         }
         statement("UPDATE project SET main = $2, program = $3 WHERE id = $1")
             .bind(project.id)
@@ -345,9 +355,9 @@ fn anew(project: &Project, kept: &Kept, holds: Holds) -> Result<()> {
     }
 }
 
-fn put_back(project: &Project, kept: &Kept) -> Result<()> {
+fn put_back(project: &Project, kept: &Kept, entry: Option<Item>) -> Result<()> {
     let holds = holding(project.id, kept)?;
-    let Some(entry) = entries::at(project.id, &kept.path)? else {
+    let Some(entry) = entry else {
         return anew(project, kept, holds);
     };
     let body = match holds {
@@ -356,6 +366,7 @@ fn put_back(project: &Project, kept: &Kept) -> Result<()> {
     };
     if entry.kind == "text" && kept.kind == "text" {
         anchors::follow(entry.id, &entry.body()?, &body)?;
+        return long::write(entry.id, &body);
     }
     entries::becomes(&entry, kept)?;
     if kept.kind == "text" {
