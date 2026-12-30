@@ -21,15 +21,18 @@ const MOST = 1.6
 const EDGE = 48
 const MILLISECONDS = 220
 
+const isInside = (at: number, size: number, room: number) => at >= EDGE / 2 && at + size <= room - EDGE / 2
+
+function within(value: number, content: number, room: number): number {
+  const [least, most] = [Math.min(EDGE, room - content - EDGE), Math.max(EDGE, room - content - EDGE)]
+  const spare = room * 0.6
+  return Math.min(most + spare, Math.max(least - spare, value))
+}
+
 export function cameraOf(view: HTMLElement, drawing: () => Drawing, changed: () => void): Camera {
   const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches
   let gliding = 0
 
-  const within = (value: number, content: number, room: number) => {
-    const [least, most] = [Math.min(EDGE, room - content - EDGE), Math.max(EDGE, room - content - EDGE)]
-    const spare = room * 0.6
-    return Math.min(most + spare, Math.max(least - spare, value))
-  }
   const set = (x: number, y: number, scale: number) => {
     const { width, height } = drawing()
     camera.scale = scale
@@ -52,11 +55,7 @@ export function cameraOf(view: HTMLElement, drawing: () => Drawing, changed: () 
   }
 
   const camera: Camera = {
-    x: 0,
-    y: 0,
-    scale: 1,
-    width: 0,
-    height: 0,
+    x: 0, y: 0, scale: 1, width: 0, height: 0,
     pan: (x, y) => {
       cancelAnimationFrame(gliding)
       set(camera.x + x, camera.y + y, camera.scale)
@@ -76,7 +75,6 @@ export function cameraOf(view: HTMLElement, drawing: () => Drawing, changed: () 
       const scale = Math.max(camera.scale, READABLE)
       const [x, y] = [one.x * scale, one.y * scale]
       const [width, height] = [CARD.width * scale, CARD.height * scale]
-      const isInside = (at: number, size: number, room: number) => at >= EDGE / 2 && at + size <= room - EDGE / 2
       const isSeen = scale === camera.scale && isInside(camera.x + x, width, camera.width) && isInside(camera.y + y, height, camera.height)
       if (isSeen && mode === 'near') return
       glide((camera.width - width) / 2 - x, (mode === 'top' ? EDGE : camera.height * 0.38) - y, scale, isSudden)
