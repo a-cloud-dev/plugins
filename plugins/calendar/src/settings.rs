@@ -82,6 +82,7 @@ pub struct Settings {
     pub phone_view: String,
     pub clock: String,
     pub task_lists: Vec<String>,
+    pub task_by_date: Vec<String>,
 }
 
 impl Default for Settings {
@@ -109,6 +110,7 @@ impl Default for Settings {
             phone_view: "3days".to_owned(),
             clock: "auto".to_owned(),
             task_lists: Vec::new(),
+            task_by_date: Vec::new(),
         }
     }
 }
@@ -173,7 +175,7 @@ impl Settings {
         {
             return refused("unknown view or clock");
         }
-        if self.task_lists.len() > MOST_HIDDEN {
+        if self.task_lists.len().max(self.task_by_date.len()) > MOST_HIDDEN {
             return refused("too many lists");
         }
         ical::check_zone(self.second_zone.as_deref())

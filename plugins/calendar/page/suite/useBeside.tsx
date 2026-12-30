@@ -23,6 +23,8 @@ import { useFindTime, type FindTime as Finding } from './useFindTime.ts'
 import type { Model } from './useModel.ts'
 import type { Range } from './views.ts'
 
+export type TaskBeside = Pick<Parameters<typeof Tasks>[0], 'chosen' | 'onChoose' | 'onDraft'> & { typed: string; onType: (text: string) => void }
+
 export type Help = Pick<Finding, 'times' | 'next'> & { take: (interval: Interval) => void; find: () => void }
 
 export const PANELS = ['findTime', 'tasks', 'trash', 'spent', 'settings'] as const
@@ -56,7 +58,7 @@ export type Beside = {
   search: (text: string) => void
   typed: (text: string) => void
   showTask: (key: string) => void
-  tasks: Pick<Parameters<typeof Tasks>[0], 'typed' | 'chosen' | 'onType' | 'onChoose' | 'onDraft'>
+  tasks: TaskBeside
   close: () => void
   isTasksOpen: boolean
 }
@@ -66,7 +68,7 @@ type PanelProps = Pick<Params, 'env' | 'model' | 'day' | 'editor' | 'taskActions
   found: Finding
   isBySide: boolean
   hits: Hits
-  tasks: Pick<Parameters<typeof Tasks>[0], 'typed' | 'chosen' | 'onType' | 'onChoose' | 'onDraft'>
+  tasks: TaskBeside
   onTask: (key: string) => void
   onClose: () => void
 }
@@ -81,7 +83,7 @@ function Panel({ what, env, model: { calendars, signals, lists }, day, editor, t
   }
   const parse = (text: string) => parseQuick(text, zoneTable(displayZone).instantToLocal(now), locale, true)
   if (what === 'findTime') return <FindTime found={found} isBySide={isBySide} onCreate={create} onClose={onClose} />
-  if (what === 'tasks') return <Tasks {...tasks} lists={lists} signals={signals} home={home} actions={taskActions} parse={parse} onClose={onClose} />
+  if (what === 'tasks') return <Tasks chosen={tasks.chosen} onChoose={tasks.onChoose} onDraft={tasks.onDraft} line={{ typed: tasks.typed, onType: tasks.onType, parse }} lists={lists} signals={signals} home={home} actions={taskActions} onClose={onClose} />
   if (what === 'spent') return <TimeSpent calendars={calendars} signals={signals} day={day} onClose={onClose} />
   if (what === 'settings') return <Settings onChange={(change) => void prefs.update(change).catch(() => tell(t('cal.toast.failed')))} onExport={onExport} onClose={onClose} />
   if (what === 'trash') return <Trash tell={tell} onClose={onClose} />

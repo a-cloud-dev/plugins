@@ -16,10 +16,11 @@ const held = [task('b', 'Bread', 2), task('a', 'Apples', 1), task('m', 'Milk', 1
 const answered = (tasks: readonly Task[]) => (visit: Visit): Reply => {
   if (visit.method === 'get' && visit.path === '/tasks') return { value: tasks.map((task) => ({ ...task })) }
   if (visit.method === 'get' && visit.path === '/tasks/lists') return { value: [] }
+  if (visit.path === '/settings') return { value: visit.data }
   return nothing(visit)
 }
 
-const opened = (tasks: readonly Task[] = held) => open(answered(tasks), true, { events: [], tasks: [...tasks], asked: { view: 'tasks' } })
+const opened = (tasks: readonly Task[] = held, narrow = false) => open(answered(tasks), true, { events: [], tasks: [...tasks], asked: { view: 'tasks' }, narrow })
 
 test('the page of tasks shows each list in the order of the hand, subtasks below their task', async () => {
   const page = await opened()
@@ -74,4 +75,52 @@ test('a new list is named and coloured in a dialog', async () => {
 test('the calendar offers the tasks beside it by name', async () => {
   const page = await open(answered(held), true, { events: [], tasks: [...held] })
   expect(page.all('IconButton').map(({ props }) => props.label)).toContain('Tasks beside the calendar')
+})
+
+test('no form stands above the list, its first line becomes a field that stays for the next task', async () => {
+  const page = await opened()
+  expect(page.all('TextField')).toEqual([])
+  expect(page.all('Select')).toEqual([])
+  await page.press(page.find('Button', 'Add a task'))
+  await page.change(page.find('TextField', 'Add a task'), 'Call the harbour tomorrow 9:00')
+  await page.fire(page.find('Form', 'Add a task'), 'submit', null)
+  expect(sent(page, 'post', '/tasks')).toMatchObject([{ calendarId: 'work', wish: { title: 'Call the harbour' } }])
+  expect(page.find('TextField', 'Add a task').props.value).toBe('')
+})
+
+test('day and star are signs of the line', async () => {
+  const page = await opened()
+  await page.press(page.find('Button', 'Add a task'))
+  await page.fire(page.find('Menu', 'Day'), 'choose', 'tomorrow')
+  await page.press(page.find('IconButton', 'Star'))
+  await page.change(page.find('TextField', 'Add a task'), 'Rope')
+  await page.fire(page.find('Form', 'Add a task'), 'submit', null)
+  expect(sent(page, 'post', '/tasks')).toMatchObject([{ wish: { title: 'Rope', isStarred: true, due: { at: today(1) } } }])
+})
+
+test('the menu of a list sorts it by date and deletes the done ones', async () => {
+  const later = task('l', 'Later', 1, { due: { at: today(9), timeZone: null } })
+  const sooner = task('s', 'Sooner', 2, { due: { at: today(1), timeZone: null } })
+  const page = await opened([later, sooner, task('x', 'Gone', 3, { doneAt: 5 })])
+  const menu = () => page.find('Menu', 'Options of Work')
+  expect(titles(page)).toEqual(['Later', 'Sooner'])
+  await page.fire(menu(), 'choose', 'date')
+  expect(titles(page)).toEqual(['Sooner', 'Later'])
+  expect(sent(page, 'put', '/settings')).toMatchObject([{ taskByDate: ['work'] }])
+  await page.fire(menu(), 'choose', 'clear')
+  expect(sent(page, 'post', '/tasks/delete')).toMatchObject([{ uid: 'x' }])
+})
+
+test('a phone shows one list, its name in the tabs, and the round button adds', async () => {
+  const lists = [task('a', 'Apples', 1), task('t', 'Ticket', 1, { calendarId: 'travel' })]
+  const page = await open(answered(lists), true, { events: [], tasks: lists, asked: { view: 'tasks' }, narrow: true, isTwoHomes: true })
+  expect(page.all('AppHeader')).toEqual([])
+  expect(page.find('Tabs').props.items.map(({ label }: { label: string }) => label)).toEqual(['Work', 'Travel'])
+  expect(titles(page)).toEqual(['Apples'])
+  await page.fire(page.find('Tabs'), 'change', 'travel')
+  expect(titles(page)).toEqual(['Ticket'])
+  await page.press(page.find('NavAction', 'Add a task'))
+  await page.change(page.find('TextField', 'Add a task'), 'Map')
+  await page.fire(page.find('Form', 'Add a task'), 'submit', null)
+  expect(sent(page, 'post', '/tasks')).toMatchObject([{ calendarId: 'travel' }])
 })

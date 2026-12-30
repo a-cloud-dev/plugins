@@ -55,4 +55,12 @@ export const deTasks = {
   'cal.tasks.done': 'Erledigt · {n}',
   'cal.tasks.empty': 'Hier sind noch keine Aufgaben.',
   'cal.tasks.noStarred': 'Keine markierten Aufgaben.',
+  'cal.tasks.options': 'Optionen für {list}',
+  'cal.tasks.clearDone': 'Erledigte löschen',
+  'cal.tasks.cleared': 'Erledigte gelöscht',
+  'cal.tasks.day': 'Tag',
+  'cal.tasks.time': 'Tag und Uhrzeit',
+  'cal.tasks.nextWeek': 'Nächste Woche',
+  'cal.tasks.noDay': 'Kein Tag',
+  'cal.tasks.closeLine': 'Nicht mehr hinzufügen',
 } as const

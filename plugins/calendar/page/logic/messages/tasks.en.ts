@@ -55,4 +55,12 @@ export const enTasks = {
   'cal.tasks.done': 'Completed · {n}',
   'cal.tasks.empty': 'No tasks here yet.',
   'cal.tasks.noStarred': 'No starred tasks.',
+  'cal.tasks.options': 'Options of {list}',
+  'cal.tasks.clearDone': 'Delete completed tasks',
+  'cal.tasks.cleared': 'Completed tasks deleted',
+  'cal.tasks.day': 'Day',
+  'cal.tasks.time': 'Day and time',
+  'cal.tasks.nextWeek': 'Next week',
+  'cal.tasks.noDay': 'No day',
+  'cal.tasks.closeLine': 'Stop adding',
 } as const

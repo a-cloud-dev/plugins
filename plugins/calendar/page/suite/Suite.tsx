@@ -25,7 +25,8 @@ import { Notes } from './Notes.tsx'
 import { createOpening } from './opening.ts'
 import { Questions } from './Questions.tsx'
 import { SideBar } from './SideBar.tsx'
-import { ListDialog, TaskNav, TaskPageBody, type Listing } from './TaskPage.tsx'
+import { ListDialog, type Listing } from './TaskLists.tsx'
+import { canAdd, currentOf, TaskNav, TaskPageBody } from './TaskPage.tsx'
 import { useAsked } from './useAsked.ts'
 import { useBeside } from './useBeside.tsx'
 import { useEditor } from './useEditor.ts'
@@ -129,16 +130,33 @@ function Side({ held: { model, calendars, creating, windows, files, goto, loadin
 
 type TasksProps = { held: Held; isStarredOnly: boolean; onFilter: (isStarredOnly: boolean) => void; side: ReactNode }
 
-function TasksView({ held: { model, taskActions, beside }, isStarredOnly, onFilter, side }: TasksProps) {
+function TasksView({ held: { model, taskActions, beside, isNarrow }, isStarredOnly, onFilter, side }: TasksProps) {
   const [listing, setListing] = useState<Listing | null>(null)
+  const [adding, setAdding] = useState<string | null>(null)
+  const [current, setCurrent] = useState<string | null>(null)
+  const list = currentOf(model.lists.filter((one) => one.isVisible), current)
   const env = useEnv()
   const reload = async () => env.tasks.setLists(await listsApi.list())
   const parse = (text: string) => parseQuick(text, zoneTable(env.displayZone).instantToLocal(env.now), env.locale, true)
   return (
     <>
       {side}
-      <TaskNav lists={model.lists} signals={model.signals} isStarredOnly={isStarredOnly} onFilter={onFilter} onShow={(id, isShown) => void calendarsApi.show(id, isShown).then(reload)} onPaint={(list, color) => void calendarsApi.update(list.id, { name: list.name, color }).then(reload)} onList={setListing} />
-      <TaskPageBody {...beside.tasks} lists={model.lists} signals={model.signals} actions={taskActions} isStarredOnly={isStarredOnly} home={homeFor(model.calendars, '')} parse={parse} />
+      <TaskNav lists={model.lists} signals={model.signals} isStarredOnly={isStarredOnly} onFilter={onFilter} onShow={(id, isShown) => void calendarsApi.show(id, isShown).then(reload)} onPaint={(list, color) => void calendarsApi.update(list.id, { name: list.name, color }).then(reload)} onList={setListing} onAddTask={isNarrow && list && canAdd(list) ? () => setAdding(list.id) : null} />
+      <TaskPageBody
+        chosen={beside.tasks.chosen}
+        onChoose={beside.tasks.onChoose}
+        onDraft={beside.tasks.onDraft}
+        line={{ typed: beside.tasks.typed, onType: beside.tasks.onType, parse }}
+        lists={model.lists}
+        signals={model.signals}
+        actions={taskActions}
+        isStarredOnly={isStarredOnly}
+        isNarrow={isNarrow}
+        adding={adding}
+        onAdd={setAdding}
+        current={current}
+        onCurrent={setCurrent}
+      />
       <ListDialog listing={listing} lists={model.lists} onClose={() => setListing(null)} />
     </>
   )
@@ -178,7 +196,7 @@ export function Suite(props: Props) {
   if (starredOnly !== null) {
     return (
       <CalendarEnvContext.Provider value={env}>
-        <Page title={env.t('cal.tasks')} tabTitle={due.title ?? env.t('cal.tasks')} unsaved={suite.isUnsaved || beside.isUnsaved}>
+        <Page title={env.t('cal.tasks')} width="full" tabTitle={due.title ?? env.t('cal.tasks')} unsaved={suite.isUnsaved || beside.isUnsaved}>
           <TasksView held={held} side={side} isStarredOnly={starredOnly} onFilter={setStarredOnly} />
           <DueNotices state={due} onOpen={({ occurrence }) => { leaveTasks(); held.wish(occurrence.source.uid, occurrence.startMs) }} />
           <Telling told={suite.told} />

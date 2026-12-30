@@ -53,6 +53,14 @@ export function createTaskActions(env: CalendarEnv) {
     tasks.remove(task).then(() => notify(t('cal.tasks.deleted'), { action: undo }), failed)
   }
 
+  const clearDone = (done: readonly Task[]) => {
+    const undo = { label: t('cal.undo'), run: () => void restore(done).catch(failed) }
+    const gone = (async () => {
+      for (const task of done) await tasks.remove(task)
+    })()
+    gone.then(() => notify(t('cal.tasks.cleared'), { action: undo }), failed)
+  }
+
   const place = (task: Task, spot: TaskSpot, listName: string | null = null): void => {
     const back = spotOfNow(tasks.getState().tasks, task)
     tasks.place(task, spot).then((after) => {
@@ -78,7 +86,7 @@ export function createTaskActions(env: CalendarEnv) {
     }
   }
 
-  return { add, change, place, star, remove, toggle, drop, mayEdit }
+  return { add, change, clearDone, place, star, remove, toggle, drop, mayEdit }
 }
 
 export type TaskActions = ReturnType<typeof createTaskActions>

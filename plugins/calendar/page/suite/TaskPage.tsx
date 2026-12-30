@@ -1,77 +1,12 @@
-import { AppHeader, Dialog, Form, NavItem, NavSection, Row, Stack, Text, TextField, useState, type ComponentProps } from '@a-cloud/ui'
-import { calendarsApi } from '@/data/calendars'
-import { listsApi } from '@/data/tasks'
+import { AppHeader, NavAction, NavItem, NavSection, Stack, Tabs, type ComponentProps } from '@a-cloud/ui'
 import { canEdit, type CalendarInfo } from '@/engine/model'
-import { useEnv } from '@/state/env'
-import type { TaskSort } from '@/state/taskTree'
+import { useEnv, useTaskState } from '@/state/env'
 import type { Signal } from '@/theme/signal'
 import { signalFor } from '@/ui/palette'
-import { Buttons, ColourSelect, useRequest } from './CalendarForms.tsx'
-import { freeColour, hexOf } from './colours.ts'
-import { TaskBoard, type BoardProps } from './TaskBoard.tsx'
-import { AddTask, SortSelect, TaskLoading } from './TaskTools.tsx'
-
-export type Listing = { what: 'create' | 'edit' | 'delete'; list: string | null }
-
-const LONGEST_NAME = 200
-
-export function useLists() {
-  const { tasks: store, prefs } = useEnv()
-  const reload = async () => store.setLists(await listsApi.list())
-  const order = async (lists: readonly CalendarInfo[], id: string, step: number) => {
-    const ids = lists.map((list) => list.id)
-    const at = ids.indexOf(id)
-    const to = Math.min(ids.length - 1, Math.max(0, at + step))
-    ids.splice(to, 0, ...ids.splice(at, 1))
-    store.setLists(ids.flatMap((one) => lists.filter((list) => list.id === one)))
-    await prefs.update({ taskLists: ids })
-  }
-  return { reload, order }
-}
-
-function ListForm({ list, lists, onClose }: { list: CalendarInfo | null; lists: readonly CalendarInfo[]; onClose: () => void }) {
-  const { t } = useEnv()
-  const { reload } = useLists()
-  const request = useRequest({ reload, onClose })
-  const [name, setName] = useState(list?.name ?? '')
-  const [color, setColor] = useState(list?.color ?? freeColour(lists))
-  const save = () => request.run(() => (list ? calendarsApi.update(list.id, { name: name.trim(), color }) : listsApi.create({ name: name.trim(), color })))
-  return (
-    <Dialog title={t(list ? 'cal.tasks.editList' : 'cal.tasks.newList')} open onClose={onClose}>
-      <Form label={t(list ? 'cal.tasks.editList' : 'cal.tasks.newList')} onSubmit={() => void save()}>
-        <Stack gap={3}>
-          <TextField autoFocus label={t('cal.tasks.listName')} value={name} maxLength={LONGEST_NAME} onChange={setName} />
-          <ColourSelect value={color} onChange={setColor} />
-          {request.isFailed ? <Text tone="danger">{t('cal.toast.failed')}</Text> : null}
-          <Buttons label={t('cal.tasks.save')} isReady={name.trim() !== '' && !request.isBusy} onClose={onClose} />
-        </Stack>
-      </Form>
-    </Dialog>
-  )
-}
-
-function ListGone({ list, onClose }: { list: CalendarInfo; onClose: () => void }) {
-  const { t, tasks: store } = useEnv()
-  const { reload } = useLists()
-  const request = useRequest({ reload: async () => { await reload(); await store.load() }, onClose })
-  return (
-    <Dialog title={t('cal.tasks.deleteList')} open onClose={onClose}>
-      <Stack gap={3}>
-        <Text>{t('cal.tasks.deleteList.ask', { name: list.name })}</Text>
-        {request.isFailed ? <Text tone="danger">{t('cal.toast.failed')}</Text> : null}
-        <Buttons label={t('cal.tasks.deleteList')} variant="filled" isReady={!request.isBusy} onClose={onClose} onPress={() => void request.run(() => calendarsApi.remove(list.id))} />
-      </Stack>
-    </Dialog>
-  )
-}
-
-export function ListDialog({ listing, lists, onClose }: { listing: Listing | null; lists: readonly CalendarInfo[]; onClose: () => void }) {
-  if (!listing) return null
-  const list = lists.find((one) => one.id === listing.list) ?? null
-  if (listing.what === 'create') return <ListForm list={null} lists={lists} onClose={onClose} />
-  if (!list) return null
-  return listing.what === 'edit' ? <ListForm list={list} lists={lists} onClose={onClose} /> : <ListGone list={list} onClose={onClose} />
-}
+import { hexOf } from './colours.ts'
+import { ListBlock, shownOf, TaskBoard, type BoardProps } from './TaskBoard.tsx'
+import { useLists, type Listing } from './TaskLists.tsx'
+import { TaskLoading } from './TaskLoading.tsx'
 
 type Items = NonNullable<ComponentProps<'NavItem'>['menu']>
 
@@ -83,9 +18,10 @@ type NavProps = {
   onShow: (id: string, isShown: boolean) => void
   onPaint: (list: CalendarInfo, color: string) => void
   onList: (listing: Listing) => void
+  onAddTask: (() => void) | null
 }
 
-export function TaskNav({ lists, signals, isStarredOnly, onFilter, onShow, onPaint, onList }: NavProps) {
+export function TaskNav({ lists, signals, isStarredOnly, onFilter, onShow, onPaint, onList, onAddTask }: NavProps) {
   const { t } = useEnv()
   const { order } = useLists()
   const own = lists.filter((list) => list.owner === null)
@@ -101,6 +37,7 @@ export function TaskNav({ lists, signals, isStarredOnly, onFilter, onShow, onPai
   }
   return (
     <>
+      {onAddTask ? <NavAction label={t('cal.tasks.add')} icon="plus" onPress={onAddTask} /> : null}
       <NavSection title={t('cal.tasks.show')}>
         <NavItem label={t('cal.tasks.all')} icon="checklist" active={!isStarredOnly} onPress={() => onFilter(false)} />
         <NavItem label={t('cal.tasks.starred')} icon="star" active={isStarredOnly} onPress={() => onFilter(true)} />
@@ -114,20 +51,27 @@ export function TaskNav({ lists, signals, isStarredOnly, onFilter, onShow, onPai
   )
 }
 
-type PageProps = Omit<BoardProps, 'sort'> & Omit<Parameters<typeof AddTask>[0], 'lists' | 'actions'>
+type PageProps = BoardProps & { isNarrow: boolean; current: string | null; onCurrent: (list: string) => void }
 
-export function TaskPageBody(props: PageProps) {
-  const { t } = useEnv()
-  const [sort, setSort] = useState<TaskSort>('manual')
+export function currentOf(lists: readonly CalendarInfo[], current: string | null): CalendarInfo | null {
+  return lists.find((list) => list.id === current) ?? lists[0] ?? null
+}
+
+export function TaskPageBody({ isNarrow, current, onCurrent, ...board }: PageProps) {
+  const { t, tasks: store } = useEnv()
+  const { tasks } = useTaskState(store)
+  const shown = shownOf(board, tasks)
+  const list = currentOf(shown, current)
+  const isOneList = isNarrow && !board.isStarredOnly
   return (
     <>
-      <AppHeader title={t('cal.tasks')} />
-      <Stack gap={4}>
-        <AddTask lists={props.lists} home={props.home} typed={props.typed} actions={props.actions} parse={props.parse} onType={props.onType} />
-        <Row><SortSelect sort={sort} onSort={setSort} /></Row>
+      {isNarrow ? null : <AppHeader title={t('cal.tasks')} />}
+      <Stack gap={3}>
         <TaskLoading />
-        <TaskBoard {...props} sort={sort} />
+        {isOneList && list ? <ListBlock key={list.id} list={list} board={board} isAddable={false} {...(shown.length > 1 ? { picker: <Tabs label={t('cal.tasks.lists')} items={shown.map(({ id, name }) => ({ id, label: name.slice(0, 500) }))} active={list.id} onChange={onCurrent} /> } : {})} /> : <TaskBoard {...board} columns={!isNarrow} />}
       </Stack>
     </>
   )
 }
+
+export const canAdd = (list: CalendarInfo | null): boolean => list !== null && canEdit(list)
