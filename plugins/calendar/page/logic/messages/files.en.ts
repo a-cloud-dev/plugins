@@ -1,0 +1,17 @@
+export const enFiles = {
+  'cal.files.open': 'Open in Files',
+  'cal.files.save': 'Save to Files',
+  'cal.files.saved': 'Saved to Files: {name}',
+  'cal.files.guests': 'Guests outside this cloud do not get the files. Guests here open them only if they are shared with them.',
+  'cal.attach.folder': 'Folder for uploads',
+  'cal.attach.folder.choose': 'Choose a folder for uploads',
+  'cal.attach.folder.change': 'Change folder',
+  'cal.attach.folder.into': 'Uploads go into “{name}” in Files.',
+  'cal.attach': 'Add files',
+  'cal.attach.hint': 'A file is linked, not copied. Whoever sees the event opens it only if it is shared with them.',
+  'cal.attach.sending': 'Adding…',
+  'cal.attach.files': 'From this device',
+  'cal.attach.choose': 'Choose from Files',
+  'cal.attach.add': 'Add the file',
+  'cal.attach.failed': 'The files could not be added. Try again.',
+} as const

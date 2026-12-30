@@ -98,7 +98,7 @@ mod pages {
     use crate::events::trash::{self, Asked as TrashAsked};
     use crate::events::{search, undo};
     use crate::feeds::{self, Country, Wanted as Subscribe};
-    use crate::files::{self, Chosen, Place};
+    use crate::files::{self, Chosen, Ids, Place, Saved};
     use crate::importing::{self, From, Part, Text};
     use crate::people;
     use crate::provider::{self, Watched};
@@ -221,6 +221,16 @@ mod pages {
     #[post("/files/chosen")]
     fn add_chosen_file(chosen: Json<Chosen>) -> Result<Answer> {
         data(&files::take_chosen(&chosen)?)
+    }
+
+    #[post("/files/rows")]
+    fn file_rows(asked: Json<Ids>) -> Result<Answer> {
+        data(&files::rows(&asked)?)
+    }
+
+    #[post("/files/save")]
+    fn save_file(saved: Json<Saved>) -> Result<Answer> {
+        data(&files::save(saved.0)?)
     }
 
     #[get("/files/{key}")]

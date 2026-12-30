@@ -15,7 +15,7 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 | `src/proof.rs`, `src/guests.rs` | the secret of each invitation; whom a person has invited by email before |
 | `src/find.rs` | events and tasks in the search of the cloud; `src/store/searching.rs` keeps who may find them and how far each calendar is taken in |
 | `src/tasks.rs` | tasks: `VTODO` in the calendars; a list is a calendar that takes only tasks, a star is `PRIORITY`, the order by hand `X-APPLE-SORT-ORDER`, a subtask `RELATED-TO`; `src/ical/task.rs` reads and writes one |
-| `src/files.rs` | files on an event, and who may open them; `src/store/attached.rs` keeps them |
+| `src/files.rs` | files on an event: linked as `/f/<id>` from Files, uploaded into a folder of the person there; `src/store/attached.rs` keeps the copies made before |
 | `src/importing.rs`, `src/transfer.rs` | importing a file in parts, named by their place in it; exporting in steps |
 | `src/feeds` | calendars subscribed by their address, and holidays; `src/store/fed.rs` keeps them |
 | `src/words.rs` | the words of these emails in both languages |

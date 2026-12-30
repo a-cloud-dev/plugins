@@ -1,5 +1,6 @@
 import { deSettings } from './settings.de'
 import { deFeeds } from './feeds.de'
+import { deFiles } from './files.de'
 import { deRepeat } from './repeat.de'
 import { deTasks } from './tasks.de'
 import { deTrash } from './trash.de'
@@ -275,6 +276,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.people.unknown': 'Freie Zeiten nicht geteilt',
   ...deSettings,
   ...deFeeds,
+  ...deFiles,
   ...deTrash,
   ...deTasks,
   ...deRepeat,

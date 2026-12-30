@@ -26,7 +26,7 @@ mod watched;
 mod who;
 mod write;
 
-pub use attached::{attach, attached, drop_unused_files};
+pub use attached::{attached, drop_unused_files};
 pub use calendars::{
     Access, Patch, begin, by_id, create, delete, is_untouched, open, open_to_me, own, shared,
     update,

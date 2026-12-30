@@ -3,24 +3,11 @@ use acloud::db;
 use acloud::prelude::*;
 
 use super::now;
-use super::tables::{Attached, NewAttached};
+use super::tables::Attached;
 
 const KEPT_SECONDS: i64 = 40 * 86_400;
 const FOLD: &str = "\r\n ";
 const LOOKED_AT_ONCE: i64 = 20;
-
-pub fn attach(file: &Blob) -> Result<String> {
-    file.keep()?;
-    let key = Uuid::random().to_string();
-    Attached::insert(NewAttached {
-        key: key.clone(),
-        person: me()?.id,
-        blob: file.id.clone(),
-        name: file.name.clone(),
-        looked: now(),
-    })?;
-    Ok(key)
-}
 
 pub struct Held {
     pub person: String,

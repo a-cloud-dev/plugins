@@ -1,5 +1,6 @@
 import { enSettings } from './settings.en'
 import { enFeeds } from './feeds.en'
+import { enFiles } from './files.en'
 import { enRepeat } from './repeat.en'
 import { enTasks } from './tasks.en'
 import { enTrash } from './trash.en'
@@ -273,6 +274,7 @@ export const enCalendar = {
   'cal.people.unknown': 'Free times not shared',
   ...enSettings,
   ...enFeeds,
+  ...enFiles,
   ...enTrash,
   ...enTasks,
   ...enRepeat,

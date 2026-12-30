@@ -19,6 +19,7 @@ export type CalendarSettings = {
   quickMeetings: boolean
   taskLists?: string[]
   taskByDate?: string[]
+  fileFolder?: string
   hourHeight: number
   defaultView: ViewKind
   phoneView: 'day' | '3days' | 'week' | 'month' | 'agenda'
