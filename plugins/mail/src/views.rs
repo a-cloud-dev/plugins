@@ -14,6 +14,7 @@ use crate::prefs::Prefs;
 use crate::search::Sought;
 use crate::snippets::{SignatureRow, TemplateRow};
 use crate::subscriptions::SubscriptionRow;
+use crate::unanswered::Unanswered;
 
 #[data]
 pub struct Frame {
@@ -66,6 +67,7 @@ pub struct Mail {
     pub gone: bool,
     pub kept: i64,
     pub compose: String,
+    pub unanswered: Vec<Unanswered>,
 }
 
 #[acloud::view]

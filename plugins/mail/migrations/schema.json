@@ -1,5 +1,5 @@
 {
-  "migration": 30,
+  "migration": 31,
   "floor": 15,
   "tables": [
     {
@@ -1797,6 +1797,14 @@
         {
           "name": "told",
           "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "reminders",
+          "type": "bool",
           "nullable": false,
           "unique": false,
           "index": false,

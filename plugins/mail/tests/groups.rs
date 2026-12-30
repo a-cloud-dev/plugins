@@ -1,0 +1,60 @@
+use acloud::serde_json::json;
+
+use super::kit::Post;
+
+#[test]
+fn a_group_is_offered_to_its_members_and_gives_their_addresses() {
+    let mut post = Post::start();
+    let mut people = post.app.stand_ins();
+    people.add_person("3", "Mia Lund");
+    people.add_group("7", "Rowing", &["1", "2", "3"]);
+    people.add_group("8", "Rowing board", &["2", "3"]);
+    people.add_group("9", "Rowing alone", &["1"]);
+    drop(people);
+    let found = Post::told(post.get("/suggest?text=row"));
+    assert_eq!(
+        found,
+        json!([{"name": "Rowing", "address": "", "group": {"id": "7", "count": 2}}])
+    );
+    let all = Post::told(post.get("/suggest/group?text=7"));
+    assert_eq!(
+        all,
+        json!([
+            {"name": "Ben Cole", "address": "2@example.org"},
+            {"name": "Mia Lund", "address": "mia.lund@example.org"},
+        ])
+    );
+    let closed = post.get("/suggest/group?text=8");
+    assert!(
+        !matches!(closed, acloud::pages::Answer::Data(_)),
+        "{closed:?}"
+    );
+}
+
+#[test]
+fn a_group_with_more_people_than_one_mail_takes_is_not_offered() {
+    let mut post = Post::start();
+    let ids: Vec<String> = (10..115).map(|id: u32| id.to_string()).collect();
+    for id in &ids {
+        post.app.stand_ins().add_person(id, &format!("Person {id}"));
+    }
+    let mut all: Vec<&str> = ids.iter().map(String::as_str).collect();
+    all.push("1");
+    post.app.stand_ins().add_group("7", "Everybody", &all);
+    assert_eq!(Post::told(post.get("/suggest?text=every")), json!([]));
+}
+
+#[test]
+fn a_chosen_file_says_whether_only_strangers_get_it() {
+    let mut post = Post::start();
+    let file = post.app.stand_ins().add_file(None, "plan.txt", b"May");
+    post.app.stand_ins().give_file("1", &file, false);
+    for (people, outside) in [
+        (json!(["lena@example.com"]), true),
+        (json!(["lena@example.com", "2@example.org"]), false),
+        (json!([]), false),
+    ] {
+        let input = json!({"id": file, "people": people});
+        assert_eq!(post.ask("/files/chosen", input)["outside"], outside);
+    }
+}

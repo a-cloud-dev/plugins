@@ -2,8 +2,9 @@ import { Button, Callout, Row, Stack, Text, useState, useT } from '@a-cloud/ui'
 import { post, remove } from '../generated.ts'
 import type { Teller } from './act.ts'
 import { addressTitle, fill, headline, many, type Texts } from './format.ts'
-import { boxOf, isFar, setupPath } from './paths.ts'
+import { boxOf, isFar, mailPath, setupPath } from './paths.ts'
 import type { Frame } from './types.ts'
+import type { Unanswered } from '../generated.ts'
 import { useGoing } from './visit.ts'
 
 type Trouble = Frame['troubles'][number]
@@ -70,7 +71,18 @@ function Several({ things }: { things: Thing[] }) {
   )
 }
 
-export function Notices({ frame, here, teller }: Shown & { frame: Frame }) {
+function UnansweredBody({ message, talk, here, teller }: Shown & Pick<Unanswered, 'message' | 'talk'>) {
+  const t = useT()
+  const visit = useGoing()
+  return (
+    <Row gap={2} wrap>
+      <Button onPress={() => void visit('get', mailPath({ place: 'inbox', query: '', unread: false }, { open: talk }))}>{t('unanswered.open')}</Button>
+      <Button variant="text" onPress={() => void teller.run('post', post('/unanswered'), { message }, here)}>{t('unanswered.hide')}</Button>
+    </Row>
+  )
+}
+
+export function Notices({ frame, unanswered, here, teller }: Shown & { frame: Frame; unanswered: Unanswered[] }) {
   const t = useT()
   const visit = useGoing()
   const far = frame.mailboxes.find(({ id }) => id !== null && isFar(frame.person) && id === boxOf(frame.person))
@@ -90,6 +102,10 @@ export function Notices({ frame, here, teller }: Shown & { frame: Frame }) {
     for (const domain of frame.alarm.unsigned) things.push({ key: `unsigned${domain}`, tone: 'warning', title: fill(t('unsigned'), { domain }), body: going('domains', t('unsigned.show')) })
   }
   if (frame.away) things.push({ key: 'away', tone: 'info', title: t('away.on'), body: going('writing', t('away.change')) })
+  for (const { message, talk, subject, people } of unanswered) {
+    const words = { people: headline(people.join(', '), PART), subject: headline(subject, PART) || t('subject.none') }
+    things.push({ key: `unanswered${talk}`, tone: 'info', title: fill(t('unanswered'), words), body: <UnansweredBody message={message} talk={talk} here={here} teller={teller} /> })
+  }
   const [only] = things
   return (
     <>

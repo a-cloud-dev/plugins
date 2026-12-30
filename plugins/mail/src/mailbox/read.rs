@@ -25,6 +25,14 @@ pub fn lines(ids: &[String]) -> Result<Vec<Head>> {
     Ok(found.into_iter().map(Head::from).collect())
 }
 
+pub fn unanswered(sent: &str, word: &str) -> Result<Vec<Head>> {
+    let person = person()?;
+    let ids = store::unanswered(&person, number(sent)?, word)?;
+    let mut found = store::rows(&person, &ids, false)?;
+    found.reverse();
+    Ok(found.into_iter().map(Head::from).collect())
+}
+
 pub fn letters(ids: &[String]) -> Result<Vec<Letter>> {
     let room = TEXT_AT_ONCE / ids.len().clamp(1, LETTERS_AT_ONCE);
     read(ids, room.min(LONGEST_TEXT))

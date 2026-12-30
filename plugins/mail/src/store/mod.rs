@@ -19,6 +19,7 @@ mod shift;
 pub mod tables;
 mod threads;
 mod turn;
+mod unanswered;
 mod ways;
 
 pub use arrive::{Added, Arrived, MOST_NAMED, Placed, add, delivered, handed, prepare};
@@ -41,6 +42,7 @@ pub use read::{Content, Found, contents, newest, rows};
 pub use rules::{Fate, fate, rules, set_rules};
 pub use shift::{expunge, link, move_letters, remove, transfer, unlink};
 pub use turn::{Turn, last, numbers};
+pub use unanswered::unanswered;
 pub use ways::{forget_ways, learn_ways};
 
 #[cfg(test)]

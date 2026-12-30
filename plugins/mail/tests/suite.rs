@@ -28,6 +28,8 @@ mod foreign;
 #[cfg(test)]
 mod forwarding;
 #[cfg(test)]
+mod groups;
+#[cfg(test)]
 mod handing;
 #[cfg(test)]
 mod hostile;
@@ -98,6 +100,8 @@ mod tidying_cures;
 mod tidying_drafts;
 #[cfg(test)]
 mod tidying_hard;
+#[cfg(test)]
+mod unanswered;
 #[cfg(test)]
 mod unsigned;
 #[cfg(test)]

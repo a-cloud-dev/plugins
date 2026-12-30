@@ -38,7 +38,7 @@ const FAMILIES: Record<string, string[]> = {
   'tabs.': ['general', 'writing', 'labels', 'filters', 'accounts'],
 }
 
-const COUNTED = ['everything.done', 'filter.applied', 'hidden', 'import.added', 'import.known', 'import.broken', 'box.copying', 'box.skipped', 'messages', 'pictures', 'kept', 'on.way', 'stuck', 'subs.count'].flatMap((key) => [`${key}.one`, `${key}.more`])
+const COUNTED = ['group', 'everything.done', 'filter.applied', 'hidden', 'import.added', 'import.known', 'import.broken', 'box.copying', 'box.skipped', 'messages', 'pictures', 'kept', 'on.way', 'stuck', 'subs.count'].flatMap((key) => [`${key}.one`, `${key}.more`])
 const KEYS = ['go', 'list', 'act', 'all', 'none', 'read', 'unread', 'starred', 'unstarred'].map((end) => `keys.${end}`)
 
 const sources = import.meta.glob(['./**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts', '!./generated.ts'], { query: '?raw', import: 'default', eager: true })

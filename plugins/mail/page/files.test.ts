@@ -69,10 +69,11 @@ test('a whole mail is saved from its menu', async () => {
 const way = 'https://cloud.example.org/files/search?q=plan.pdf&open=7'
 const draft = { draft: '3', line: 'l', from: 'ada@example.org', to: [], cc: [], bcc: [], subject: 'Rowing', body: doc('At six.'), quote: { message: '', forward: false, answers: '' }, files: [], talk: '5' }
 
-async function choosing(reach: string) {
+async function choosing(reach: string, outside = false) {
   const answer = (visit: Visit): Reply => {
     if (visit.path === '/drafts/3') return { value: draft }
-    return visit.path === '/files/chosen' ? { value: { id: '7', name: 'plan.pdf', way: reach } } : {}
+    if (visit.path === '/drafts') return { value: { draft: '3', files: [], split: [], lost: [] } }
+    return visit.path === '/files/chosen' ? { value: { id: '7', name: 'plan.pdf', way: reach, outside } } : {}
   }
   const page = await mail({ frame, compose: '3' }, answer)
   const menu = page.all('Menu').find((one) => one.props.items.some((item) => item.id === 'drive'))
@@ -95,4 +96,10 @@ test('without an address others can reach only a copy is offered', async () => {
   const page = await choosing('')
   expect(page.all('Dialog')).toHaveLength(0)
   expect(JSON.stringify(page.find('RichText').props.value)).not.toContain('link')
+})
+
+test('a copy stands first when only strangers get the mail', async () => {
+  const titles = (page: Opened) => page.find('List', 'Attach from Files').children.map((id) => page.all('ListItem').find((one) => one.id === id)?.props.title)
+  expect(titles(await choosing(way))).toEqual(['Send as a link', 'Send a copy'])
+  expect(titles(await choosing(way, true))).toEqual(['Send a copy', 'Send as a link'])
 })

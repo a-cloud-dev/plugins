@@ -24,6 +24,7 @@ pub struct Prefs {
     pub categories: Vec<String>,
     pub density: String,
     pub notices: String,
+    pub reminders: bool,
 }
 
 impl Prefs {
@@ -47,6 +48,7 @@ impl From<&Preference> for Prefs {
             categories: chosen(&row.categories),
             density: row.density.clone(),
             notices: row.notices.clone(),
+            reminders: row.reminders,
         }
     }
 }
@@ -69,9 +71,9 @@ pub fn load(person: &str) -> Result<Preference> {
     let made = statement(
         "INSERT INTO preference (person, undo_seconds, pane, after, reply_all, previews, layout,
            categories, density, index_token, index_place, indexed_all, told,
-           notices)
+           notices, reminders)
          VALUES ($1, 10, 'none', 'list', false, true, 'tabs',
-           'promotions,social,updates', 'normal', '', '', false, 0, 'main') ON CONFLICT DO NOTHING",
+           'promotions,social,updates', 'normal', '', '', false, 0, 'main', true) ON CONFLICT DO NOTHING",
     )
     .bind(person.to_owned())
     .execute()?;
@@ -102,7 +104,8 @@ pub fn save(person: &str, prefs: Prefs) -> Result<()> {
     let row = load(person)?;
     statement(
         "UPDATE preference SET undo_seconds = $2, pane = $3, after = $4, reply_all = $5,
-           previews = $6, layout = $7, categories = $8, density = $9, notices = $10 WHERE id = $1",
+           previews = $6, layout = $7, categories = $8, density = $9, notices = $10,
+           reminders = $11 WHERE id = $1",
     )
     .bind(row.id)
     .bind(prefs.undo_seconds)
@@ -114,6 +117,7 @@ pub fn save(person: &str, prefs: Prefs) -> Result<()> {
     .bind(prefs.categories.join(","))
     .bind(prefs.density)
     .bind(prefs.notices)
+    .bind(prefs.reminders)
     .execute()?;
     Ok(())
 }

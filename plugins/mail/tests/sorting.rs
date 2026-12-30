@@ -177,7 +177,7 @@ fn a_changed_setting_stays_while_mail_is_sorted_and_indexed() {
 
     let wished = json!({"undo_seconds": 10, "pane": "none", "after": "list", "reply_all": false,
         "previews": true, "layout": "tabs", "categories": ["promotions"], "density": "compact",
-        "notices": "none"});
+        "notices": "none", "reminders": true});
     post.put("/prefs", wished);
     post.ask("/index", json!({}));
     post.page("/");

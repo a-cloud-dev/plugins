@@ -136,6 +136,13 @@ pub struct KeepInput {
 #[data]
 pub struct ChosenInput {
     pub id: String,
+    #[serde(default)]
+    pub people: Vec<String>,
+}
+
+#[data]
+pub struct MessageInput {
+    pub message: String,
 }
 
 #[data]

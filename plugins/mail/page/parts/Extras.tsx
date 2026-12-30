@@ -59,6 +59,7 @@ export function Extras({ frame, compose, teller, writing }: Props) {
       {saving ? <TemplateDialog start={{ name: writing.subject, subject: writing.subject, body: signed(writing.body, signature, undefined) }} teller={teller} onClose={() => setSaving(false)} onSave={(input) => teller.ask('post', post('/templates'), input)} /> : null}
       <FromFiles
         open={picking}
+        people={[...writing.to, ...writing.cc, ...writing.bcc].map((one) => one.address)}
         teller={teller}
         onCopy={compose.attachDrive}
         onLink={(file) => {

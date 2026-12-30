@@ -129,7 +129,7 @@ export function Mail(view: View) {
   const conversation = open ? <ConversationView marked={view.marked} narrow={narrow} written={written} onKey={(key) => hear(keys, key)} onSeen={onSeen} frame={frame} open={open} box={box} teller={teller} bar={bar} onAnswer={answer} onFilter={(from) => setFilter({ ...NOTHING, from })} onWrite={(address) => opener.begin(frame, address)} /> : null
 
   return (
-    <Frame title={title} isOwn={isAlone} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={narrow && isAlone ? undefined : onCompose} search={isBare ? undefined : search.told}>
+    <Frame title={title} isOwn={isAlone} frame={frame} unanswered={view.unanswered} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={narrow && isAlone ? undefined : onCompose} search={isBare ? undefined : search.told}>
       {hasAddress(frame) ? null : <NoAddress hasMail={!isBare} />}
       {narrow && open ? <AppHeader title={headline(open.subject) || t('subject.none')} back={view.query === '' ? placeName(t, frame, place) : t('search.results')} onBack={box.close} /> : null}
       {isBare ? null : isSplit && open ? <Stack columns={isBelow ? undefined : 2} gap={4}>{list}{conversation}</Stack> : (conversation ?? list)}

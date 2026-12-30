@@ -22,6 +22,7 @@ function read(part: string): Contact | null {
   return { name: (named[1] ?? '').trim().replace(/^"(.*)"$/, '$1'), address: (named[2] ?? '').trim() }
 }
 
+export type Suggested = Contact & { group?: { id: string; count: number } }
 export type Entry = { id: string; title: string; description?: string; typed?: boolean; invalid?: boolean }
 
 export const entryOf = (one: Contact): Entry => ({

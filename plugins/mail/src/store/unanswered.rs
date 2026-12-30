@@ -1,0 +1,26 @@
+use acloud::db::statement;
+use acloud::prelude::*;
+
+const MOST: i64 = 3;
+
+pub fn unanswered(person: &str, sent: i64, word: &str) -> Result<Vec<i64>> {
+    let found = statement(
+        "SELECT l.id FROM parcel p
+         JOIN letter l ON l.id = p.letter AND l.person = p.person
+         JOIN slot s ON s.letter = l.id AND s.folder = $2
+         WHERE p.person = $1 AND p.state = 'sent'
+         AND p.send_at BETWEEN now() - interval '14 days' AND now() - interval '3 days'
+         AND s.keywords @> jsonb_build_array(cast($3 AS text))
+         AND l.recipients || l.copies <> ''
+         AND NOT EXISTS (SELECT 1 FROM letter n JOIN slot o ON o.letter = n.id
+             WHERE n.person = $1 AND n.talk = l.talk AND n.id <> l.id
+             AND n.arrived_at > p.send_at AND NOT o.draft)
+         ORDER BY p.send_at DESC LIMIT $4",
+    )
+    .bind(person.to_owned())
+    .bind(sent)
+    .bind(word.to_owned())
+    .bind(MOST)
+    .rows::<(i64,)>()?;
+    Ok(found.into_iter().map(|(id,)| id).collect())
+}

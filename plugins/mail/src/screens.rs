@@ -24,6 +24,7 @@ mod handlers {
     use crate::searched;
     use crate::snooze;
     use crate::store::{JUNK, TRASH};
+    use crate::unanswered;
     use crate::undo::{self, Undo};
     use crate::views::{Mail, Original};
     use crate::wishes;
@@ -85,6 +86,8 @@ mod handlers {
             open.with_files = true;
             files = handed::choose(&me.id, open, &query.files)?;
         }
+        let reminds = shown.reminders && place == Place::Inbox && query.q.is_empty();
+        let waiting = reminds.then(|| unanswered::all(&folders, &keywords));
         let view = Mail {
             frame: frame::load(me, &folders, &sight, shown, &keywords)?,
             place: place.name(),
@@ -102,9 +105,14 @@ mod handlers {
                 _ => 0,
             },
             compose: query.compose.clone(),
+            unanswered: waiting.transpose()?.unwrap_or_default(),
         };
         let answer = handed::give(show(&view)?, &files);
-        frame::watched(answer, me, &["frame", "tabs", "list", "open", "kept"])
+        frame::watched(
+            answer,
+            me,
+            &["frame", "tabs", "list", "open", "kept", "unanswered"],
+        )
     }
 
     #[get("/more")]

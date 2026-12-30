@@ -11,9 +11,10 @@ use crate::outbox;
 use crate::people::{Me, is_address};
 use crate::prefs;
 use crate::tables::Writing;
+use crate::unanswered;
 use crate::wishes;
 
-const MOST_PEOPLE: usize = 100;
+pub const MOST_PEOPLE: usize = 100;
 const MOST_FILES: usize = 20;
 
 #[data]
@@ -223,6 +224,7 @@ pub fn send(person: &str, mut written: Written) -> Result<Sent> {
     let handed = mailbox::send(&outbound, post)?;
     outbox::record(person, &handed, scheduled)?;
     if let Some(draft) = &handed.draft {
+        unanswered::remember(person, draft, &doc::text(&written.body))?;
         held::remember(
             person,
             written,

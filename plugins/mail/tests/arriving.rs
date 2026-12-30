@@ -27,7 +27,7 @@ fn started() -> Post {
 fn set(post: &mut Post, notices: &str) {
     let wished: Value = json!({"undo_seconds": 10, "pane": "none", "after": "list",
         "reply_all": false, "previews": true, "layout": "tabs", "categories": ["promotions"],
-        "density": "normal", "notices": notices});
+        "density": "normal", "notices": notices, "reminders": true});
     post.ada().put("/prefs", wished);
     post.ben();
 }

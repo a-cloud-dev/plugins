@@ -3,6 +3,7 @@ use acloud::blobs::Blob;
 use acloud::files::{self, Entry};
 use acloud::prelude::*;
 
+use crate::compose::MOST_PEOPLE;
 use crate::language::refuse;
 use crate::mailbox;
 use crate::mime;
@@ -26,6 +27,7 @@ pub struct KeptFiles {
 
 #[data]
 pub struct ChosenFile {
+    pub outside: bool,
     pub id: String,
     pub name: String,
     pub way: String,
@@ -56,12 +58,13 @@ fn is_out_of_reach(error: &Error) -> bool {
     matches!(error.kind(), ErrorKind::NotFound | ErrorKind::Denied)
 }
 
-pub fn choose(id: &str) -> Result<ChosenFile> {
+pub fn choose(id: &str, people: &[String]) -> Result<ChosenFile> {
     let entry = files::get(id)?;
     if entry.is_folder() {
         return Err(Error::not_found());
     }
     Ok(ChosenFile {
+        outside: (1..=MOST_PEOPLE).contains(&people.len()) && mailbox::are_strangers(people)?,
         way: way(&entry)?,
         id: entry.id,
         name: entry.name,
@@ -191,6 +194,6 @@ pub mod handlers {
 
     #[post("/files/chosen")]
     fn choose(input: Json<ChosenInput>) -> Result<Answer> {
-        data(&super::choose(&input.id)?)
+        data(&super::choose(&input.id, &input.people)?)
     }
 }

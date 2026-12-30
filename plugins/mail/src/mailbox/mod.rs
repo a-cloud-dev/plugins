@@ -7,7 +7,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use acloud::ErrorKind;
-use acloud::directory::{self, PartyKind};
+use acloud::directory::{self, Party, PartyKind};
 use acloud::log;
 use acloud::prelude::*;
 
@@ -20,15 +20,19 @@ pub use delivery::{
 };
 pub use read::{
     Drawn, drawn, heads, letter, letters, letters_without_text, lines, part, source, still,
+    unanswered,
 };
 pub use types::{
-    Contact, Fate, Folder, Handed, Head, Identity, Kind, Letter, Part, Taken, TalkPage,
+    Contact, Fate, Folder, Group, Handed, Head, Identity, Kind, Letter, Part, Suggested, Taken,
+    TalkPage,
 };
 pub use write::{
     Expelled, Marks, Outbound, Post, cancel, expel, handed, mark, move_to, save, send,
 };
 
 pub const TALKS_AT_ONCE: usize = 50;
+const MOST_IN_A_GROUP: u32 = 100;
+const GROUPS_LOOKED_AT: u32 = 8;
 pub const LETTERS_AT_ONCE: usize = 20;
 
 #[derive(Clone, Default)]
@@ -155,6 +159,65 @@ pub fn recent(text: &str, limit: u32) -> Result<Vec<Contact>> {
     found.sort_by_key(|(place, _)| *place);
     found.truncate(limit as usize);
     Ok(found.into_iter().map(|(_, one)| one).collect())
+}
+
+pub fn are_strangers(addresses: &[String]) -> Result<bool> {
+    let own = store::domains()?;
+    let is_own = |address: &String| {
+        store::parse_address(address).is_some_and(|mark| own.contains(&mark.domain))
+    };
+    if addresses.iter().any(is_own) {
+        return Ok(false);
+    }
+    let addresses: Vec<&str> = addresses.iter().map(String::as_str).collect();
+    let known = directory::by_address(&addresses)?;
+    Ok(known.iter().all(Option::is_none))
+}
+
+fn others(group: &str) -> Result<Option<Vec<Party>>> {
+    let own = connected::person_of(&person()?)?;
+    let mut all = directory::members(group, None, MOST_IN_A_GROUP + 1)?;
+    if all.len() > MOST_IN_A_GROUP as usize {
+        return Ok(None);
+    }
+    all.retain(|one| one.id != own);
+    Ok(Some(all))
+}
+
+pub fn groups(text: &str) -> Result<Vec<Suggested>> {
+    if store::domains()?.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut found = directory::find(text, GROUPS_LOOKED_AT)?;
+    found.retain(|one| one.kind == PartyKind::Group);
+    let mut offered = Vec::new();
+    for one in found {
+        let count = match others(&one.id) {
+            Err(error) if error.kind() == ErrorKind::Internal => return Err(error),
+            all => all.ok().flatten().map_or(0, |all| all.len()),
+        };
+        if count > 0 {
+            offered.push(Suggested {
+                name: one.name,
+                address: String::new(),
+                group: Some(Group { id: one.id, count }),
+            });
+        }
+    }
+    Ok(offered)
+}
+
+pub fn members(group: &str) -> Result<Vec<Contact>> {
+    let all = others(group)?.ok_or_else(Error::not_found)?;
+    let mut people = Vec::new();
+    for one in all {
+        let address = store::give(&one.id, &one.name)?.into_iter().next();
+        people.extend(address.map(|address| Contact {
+            name: one.name,
+            address,
+        }));
+    }
+    Ok(people)
 }
 
 pub fn colleagues(text: &str, limit: u32) -> Result<Vec<Contact>> {
