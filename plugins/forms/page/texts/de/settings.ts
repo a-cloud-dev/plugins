@@ -13,7 +13,7 @@ export const settings = {
   'rules.answering': 'Ausfüllen',
   'rules.names': 'Namen speichern',
   'rules.names.on': 'Du siehst, von wem welche Antwort ist. Das steht oben im Formular.',
-  'rules.names.off': 'Niemand sieht, von wem welche Antwort ist, auch du und die Verwaltung nicht. Das steht oben im Formular.',
+  'rules.names.off': 'Niemand sieht, von wem welche Antwort ist, auch du und die Verwaltung nicht. Das steht oben im Formular. Antworten werden in Fünfergruppen gezeigt, auch nach dem Schließen. Bei weniger als fünf Antworten siehst du keine.',
   'rules.once': 'Eine Antwort je Person',
   'rules.fixed': 'Es gibt schon Antworten, deshalb bleiben Namen und eine Antwort je Person, wie sie sind.',
   'rules.progress': 'Zeigen, wie weit man ist',

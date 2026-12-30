@@ -152,13 +152,19 @@ pub fn ask(form: &Form, answer: &Answer) -> Result<()> {
 }
 
 fn settle(form: &Form, answer: Id, gone: &str) -> Result<()> {
-    if !deciders(answer)?.is_empty() {
-        return close(form, answer);
+    let asked = deciders(answer)?;
+    if asked.iter().any(|one| !one.agreed) {
+        return Ok(());
     }
     let answer = Answer::get(answer)?;
     let mut people = judges(form.id, answer.person.as_ref())?;
+    people.retain(|person| asked.iter().all(|one| one.person != *person));
     let owner = &form.owner;
-    if people.is_empty() && owner != gone && answer.person.as_ref() != Some(owner) {
+    if asked.is_empty()
+        && people.is_empty()
+        && owner != gone
+        && answer.person.as_ref() != Some(owner)
+    {
         people.push(owner.clone());
     }
     put_before(form, &answer, &people)
@@ -189,7 +195,8 @@ pub fn step_down(person: &str, form: Option<Id>) -> Result<()> {
 fn take_up(form: &Form) -> Result<()> {
     let left: Vec<(Id,)> = statement(
         r#"SELECT "id" FROM "answer" WHERE "form" = $1 AND "state" IN ('waiting', 'asked')
-           AND NOT EXISTS (SELECT 1 FROM "decider" WHERE "decider"."answer" = "answer"."id") ORDER BY "id""#,
+           AND NOT EXISTS (SELECT 1 FROM "decider" WHERE "decider"."answer" = "answer"."id"
+                           AND NOT "decider"."agreed") ORDER BY "id""#,
     )
     .bind(form.id)
     .rows()?;

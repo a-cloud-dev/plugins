@@ -179,6 +179,76 @@ fn who_decides_sees_the_request_and_not_the_other_answers() {
     );
 }
 
+fn request(forms: &mut Forms, people: &[&str]) -> (String, String) {
+    forms.app.stand_ins().add_person("4", "Dara Finch");
+    let form = open(forms, days(), json!({"approval": true}));
+    let choose = format!("/forms/{form}/approvers");
+    for person in people {
+        finished(&forms.put(&choose, json!({"id": person, "on": true})));
+    }
+    forms.ben();
+    let code = send(forms, form, "y")["code"].clone();
+    forms.ada();
+    let path = format!("/a/{}", code.as_str().expect("a code"));
+    (choose, path)
+}
+
+fn agree(forms: &mut Forms, path: &str) {
+    let yes = json!({"word": "yes", "rev": 1});
+    finished(&forms.post(&format!("{path}/say"), yes));
+}
+
+#[test]
+fn taking_somebody_off_never_agrees_and_who_is_named_next_is_asked() {
+    let mut forms = Forms::start();
+    let (choose, path) = request(&mut forms, &["person-1", "person-3"]);
+    agree(&mut forms, &path);
+    finished(&forms.put(&choose, json!({"id": "person-3", "on": false})));
+    assert_eq!(forms.props(&path)["state"], "waiting");
+    assert!(heard(&mut forms, "2").is_empty());
+    finished(&forms.put(&choose, json!({"id": "person-4", "on": true})));
+    assert_eq!(heard(&mut forms, "4"), ["request"]);
+    assert_eq!(heard(&mut forms, "1"), ["request"], "not asked again");
+    forms.app.sign_in("4", "Dara Finch");
+    agree(&mut forms, &path);
+    assert_eq!(forms.props(&path)["state"], "yes");
+}
+
+#[test]
+fn who_was_named_meanwhile_is_asked_when_the_last_open_one_goes() {
+    let mut forms = Forms::start();
+    let (choose, path) = request(&mut forms, &["person-1", "person-3"]);
+    finished(&forms.put(&choose, json!({"id": "person-4", "on": true})));
+    agree(&mut forms, &path);
+    finished(&forms.put(&choose, json!({"id": "person-3", "on": false})));
+    assert_eq!(forms.props(&path)["state"], "waiting");
+    assert_eq!(heard(&mut forms, "4"), ["request"]);
+}
+
+#[test]
+fn a_yes_that_goes_does_not_agree_for_those_who_stay() {
+    let mut forms = Forms::start();
+    let (choose, path) = request(&mut forms, &["person-1", "person-3", "person-4"]);
+    agree(&mut forms, &path);
+    forms.cleo();
+    agree(&mut forms, &path);
+    forms.ada();
+    for person in ["person-4", "person-3"] {
+        finished(&forms.put(&choose, json!({"id": person, "on": false})));
+        assert_eq!(forms.props(&path)["state"], "waiting");
+    }
+}
+
+#[test]
+fn a_request_nobody_is_left_for_goes_to_the_owner() {
+    let mut forms = Forms::start();
+    let (choose, path) = request(&mut forms, &["person-3"]);
+    finished(&forms.put(&choose, json!({"id": "person-3", "on": false})));
+    assert_eq!(heard(&mut forms, "1"), ["request"]);
+    agree(&mut forms, &path);
+    assert_eq!(forms.props(&path)["state"], "yes");
+}
+
 #[test]
 fn what_is_to_fill_in_is_listed_until_it_is_done() {
     let mut forms = Forms::start();

@@ -114,12 +114,9 @@ fn who_no_longer_decides_neither_reads_nor_decides() {
     forms.ada();
     finished(&say(&mut forms, &one, "yes"));
     decides(&mut forms, form, "person-3", false);
-    assert_eq!(
-        forms.props(&one)["state"],
-        "yes",
-        "everyone left has agreed"
-    );
-    assert_eq!(forms.props(&two)["state"], "waiting");
+    for path in [&one, &two] {
+        assert_eq!(forms.props(path)["state"], "waiting");
+    }
     forms.cleo();
     for path in [&one, &two] {
         assert_eq!(forms.get(path), Answer::NotFound);

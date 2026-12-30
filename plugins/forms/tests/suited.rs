@@ -245,3 +245,30 @@ fn a_maker_hears_when_nobody_can_decide_any_more() {
     let settings = forms.props(&format!("/forms/{form}/settings"));
     assert_eq!(settings["undecided"], true);
 }
+
+#[test]
+fn a_request_agreed_by_one_waits_when_the_other_leaves() {
+    let mut forms = Forms::start();
+    forms.app.stand_ins().add_person("4", "Dara Finch");
+    let form = open(&mut forms, json!({"approval": true}));
+    let choose = format!("/forms/{form}/approvers");
+    for person in ["person-1", "person-3"] {
+        finished(&forms.put(&choose, json!({"id": person, "on": true})));
+    }
+    invite(&mut forms, form, "person-2");
+    forms.ben();
+    answer(&mut forms, form, true);
+    forms.ada();
+    let waiting = forms.props("/for-me");
+    let code = waiting["decide"][0]["code"].as_str().expect("a request");
+    let path = format!("/a/{code}");
+    let yes = json!({"word": "yes", "rev": 1});
+    finished(&forms.post(&format!("{path}/say"), yes.clone()));
+    leave(&mut forms, "3", GivenTo::Nobody);
+    forms.ada();
+    assert_eq!(forms.props(&path)["state"], "waiting");
+    finished(&forms.put(&choose, json!({"id": "person-4", "on": true})));
+    forms.app.sign_in("4", "Dara Finch");
+    finished(&forms.post(&format!("{path}/say"), yes));
+    assert_eq!(forms.props(&path)["state"], "yes");
+}

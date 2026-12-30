@@ -13,7 +13,7 @@ export const settings = {
   'rules.answering': 'Answering',
   'rules.names': 'Keep names',
   'rules.names.on': 'You see who gave which answer. This stands at the top of the form.',
-  'rules.names.off': 'Nobody sees who gave which answer, not even you or the administrators. This stands at the top of the form.',
+  'rules.names.off': 'Nobody sees who gave which answer, not even you or the administrators. This stands at the top of the form. Answers are shown in groups of five, also after closing. With fewer than five answers you see none.',
   'rules.once': 'One answer per person',
   'rules.fixed': 'There are answers already, so names and one answer per person stay as they are.',
   'rules.progress': 'Show how far one has come',

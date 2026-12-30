@@ -36,6 +36,7 @@ export function Answers({ frame, part, names, total, hidden, from, item, is, ite
   const sorts = items.filter(({ kind }) => hasOptions(kind) || kind === 'scale' || kind === 'stars')
   const sorted = sorts.find(({ id }) => id === item)
   const picks = sorted ? picksOf(sorted, t('ask.other')) : []
+  const isClosed = frame.state === 'closed'
   const isPicked = sorted !== undefined && is !== ''
   const titleOf = ({ name, code }: AnswerRow) => (names ? name || t('people.gone') : fill('results.nameless', { code: code.slice(0, 4) }))
   const factsOf = ({ state, points, of }: AnswerRow) => [
@@ -50,14 +51,14 @@ export function Answers({ frame, part, names, total, hidden, from, item, is, ite
     <Frame title={frame.title || t('form.untitled')} at="form" act={act}>
       <FormHeader frame={frame} tab="answers" />
       {total === 0 && !isPicked ? (
-        <Empty title={hidden > 0 ? many('results.count', hidden) : t('results.empty')} body={t(hidden > 0 ? 'results.hidden.first' : frame.state === 'open' ? 'results.empty.open' : 'results.empty.draft')}>
+        <Empty title={hidden > 0 ? many('results.count', hidden) : t('results.empty')} body={hidden > 0 && isClosed ? many('results.kept', hidden) : t(hidden > 0 ? 'results.hidden.first' : frame.state === 'open' ? 'results.empty.open' : 'results.empty.draft')}>
           {frame.edit ? <Button variant="outlined" to={`/forms/${frame.id}/settings`}>{t('tab.settings')}</Button> : null}
         </Empty>
       ) : (
         <Stack gap={6}>
           <Stack gap={1}>
             <Text size="large">{many('results.count', total)}</Text>
-            {hidden > 0 ? <Text tone="muted">{many('results.hidden', hidden)}</Text> : null}
+            {hidden > 0 ? <Text tone="muted">{isClosed ? many('results.kept', hidden) : many('results.hidden', hidden)}</Text> : null}
           </Stack>
           <Row gap={3} wrap>
             <Select label={t('tab.answers')} value={isList ? 'list' : ''} options={[{ value: '', label: t('results.summary') }, { value: 'list', label: t('results.list') }]} onChange={(next) => show(next)} />
