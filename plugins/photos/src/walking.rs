@@ -73,7 +73,7 @@ fn begin() -> Result<bool> {
            WHERE "id" = (SELECT "id" FROM "source" WHERE "again" <= $1
                          AND NOT EXISTS (SELECT 1 FROM "walk" WHERE "walk"."source" = "source"."id")
                          ORDER BY "again" LIMIT 1 FOR UPDATE SKIP LOCKED)
-           RETURNING "id", "person", "folder", "name", "round", "again", "walked""#,
+           RETURNING "id", "person", "folder", "name", "round", "again", "walked", "used""#,
     )
     .bind(Timestamp::now())
     .one()?;

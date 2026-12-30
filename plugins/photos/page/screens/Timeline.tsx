@@ -4,6 +4,7 @@ import type { Timeline as Props } from '../generated.ts'
 import { en } from '../texts/en.ts'
 import { AlbumHead } from './AlbumHead.tsx'
 import { Details } from './Details.tsx'
+import { FolderHead } from './FolderHead.tsx'
 import { Gather } from './Gather.tsx'
 import { PersonHead } from './PersonHead.tsx'
 import { Side } from './Side.tsx'
@@ -17,28 +18,28 @@ type Sheet = Pick<Props, 'cells' | 'whole'>
 const filesOf = ({ cells, whole }: Sheet): Record<string, string> =>
   Object.fromEntries([...cells.map(({ id }) => String(id)), ...whole.map((id) => `whole.${id}`)].map((name) => [name, name]))
 
-export function Timeline({ lens = 'all', days = [], total = 0, more = false, start = 0, cells = [], whole = [], sources = [], work = NOTHING, albums = [], album = null, person = null, others = [], faces = false }: Partial<Props>) {
+export function Timeline({ lens = 'all', days = [], total = 0, more = false, start = 0, cells = [], whole = [], sources = [], work = NOTHING, albums = [], album = null, person = null, folder = null, others = [], faces = false }: Partial<Props>) {
   const t = useT()
   const canvas = useSurface()
   const [picking, setPicking] = useState(false)
   const { told, tell } = useTold()
-  const { acts, picture, close, isOpened, gathered, gather } = useActs({ canvas, lens, album: album ? Number(album.id) : null, someone: person ? Number(person.id) : null, tell })
+  const { acts, picture, close, isOpened, gathered, gather } = useActs({ canvas, lens, album: album ? Number(album.id) : null, someone: person ? Number(person.id) : null, folder: folder ? Number(folder.id) : null, tell })
 
   const isEmpty = Number(total) === 0
   const isNew = sources.length === 0 && lens === 'all'
-  const title = album?.name ?? (person ? person.name || t('person.unnamed') : t(lens))
+  const title = album?.name ?? (person ? person.name || t('person.unnamed') : folder?.name ?? t(lens))
   const words = Object.fromEntries(WORDS.map((key) => [key.slice('words.'.length), t(key)]))
   const data = { lens, editable: album?.editable ?? false, days: [...days], total, more, start, cells: cells.map((cell) => ({ ...cell })), whole: [...whole], words }
   return (
     <Page title={title} fill={!isEmpty}>
-      <AppHeader title={title} actions={album ? <AlbumHead key={String(album.id)} album={album} tell={tell} /> : person ? <PersonHead key={String(person.id)} person={person} others={others} tell={tell} /> : <State work={work} />} />
-      <Side lens={lens} faces={faces} canAdd={!isOpened} sources={sources} albums={albums} album={album} picking={picking} onPick={setPicking} onRemoved={() => tell(t('folder.removed'))} />
+      <AppHeader title={title} actions={album ? <AlbumHead key={String(album.id)} album={album} tell={tell} /> : person ? <PersonHead key={String(person.id)} person={person} others={others} tell={tell} /> : <>{folder ? <FolderHead key={String(folder.id)} folder={folder} tell={tell} /> : null}<State work={work} /></>} />
+      <Side lens={lens} faces={faces} canAdd={!isOpened} sources={sources} albums={albums} album={album} folder={folder} picking={picking} onPick={setPicking} tell={tell} />
       {isEmpty ? (
         <Empty icon="picture" title={t(isNew ? 'empty.title' : lens)} body={t(isNew ? 'empty.text' : album && !album.mine ? 'empty.shared' : `empty.${lens}`)}>
           {isNew ? <Button variant="filled" onPress={() => setPicking(true)}>{t('folder.add')}</Button> : null}
         </Empty>
       ) : (
-        <Surface key={`${lens}.${album?.id ?? person?.id ?? ''}`} name="timeline" label={t('timeline.label')} height="fill" autoFocus surface={canvas} files={filesOf({ cells, whole })} data={data} onMessage={({ type, data }) => acts[type]?.(data)} />
+        <Surface key={`${lens}.${album?.id ?? person?.id ?? folder?.id ?? ''}`} name="timeline" label={t('timeline.label')} height="fill" autoFocus surface={canvas} files={filesOf({ cells, whole })} data={data} onMessage={({ type, data }) => acts[type]?.(data)} />
       )}
       {picture ? <Details picture={picture} onClose={close} /> : null}
       {gathered.length > 0 ? <Gather ids={gathered} albums={albums.filter(({ editable }) => editable)} tell={tell} onDone={() => canvas.send('clear')} onClose={() => gather([])} /> : null}

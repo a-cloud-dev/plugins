@@ -1,6 +1,6 @@
 # Photos: status
 
-Branch `app/photos`. Written 29 December 2026 after the proof, most of step 1, step 2 and the first run of the face models inside the app.
+Branch `app/photos`. Written 30 December 2026. SDK of a.cloud 0.8.3 (62e178d3) is in, with the marks for people who are gone: an album stays for those it was shared with, everything else of the person goes.
 
 | Step | State |
 | --- | --- |
@@ -17,6 +17,49 @@ Branch `app/photos`. Written 29 December 2026 after the proof, most of step 1, s
 ## What people do most, in order
 My reading of the public documentation of Immich and Google Photos, not a survey.
 1. Look at the newest pictures. 2. Go to a time ("summer 2022"). 3. Open one, swipe on, zoom. 4. Find a person. 5. Find by a word. 6. Send or download a few. 7. Share an album. 8. Clean up: delete, archive, duplicates. 9. Look back at the same day years ago. 10. See where it was.
+
+## Measured against Immich and Google Photos
+From their public documentation as I know it; Immich's list of functions looked up on 30 December through a search only, not page by page. By how often people need it, which is my judgement.
+
+| Function | Here | If not |
+| --- | --- | --- |
+| Timeline of all pictures and videos, jump to a month | yes | |
+| Large view, swipe, zoom, play a video | yes; videos load whole | parts of a video: needs the core (6) |
+| Phone pictures in HEIC | partly, see HEIC | |
+| Upload from the device | yes, into a chosen folder | |
+| Upload by itself from the phone | no | belongs to the phone app of the cloud |
+| Find people | yes, behind the switch, not in a published version | decision of the owner |
+| Search by what is in the picture | no | later, quality too low |
+| Search by person, day, camera, place, file name | no | **next** |
+| Favourites, archive | yes | |
+| Delete, bin | partly: the way to the file in Files | needs the core (1) |
+| Albums, shared albums | yes; the file has to be shared too | needs the core (5) |
+| Download, several as a zip | yes, 100 files and 400 MB at most | |
+| The same week in earlier years | yes | |
+| Folders | yes | |
+| Details of a picture | yes | |
+| Change date, place or description | no | later; would have to be written into the file |
+| Turn, crop, light | no | next, as a new version of the file |
+| Map | no | next, as far as it needs nothing from outside |
+| The same picture twice, similar ones | no | next |
+| Link for people without an account | partly: "Share" of the file | an album as a link: later |
+| Comments and hearts in an album | no | later |
+| All pictures of a partner in my timeline | partly: pick their shared folder | |
+| Several shots as one stack, live photos | no | later |
+| RAW | no | later, only the small JPEG inside |
+| Slide show | no | later |
+| Locked folder | no | left out: rights and encryption belong to Files |
+| Books, prints, film from pictures | no | left out: needs outside services |
+
+## Files is the one place
+![A folder of Files in Photos](../../plugins/photos/assets/folder.webp)
+
+- **A folder has a page of its own** with "Show in Files"; so has every picture in its details, which is the way to delete until the core has one.
+- **Upload** ("Add", "Upload photos"): the person chooses one of their folders or another one in Files. The last one is first next time. Nothing is overwritten, a taken name gets a number. Folders that may only be read are not offered.
+- **An album is saved to a folder** as copies. What is already there with the same content is left out, so a second try does nothing twice.
+- Tested: nobody stores a picture they may not see, or into a folder they may only read; a folder of somebody else answers as none.
+- Seen in Chromium: two pictures uploaded into a folder, an album of three saved, saved again with nothing new.
+- Not checked: large videos (a copy runs through the app and has 25 s), an album of hundreds, dropping files onto the page (not built).
 
 ## Design
 - **Files stay in Files.** One row per person and file: date, size, camera, place, a blurred first glance of about 25 bytes. Two people with the same file have two rows, so marks, and later faces and names, never touch each other.
@@ -94,7 +137,7 @@ a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the mid
 | | |
 | --- | --- |
 | Pictures done | 36, with 53 faces: **2.1 s per picture**, so about 6 hours for 10,000 of this size (reckoned) |
-| Sign-in page meanwhile, 1,351 calls | middle 4.8 ms, 95 % within 8.0 ms, longest 43.5 ms. I did not measure the same page at rest, so I cannot say how much the work adds |
+| Sign-in page meanwhile, 1,351 calls | middle 4.8 ms, 95 % within 8.0 ms, longest 43.5 ms. At rest, measured later on another run with 445 calls: middle 5.9, 95 % 7.8, longest 18.4. So no difference in the middle that I can measure; the longest wait is longer |
 | Processor and memory of the server at the end | 118 % of one core, 87 MiB |
 
 - **A mistake the real run found:** finding faces took 1.5 to 1.6e9 fuel in one piece, over the limit of 1e9, so the running part ended at every picture. It is now six pieces of at most 0.46e9, with the same result to the bit. The server wrote nothing about it into its log; I found it with wasmtime and the same limits.
@@ -103,7 +146,7 @@ a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the mid
 - **Grouping in the app's own code,** the same NASA faces in four random orders: 92 to 96 % of a person in the main group, groups 93 to 95 % pure, 1.4 to 1.5 groups per person. The names still come from AuraFace, not from a person who checked.
 - **Small children are not grouped by the app itself.** A small sum over the face numbers says "child", learnt from one half of FairFace (CC BY 4.0) and measured on the other: right for 98 % at 0 to 2 years and 91 % at 3 to 9. It also says so for 31 % at 10 to 19 and 0.5 to 2.5 % of adults. Among people of 20 and over it differs by group of origin, 0.4 % to 4.5 %, highest for Black faces. For them the app asks more often; it does not group wrongly because of it.
 - **Weights:** 10 MB, not in git, fetched from pinned sources with checksums by `models/models.sh`. A component cannot read its own package, so the page hands them over when somebody switches faces on; the server takes only files with the right checksum. To be replaced by the package of data.
-- **Not in a published version:** without `PHOTOS_FACES` set while building, the app neither offers nor accepts faces. I saw this by accident on the test server, there is no test for it.
+- **Not in a published version:** without `PHOTOS_FACES` set while building, the app neither offers nor accepts faces. A test holds this, only `1` switches it on, and a test server built without it showed no trace of people.
 - Only JPEG so far.
 
 ### People: what was checked
@@ -115,7 +158,13 @@ a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the mid
 - Not measured: how well a correction carries over to later pictures. A face taken out is kept apart from that person for good (tested).
 
 ## HEIC
-Of the public sample files whose maker I could tell, a small JPEG lies inside for Xiaomi (1 of 1) and Sony cameras (2 of 2), and for none of Apple (about 5), Samsung (2) and Canon (1). So **most phone pictures in HEIC show a tile that says what they are**, not a picture. The sample is small. Seen in Chromium: Xiaomi and Sony with their small picture and a note, iPhone and Samsung with the tile.
+**A device that can show a picture makes its preview.** When a HEIC, AVIF or video comes into sight and has no preview, the browser tries to draw it. If it can, it sends a JPEG of 1600 px at most, and the server keeps it with the file through `set_preview`, so Files and everybody else who may see the file have it too. For a video it is the first picture that is not black, taken when somebody opens it.
+
+- **Who may hand one in:** only for a picture in the own timeline, only with the right to change the file, only for the content the app read. From all others nothing is sent on, quietly. Whoever may change the file could replace it anyway, so a wrong preview gives them nothing new. JPEG, PNG, WebP and GIF take none, the cloud draws those itself. Each of these has a test.
+- Seen in Chromium with **AVIF and a VP9 video in the place of HEIC**, because Chromium shows no HEIC: the preview was made, kept, and there after loading again. **Not seen in Safari**, I have none.
+- **For people without such a device:** a HEIC of Xiaomi or Sony shows the small JPEG inside (1 of 1 and 2 of 2 public samples). iPhone (about 5), Samsung (2) and Canon (1) have none: a tile until somebody who may change the file sees it once in Safari. A folder that is only shared for reading is not enough.
+- **Question to you:** what does the phone app do on upload? A preview made there would close the rest, also for pictures nobody has looked at yet. Safari may also turn HEIC into JPEG when a person uploads; I do not know when.
+- Faces are still looked for in JPEG only.
 
 ## Step 1: what was checked
 On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
@@ -154,10 +203,11 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - Not checked: groups and "everyone" on the real server, two people changing one album at the same time.
 
 ## Not checked or known to be missing
-- Deleting. Swiping and zooming with real fingers. Firefox and Safari. A real phone. Real photos of 12 to 48 megapixels in the app.
+- Deleting inside the app. Swiping and zooming with real fingers. Firefox and Safari. A real phone. Real photos of 12 to 48 megapixels in the app.
 - A HEIC picture that is cut to size in the file is noted with its coded size.
-- Videos have no small picture and are read whole before they play (at most 256 MB).
-- The line in the README and in `release-please-config.json` follow when step 1 is finished.
+- A video has a small picture only after somebody opened it, and is read whole before they play (at most 256 MB).
+- The line in the README and in `release-please-config.json` follow when `files::still` is used in the timeline, as you decided that no version goes out before.
+- The licence list (`licences/list.toml`) for the models and FairFace; it needs files that are in the package, and the weights are not yet.
 
 ## Needs from the core
 1. **Move a file into the bin**, by a person who may. Step 1 asks for it, the files interface has no such call.
@@ -170,10 +220,13 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 8. **Run a model outside the component** (wish of the owner). a.cloud lists ONNX Runtime 1.31.0 for its own embed image; apps have no way to it. Smallest general form: `models::run(model, inputs) -> outputs`, where the model is a file of the package of data (2) with a checksum, tensors go in and out, the server runs it natively with its own limits on time, memory and how many at once, and it does not count as fuel of the app. Nothing leaves the server. It would make finding faces about 15 times and telling them apart about 1.3 to 3.8 times quicker (numbers above), save about 3 MB of component, and serve OCR in Documents too. Open for you: a model file is untrusted input for a native library, so perhaps only signed packages, in a process of its own. If it comes, only `src/eyes/net.rs` changes here.
 9. **A timer is missed in the running part.** In `crates/acloud/src/service/runner.rs`, `turn` works out the next timer before the ready tasks run, so a pause begun right after the answer of a step is not seen and the worker sleeps until something else happens. Smallest repair: work it out after the loop. The app no longer depends on it: a new file now appears after 1.1 to 1.9 s.
 10. **Say in the log why a running part ended**, at least "over the computing limit".
+11. **A picture out of Photos wherever a file is chosen:** the file picker of the cloud could offer views of apps ("Photos: newest, albums, people") beside the folders. Smallest form: an app names a list of its own files by a word, the picker shows it, the file is given as always.
+12. **Buttons for other apps**, once there is a general way: Photos would offer "Send by mail", "Send in a chat" and "Put on a page" for chosen pictures, and take "Add to an album" for a picture in Files, Chat or Mail.
+13. **Files sent to a request in the test kit.** `pages::files()` is always empty in a test, so taking an upload is tested one step below the address.
 
 ## Needs from the kit
 - `surface.preview(file, { size })`: the large view loads the whole file today.
 - `build.sh` lists the apps by name (`apps=…`); `photos` has to be added by the lead.
 
 ## Next
-`files::still` as soon as 0.8.4 is there, then what is left of step 1.
+Search by day, person, camera, place and name, also in the search of the cloud; the same picture twice; turn and crop as a new version; the map without anything from outside. `files::still` as soon as it is there.

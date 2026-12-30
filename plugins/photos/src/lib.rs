@@ -24,6 +24,7 @@ mod rights;
 mod shelf;
 mod sight;
 mod sources;
+mod storing;
 mod tables;
 mod timeline;
 mod walking;
@@ -34,6 +35,7 @@ pub use people::{Alike, Known, People, PersonRow};
 pub use rights::{Party, Role, Shared};
 pub use sight::Named;
 pub use sources::Place;
+pub use storing::Stored;
 pub use tables::{
     Album, Apart, Consent, Face, Kept, Knowledge, Looked, Photo, Sight, Someone, Source, Walk,
     Within,
@@ -43,7 +45,7 @@ pub use timeline::{Cell, Lens, Timeline, Work};
 const WORK: &str = "work";
 const FACES: &str = "faces";
 
-#[acloud::pages(with = [crate::shelf::handlers, crate::gallery::handlers])]
+#[acloud::pages(with = [crate::shelf::handlers, crate::gallery::handlers, crate::storing::handlers])]
 mod screens {
     use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
@@ -64,6 +66,7 @@ mod screens {
         lens: Lens,
         album: Option<i64>,
         someone: Option<i64>,
+        folder: Option<i64>,
         whole: Vec<i64>,
     }
 
@@ -72,6 +75,7 @@ mod screens {
         lens: Lens,
         album: Option<i64>,
         someone: Option<i64>,
+        folder: Option<i64>,
         from: i64,
         to: i64,
     }
@@ -128,6 +132,7 @@ mod screens {
             lens,
             album,
             someone,
+            folder,
             whole,
         } = sight.0;
         sources::forget_lost()?;
@@ -138,13 +143,14 @@ mod screens {
             whole,
             album,
         })?;
-        Ok(match (lens, album.or(someone)) {
+        Ok(match (lens, album.or(someone).or(folder)) {
+            (Lens::Folder, Some(id)) => redirect(format!("/folders/{id}")),
             (Lens::Person, Some(id)) => redirect(format!("/people/{id}")),
             (Lens::Album, Some(id)) => redirect(format!("/albums/{id}")),
             (Lens::Favourites, _) => redirect("/favourites"),
             (Lens::Archive, _) => redirect("/archive"),
             (Lens::Memories, _) => redirect("/memories"),
-            (Lens::All | Lens::Album | Lens::Person, _) => redirect("/"),
+            (Lens::All | Lens::Album | Lens::Person | Lens::Folder, _) => redirect("/"),
         })
     }
 
@@ -154,12 +160,13 @@ mod screens {
             lens,
             album,
             someone,
+            folder,
             from,
             to,
         } = range.0;
         data(&match album {
             Some(id) => timeline::album_range(id, from, to)?,
-            None => timeline::range((lens, someone), from, to)?,
+            None => timeline::range((lens, someone.or(folder)), from, to)?,
         })
     }
 
@@ -170,9 +177,9 @@ mod screens {
 
     #[post("/folders")]
     fn add(folder: Json<Folder>) -> Result<Answer> {
-        sources::add(&folder.folder)?;
+        let id = sources::add(&folder.folder)?;
         parts::tell(WORK, "")?;
-        Ok(redirect("/"))
+        Ok(redirect(format!("/folders/{id}")))
     }
 
     #[delete("/folders/{id}")]

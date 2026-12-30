@@ -11,7 +11,7 @@ export function useTold(): { told: Told | null; tell: Tell } {
   return { told, tell }
 }
 
-type Place = { canvas: SurfaceHandle; lens: Lens; album: number | null; someone: number | null; tell: Tell }
+type Place = { canvas: SurfaceHandle; lens: Lens; album: number | null; someone: number | null; folder: number | null; tell: Tell }
 
 function useMarks({ canvas, album, someone, tell }: Place) {
   const t = useT()

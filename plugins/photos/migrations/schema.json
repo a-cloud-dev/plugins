@@ -569,6 +569,14 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "used",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ],
       "unique": [

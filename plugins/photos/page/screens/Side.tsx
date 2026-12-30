@@ -1,7 +1,9 @@
-import { Dialog, FilePicker, NavAction, NavItem, NavSection, useState, useT, useVisit } from '@a-cloud/ui'
-import { post, remove, type AlbumRow, type Lens, type Place } from '../generated.ts'
+import { FilePicker, NavAction, NavItem, NavSection, useState, useT, useVisit } from '@a-cloud/ui'
+import type { Tell } from '../acting.ts'
+import { post, type AlbumRow, type Lens, type Place } from '../generated.ts'
+import { Bring } from './Bring.tsx'
 
-type Props = { lens: Lens | 'people'; faces: boolean; canAdd: boolean; sources: readonly Place[]; albums: readonly AlbumRow[]; album: AlbumRow | null; picking: boolean; onPick: (on: boolean) => void; onRemoved: () => void }
+type Props = { lens: Lens | 'people'; faces: boolean; canAdd: boolean; sources: readonly Place[]; albums: readonly AlbumRow[]; album?: AlbumRow | null; folder?: Place | null; picking: boolean; onPick: (on: boolean) => void; tell: Tell }
 
 const VIEWS = [
   { lens: 'all', to: '/', icon: 'picture' },
@@ -9,25 +11,25 @@ const VIEWS = [
   { lens: 'memories', to: '/memories', icon: 'clock' },
   { lens: 'archive', to: '/archive', icon: 'archive' },
 ] as const
+const KINDS = '.jpg,.jpeg,.png,.webp,.gif,.avif,.heic,.heif,.hif,.mp4,.m4v,.mov'
 
-export function Side({ lens, faces, canAdd, sources, albums, album, picking, onPick, onRemoved }: Props) {
+export function Side({ lens, faces, canAdd, sources, albums, album = null, folder = null, picking, onPick, tell }: Props) {
   const t = useT()
   const visit = useVisit()
   const [picked, setPicked] = useState(0)
+  const [brought, setBrought] = useState<string[]>([])
   const add = (id: string) => {
     onPick(false)
     setPicked(picked + 1)
     void visit('post', post('/folders'), { folder: id })
   }
-  const [leaving, setLeaving] = useState<Place | null>(null)
-  const leave = async (id: number) => {
-    setLeaving(null)
-    await visit('delete', remove(`/folders/${id}`))
-    onRemoved()
-  }
+  const items = [
+    { id: 'bring', label: t('bring'), icon: 'upload', file: { accept: KINDS, multiple: true } },
+    { id: 'folder', label: t('folder.add'), icon: 'folder' },
+  ] as const
   return (
     <>
-      {canAdd ? <NavAction label={t('folder.add')} icon="plus" onPress={() => onPick(true)} /> : null}
+      {canAdd ? <NavAction label={t('add')} icon="plus" items={[...items]} onChoose={() => onPick(true)} onFile={({ files }) => setBrought(files.map(({ id }) => id))} /> : null}
       <NavSection>
         {VIEWS.map(({ lens: name, to, icon }) => (
           <NavItem key={name} label={t(name)} icon={icon} to={to} active={lens === name} />
@@ -44,18 +46,11 @@ export function Side({ lens, faces, canAdd, sources, albums, album, picking, onP
       {sources.length > 0 ? (
         <NavSection title={t('folders')}>
           {sources.map(({ id, name }) => (
-            <NavItem key={String(id)} label={name} icon="folder" menu={[{ id: 'remove', label: t('folder.remove'), icon: 'close' }]} onPress={() => setLeaving({ id, name, walked: true })} onChoose={() => setLeaving({ id, name, walked: true })} />
+            <NavItem key={String(id)} label={name} icon="folder" to={`/folders/${id}`} active={folder?.id === id} />
           ))}
         </NavSection>
       ) : null}
-      <Dialog
-        title={leaving?.name ?? ''}
-        description={t('folder.leave')}
-        open={leaving !== null}
-        confirm={{ label: t('folder.remove') }}
-        onConfirm={() => void (leaving && leave(Number(leaving.id)))}
-        onClose={() => setLeaving(null)}
-      />
+      {brought.length > 0 ? <Bring files={brought} sources={sources} tell={tell} onClose={() => setBrought([])} /> : null}
       <FilePicker key={picked} label={t('folder.add')} kind="folder" write="needed" open={picking} onClose={() => onPick(false)} onChoose={({ id }) => add(String(id))} />
     </>
   )

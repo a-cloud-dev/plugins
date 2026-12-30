@@ -1,7 +1,14 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
-pub const IS_OFFERED: bool = cfg!(debug_assertions) || option_env!("PHOTOS_FACES").is_some();
+pub const IS_OFFERED: bool = offered(cfg!(debug_assertions), option_env!("PHOTOS_FACES"));
+
+const fn offered(is_tested: bool, wished: Option<&str>) -> bool {
+    match wished {
+        Some(wish) => is_tested || matches!(wish.as_bytes(), b"1"),
+        None => is_tested,
+    }
+}
 
 pub fn is_given(person: &str) -> Result<bool> {
     let given: Option<(i64,)> = statement(r#"SELECT 1::bigint FROM "consent" WHERE "person" = $1"#)
@@ -49,4 +56,18 @@ pub fn holds(person: &str) -> Result<bool> {
             .bind(person.to_owned())
             .one()?;
     Ok(held.is_some())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::offered;
+
+    #[test]
+    fn a_version_for_everyone_has_no_faces_unless_the_builder_says_so() {
+        assert!(!offered(false, None));
+        assert!(!offered(false, Some("")));
+        assert!(!offered(false, Some("0")));
+        assert!(offered(false, Some("1")));
+        assert!(offered(true, None));
+    }
 }

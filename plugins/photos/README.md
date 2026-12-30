@@ -20,6 +20,8 @@ All photos and videos of a person on one timeline. The files stay in Files; this
 | `surface/timeline` | the grid, the bar of months and the large view; only what is in sight is in the document |
 | `tests` | tests against a real PostgreSQL; `tests/pictures` are generated |
 
+The folder a person uploads to and every "Save to a folder" go through `src/storing.rs`; previews made by a browser go through `src/previews.rs`.
+
 A picture belongs to a row per person, so nobody shares anything with somebody else by accident.
 
 ## Working on it
@@ -35,3 +37,11 @@ acloud-plugin dev
 ```bash
 cargo test && npx vitest run
 ```
+
+## Pictures in the listing
+
+From the NASA Image and Video Library, images.nasa.gov, not under copyright, without people in them. NASA does not endorse this app. The days shown are made up. Numbers there: `Artemis II at the pad sunset 01282026_1`, `Artemis II at the pad sunset 01282026_14`, `Artemis II at the pad sunset 01282026_2`, `Artemis II at the pad sunsetting 01292026_13`, `Artemis II at the pad sunsetting jet in background 01292026_11`, `Artemis II at the pad sunsetting jet in background 01292026_6`, `Artemis II at the pad sunsetting jet in background 01292026_9`, `PIA05983`, `STS052-23-022`, `art002e010399`, `art002e019570`, `as13-60-8588`, `iss023e058455`, `iss030e119777`, `iss047e000320`, `iss058e005282`, `iss062e148363`, `iss071e364425`, `s04-41-1206`, `s06-45-097`, `s33-82-071`, `s65-63926`, `sl4-137-3566`, `sl4-137-3700`, `sl4-141-4340`, `sl4-142-4542`, `sts056-152-033`, `sts056-90-0034`, `sts065-102-034`, `sts066-106-092`, `sts066-107-010`, `sts066-152-022`, `sts066-208-025`.
+
+## Data behind the faces
+
+`src/eyes/child.txt` was learnt from FairFace by Kimmo Kärkkäinen and Jungseock Joo, CC BY 4.0.

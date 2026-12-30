@@ -4,7 +4,7 @@ import { expect, test } from 'vitest'
 import './index.tsx'
 
 const cell = (id: number) => ({ id, file: `f${id}`, version: '1', name: `${id}.jpg`, media: 'image/jpeg', seconds: 0, taken: 0, favourite: false, glance: '' })
-const full = { lens: 'all', days: [20_000, 2], total: 2, start: 0, cells: [cell(1), cell(2)], whole: [], sources: [{ id: 7, name: 'Trip', walked: true }], work: { waiting: 0, odd: 0, looking: false } }
+const full = { lens: 'all', days: [20_000, 2], total: 2, start: 0, cells: [cell(1), cell(2)], whole: [], sources: [{ id: 7, name: 'Trip', walked: true, folder: '12', writable: true, recent: false }], work: { waiting: 0, odd: 0, looking: false } }
 
 type Page = Awaited<ReturnType<typeof openPage>>
 const say = (page: Page, type: string, data: Json) => page.fire(page.find('Surface'), 'message', { type, data })
@@ -13,7 +13,7 @@ test('without a folder the page says what to do, and choosing one adds it', asyn
   const page = await openPage({ view: 'Timeline', data: { ...full, total: 0, days: [], cells: [], sources: [] } })
 
   expect(page.all('Surface')).toHaveLength(0)
-  await page.fire(page.find('NavAction'), 'press', null)
+  await page.fire(page.find('NavAction'), 'choose', 'folder')
   await page.fire(page.find('FilePicker'), 'choose', { id: 12 })
 
   expect(page.visits).toEqual([{ method: 'post', path: '/folders', data: { folder: '12' } }])
@@ -26,18 +26,32 @@ test('the timeline asks for the part in sight and hands over only what it was gi
   await say(page, 'sight', { start: 40, most: 360, lens: 'all', whole: [] })
 
   expect(Object.keys(page.find('Surface').props.files ?? {})).toEqual(['1', '2'])
-  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 40, most: 360, lens: 'all', album: null, someone: null, whole: [] } }])
+  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 40, most: 360, lens: 'all', album: null, someone: null, folder: null, whole: [] } }])
   page.close()
 })
 
 test('taking a folder out is asked first, because marks are lost', async () => {
-  const page = await openPage({ view: 'Timeline', data: full })
+  const [folder] = full.sources
+  const page = await openPage({ view: 'Timeline', data: { ...full, lens: 'folder', folder } })
 
-  await page.fire(page.find('NavItem', 'Trip'), 'press', null)
+  expect(page.find('FileLink').props.node).toBe(12)
+  await page.fire(page.find('Menu', 'More'), 'choose', 'remove')
   expect(page.visits).toEqual([])
   await page.fire(page.find('Dialog', 'Trip'), 'confirm', null)
 
   expect(page.visits).toEqual([{ method: 'delete', path: '/folders/7' }])
+  page.close()
+})
+
+test('uploaded pictures go to the folder a person chooses, and only folders that may be changed are offered', async () => {
+  const closed = { id: 8, name: 'Closed', walked: true, folder: '13', writable: false, recent: false }
+  const page = await openPage({ view: 'Timeline', data: { ...full, sources: [...full.sources, closed] } })
+
+  await page.fire(page.find('NavAction'), 'file', { id: 'bring', files: [{ id: 'u1', name: 'a.jpg', size: 3, type: 'image/jpeg' }] })
+  expect(page.all('ListItem').map(({ props }) => props.title)).toEqual(['Trip'])
+  await page.fire(page.find('ListItem', 'Trip'), 'press', null)
+
+  expect(page.visits).toEqual([{ method: 'post', path: '/pictures', data: { folder: '12' }, files: ['u1'] }])
   page.close()
 })
 
@@ -79,7 +93,7 @@ test('an album of somebody else can be left, not shared or deleted', async () =>
   const page = await openPage({ view: 'Timeline', data: { ...full, lens: 'album', albums: [], album: { ...summer, mine: false, editable: false } } })
 
   expect(page.all('Button')).toHaveLength(0)
-  expect(page.find('Menu').props.items).toEqual([{ id: 'leave', label: 'Leave album', icon: 'close' }])
+  expect(page.find('Menu').props.items).toEqual([{ id: 'store', label: 'Save to a folder', icon: 'folder' }, { id: 'leave', label: 'Leave album', icon: 'close' }])
   await page.fire(page.find('Menu'), 'choose', 'leave')
   await page.fire(page.find('Dialog', 'Summer'), 'confirm', null)
 
@@ -92,6 +106,6 @@ test('the part in sight of an album is asked for with the album', async () => {
 
   await say(page, 'sight', { start: 0, most: 360, whole: [] })
 
-  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 0, most: 360, lens: 'album', album: 3, someone: null, whole: [] } }])
+  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 0, most: 360, lens: 'album', album: 3, someone: null, folder: null, whole: [] } }])
   page.close()
 })

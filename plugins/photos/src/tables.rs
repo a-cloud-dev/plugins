@@ -13,6 +13,7 @@ pub struct Source {
     #[index]
     pub again: Option<Timestamp>,
     pub walked: bool,
+    pub used: Option<Timestamp>,
 }
 
 #[derive(Table)]

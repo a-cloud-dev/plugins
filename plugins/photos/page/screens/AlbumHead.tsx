@@ -2,8 +2,9 @@ import { Button, Dialog, Menu, Text, TextField, useFormat, useState, useT, useVi
 import type { Tell } from '../acting.ts'
 import { post, put, remove, type AlbumRow } from '../generated.ts'
 import { Sharing } from './Sharing.tsx'
+import { Storing } from './Storing.tsx'
 
-type Open = 'share' | 'rename' | 'delete' | 'leave' | null
+type Open = 'share' | 'rename' | 'delete' | 'leave' | 'store' | null
 type Props = { album: AlbumRow; tell: Tell }
 
 export function AlbumHead({ album, tell }: Props) {
@@ -19,14 +20,16 @@ export function AlbumHead({ album, tell }: Props) {
     if (Object.keys(errors ?? {}).length > 0) tell(t('failed'))
   }
   const items = [
+    { id: 'store', label: t('album.store'), icon: 'folder' } as const,
     ...(album.editable ? [{ id: 'rename', label: t('album.rename'), icon: 'edit' } as const] : []),
     ...(album.mine ? [{ id: 'delete', label: t('album.delete'), icon: 'trash', danger: true } as const] : [{ id: 'leave', label: t('album.leave'), icon: 'close' } as const]),
   ]
-  const isOpen = (id: string): id is 'rename' | 'delete' | 'leave' => items.some((item) => item.id === id)
+  const isOpen = (id: string): id is 'rename' | 'delete' | 'leave' | 'store' => items.some((item) => item.id === id)
   return (
     <>
       {album.mine ? <Button variant="outlined" onPress={() => setOpen('share')}>{t('album.share')}</Button> : <Text tone="muted">{fill('album.from', { name: album.owner })}</Text>}
       <Menu label={t('more')} icon="more" items={items} onChoose={(id) => (isOpen(id) ? setOpen(id) : undefined)} />
+      {open === 'store' ? <Storing album={Number(album.id)} name={album.name} tell={tell} onClose={close} /> : null}
       {open === 'share' ? <Sharing album={album} onClose={close} /> : null}
       {open === 'rename' ? (
         <Dialog title={t('album.rename')} open confirm={{ label: t('save'), disabled: name.trim() === '' }} onConfirm={() => void rename()} onClose={close}>

@@ -152,6 +152,7 @@ CREATE TABLE "source" (
     "round" bigint NOT NULL,
     "again" timestamptz,
     "walked" boolean NOT NULL,
+    "used" timestamptz,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "source_person_folder_key" UNIQUE ("tenant", "person", "folder")
 );

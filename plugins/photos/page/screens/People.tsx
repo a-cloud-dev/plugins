@@ -49,7 +49,7 @@ export function People({ offered = false, on = false, ready = true, every = fals
           on ? <Menu label={t('more')} icon="more" items={[...items]} onChoose={choose} /> : null
         }
       />
-      <Side lens="people" faces={offered} canAdd sources={sources} albums={[]} album={null} picking={isPicking} onPick={setPicking} onRemoved={() => tell(t('folder.removed'))} />
+      <Side lens="people" faces={offered} canAdd sources={sources} albums={[]} picking={isPicking} onPick={setPicking} tell={tell} />
       {on ? (
         <Surface name="people" label={t('people')} height="fill" autoFocus surface={canvas} files={filesOf(people)} data={{ people: people.map((one) => ({ ...one })), alike: alike ? { one: { ...alike.one }, other: { ...alike.other } } : null, ready, waiting: Number(waiting) > 0 ? many('people.waiting', Number(waiting)) : '', words }} onMessage={({ type, data }) => acts[type]?.(data)} />
       ) : (

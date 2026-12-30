@@ -21,7 +21,11 @@ pub fn media_type(entry: &Entry) -> Option<&'static str> {
     if entry.is_folder() {
         return None;
     }
-    let ending = entry.name.rsplit_once('.')?.1.to_ascii_lowercase();
+    of_name(&entry.name)
+}
+
+pub fn of_name(name: &str) -> Option<&'static str> {
+    let ending = name.rsplit_once('.')?.1.to_ascii_lowercase();
     PICTURES
         .iter()
         .chain(VIDEOS)

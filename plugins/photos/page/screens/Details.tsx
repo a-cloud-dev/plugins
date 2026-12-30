@@ -1,4 +1,4 @@
-import { FileActions, Property, Properties, SidePanel, Stack, Text, useFormat, useLocale, useT } from '@a-cloud/ui'
+import { FileActions, FileLink, Property, Properties, SidePanel, Stack, Text, useFormat, useLocale, useT } from '@a-cloud/ui'
 import type { Picture } from '../picture.ts'
 
 const lasting = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -28,6 +28,8 @@ export function Details({ picture, onClose }: { picture: Picture; onClose: () =>
           {rows.map(([key, value]) => (value ? <Property key={key} label={t(`details.${key}`)}>{value}</Property> : null))}
         </Properties>
         {picture.readable ? null : <Text tone="muted">{t('details.odd')}</Text>}
+        <Text tone="muted">{t('files.hint')}</Text>
+        <FileLink node={Number(picture.file)} name={picture.name} label={t('files.show')} />
         <FileActions node={picture.file} actions={['share', 'versions', 'rename']} />
       </Stack>
     </SidePanel>
