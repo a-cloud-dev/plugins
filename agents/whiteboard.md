@@ -64,3 +64,11 @@ Points 1 to 3 are cured and well done. What is left can still lose work:
 11. `docs/limits.md`: comments may go when nobody opens a board for 400 days after its mark.
 
 One test per point that failed before. Then write the new commit into "Ready for a first release".
+
+## Reading of ef531e04 (30 December): one new fault, then fit
+
+A to F are cured, ten of the eleven smaller ones too (the write flag of a member has to come from a.cloud). One cure broke something:
+
+**A second template replaces the first and what was written in it.** `surface/tools/clip.ts:78` gives the fixed names `laid0`, `laid1`, …; the menu Tools > Templates uses the same `lay` (`surface/ui/Board.tsx:100, 173`), and adding a name that exists replaces it (`surface/model/change.ts:17`). Fixed names only for the first template on an empty board (`useFirst`), fresh names from the menu. Tests: two templates one after the other, both whole; two people insert one from the menu at once, both whole.
+
+With it, if quick: a reader sees the content from opening the board for up to 3 s after a change from outside (`surface/live/settler.ts:42`): load before showing. A copy of a very long text is cut without a word (`surface/tools/editor.ts:264`). The copy from "could not be shown" does not name missing pictures (`surface/tools/session.ts:156`). Then name the commit under "Ready for a first release"; only this difference is read again.
