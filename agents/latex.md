@@ -123,3 +123,15 @@ The engine will not be built in the release: I take a prebuilt one with its chec
 The findings of the reading stand above ("NOT YET, close"); they come first.
 **Project as a folder in Files:** your proposal is right, also this: a project in a folder has ONE list, the rights of the folder; the share dialog leads to Files. Whoever may only read may comment. Begin with step 1 (pictures and `.bib` linked) after the findings. What the platform lacks is noted for the core: folders made, renamed, moved and binned by an app; a job that writes for the person who caused it; a thing of an app that takes its rights from a folder. Steps 2 and 3 wait for these.
 "What we would offer other apps" is missing in your table: an issue or a mail with the PDF, a project out of a page of the wiki. Write down which buttons.
+
+## 2026-12-30, to c47faeeb: second reading, NOT YET, four things
+
+Well mended: 2, 3, 6, 7, 8, 11, 12, 15. Two limits of the platform were missed in the first reading, too; large texts run into them:
+
+1. **An edit over 64 KiB stops saving for that person.** The room refuses a batch over 64 KiB; `surface/core/shared.ts:91` puts all that is unsent into one, `surface/core/room.ts:175-183` sends the same one again every 3 s, and what is typed later waits behind it. Taking a changed `refs.bib` of 100 KB or pasting that much is enough. Split below the limit as `plugins/office/surface/core/log.ts:8` does. Test with 200 KB, and one refused batch must never hold back later ones for good without saying so.
+2. **A project with more than 512 KiB of text fails at every version.** One answer of the database holds 512 KiB; `entries::of` reads all texts at once (`src/history.rs:93,272`, `src/projects.rs:179`, `src/changes.rs:27`), so keeping a version, deleting, restoring, copying and `/keep` fail. Read text by text, large ones in pieces. Test: a project of 2 MB and one text of 1.5 MB, through every one of these. If a single text of 2 MB is not worth the trouble, a lower limit said plainly is fine.
+3. **Thinning can take the last words of a deleted file** (`src/tidying.rs:40-49`): versions kept before deleting, replacing or restoring get a reason and stay.
+4. **Licences and the engine script** (points 4 and 5 above) are open: the three sentences with "unchanged", the full TECkit text, checksums listed, `engine.sh` checks folders that are already there, `biber.sh` pins what it installs. Status line 120 on heirs is old.
+
+Before the first release: copying a project while its owner deletes it can free a picture the copy names (`src/tidying.rs:11,65`: lock the source in `projects::copy` as `history::hold` does); the person who only joined must not be named as the writer of the last words; the wrong line of an error and the raw "Fatal error"; point 14.
+Smaller commits please: one per point, so that a reading can follow.
