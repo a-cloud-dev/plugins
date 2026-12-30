@@ -35,8 +35,8 @@ Not in the App Store yet, and without a date.
 | --- | --- | --- |
 | <img src="plugins/latex/assets/icon.svg" alt="" width="32" height="32"> | [LaTeX](plugins/latex/README.md) | Write LaTeX together and see the finished page beside it. |
 | | Whiteboard | Draw and plan together on one large sheet. |
-| | Documents | Write texts together in the browser. |
-| | Org chart | Departments, teams and who works where. |
+| | [Documents](plugins/documents/README.md) | Find scanned paper and other documents by the words in them. |
+| | [Org chart](plugins/orgchart/README.md) | Departments, teams and roles. |
 | | Forms | Ask questions and collect the answers. |
 | | Photos | Pictures from your files, by day and by place. |
 
