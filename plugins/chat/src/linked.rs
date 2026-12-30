@@ -6,8 +6,10 @@ use acloud::blobs::{self, Blob};
 use acloud::files::{self, Entry};
 use acloud::prelude::*;
 
+use crate::context::Caller;
 use crate::live;
 use crate::messages::{FileView, MessageView};
+use crate::messenger as chat;
 use crate::writing::Words;
 
 const MOST_ROOMS: usize = 100;
@@ -160,15 +162,20 @@ fn copy(id: &str) -> Result<Blob> {
     copied(&files::open(id)?)
 }
 
+pub fn replace(caller: &Caller, room: &str, event: &str) -> Result<()> {
+    let node = chat::linked_in(caller, room, event)?;
+    chat::own_copy(caller, room, event, copy(&node)?)
+}
+
 pub fn changed(node: &str) -> Result<()> {
-    crate::messenger::rooms_with(node, MOST_ROOMS)?
+    chat::rooms_with(node, MOST_ROOMS)?
         .iter()
         .try_for_each(|room| live::room_changed(room))
 }
 
 #[acloud::pages(part)]
 pub mod filed {
-    use acloud::pages::{Answer, data};
+    use acloud::pages::{Answer, data, done};
     use acloud::prelude::*;
 
     use crate::context::caller;
@@ -182,5 +189,16 @@ pub mod filed {
     fn choose(wanted: Json<Pointed>) -> Result<Answer> {
         caller()?;
         data(&super::choose(&wanted.id)?)
+    }
+
+    #[data]
+    struct Linked {
+        event: String,
+    }
+
+    #[post("/c/{room}/copied")]
+    fn replace(room: String, wanted: Json<Linked>) -> Result<Answer> {
+        super::replace(&caller()?, &room, &wanted.event)?;
+        Ok(done())
     }
 }

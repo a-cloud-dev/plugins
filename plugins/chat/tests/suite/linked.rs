@@ -205,3 +205,18 @@ fn a_change_in_files_reaches_the_open_chats_that_link_the_file() {
         "{heard:?}"
     );
 }
+
+#[test]
+fn only_who_sent_a_link_replaces_it_by_a_copy_that_everybody_can_open() {
+    let mut office = Office::start();
+    let file = file_of(&mut office, "ada", NAME);
+    let event = link(&mut office, &file, "");
+    let path = office.there("copied");
+    let wanted = json!({"event": event});
+    assert_eq!(refused(&office.be("ben").post(&path, wanted.clone())), 403);
+    assert_eq!(shown(&mut office)["hidden"], true);
+    office.be("ada").post(&path, wanted.clone());
+    let seen = shown(office.be("ben"));
+    assert_eq!((&seen["name"], &seen["node"]), (&json!(NAME), &Value::Null));
+    assert_eq!(refused(&office.be("ada").post(&path, wanted)), 404);
+}

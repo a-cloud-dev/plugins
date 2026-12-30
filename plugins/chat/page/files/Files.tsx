@@ -44,7 +44,8 @@ export function Files({ data, files, act, onWish, onKey }: Props) {
     if (action === 'move') return move(row)
     if (action === 'edit') return onKey('folder', `${row.slice(7)}:${folders.find((one) => `folder:${one.id}` === row)?.name ?? ''}`)
     const message = files.messages.find((one) => one.id === row)
-    if (message && action === 'keep') return onWish({ wish: 'keep', message, more: [] })
+    if (message && (action === 'keep' || action === 'share')) return onWish({ wish: action, message, more: [] })
+    if (action === 'copy') return does.copy(row)
     if (message) act.go(pathOf(room.id, { at: message.thread ?? message.id, thread: message.thread }))
   }
   const add = (picked: Parameters<typeof does.add>[0]) => {
@@ -52,7 +53,7 @@ export function Files({ data, files, act, onWish, onKey }: Props) {
     void does.add(picked)
   }
   const inside = isUntold ? <Row gap={2} wrap><Text tone="muted">{t('files.inside')}</Text><Button onPress={() => act.go(pathOf(room.id))}>{t('files.toChat')}</Button></Row> : null
-  const field = canAdd ? <Row gap={2} wrap><FileField key={round} label="" multiple onChange={add} />{room.encrypted ? null : <Linking act={act} onAdd={does.link} />}</Row> : inside
+  const field = canAdd ? <Row gap={2} wrap><FileField key={round} label="" multiple onChange={add} />{room.encrypted ? null : <Linking onAdd={(node) => void does.link(node)} />}</Row> : inside
   return (
     <>
       <Inset>
@@ -63,11 +64,12 @@ export function Files({ data, files, act, onWish, onKey }: Props) {
         ) : (
           <>
             {mayAdd ? <Row gap={2} wrap>{field}{shelf ? null : <Button onPress={() => onKey('folder', '')}>{t('folder.new')}</Button>}</Row> : null}
+            {isNarrow && files.sort !== 'when' ? <Row><Button variant="quiet" onPress={() => does.show({ sort: 'when', down: 'true' })}>{t('files.newest')}</Button></Row> : null}
             <Table
               label={t('tabs.files')}
               columns={columnsOf(t, isNarrow)}
               rows={rowsOf(files, mayAdd, t)}
-              sort={{ column: files.sort, descending: files.down }}
+              sort={isNarrow && files.sort === 'when' ? undefined : { column: files.sort, descending: files.down }}
               page={pageOf(files)}
               onSort={({ column, descending }) => does.show({ sort: column, down: String(descending) })}
               onPage={(way) => does.show({ skip: turned(files.skip, way) })}

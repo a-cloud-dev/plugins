@@ -1,6 +1,7 @@
-import { Dialog, FileActions, FilePicker, Row, Stack, Text, useState, useT, type Json } from '@a-cloud/ui'
+import { FilePicker, useState, useT, type Json } from '@a-cloud/ui'
 import type { ReactNode } from 'react'
 import { post } from '../generated.ts'
+import { Sharing } from '../files/Sharing.tsx'
 import type { Act } from '../shared/act.ts'
 import type { ChosenFile } from '../shared/carried.ts'
 
@@ -25,11 +26,7 @@ export function useChoosing(act: Act, onChosen: (chosen: Chosen) => void): { hea
     shown: (
       <>
         <FilePicker label={t('write.fromFiles')} kind="file" open={into !== null} onClose={() => setInto(null)} onChoose={({ id }) => void choose(String(id))} />
-        {shared.length > 0 ? <Dialog title={t('file.share')} description={t('file.shareAbout')} open onClose={() => share([])}>
-          <Stack gap={2}>
-            {shared.map(({ id, name }) => <Row key={id} gap={2} wrap><Text>{name}</Text><FileActions node={id} actions={['share']} /></Row>)}
-          </Stack>
-        </Dialog> : null}
+        {shared.length > 0 ? <Sharing files={shared} onClose={() => share([])} /> : null}
       </>
     ),
   }

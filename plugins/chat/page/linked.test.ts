@@ -3,6 +3,7 @@ import { expect, test } from 'vitest'
 import { linkedIn, type Chosen } from '../surface/talk/useWriting.ts'
 import { messageEntries, writingEntries } from '../surface/talk/entries.ts'
 import './index.tsx'
+import { rowsOf } from './files/rows.ts'
 import type { FileView, Frame, MessageView, RoomLine } from './generated.ts'
 import { nameOf, wordsOf } from './shared/carried.ts'
 import { closes } from './shared/closed.ts'
@@ -75,17 +76,29 @@ test('only what lies in the chat can be saved to Files', () => {
   expect(ids({ ...own, sealed: '{}' })).not.toContain('keep')
 })
 
-test('the list of files links a file only after it has said who can open it', async () => {
+test('the list of files links at once, says who can open it, and takes it back', async () => {
   const files = { folder: null, folders: [], messages: [own], sort: 'when', down: true, skip: 0, total: 1 }
-  const page = await open({ files, messages: [], panel: 'files' }, (asked) => (asked.path === '/files/chosen' ? { value: { id: '41', name: 'Tides.pdf', size: 900 } } : {}))
+  const page = await open({ files, messages: [], panel: 'files' }, (asked) => (asked.path === '/c/r/say' ? { value: { event: 'e', events: ['e'] } } : {}))
   await page.press(page.find('Button', 'Choose from Files'))
   const picker = page.all('FilePicker').find((one) => one.props.open)
   if (!picker) throw new Error('no picker')
   await page.fire(picker, 'choose', { id: 41, write: false })
-  expect(page.all('Text').flatMap((one) => one.children)).toContain('Only people with access can open it.')
-  expect(page.visits.some((visit) => visit.path === '/c/r/say')).toBe(false)
-  await page.press(page.find('Button', 'Add'))
   expect(page.visits.find((visit) => visit.path === '/c/r/say')?.data).toMatchObject({ nodes: ['41'], copies: [] })
+  expect(page.find('Toast').props).toMatchObject({ message: 'Added. Only people with access can open it.', action: 'Undo' })
+  await page.fire(page.find('Toast'), 'action', null)
+  expect(page.visits.find((visit) => visit.path === '/c/r/remove')?.data).toMatchObject({ event: 'e' })
+})
+
+test('a linked file in the list is shared, and an own one becomes a copy', async () => {
+  const mine = { ...message('mine', file), mine: true }
+  const files = { folder: null, folders: [], messages: [mine, message('theirs', file), message('unseen', unseen)], sort: 'when', down: true, skip: 0, total: 3 }
+  const page = await open({ files, messages: [], panel: 'files' })
+  const rows = rowsOf(files, false, say).map((row) => row.actions?.map((one) => one.id))
+  expect(rows).toEqual([['show', 'share', 'copy'], ['show', 'share'], ['show']])
+  await page.fire(page.find('Table'), 'action', { row: 'mine', action: 'share' })
+  expect(page.find('FileActions').props).toMatchObject({ node: '41', actions: ['share'] })
+  await page.fire(page.find('Table'), 'action', { row: 'mine', action: 'copy' })
+  expect(page.visits.find((visit) => visit.path === '/c/r/copied')?.data).toEqual({ event: 'mine' })
 })
 
 test('the list of files opens a linked file in Files and never names an unseen one', async () => {

@@ -1,5 +1,6 @@
 mod access;
 mod bell;
+mod carry;
 mod entries;
 mod finding;
 mod folders;
@@ -19,6 +20,7 @@ mod write;
 
 pub use access::seated;
 pub use bell::{Rung, ring, tell_available};
+pub use carry::{linked_in, own_copy};
 pub use entries::{answered_by, blobs, changed, events, files, placed, read};
 pub use finding::{Sought, find};
 pub use folders::{

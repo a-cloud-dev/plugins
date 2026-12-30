@@ -6,11 +6,12 @@ import { isPicture, nameOf, wordsOf } from '../shared/carried.ts'
 import { remindersIn } from '../shared/remind.ts'
 import { Jump } from '../shared/Frame.tsx'
 import { Keeping } from '../files/Keeping.tsx'
+import { Sharing } from '../files/Sharing.tsx'
 import { useOpen } from '../shared/closed.ts'
 import { newest, titleOf } from '../shared/rooms.ts'
 import { MOST_BYTES, sizeOf } from '../shared/sizes.ts'
 
-export type Wished = { wish: 'remind' | 'forward' | 'file' | 'keep'; message: MessageView; more: MessageView[] } | null
+export type Wished = { wish: 'remind' | 'forward' | 'file' | 'keep' | 'share'; message: MessageView; more: MessageView[] } | null
 
 export function Reminding({ onChoose, onClose }: { onChoose: (at: string) => void; onClose: () => void }) {
   const t = useT()
@@ -87,5 +88,6 @@ export function Wishes({ wished, frame, act, onClose }: { wished: Wished; frame:
     )
   }
   if (wish === 'keep') return <Keeping key={message.id} message={message} act={act} onClose={onClose} />
+  if (wish === 'share') return message.file?.node ? <Sharing files={[{ id: message.file.node, name: message.file.name }]} onClose={onClose} /> : null
   return <Opened message={message} act={act} onClose={onClose} />
 }
