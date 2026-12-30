@@ -99,6 +99,10 @@ export class Room {
     return this.shared.text(file)
   }
 
+  get ids(): readonly string[] {
+    return this.shared.ids
+  }
+
   get leftOver(): readonly string[] {
     return this.shared.leftOver
   }
@@ -179,7 +183,8 @@ export class Room {
     try {
       const { outcome, version } = await this.room.send(operations, { after, batch })
       this.isRefused = false
-      if (outcome === 'stored') this.shared.stored(batch, version)
+      const own = outcome === 'stored' ? this.shared.stored(batch, version) : []
+      if (own.length > 0) this.told.onArrived(own)
       if (outcome !== 'stored' && this.shared.isSending(batch)) this.shared.refused()
       if (outcome === 'full') await this.room.snapshot(this.shared.version, this.shared.snapshot())
       this.hasFailed = false

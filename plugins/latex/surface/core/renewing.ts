@@ -5,12 +5,15 @@ import { difference, textOf } from './shared.ts'
 import type { Workspace } from './workspace.ts'
 
 const LEFT_MS = 10_000
+const GONE_MS = 60_000
 const LOOK_MS = 100
 const MOST_LOOKS = 100
+const MOST_LOOKS_AT_PART = 900
 
 async function isThere(work: Workspace, id: string): Promise<boolean> {
-  for (let look = 0; look < MOST_LOOKS && !work.text(id); look += 1) await new Promise((resolve) => setTimeout(resolve, LOOK_MS))
-  return work.text(id) !== undefined
+  const isPart = () => work.room.leftOver.includes(id)
+  for (let look = 0; look < (isPart() ? MOST_LOOKS_AT_PART : MOST_LOOKS) && (!work.text(id) || isPart()); look += 1) await new Promise((resolve) => setTimeout(resolve, LOOK_MS))
+  return work.text(id) !== undefined && !isPart()
 }
 
 export class Rescue {
@@ -23,6 +26,14 @@ export class Rescue {
 
   look(): void {
     for (const id of this.work.room.leftOver) if (!this.watched.has(id)) void this.watch(id)
+    for (const id of this.work.room.ids) if (!this.work.entry(id) && !this.watched.has(id)) void this.forget(id)
+  }
+
+  private async forget(id: string): Promise<void> {
+    this.watched.add(id)
+    await new Promise((resolve) => setTimeout(resolve, GONE_MS))
+    if (!this.work.entry(id)) this.work.room.drop(id)
+    this.watched.delete(id)
   }
 
   private async watch(id: string): Promise<void> {

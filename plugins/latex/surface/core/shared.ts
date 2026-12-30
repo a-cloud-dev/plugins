@@ -38,8 +38,10 @@ export class Shared {
   private readonly decisions = new Map<string, boolean>()
   private readonly bringing = new Map<string, string>()
   private readonly isBringing = new Set<string>()
+  private readonly ending = new Set<string>()
   private batch: string | null = null
   private most = MOST_SENT
+  private sentAt = MOST_SENT
   version = 0
 
   get ids(): string[] {
@@ -90,8 +92,7 @@ export class Shared {
   drop(file: string): void {
     this.files.delete(file)
     this.begun.delete(file)
-    this.partly.delete(file)
-    this.isBringing.delete(file)
+    this.whole(file)
   }
 
   edit(file: string, changes: ChangeSet): void {
@@ -107,6 +108,7 @@ export class Shared {
   take(batch: string): string[] {
     const operations: string[] = []
     let left = this.most
+    this.sentAt = this.most
     this.batch = batch
     this.mine.add(batch)
     for (const [f, t] of this.begun) {
@@ -123,6 +125,7 @@ export class Shared {
       if (!held.kept) continue
       ;[held.sent, held.kept] = cut(held.kept, left)
       const isEnd = held.kept === null && this.partly.has(f) && this.isBringing.has(f)
+      if (isEnd) this.ending.add(f)
       operations.push(JSON.stringify({ f, c: held.sent.toJSON(), ...(isEnd ? { p: false } : {}) }))
       left -= bytesOf(operations.at(-1) ?? '')
     }
@@ -136,6 +139,7 @@ export class Shared {
 
   refused(): void {
     this.batch = null
+    this.ending.clear()
     for (const [file, words] of this.starting) this.begin(file, words)
     this.starting.clear()
     for (const held of this.files.values()) {
@@ -144,13 +148,25 @@ export class Shared {
     }
   }
 
-  stored(batch: string, version: number): void {
-    if (batch !== this.batch) return
+  stored(batch: string, version: number): Arrived[] {
+    if (batch !== this.batch) return []
     this.batch = null
-    this.most = MOST_SENT
+    const arrived = [...this.starting].flatMap(([file, words]) => {
+      const [first, rest] = opened(words, this.sentAt)
+      return this.beginning(file, first, rest !== '', true) ?? []
+    })
     this.starting.clear()
+    for (const file of this.ending) this.whole(file)
+    this.ending.clear()
+    this.most = MOST_SENT
     this.version = Math.max(this.version, version)
     for (const held of this.files.values()) this.confirm(held)
+    return arrived
+  }
+
+  private whole(file: string): void {
+    this.partly.delete(file)
+    this.isBringing.delete(file)
   }
 
   private confirm(held: Held): void {
@@ -162,7 +178,7 @@ export class Shared {
     const read: unknown = JSON.parse(data)
     if (!isRecord(read) || typeof read.f !== 'string') return null
     if (isRecord(read.d)) this.decide(read.d)
-    if (read.p === false) (this.partly.delete(read.f), this.isBringing.delete(read.f))
+    if (read.p === false) this.whole(read.f)
     if (typeof read.t === 'string') return this.beginning(read.f, read.t, read.p === true, this.mine.has(batch))
     const held = this.files.get(read.f)
     if (!held) return null

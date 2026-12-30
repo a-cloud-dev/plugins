@@ -100,3 +100,16 @@ test('200 KB pasted at once go out in pieces, and what the room refuses goes out
   }
   expect(JSON.parse(shared.snapshot()).files.m).toBe(`Later. Start${words}`)
 })
+
+test('a text is whole for the one who brought it when the answer comes before the echo', () => {
+  const words = 'Häfen und Schiffe\n'.repeat(9000)
+  const shared = new Shared()
+  shared.start(0, null)
+  shared.begin('n', words)
+  for (let turn = 1; shared.hasMore; turn += 1) {
+    expect(shared.take(String(turn)).length).toBeGreaterThan(0)
+    shared.stored(String(turn), turn)
+  }
+  expect(String(shared.text('n'))).toBe(words)
+  expect(JSON.parse(shared.snapshot()).partly).toBeUndefined()
+})
