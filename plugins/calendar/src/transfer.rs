@@ -233,6 +233,16 @@ pub fn forget_old() -> Result<()> {
     Ok(())
 }
 
+pub fn forget(person: &str) -> Result<()> {
+    for export in Export::query()
+        .filter(Export::PERSON.eq(person.to_owned()))
+        .all()?
+    {
+        drop_pieces(&export, None)?;
+    }
+    Ok(())
+}
+
 fn begun(id: Id) -> Result<Export> {
     let old = Timestamp::now().unix_seconds() - LONGEST_SECONDS;
     Export::query()

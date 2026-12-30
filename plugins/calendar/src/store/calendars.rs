@@ -224,12 +224,13 @@ pub(super) fn reachable() -> Result<Vec<Access>> {
     let found = calendars.into_iter().zip(accounts);
     Ok(found
         .filter_map(|(calendar, account)| {
+            let account = account.unwrap_or_else(|| calendar.owner.clone());
             let id = calendar.id.to_string();
             let role = Role::of(&held.iter().find(|one| one.id == id)?.actions)?;
             Some(Access {
                 calendar,
                 role,
-                owner_account: Some(account?),
+                owner_account: Some(account),
             })
         })
         .collect())

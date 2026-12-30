@@ -1,8 +1,8 @@
 use acloud::Error;
 use acloud::db;
-use acloud::events::platform::PERSON_REMOVED;
+use acloud::farewell::GivenTo;
 use acloud::http::Method;
-use acloud::serde_json::{Value, from_str};
+use acloud::serde_json::{Value, from_str, json};
 
 use crate::common::*;
 
@@ -52,7 +52,7 @@ fn settings_and_colours_go_with_the_person_and_only_theirs() {
     assert_eq!(tables_with(&mut w, BEN.0), before);
     assert_eq!(before, ["calendar", "colour", "preference"]);
 
-    w.app.deliver(PERSON_REMOVED, BEN.0).unwrap();
+    w.gone(BEN.0, GivenTo::Nobody);
 
     assert_eq!(tables_with(&mut w, BEN.0), [""; 0]);
     assert_eq!(tables_with(&mut w, MIA.0), before);
@@ -61,7 +61,7 @@ fn settings_and_colours_go_with_the_person_and_only_theirs() {
 #[test]
 fn the_kept_file_of_a_subscribed_calendar_is_released() {
     let mut w = World::new();
-    let shared = used(&mut w);
+    let shared = w.own();
     let blob = w
         .app
         .stand_ins()
@@ -77,12 +77,64 @@ fn the_kept_file_of_a_subscribed_calendar_is_released() {
     });
     held.unwrap();
     let is_kept = |w: &mut World| w.app.stand_ins().blob(&blob).is_some_and(|(_, kept)| kept);
-    w.app.deliver(PERSON_REMOVED, BEN.0).unwrap();
+    w.gone(BEN.0, GivenTo::Nobody);
     assert!(is_kept(&mut w));
 
-    w.app.deliver(PERSON_REMOVED, ANNA.0).unwrap();
+    w.gone(ANNA.0, GivenTo::Nobody);
 
     assert!(!is_kept(&mut w));
+}
+
+fn in_the_calendar(w: &mut World, title: &str) -> String {
+    let shared = w.own();
+    w.create(&shared, fields(title, "2027-03-02T09:00:00"), json!([]));
+    shared
+}
+
+fn titles(w: &mut World, who: (&str, &str)) -> Vec<String> {
+    w.act(who);
+    let events = w.events(1_803_800_000, 1_804_200_000);
+    let title = |event: &Value| event["title"].as_str().unwrap_or_default().to_owned();
+    events.iter().map(title).collect()
+}
+
+#[test]
+fn the_calendars_of_a_person_go_to_whoever_was_chosen() {
+    let mut w = World::new();
+    w.act(BEN);
+    w.own();
+    w.act(ANNA);
+    in_the_calendar(&mut w, "Harbour review");
+
+    w.gone(ANNA.0, GivenTo::Person(BEN.0.to_owned()));
+
+    assert_eq!(titles(&mut w, BEN), ["Harbour review"]);
+    assert_eq!(tables_with(&mut w, ANNA.0), [""; 0]);
+    let entries = w.entries();
+    let found = entries
+        .iter()
+        .find(|one| one.title == "Harbour review")
+        .unwrap();
+    assert!(w.app.stand_ins().finds(BEN.0, &found.id));
+}
+
+#[test]
+fn a_calendar_others_use_stays_with_them_and_an_unused_one_goes() {
+    let mut w = World::new();
+    let shared = in_the_calendar(&mut w, "Harbour review");
+    w.share(&shared, "edit");
+    w.act(MIA);
+    let alone = in_the_calendar(&mut w, "Dentist");
+    assert_ne!(shared, alone);
+
+    w.gone(MIA.0, GivenTo::Nobody);
+    w.gone(ANNA.0, GivenTo::Nobody);
+
+    assert_eq!(titles(&mut w, BEN), ["Harbour review"]);
+    let left = w
+        .app
+        .run(|| db::statement(r#"SELECT count(*) FROM "event""#).one::<(i64,)>());
+    assert_eq!(left.unwrap(), Some((1,)));
 }
 
 fn mended(w: &mut World) {

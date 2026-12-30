@@ -5,7 +5,7 @@ use acloud::search::Entry;
 use acloud::serde_json::{Value, json};
 
 impl World {
-    fn entries(&mut self) -> Vec<Entry> {
+    pub fn entries(&mut self) -> Vec<Entry> {
         while self.app.run_jobs().unwrap() > 0 {}
         let (mut all, mut after) = (Vec::new(), None);
         loop {

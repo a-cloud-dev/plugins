@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 use acloud::{blobs, db};
 
+use super::Calendar;
 use super::events::raw_text;
 use super::now;
 use super::ringing::{self, Ring};
@@ -41,20 +42,8 @@ pub fn forget_old_changes() -> Result<()> {
         .map(drop)
 }
 
-fn release_feeds(person: &str) -> Result<()> {
-    let held = db::statement(
-        r#"SELECT f."body" FROM "feed" f JOIN "calendar" c ON c."id" = f."calendar"
-           WHERE c."owner" = $1 AND f."body" <> ''"#,
-    )
-    .bind(person.to_owned())
-    .rows::<(String,)>()?;
-    held.iter().try_for_each(|(body,)| blobs::release(body))
-}
-
 pub fn forget_person(person: &str) -> Result<()> {
-    release_feeds(person)?;
     for statement in [
-        r#"DELETE FROM "calendar" WHERE "owner" = $1"#,
         r#"DELETE FROM "message" WHERE "person" = $1"#,
         r#"DELETE FROM "undo" WHERE "person" = $1"#,
         r#"DELETE FROM "listed" WHERE "person" = $1"#,
@@ -65,6 +54,38 @@ pub fn forget_person(person: &str) -> Result<()> {
         db::statement(statement).bind(person.to_owned()).execute()?;
     }
     Ok(())
+}
+
+pub fn drop_calendar(calendar: Id) -> Result<()> {
+    let held = db::statement(r#"SELECT "body" FROM "feed" WHERE "calendar" = $1 AND "body" <> ''"#)
+        .bind(calendar)
+        .rows::<(String,)>()?;
+    held.iter().try_for_each(|(body,)| blobs::release(body))?;
+    Calendar::delete(calendar).map(drop)
+}
+
+pub fn give_calendar(calendar: Id, person: &str) -> Result<()> {
+    let Some(found) = Calendar::find(calendar)? else {
+        return Ok(());
+    };
+    let is_taken = found.is_default()
+        || Calendar::query()
+            .filter(Calendar::OWNER.eq(person.to_owned()))
+            .filter(Calendar::NAME.eq(found.name.clone()))
+            .first()?
+            .is_some();
+    let name = if is_taken {
+        let kept: String = found.name.chars().take(200).collect();
+        format!("{kept}-{calendar}")
+    } else {
+        found.name
+    };
+    db::statement(r#"UPDATE "calendar" SET "owner" = $2, "name" = $3 WHERE "id" = $1"#)
+        .bind(calendar)
+        .bind(person.to_owned())
+        .bind(name)
+        .execute()
+        .map(drop)
 }
 
 pub fn due() -> Result<Vec<Due>> {

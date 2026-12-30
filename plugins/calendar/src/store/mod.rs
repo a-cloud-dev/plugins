@@ -56,7 +56,7 @@ pub use tables::{Calendar, CalendarDetails, CalendarOwn};
 pub use tasks::tasks;
 pub use transfer::{Transfer, transfer};
 pub use trash::{drop_old_trash, drop_thrown, one_thrown, thrown};
-pub use upkeep::{due, forget_old_changes, forget_person};
+pub use upkeep::{drop_calendar, due, forget_old_changes, forget_person, give_calendar};
 pub use watched::{News, Watched, watch, watched, watched_by, watchers};
 pub use who::{accounts, my_account};
 pub use write::{Condition, Kept, is_over, put, remove, uid_of, whole};

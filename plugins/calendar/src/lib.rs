@@ -8,6 +8,7 @@ mod colours;
 acloud::app!(contacts, optional);
 pub mod dates;
 mod dav;
+mod departed;
 mod events;
 mod feeds;
 mod files;

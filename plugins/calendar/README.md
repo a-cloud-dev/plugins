@@ -66,6 +66,10 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 
 Guests are suggested from Contacts with `find` where that app is installed, and from the directory and earlier invitations without it.
 
+## When a person is gone
+
+The calendars of a person who is gone for good go to the person the administrator chose, under a name of their own where one is taken. With nobody chosen, a calendar that is shared stays with those who have it, and one that nobody else has is removed. Events keep the organizer they had: whoever takes a calendar over does not send its invitations in their own name.
+
 ## Rights of guests
 
 `X-ACLOUD-GUESTS` in an event holds what guests may not do: `NO-INVITES`, `NO-LIST`. Without it they may invite others here (`POST /events/forward`) and see each other. With `NO-LIST` the copy of a guest and the mail to one name only the organizer and that guest.
