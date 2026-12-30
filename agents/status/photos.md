@@ -396,7 +396,7 @@ The details of a picture offer "Move to trash" of a.cloud: in the timeline, albu
 - Not tried: deleting from the page of duplicates and from a shared album, in somebody else's folder with the right to change it, real phones.
 
 ## After the reading of ab0b6add (30 December)
-All nine points are done. Eight new tests fail on the code before and pass now; the one for point 4 tests a new function and could not run on the old code. Rust 54 + 78 tests, page and surface 64.
+All nine points are done, on `app/photos-ready` as 98ab3511, together with deleting and the repair of the details, merged with the newest `main`. Eight new tests fail on the code before and pass now; the one for point 4 tests a new function and could not run on the old code. Rust 54 + 78 tests, page and surface 64.
 
 | Point | Now | Seen on the server of 0.8.4, 387 pictures |
 | --- | --- | --- |
