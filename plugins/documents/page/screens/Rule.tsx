@@ -57,7 +57,7 @@ function Conditions({ draft, put, shelf, isMore }: Part) {
       {isMore || is_kind ? <OneOf label={t('rule.is_kind')} value={null} proposed={is_kind} options={offered(shelf.kinds)} onName={(name) => put({ is_kind: name })} /> : null}
       {isMore || has_tag ? <OneOf label={t('rule.has_tag')} value={null} proposed={has_tag} options={shelf.tags} onName={(name) => put({ has_tag: name })} /> : null}
       {isMore || place !== null ? <Select label={t('rule.place')} search={folders.length > MANY} value={place === null ? '' : String(place)} options={folders} onChange={(next) => put({ place: next === '' ? null : Number(next) })} /> : null}
-      {shelf.fields.length > 0 && (isMore || draft.if_field !== null) ? <OwnTrial live fields={shelf.fields} value={{ field: draft.if_field, holds: draft.if_holds, least: draft.if_least, most: draft.if_most }} onChange={(next) => put({ if_field: next.field, if_holds: next.holds, if_least: next.least, if_most: next.most })} /> : null}
+      {shelf.fields.length > 0 && (isMore || draft.if_field !== null) ? <OwnTrial live fields={shelf.fields} value={{ field: draft.if_field, holds: draft.if_holds, least: draft.if_least, most: draft.if_most, empty: false }} onChange={(next) => put({ if_field: next.field, if_holds: next.holds, if_least: next.least, if_most: next.most })} /> : null}
     </Stack>
   )
 }

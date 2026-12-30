@@ -125,7 +125,13 @@ pub fn rest(me: &Actor, place: &[&str]) -> Result<Response> {
 
 fn rules(wanted: &Wanted, labels: &Labels) -> Option<Vec<Value>> {
     let is_plain = matches!(wanted.show, None | Some(Show::All | Show::Open));
-    if !is_plain || wanted.place.is_some() || wanted.class.is_some() || wanted.field.is_some() {
+    let is_without = [wanted.sender, wanted.kind, wanted.tag].contains(&Some(0));
+    if !is_plain
+        || is_without
+        || wanted.place.is_some()
+        || wanted.class.is_some()
+        || wanted.own.is_some()
+    {
         return None;
     }
     let mark = |id: Option<i64>| {

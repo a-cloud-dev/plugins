@@ -12,6 +12,7 @@ Finds every document of a person by the words in it: PDF, pictures and Office fi
 - `engine/` builds Tesseract from pinned sources with checksums. It is part of the server component, so nothing leaves the server.
 - `src/languages.rs` holds the switches and reads again what was read without a language.
 - `reader/` is a package of its own because it calculates a lot: it is compiled for speed, the rest for size. A profile for the package `documents` itself must not be added: Cargo then forgets to strip the names, and the component grows by 1.6 MB.
+- `src/search/` reads what is typed: words, phrases, `oder`, `-`, brackets and fields. `tree.rs` makes a tree of it, `meant.rs` a table of all answers for at most 12 parts, and one query looks it up. It also completes what is typed and finds similar documents.
 - `src/shelf/` is what the page shows: words, filters, passages, tags and views. Every row is checked against the rights of the person before it is shown.
 - `src/inbox/` is what happens to new documents: the inbox folder with its folders as tags, taking files in, setting aside, taking a confirmation back.
 - `src/rules/` is when - if - then: `keep.rs` saves a rule, `fit.rs` finds what fits, `follow.rs` sets or proposes, `days.rs` watches the days, `tell.rs` sends the notices from their own queue. A rule works once for a document, for "changed" once for each version.

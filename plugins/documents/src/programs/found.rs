@@ -4,10 +4,9 @@ use acloud::serde_json::to_value;
 
 use super::filter::Filter;
 use crate::format::parted;
-use crate::shelf::{mine, said};
+use crate::search::fits;
+use crate::shelf::mine;
 use crate::source::{fresh, lose, sight};
-
-const MOST_WORDS: usize = 8;
 
 macro_rules! held {
     () => {
@@ -53,15 +52,13 @@ macro_rules! chosen {
                           WHERE CASE e.pair->>0 WHEN 'created' THEN m."day" WHEN 'added' THEN m."came"
                                 ELSE m."altered" END NOT LIKE e.pair->>1)
           AND NOT ($5->>'is_empty')::boolean
-          AND ((SELECT count(*) FROM "word" WHERE "wanted") = 0 OR m."id" IN (SELECT "id"
-                   FROM "met" WHERE "many" = (SELECT count(*) FROM "word" WHERE "wanted")))
-          AND m."id" NOT IN (SELECT "id" FROM "said" WHERE NOT "wanted"))"#
+          AND m."id" IN (SELECT "id" FROM "fits"))"#
     };
 }
 
 const FOUND: &str = concat!(
     mine!(),
-    said!(),
+    fits!(),
     held!(),
     chosen!(),
     r#", "sorted" AS (
@@ -140,13 +137,12 @@ type Row = (
 
 pub fn found(person: &str, filter: &Filter, wish: Wish<'_>) -> Result<(Vec<Found>, i64)> {
     let first = wish.order.split(',').next().unwrap_or_default().trim();
-    let few = |words: &[String]| words.iter().take(MOST_WORDS).cloned().collect::<Vec<_>>();
     let asked = to_value(filter).unwrap_or_default();
     let rows: Vec<Row> = statement(FOUND)
         .bind(person.to_owned())
         .bind(fresh())
-        .bind(Json(few(&filter.words.wanted)))
-        .bind(Json(few(&filter.words.unwanted)))
+        .bind(Json(filter.search.atoms.clone()))
+        .bind(filter.search.table.clone())
         .bind(Json(asked))
         .bind(first.trim_start_matches('-').to_owned())
         .bind(first.starts_with('-'))

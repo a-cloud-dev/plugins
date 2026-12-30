@@ -23,6 +23,10 @@ pub enum Class {
 }
 
 impl Class {
+    pub fn all() -> [Self; 12] {
+        CLASSES
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             Self::Invoice => "invoice",

@@ -1,4 +1,5 @@
 import { own } from './own.en.ts'
+import { search } from './search.en.ts'
 
 export const en = {
   language: 'en',
@@ -265,4 +266,5 @@ export const en = {
   'keys.check': 'Check documents',
   keys: 'Keys',
   ...own,
+  ...search,
 }

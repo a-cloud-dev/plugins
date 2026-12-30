@@ -18,9 +18,9 @@ use crate::facts::Class;
 
 pub use about::{About, Field, about};
 pub use fields::{Fields, confirm, is_day, put_tag, set_fields, tag};
-pub use labels::{Group, change_label, drop_label, label};
+pub use labels::{Group, Groups, Named, change_label, drop_label, folded_names, groups, label};
+pub(crate) use list::{bare, mine, worded};
 pub use list::{count, find, state};
-pub(crate) use list::{mine, said, worded};
 pub use nested::{Shape, make_tag, shape_tag, with_inner};
 pub use passage::passages;
 pub use past::{Was, bring_past, changed, keep_past};
@@ -71,8 +71,5 @@ pub struct Wanted {
     pub order: Option<Order>,
     pub part: Option<i64>,
     pub one: Option<i64>,
-    pub field: Option<i64>,
-    pub holds: Option<String>,
-    pub least: Option<String>,
-    pub most: Option<String>,
+    pub own: Option<String>,
 }

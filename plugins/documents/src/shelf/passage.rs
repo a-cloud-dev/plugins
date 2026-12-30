@@ -2,7 +2,6 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::folded::Folded;
-use crate::words::Words;
 
 const BEFORE: usize = 24;
 const AFTER: usize = 120;
@@ -16,8 +15,8 @@ pub struct Passage {
     pub page: i64,
 }
 
-pub fn passages(papers: &[i64], words: &Words) -> Result<Vec<(i64, Passage)>> {
-    if papers.is_empty() || words.wanted.is_empty() {
+pub fn passages(papers: &[i64], words: &[String]) -> Result<Vec<(i64, Passage)>> {
+    if papers.is_empty() || words.is_empty() {
         return Ok(Vec::new());
     }
     let found: Vec<(i64, i64, String, String)> = statement(
@@ -36,7 +35,7 @@ pub fn passages(papers: &[i64], words: &Words) -> Result<Vec<(i64, Passage)>> {
            WHERE f."rank" = 1"#,
     )
     .bind(Json(papers.to_vec()))
-    .bind(Json(words.wanted.clone()))
+    .bind(Json(words.to_vec()))
     .rows()?;
     Ok(found
         .into_iter()

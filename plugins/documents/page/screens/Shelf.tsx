@@ -4,11 +4,13 @@ import { Camera } from './Camera.tsx'
 import { Chosen } from './Chosen.tsx'
 import { Details } from './Details.tsx'
 import { Filters } from './Filters.tsx'
+import { Hints, HintsDialog } from './Hints.tsx'
 import { Inbox } from './Inbox.tsx'
 import { Rows } from './Rows.tsx'
 import { Side } from './Side.tsx'
 import { Table } from './Table.tsx'
 import { useKinds } from './said.ts'
+import { useOffers } from './useOffers.ts'
 import { useQueue, type Queue } from './useQueue.ts'
 import { useFolders, useReach } from './useReach.ts'
 import { useShelf, type Browsing } from './useShelf.ts'
@@ -70,7 +72,7 @@ function Library({ shelf, browsing, queue }: { shelf: Props; browsing: Browsing;
         <Outdated shelf={shelf} browsing={browsing} />
         <Going state={state} checking={shelf.checking} />
         <Chosen shelf={shelf} browsing={browsing} queue={queue} resting={<Filters shelf={shelf} browsing={browsing} look={look} onLook={setLook} />} />
-        {isBlank && isNarrowed(wanted) ? <Empty icon={isAllChecked ? 'check' : 'search'} title={t(isAllChecked ? 'empty.open' : 'empty')} body={t(isAllChecked ? 'empty.open.text' : 'empty.text')} /> : null}
+        {isBlank && isNarrowed(wanted) ? <Empty icon={isAllChecked ? 'check' : 'search'} title={t(isAllChecked ? 'empty.open' : 'empty')} body={t(isAllChecked ? 'empty.open.text' : 'empty.text')}>{wanted.words.trim() === '' ? null : <Hints />}</Empty> : null}
         {isBlank && !isNarrowed(wanted) && !browsing.isBusy ? <Empty icon="folder" title={t('empty.folder')} body={t('empty.folder.text')} /> : null}
         {isBlank ? null : look === 'table' ? <Table shelf={shelf} browsing={browsing} /> : <Rows shelf={shelf} browsing={browsing} tiles={look === 'tiles'} />}
       </Stack>
@@ -89,8 +91,10 @@ export function Shelf(given: Props) {
   const queue = useQueue(shelf, browsing)
   const uploads = useUploads(shelf, browsing)
   const reaching = useReach(shelf, browsing)
+  const offers = useOffers(browsing)
   const { act, seek } = browsing
   const [adding, setAdding] = useState(false)
+  const [isHelping, setHelping] = useState(false)
   const add = async (folder: string) => {
     setAdding(false)
     const added = await act.ask<string>('post', post('/folders'), { folder })
@@ -103,9 +107,10 @@ export function Shelf(given: Props) {
   if (uploads.isShooting) return <Camera browsing={browsing} uploads={uploads} />
   const title = wanted.show ? t(`show.${wanted.show}`) : t('all')
   return (
-    <Page title={title} fill={isInbox && (!isNarrow || row !== undefined)} search={{ placeholder: t('search'), value: wanted.words }} onSearch={seek} onSearchChange={seek}>
+    <Page title={title} fill={isInbox && (!isNarrow || row !== undefined)} search={{ placeholder: t('search'), value: wanted.words, hits: offers.hits, commands: [{ id: 'hints', label: t('hints'), icon: 'search' }] }} onSearch={seek} onSearchChange={offers.type} onCommand={(id) => (id === 'hints' ? setHelping(true) : offers.choose(id))}>
       <Side isChecking={row !== undefined} shelf={shelf} browsing={browsing} uploads={uploads} reaching={reaching} onAdd={() => setAdding(true)} />
       {shelf.full ? <Callout tone="warning">{t('full')}</Callout> : null}
+      {shelf.cut ? <Callout>{t('cut')}</Callout> : null}
       <DropArea label={t('upload.drop')} accept={FILES} onDrop={uploads.take} />
       {folders.length === 0 ? (
         <Empty icon="folder" title={t('start')} body={t('start.text')}>
@@ -122,6 +127,7 @@ export function Shelf(given: Props) {
       <FilePicker label={t('folder.add')} kind="folder" open={adding} onClose={() => setAdding(false)} onChoose={({ id }) => void add(String(id))} />
       <FilePicker label={t('desk')} kind="folder" write="needed" open={uploads.isAsking} onClose={uploads.leave} onChoose={({ id, write }) => void uploads.choose(String(id), write !== false)} />
       <ReadingRequest open={reaching.isAsking} onAnswer={reaching.answer} onClose={reaching.leave} />
+      <HintsDialog open={isHelping} onClose={() => setHelping(false)} />
       <Toasts browsing={browsing} queue={queue} />
     </Page>
   )

@@ -1,6 +1,32 @@
 # Documents: status
 
-Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **On a.cloud 0.8.4 since today, see right below; the first release stays on `app/documents-ready` with 0.8.3.** **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found. The rules are now workflows (4). There are fields of one's own, tags in tags and links (5).**
+Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Better search (6) is built, see right below. On a.cloud 0.8.4 since today; the first release stays on `app/documents-ready` with 0.8.3.** **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found. The rules are now workflows (4). There are fields of one's own, tags in tags and links (5).**
+
+## Better search (6)
+
+| | |
+|---|---|
+| ![Suggestions while typing](documents/search-suggest.webp) | ![Similar documents beside one](documents/search-alike.webp) |
+| ![How to search, dark](documents/search-hints-dark.webp) | ![Two fields of one's own, one of them empty](documents/search-own.webp) |
+
+- **Words:** `oder`/`or`, `-` or `NICHT`/`NOT`, exact words in quotes, brackets. Nothing typed is ever an error: what makes no sense is looked for as a word. A plain list of words means what it meant before.
+- **Fields:** sender, kind, tag, date, amount, number, folder, file, text, added and every field of one's own, by German or English names: `absender:Stadtwerke`, `datum:03.2025`, `betrag:>100`, `"Gehört zu":leer`. Dates and amounts take one value, `>`, `<` or `a..b`.
+- **Nothing there:** `leer`/`empty` for the fields; "without a sender", "kind" and "tag" in the filters.
+- **Several own fields at once** in the filter, five at most, each may be "is empty". Migration `0012` moves saved views to it.
+- **Suggestions while typing:** senders, kinds, tags, fields, choices, and words from up to 40 of the person's own documents, written as they stand there.
+- **Similar documents** on a press in the details, eight at most: rare words, long numbers in common, same sender and kind first.
+- **The same words everywhere:** rules, saved views, the tools for assistants and `query` of the programs. For programs `more_like_id` works now; `custom_field_query` is still refused.
+- **Hidden until needed:** the explanation is offered when nothing was found, or by typing its name into the search.
+
+At most 12 words and fields count; the page says when there were more (before, words after the eighth were left out silently).
+
+**Privacy.** Files are asked with `files::still` before a word or a similar document is shown. Tests: another person gets no sender, own field or word of mine; a document both had is gone from both as soon as the right is taken away.
+
+**Measured** in the real a.cloud 0.8.4, 508 documents, half a processor, in the browser: a search 0.21 to 0.31 s, suggestions 0.03 to 0.07 s, similar documents 0.06 to 0.10 s.
+
+**Checked:** `./build.sh test documents`; the suite with the assistants 103, 56 page tests, clippy. The server part is 7,462,091 bytes, 0.93 MB are left. By hand in the real cloud: typing and taking a suggestion with the keyboard, six kinds of search, similar documents of three letters, two own fields, German and English, light and dark; on 390 px the filters. The change of saved views was run on two examples in PostgreSQL.
+
+**Not checked:** suggestions on a phone, thousands of documents, how good "similar" is with real letters (the invented ones share most of their words), a second account in the real cloud (tests only).
 
 ## On a.cloud 0.8.4: languages, all my PDFs, asking for many files at once
 
@@ -74,7 +100,7 @@ All eight are mended on `app/documents-ready` (commit `06c3b167`) and here. Each
 - **One tag for the inbox:** new documents get it, confirming takes it away, "back" brings it back. Not for what is there when a folder is chosen for the first time.
 - Mended on the way: rules that only wait for a day were marked as chosen under "All documents".
 
-**Not there yet:** looking for documents where a field is empty, and several fields at once (with 6); links as a filter or column; fields for the programs (14): tags already tell them colour and parent, `custom_fields` is still refused when sent.
+**Not there yet:** links as a filter or column; fields for the programs (14): tags already tell them colour and parent, `custom_fields` is still refused when sent.
 
 **Checked:** 7 new tests against PostgreSQL, 77 in the suite with the assistants, 50 beside it, 44 of the page, clippy, `check`, `./build.sh test documents`. One of the tests shows that a second person learns nothing of fields, values and links. In the real a.cloud 0.8.3 with 506 documents: made tags and fields, filled in, linked, filtered, a rule, the table. A list takes 0.31 to 0.36 s, one filtered by a field 0.07 to 0.08 s with one hit.
 
@@ -611,4 +637,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-The API (14) goes on when needs 12 and 13 are decided. Now similar documents and a better search (6).
+The API (14) goes on when needs 12 and 13 are decided. Next is work on pages (7): a new version of the file, never without a press. I look at the PDF app first and ask you for shared parts.

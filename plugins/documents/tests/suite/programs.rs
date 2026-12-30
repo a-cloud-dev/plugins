@@ -78,6 +78,21 @@ fn desk(app: &mut TestApp, folder: &str) {
 }
 
 #[test]
+fn a_program_asks_for_similar_documents_and_for_one_of_two_words() -> acloud::Result<()> {
+    let mut app = started()?;
+    folder_with(&mut app, &[("letter.pdf", LETTER), ("mixed.pdf", MIXED)])?;
+    let found = read(&mut app, "documents/?query=%C3%9Cbersee");
+    let number = &found["results"][0]["id"];
+    let near = read(&mut app, &format!("documents/?more_like_id={number}"));
+    assert_eq!(near["count"], json!(1), "{near}");
+    let nobody = read(&mut app, "documents/?more_like_id=999");
+    assert_eq!(nobody["count"], json!(0));
+    let either = read(&mut app, "documents/?query=qqzz%20OR%20%C3%BCbersee");
+    assert_eq!(either["count"], found["count"], "{either}");
+    Ok(())
+}
+
+#[test]
 fn a_program_finds_documents_by_words_and_fields() -> acloud::Result<()> {
     let mut app = started()?;
     folder_with(&mut app, &[("letter.pdf", LETTER), ("mixed.pdf", MIXED)])?;

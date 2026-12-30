@@ -18,7 +18,7 @@ fn named(app: &mut TestApp, list: &str, name: &str) -> Value {
     found.unwrap_or_default()
 }
 
-fn field(app: &mut TestApp, name: &str, sort: &str) -> Value {
+pub fn field(app: &mut TestApp, name: &str, sort: &str) -> Value {
     let choices = if sort == "choice" {
         json!([{ "id": 0, "name": "Haus" }, { "id": 0, "name": "Garten" }])
     } else {
@@ -29,13 +29,13 @@ fn field(app: &mut TestApp, name: &str, sort: &str) -> Value {
     named(app, "fields", name)["id"].clone()
 }
 
-fn fill(app: &mut TestApp, name: &str, field: &Value, text: &str) -> Answer {
+pub fn fill(app: &mut TestApp, name: &str, field: &Value, text: &str) -> Answer {
     let id = row(app, name)["id"].clone();
     let filled = json!({ "ids": [id], "field": field, "text": text });
     post(app, "/values", &filled)
 }
 
-fn tag(app: &mut TestApp, name: &str, tag: &str) {
+pub fn tag(app: &mut TestApp, name: &str, tag: &str) {
     let id = row(app, name)["id"].clone();
     post(
         app,
@@ -49,36 +49,18 @@ fn each_sort_of_field_is_kept_and_found_by_its_value() -> acloud::Result<()> {
     let mut app = started()?;
     three(&mut app)?;
     for (sort, text, kept, hit, miss) in [
-        (
-            "text",
-            " Große Fähre ",
-            "Große Fähre",
-            "holds=grosse",
-            "holds=boot",
-        ),
-        (
-            "number",
-            "-12.5",
-            "-12.5",
-            "least=-13&most=-12",
-            "least=-12",
-        ),
-        (
-            "money",
-            "1.234,50 CHF",
-            "1234.50 CHF",
-            "least=1000",
-            "most=1000",
-        ),
+        ("text", " Große Fähre ", "Große Fähre", "grosse,,", "boot,,"),
+        ("number", "-12.5", "-12.5", ",-13,-12", ",-12,"),
+        ("money", "1.234,50 CHF", "1234.50 CHF", ",1000,", ",,1000"),
         (
             "day",
             "2026-05-01",
             "2026-05-01",
-            "least=2026-05-01&most=2026-05-01",
-            "most=2026-04-30",
+            ",2026-05-01,2026-05-01",
+            ",,2026-04-30",
         ),
-        ("truth", "yes", "yes", "holds=yes", "holds=no"),
-        ("choice", "2", "2", "holds=2", "holds=1"),
+        ("truth", "yes", "yes", "yes,,", "holds=no"),
+        ("choice", "2", "2", "2,,", "holds=1"),
     ] {
         let id = field(&mut app, sort, sort);
         fill(&mut app, "a.pdf", &id, text);
@@ -89,7 +71,7 @@ fn each_sort_of_field_is_kept_and_found_by_its_value() -> acloud::Result<()> {
             "{own:?}"
         );
         for (query, wanted) in [(hit, vec!["a.pdf"]), (miss, vec![]), ("", vec!["a.pdf"])] {
-            let found = shelf(&mut app, &format!("?field={id}&{query}"));
+            let found = shelf(&mut app, &format!("?own={id},{query}"));
             assert_eq!(names(&found), wanted, "{sort} {query}");
         }
     }
@@ -141,7 +123,7 @@ fn a_choice_keeps_its_documents_when_renamed_and_loses_them_when_removed() -> ac
     let kept = named(&mut app, "fields", "Wo");
     let choices = json!([{ "id": 1, "name": "Wohnung" }, { "id": 3, "name": "Keller" }]);
     assert_eq!((&kept["id"], &kept["choices"]), (&id, &choices));
-    assert_eq!(names(&shelf(&mut app, &format!("?field={id}"))), ["a.pdf"]);
+    assert_eq!(names(&shelf(&mut app, &format!("?own={id}"))), ["a.pdf"]);
     app.visit(Method::Delete, &format!("/own/{id}"), &json!({}));
     assert_eq!(row(&mut app, "a.pdf")["own"], json!([]));
     assert_eq!(shelf(&mut app, "")["fields"], json!([]));
@@ -192,7 +174,7 @@ fn links_stand_on_both_sides_and_only_while_both_may_be_seen() -> acloud::Result
         fill(&mut app, "a.pdf", &id, "x"),
         Answer::NotFound
     ));
-    assert!(names(&shelf(&mut app, &format!("?field={id}"))).is_empty());
+    assert!(names(&shelf(&mut app, &format!("?own={id}"))).is_empty());
     app.sign_in("1", "Bea");
 
     let file = other["file"].as_str().unwrap_or_default().to_owned();

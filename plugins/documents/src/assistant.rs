@@ -39,7 +39,7 @@ pub mod tools {
     #[tool(
         read,
         about(
-            en = "Find documents such as invoices, contracts and letters, 20 at most, the newest first. All words must be in the text, -word leaves out; a sender's name is a word too. from and to are days like 2025-12-31. To go on give next as after. Try other words before saying there is nothing.",
+            en = "Find documents such as invoices or letters, 20 at most, newest first. All words must be in the text. Also: -word, or, brackets, \"exact words\", sender:, kind:, tag:empty, date:2023..2025, amount:>100. from and to are days like 2025-12-31. For more give next as after. Try other words before giving up.",
             de = "Findet Dokumente wie Rechnungen, Verträge und Briefe, höchstens 20, die neuesten zuerst."
         )
     )]

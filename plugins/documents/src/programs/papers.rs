@@ -91,7 +91,7 @@ fn only(shown: Value, fields: Option<&str>) -> Value {
 }
 
 fn list(person: &str, labels: &Labels, asked: &Asked) -> Result<Response> {
-    let filter = Filter::of(asked, labels)?;
+    let filter = Filter::of(person, asked, labels)?;
     let fields = asked.get("fields").filter(|fields| !fields.is_empty());
     let is_numbers = fields == Some("id");
     let most = if is_numbers { MOST_NUMBERS } else { MOST };
@@ -118,8 +118,8 @@ fn list(person: &str, labels: &Labels, asked: &Asked) -> Result<Response> {
         false => heads(&rows, if is_short { HEAD } else { MORE })?,
     };
     let papers: Vec<i64> = rows.iter().map(|one| one.paper).collect();
-    let hits = passages(&papers, &filter.words)?;
-    let is_searched = !filter.words.wanted.is_empty();
+    let hits = passages(&papers, &filter.search.words)?;
+    let is_searched = !filter.search.words.is_empty();
     let results = rows.iter().enumerate().map(|(rank, one)| {
         let text = texts.remove(&one.paper).unwrap_or_default();
         let mut row = only(shown(one, labels, &text), fields);
@@ -164,7 +164,7 @@ pub fn one(person: &str, labels: &Labels, mark: i64) -> Result<Found> {
         many: 1,
         from: 0,
     };
-    let (rows, _) = found(person, &Filter::of(&asked, labels)?, wish)?;
+    let (rows, _) = found(person, &Filter::of(person, &asked, labels)?, wish)?;
     let one = still_there(rows)?.into_iter().next();
     one.ok_or_else(Error::not_found)
 }

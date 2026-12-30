@@ -16,8 +16,8 @@ use crate::inbox::{Inbox, desk};
 use crate::languages::{self, Outdated};
 use crate::own::{Held, OwnField, fields, held};
 use crate::rules::{Workflow, rules};
+use crate::search::Search;
 use crate::source::{REACH, Reach, is_full, look, look_again, lose, reach, sight};
-use crate::words::Words;
 
 const MOST_PLACES: i64 = 1_000;
 
@@ -57,6 +57,7 @@ pub struct Shelf {
     pub rows: Vec<Row>,
     pub total: i64,
     pub shown: i64,
+    pub cut: bool,
     pub state: State,
     pub checking: bool,
     pub full: bool,
@@ -76,8 +77,8 @@ pub struct Shelf {
 pub fn screen(wanted: Wanted) -> Result<Answer> {
     let person = me()?.id;
     let checking = look()?;
-    let words = Words::of(&wanted.words);
-    let hits = seen(&person, &wanted, &words)?;
+    let search = Search::wanted(&person, &wanted)?;
+    let hits = seen(&person, &wanted, &search)?;
     let Groups {
         senders,
         kinds,
@@ -87,8 +88,9 @@ pub fn screen(wanted: Wanted) -> Result<Answer> {
     let plan = filing(&person)?;
     let page = show(&Shelf {
         total: hits.first().map_or(0, |hit| hit.total),
-        rows: rows(&person, hits, plan.as_ref(), &words)?,
+        rows: rows(&person, hits, plan.as_ref(), &search.words)?,
         shown: SHOWN,
+        cut: search.is_cut,
         state: state(&person)?,
         checking,
         full: is_full(&person)?,
@@ -134,8 +136,8 @@ fn put_away(person: &str, gone: Vec<(i64, String)>, closed: Vec<i64>) -> Result<
     Ok(())
 }
 
-fn seen(person: &str, wanted: &Wanted, words: &Words) -> Result<Vec<Hit>> {
-    let hits = find(person, wanted, words)?;
+fn seen(person: &str, wanted: &Wanted, search: &Search) -> Result<Vec<Hit>> {
+    let hits = find(person, wanted, search)?;
     let files: Vec<String> = hits.iter().map(|hit| hit.file.clone()).collect();
     let sight = sight(&files)?;
     if hits.iter().all(|hit| sight.open.contains(&hit.file)) {
@@ -145,12 +147,12 @@ fn seen(person: &str, wanted: &Wanted, words: &Words) -> Result<Vec<Hit>> {
     let gone = gone.map(|hit| (hit.id, hit.file.clone())).collect();
     let closed = hits.iter().filter(|hit| sight.closed.contains(&hit.file));
     put_away(person, gone, closed.map(|hit| hit.id).collect())?;
-    let mut hits = find(person, wanted, words)?;
+    let mut hits = find(person, wanted, search)?;
     hits.retain(|hit| sight.open.contains(&hit.file));
     Ok(hits)
 }
 
-fn rows(person: &str, hits: Vec<Hit>, plan: Option<&Plan>, words: &Words) -> Result<Vec<Row>> {
+fn rows(person: &str, hits: Vec<Hit>, plan: Option<&Plan>, words: &[String]) -> Result<Vec<Row>> {
     let files = hits.iter().map(|hit| (hit.id, hit.file.clone()));
     let mut filed = match plan {
         Some(plan) => proposals(person, plan, &writable(files.collect())?)?,

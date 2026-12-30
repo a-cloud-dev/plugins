@@ -1,4 +1,5 @@
 import { own } from './own.de.ts'
+import { search } from './search.de.ts'
 
 import type { en } from './en.ts'
 
@@ -267,4 +268,5 @@ export const de: Record<keyof typeof en, string> = {
   'keys.check': 'Dokumente prüfen',
   keys: 'Tasten',
   ...own,
+  ...search,
 }

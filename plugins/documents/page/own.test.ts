@@ -40,7 +40,7 @@ test('fields are shown, filled in and linked in the details', async () => {
 test('a field narrows the list and is a column of the table', async () => {
   const page = await openPage({ view: 'Shelf', data: shelf({ rows: [row(1, { own: [{ field: 22, text: 'no' }] })], fields: FIELDS }), locale: 'en' })
   await page.fire(page.find('Select', 'Field of your own'), 'change', '21')
-  expect(page.visits.at(-1)).toMatchObject({ method: 'get', data: { field: '21' } })
+  expect(page.visits.at(-1)).toMatchObject({ method: 'get', data: { own: '21,,,,' } })
   await page.fire(page.find('Menu', 'View as'), 'choose', 'table')
   const table = page.find('Table', 'All documents')
 

@@ -2,9 +2,9 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use super::field::{Sort, one};
+use crate::search::Search;
 use crate::shelf::{Wanted, about, find};
 use crate::source::{fresh, may_see};
-use crate::words::Words;
 
 const MOST: i64 = 50;
 const OFFERED: usize = 20;
@@ -20,7 +20,7 @@ pub struct Linked {
     pub named: Option<String>,
 }
 
-fn own(person: &str, id: i64) -> Result<()> {
+pub fn own(person: &str, id: i64) -> Result<()> {
     let found = statement(
         r#"SELECT w."file" FROM "document" d JOIN "place" p ON p."id" = d."place"
            JOIN "paper" w ON w."id" = d."paper"
@@ -37,7 +37,7 @@ fn own(person: &str, id: i64) -> Result<()> {
     }
 }
 
-fn with_names(mut found: Vec<Linked>) -> Result<Vec<Linked>> {
+pub fn with_names(mut found: Vec<Linked>) -> Result<Vec<Linked>> {
     let mut known = about(&found.iter().map(|one| one.id).collect::<Vec<_>>())?;
     for one in &mut found {
         one.named = known.remove(&one.id).and_then(|about| about.named);
@@ -125,7 +125,8 @@ pub fn linkable(document: i64, words: &str) -> Result<Vec<Linked>> {
         ..Wanted::default()
     };
     let mut offered = Vec::new();
-    for hit in find(&me()?.id, &wanted, &Words::of(words))? {
+    let person = me()?.id;
+    for hit in find(&person, &wanted, &Search::of(&person, words)?)? {
         if offered.len() == OFFERED {
             break;
         }

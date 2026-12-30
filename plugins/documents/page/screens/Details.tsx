@@ -1,5 +1,6 @@
 import { Button, Callout, FileLink, List, ListItem, Row as Line, SidePanel, Stack, Text, useFormat, useState, useT } from '@a-cloud/ui'
 import { get, post, type Row, type Shelf } from '../generated.ts'
+import { Alike } from './Alike.tsx'
 import { Fields } from './Fields.tsx'
 import { FilingOf } from './Filing.tsx'
 import { OwnValues } from './OwnValues.tsx'
@@ -75,6 +76,7 @@ export function About({ row, shelf, browsing, queue }: Shown) {
       <OwnValues key={`own ${row.id}`} row={row} shelf={shelf} browsing={browsing} />
       <FilingOf row={row} shelf={shelf} />
       <Button onPress={() => setRule({ ...BLANK, sender: senderOf(row) })}>{t('rule.from')}</Button>
+      <Alike key={`alike ${row.id}`} row={row} shelf={shelf} browsing={browsing} />
       <Reading key={row.id} row={row} browsing={browsing} />
       {rule ? <Rule id={null} start={rule} shelf={shelf} browsing={browsing} onClose={() => setRule(null)} /> : null}
     </Stack>

@@ -4,7 +4,7 @@ mod trial;
 mod value;
 
 pub use field::{Choice, NewField, OwnField, Sort, drop_field, fields, keep_field, one};
-pub use link::{link, linkable, links};
-pub use trial::trial;
+pub use link::{Linked, link, linkable, links, own, with_names};
 pub(crate) use trial::worth;
-pub use value::{Held, held, put_missing, set, valid};
+pub use trial::{Asked, Trial, asked, trial};
+pub use value::{Held, decimal, held, put_missing, set, valid};

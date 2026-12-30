@@ -1,5 +1,6 @@
 import { Button, Dialog, Empty, List, ListItem, Menu, Properties, Property, SearchField, Stack, useEffect, useFormat, useState, useT } from '@a-cloud/ui'
 import { get, post, type OwnField, type Row, type Shelf } from '../generated.ts'
+import type { Linked } from './Alike.tsx'
 import { OwnInput } from './OwnInput.tsx'
 import { useOwn } from './own.ts'
 import { nameOf } from './said.ts'
@@ -9,7 +10,6 @@ import { NOTHING } from './wanted.ts'
 const PAUSE = 300
 const MOST_ENTRIES = 50
 
-type Linked = { field: number; id: number; name: string; date: string; sender: number | null; named: string | null }
 type Shown = { row: Row; shelf: Shelf; browsing: Browsing }
 
 function Linking({ row, shelf, browsing, onLink, onClose }: Shown & { onLink: (other: number) => void; onClose: () => void }) {

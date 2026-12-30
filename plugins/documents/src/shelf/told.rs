@@ -8,8 +8,8 @@ use super::list::{Hit, find_from};
 use super::passage::{Passage, passages};
 use crate::facts::Class;
 use crate::folded::folded;
+use crate::search::Search;
 use crate::source::still;
-use crate::words::Words;
 
 const MOST: usize = 20;
 const MOST_NAMES: usize = 100;
@@ -107,13 +107,13 @@ fn visible(hits: Vec<Hit>, from: i64) -> Result<(Vec<Hit>, Option<i64>)> {
 
 pub fn told(wanted: &Wanted, from: i64) -> Result<(Vec<Told>, Option<i64>)> {
     let person = me()?.id;
-    let words = Words::of(&wanted.words);
+    let search = Search::wanted(&person, wanted)?;
     let from = from.clamp(0, 100_000);
-    let (hits, next) = visible(find_from(&person, wanted, &words, from)?, from)?;
+    let (hits, next) = visible(find_from(&person, wanted, &search, from)?, from)?;
     let ids: Vec<i64> = hits.iter().map(|hit| hit.id).collect();
     let mut facts = about(&ids)?;
     let papers: Vec<i64> = hits.iter().map(|hit| hit.paper).collect();
-    let mut found = passages(&papers, &words)?;
+    let mut found = passages(&papers, &search.words)?;
     let names = groups(&person)?;
     let rows = hits.into_iter().map(|hit| {
         let about = facts.remove(&hit.id).unwrap_or_default();

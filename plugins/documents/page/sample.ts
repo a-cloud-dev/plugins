@@ -13,6 +13,7 @@ export const row = (id: number, more: Partial<Row> = {}): Row => ({ id, file: St
 
 export const shelf = (more: Partial<Shelf> = {}): Shelf => ({
   wanted: NOTHING,
+  cut: false,
   rows: [row(1), row(2)],
   total: 2,
   shown: 50,

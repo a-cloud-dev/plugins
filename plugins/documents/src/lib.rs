@@ -12,9 +12,9 @@ mod programs;
 mod queue;
 mod recital;
 mod rules;
+mod search;
 mod shelf;
 mod source;
-mod words;
 
 pub use documents_reader::{facts, folded, format, opened, pdf, reading};
 
@@ -35,6 +35,7 @@ mod screens {
     use crate::own::{self, NewField};
     use crate::queue;
     use crate::rules::{self, NewWorkflow};
+    use crate::search;
     use crate::shelf::{self, Fields, Shape, Wanted};
     use crate::source;
 
@@ -80,6 +81,22 @@ mod screens {
     #[get("/documents/{id}/text", read_only)]
     fn text(id: Id, part: Query<Part>) -> Result<Answer> {
         data(&shelf::text(id.get(), part.from.unwrap_or_default())?)
+    }
+
+    #[get("/documents/{id}/alike", read_only)]
+    fn alike(id: Id) -> Result<Answer> {
+        data(&search::alike::alike(id.get())?)
+    }
+
+    #[data]
+    struct Typed {
+        words: String,
+        language: String,
+    }
+
+    #[get("/suggested", read_only)]
+    fn suggested(typed: Query<Typed>) -> Result<Answer> {
+        data(&search::suggested(&typed.words, typed.language == "de")?)
     }
 
     #[post("/folders")]

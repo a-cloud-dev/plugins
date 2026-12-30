@@ -4,8 +4,8 @@ use serde::Serialize;
 use super::asked::{Asked, is_on, numbers};
 use super::labels::Labels;
 use crate::folded::folded;
+use crate::search::{Search, alike, plain};
 use crate::shelf::Group;
-use crate::words::Words;
 
 #[derive(Default, Serialize)]
 pub struct Filter {
@@ -36,7 +36,9 @@ pub struct Filter {
     parts: Vec<(String, String)>,
     is_empty: bool,
     #[serde(skip)]
-    pub words: Words,
+    words: Vec<String>,
+    #[serde(skip)]
+    pub search: Search,
 }
 
 fn moment(value: &str) -> String {
@@ -47,34 +49,38 @@ fn whole(value: &str) -> String {
     format!("{}~", moment(value))
 }
 
+fn like(person: &str, value: &str) -> Result<Vec<i64>> {
+    match numbers(value).as_slice() {
+        [mark] => alike::marks(person, *mark),
+        _ => Ok(vec![-1]),
+    }
+}
+
 impl Filter {
-    pub fn of(asked: &Asked, labels: &Labels) -> Result<Self> {
+    pub fn of(person: &str, asked: &Asked, labels: &Labels) -> Result<Self> {
         let mut filter = Self::default();
         for (name, value) in asked.pairs().filter(|(_, value)| !value.is_empty()) {
             filter.add_words(name, value);
             filter.add_labels(name, value, labels);
             filter.add_time(name, value);
             filter.add_unknown(name, value)?;
+            if name == "more_like_id" {
+                filter.marks = Some(like(person, value)?);
+            }
         }
+        let asks = |name: &str| ["query", "text", "title_content", "search"].contains(&name);
+        let texts = asked.pairs().filter(|(name, _)| asks(name));
+        let texts: Vec<String> = texts.map(|(_, text)| text.replace('*', "")).collect();
+        let texts: Vec<&str> = texts.iter().map(String::as_str).collect();
+        filter.search = Search::of_all(person, &texts, &filter.words)?;
         Ok(filter)
     }
 
     fn add_words(&mut self, name: &str, value: &str) {
         match name {
             "title__icontains" => self.titles.push(folded(value.trim())),
-            "title_search" => self.titles.extend(Words::of(value).wanted),
-            "content__icontains" => self.words.wanted.push(folded(value.trim())),
-            "text" | "title_content" | "search" => {
-                self.words.wanted.extend(Words::of(value).wanted)
-            }
-            "query" => {
-                let words = Words::of(&value.replace('*', " "));
-                let is_word = |word: &String| word != "and";
-                self.words
-                    .wanted
-                    .extend(words.wanted.into_iter().filter(is_word));
-                self.words.unwanted.extend(words.unwanted);
-            }
+            "title_search" => self.titles.extend(plain(value)),
+            "content__icontains" => self.words.push(folded(value.trim())),
             _ => {}
         }
     }
@@ -130,7 +136,7 @@ impl Filter {
             "shared_by__",
         ];
         match name {
-            "more_like_id" | "custom_field_query" => {
+            "custom_field_query" => {
                 return Err(Error::invalid(format!("{name} is not there yet")));
             }
             "owner__id" | "owner__id__in" => self.is_empty |= !numbers(value).contains(&super::ME),

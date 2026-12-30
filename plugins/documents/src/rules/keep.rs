@@ -6,8 +6,8 @@ use super::{Base, Moment, Somebody};
 use crate::order::ORDER;
 use crate::own::{Sort, one, valid};
 use crate::parts;
+use crate::search::plain;
 use crate::shelf::{Group, label};
-use crate::words::Words;
 
 const MOST: i64 = 50;
 const LONGEST: usize = 200;
@@ -51,7 +51,7 @@ impl NewWorkflow {
             .any(is_said)
             || self.place.is_some()
             || self.if_field.is_some()
-            || !Words::of(&self.words).wanted.is_empty();
+            || !plain(&self.words).is_empty();
         if !has_condition && self.moment == Moment::Fits {
             return Err(Error::invalid("a rule needs a condition"));
         }

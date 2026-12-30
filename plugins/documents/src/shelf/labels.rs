@@ -80,6 +80,13 @@ pub fn groups(person: &str) -> Result<Groups> {
     })
 }
 
+pub fn folded_names(person: &str, group: Group) -> Result<Vec<(i64, String)>> {
+    statement(r#"SELECT "id", "folded" FROM "label" WHERE "person" = $1 AND "sort" = $2"#)
+        .bind(person.to_owned())
+        .bind(group.name().to_owned())
+        .rows()
+}
+
 pub fn label(person: &str, group: Group, name: &str) -> Result<Option<i64>> {
     let name = name.trim();
     if name.is_empty() {

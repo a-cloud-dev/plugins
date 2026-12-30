@@ -6,6 +6,7 @@ import { useOwn } from './own.ts'
 import { nameOf } from './said.ts'
 import type { Asking, Entry } from './Side.tsx'
 import type { Browsing } from './useShelf.ts'
+import { trialText } from './trials.ts'
 import { NOTHING } from './wanted.ts'
 
 type Given = { shelf: Shelf; browsing: Browsing; entry: Entry; onAsk: (asking: Asking) => void }
@@ -43,7 +44,7 @@ function useRuleName({ senders, kinds, tags, folders, fields }: Shelf) {
   }
 }
 
-const wantedOf = (rule: Workflow): Shelf['wanted'] => ({ ...NOTHING, sender: rule.sender, words: rule.words, kind: rule.is_kind, tag: rule.has_tag, place: rule.place, field: rule.if_field, holds: rule.if_holds, least: rule.if_least, most: rule.if_most })
+const wantedOf = (rule: Workflow): Shelf['wanted'] => ({ ...NOTHING, sender: rule.sender, words: rule.words, kind: rule.is_kind, tag: rule.has_tag, place: rule.place, own: trialText([{ field: rule.if_field, holds: rule.if_holds ?? '', least: rule.if_least ?? '', most: rule.if_most ?? '', empty: false }]) })
 
 export function Rules({ shelf, browsing, entry, onAsk }: Given) {
   const t = useT()

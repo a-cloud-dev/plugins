@@ -13,6 +13,7 @@ mod suite {
     mod queue;
     mod reach;
     mod rules;
+    mod search;
     mod shelf;
     mod sources;
     mod world;
