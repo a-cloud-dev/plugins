@@ -55,6 +55,7 @@ function Members({ data: { room, head }, me, act }: Props) {
       {other && (head.lookout || other.status.presence !== 'available') ? (
         <Switch label={t('member.lookout').replace('{name}', other.name)} checked={head.lookout} onChange={(on) => void act.run(post(`${at}/lookout`), { on })} />
       ) : null}
+      {head.members.length < head.people ? <Text tone="muted">{t('panel.membersPart').replace('{some}', String(head.members.length)).replace('{all}', String(head.people))}</Text> : null}
       <List label={t('panel.members')}>
         {shown.map((member) => (
           <ListItem

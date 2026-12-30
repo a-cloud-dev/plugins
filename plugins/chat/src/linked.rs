@@ -12,7 +12,7 @@ use crate::messages::{FileView, MessageView};
 use crate::messenger as chat;
 use crate::writing::Words;
 
-const MOST_ROOMS: usize = 100;
+const ROOMS_AT_ONCE: usize = 500;
 const MOST_FILES: usize = 10;
 const MOST_BYTES: u64 = 20 * 1024 * 1024;
 
@@ -168,9 +168,16 @@ pub fn replace(caller: &Caller, room: &str, event: &str) -> Result<()> {
 }
 
 pub fn changed(node: &str) -> Result<()> {
-    chat::rooms_with(node, MOST_ROOMS)?
-        .iter()
-        .try_for_each(|room| live::room_changed(room))
+    let mut after = String::new();
+    loop {
+        let rooms = chat::rooms_with(node, &after, ROOMS_AT_ONCE)?;
+        rooms.iter().try_for_each(|room| live::room_changed(room))?;
+        match rooms.into_iter().next_back() {
+            Some(last) => after = last,
+            None => return Ok(()),
+        }
+        acloud::db::save()?;
+    }
 }
 
 #[acloud::pages(part)]

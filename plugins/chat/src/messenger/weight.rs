@@ -6,7 +6,7 @@ macro_rules! weighed {
     ($order:literal, $rows:expr) => {
         concat!(
             r#"SELECT q."position", q."at", CASE WHEN row_number() OVER w = 1
-                OR sum(octet_length(q."entry"::text)) OVER w <= 250000 THEN q."entry" END FROM ("#,
+                OR sum(octet_length(q."entry"::text)) OVER w <= 120000 THEN q."entry" END FROM ("#,
             $rows,
             r#") q WINDOW w AS (ORDER BY "#,
             $order,

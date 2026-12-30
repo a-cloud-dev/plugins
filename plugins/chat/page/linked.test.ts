@@ -11,7 +11,7 @@ import { railOf } from './shared/rail.ts'
 
 const room: RoomLine = { id: 'r', name: 'Ben', topic: '', kind: 'direct', listed: false, encrypted: false, invited: false, unread: 0, mentions: 0, starred: false, muted: false, shelf: null, draft: false, carries: true, team: null, general: false, posts: false, entering: false, hidden: false, level: '', mates: [], said: '', by: 'Ben Ode', at: null }
 const frame: Frame = { me: '1', name: 'Ada', rooms: [room], status: { emoji: '', words: '', until: null, presence: '' }, more_rooms: false, shelves: [], due: 0, news: 0, teams: [], ringing: null, calendar: false, sealing: null, has_keys: false, sealed_away: false }
-const head = { id: 'r', topic: '', can_send: true, can_begin: true, led: false, can_invite: false, can_manage: false, notify: 'all', draft: '', drawn: '2026-01-01T00:00:00Z', lookout: false, members: [], bookmarks: [], wishes: [], read_up_to: null, latest: null, flagged: null, tags: [], sealed: null }
+const head = { id: 'r', topic: '', can_send: true, can_begin: true, led: false, can_invite: false, can_manage: false, notify: 'all', draft: '', drawn: '2026-01-01T00:00:00Z', lookout: false, people: 0, members: [], bookmarks: [], wishes: [], read_up_to: null, latest: null, flagged: null, tags: [], sealed: null }
 const file: FileView = { address: '41-7', name: 'Tides.pdf', media_type: 'application/pdf', size: 900, ready: true, node: '41', way: 'https://cloud.example.com/files/search?q=Tides.pdf&open=41', hidden: false }
 const unseen: FileView = { address: '42', name: '', media_type: '', size: 0, ready: false, node: '42', way: '', hidden: true }
 const message = (id: string, carried: FileView): MessageView => ({ id, room: 'r', kind: 'file', person: '2', name: 'Ben Ode', about: '', at: '2026-05-04T09:00:00Z', text: '', mine: false, edited: false, file: carried, reactions: [], replies: 0, thread: null, quote: null, saved: false, pinned: false, to_me: false, level: '', origin: null, sealed: null, change: null, poll: null, cursor: 1, key: '' })
@@ -56,7 +56,7 @@ const saved = { id: '77', name: 'plan.txt', folder: 'Papers', way: 'https://clou
 const own = message('own', { ...file, address: 'b1', name: 'plan.txt', node: null, way: '' })
 
 test('a file of the chat is saved to a folder that is asked for once', async () => {
-  const files = { folder: null, folders: [], messages: [own], sort: 'when', down: true, skip: 0, total: 1 }
+  const files = { folder: null, folders: [], messages: [own], sort: 'when', down: true, skip: 0, total: 1, partly: false }
   const page = await open({ files, messages: [], panel: 'files' }, (asked) => (asked.path === '/files/keep' ? { value: saved } : {}))
   const keep = () => page.fire(page.find('Table'), 'action', { row: 'own', action: 'keep' })
   const kept = () => page.visits.filter((visit) => visit.path === '/files/keep').map((visit) => visit.data)
@@ -77,7 +77,7 @@ test('only what lies in the chat can be saved to Files', () => {
 })
 
 test('the list of files links at once, says who can open it, and takes it back', async () => {
-  const files = { folder: null, folders: [], messages: [own], sort: 'when', down: true, skip: 0, total: 1 }
+  const files = { folder: null, folders: [], messages: [own], sort: 'when', down: true, skip: 0, total: 1, partly: false }
   const page = await open({ files, messages: [], panel: 'files' }, (asked) => (asked.path === '/c/r/say' ? { value: { event: 'e', events: ['e'] } } : {}))
   await page.press(page.find('Button', 'Choose from Files'))
   const picker = page.all('FilePicker').find((one) => one.props.open)
@@ -91,7 +91,7 @@ test('the list of files links at once, says who can open it, and takes it back',
 
 test('a linked file in the list is shared, and an own one becomes a copy', async () => {
   const mine = { ...message('mine', file), mine: true }
-  const files = { folder: null, folders: [], messages: [mine, message('theirs', file), message('unseen', unseen)], sort: 'when', down: true, skip: 0, total: 3 }
+  const files = { folder: null, folders: [], messages: [mine, message('theirs', file), message('unseen', unseen)], sort: 'when', down: true, skip: 0, total: 3, partly: false }
   const page = await open({ files, messages: [], panel: 'files' })
   const rows = rowsOf(files, false, say).map((row) => row.actions?.map((one) => one.id))
   expect(rows).toEqual([['show', 'share', 'copy'], ['show', 'share'], ['show']])
@@ -102,7 +102,7 @@ test('a linked file in the list is shared, and an own one becomes a copy', async
 })
 
 test('the list of files opens a linked file in Files and never names an unseen one', async () => {
-  const files = { folder: null, folders: [], messages, sort: 'when', down: true, skip: 0, total: 2 }
+  const files = { folder: null, folders: [], messages, sort: 'when', down: true, skip: 0, total: 2, partly: false }
   const page = await open({ files, messages: [], panel: 'files' })
   const table = page.find('Table')
   expect(JSON.stringify(table.props.rows[1])).toContain('A file you cannot see')

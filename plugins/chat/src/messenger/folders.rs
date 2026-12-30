@@ -63,15 +63,25 @@ const MEASURED: &str = concat!(
 
 type Measured = (String, Option<String>, String, i64);
 
+#[derive(Default)]
+pub struct Filed {
+    pub entries: Vec<Entry>,
+    pub total: i64,
+    pub is_part: bool,
+}
+
 pub fn filed(
     caller: &Caller,
     room: &str,
     folder: Option<Id>,
     order: &Order<'_>,
     span: &Span,
-) -> Result<(Vec<Entry>, i64)> {
+) -> Result<Filed> {
+    let mut is_part = false;
     let found: Vec<(String, i64)> = if matches!(order.by, "name" | "size") {
-        measured(caller, room, folder, order, span)?
+        let found;
+        (found, is_part) = measured(caller, room, folder, order, span)?;
+        found
     } else {
         acloud::db::statement(TURNED)
             .bind(caller.id.clone())
@@ -85,7 +95,11 @@ pub fn filed(
     };
     let total = found.first().map_or(0, |(_, total)| *total);
     let ids: Vec<String> = found.into_iter().map(|(event, _)| event).collect();
-    Ok((in_turn(caller, &ids)?, total))
+    Ok(Filed {
+        entries: in_turn(caller, &ids)?,
+        total,
+        is_part,
+    })
 }
 
 fn measured(
@@ -94,7 +108,7 @@ fn measured(
     folder: Option<Id>,
     order: &Order<'_>,
     span: &Span,
-) -> Result<Vec<(String, i64)>> {
+) -> Result<(Vec<(String, i64)>, bool)> {
     let rows: Vec<Measured> = acloud::db::statement(MEASURED)
         .bind(caller.id.clone())
         .bind(room.to_owned())
@@ -102,8 +116,9 @@ fn measured(
         .bind(MOST_SORTED)
         .rows()?;
     let total = i64::try_from(rows.len()).map_err(Error::internal)?;
-    let nodes = rows.iter().filter_map(|(_, node, ..)| node.as_ref());
-    let known = linked::known(nodes.take(MOST_ASKED))?;
+    let nodes: Vec<&String> = rows.iter().filter_map(|row| row.1.as_ref()).collect();
+    let is_part = total == MOST_SORTED || nodes.len() > MOST_ASKED;
+    let known = linked::known(nodes.into_iter().take(MOST_ASKED))?;
     let (mut seen, hidden): (Vec<Measured>, Vec<Measured>) = rows
         .into_iter()
         .map(|row| known.measured(row))
@@ -121,7 +136,7 @@ fn measured(
         .map(|(event, ..)| (event, total));
     let skip = usize::try_from(span.skip).unwrap_or_default();
     let limit = usize::try_from(span.limit).unwrap_or_default();
-    Ok(all.skip(skip).take(limit).collect())
+    Ok((all.skip(skip).take(limit).collect(), is_part))
 }
 
 fn sorting(caller: &Caller, room: &str) -> Result<Access> {

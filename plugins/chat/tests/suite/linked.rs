@@ -207,6 +207,29 @@ fn a_change_in_files_reaches_the_open_chats_that_link_the_file() {
 }
 
 #[test]
+fn a_change_in_files_reaches_every_chat_that_links_the_file_however_many() {
+    let mut office = Office::start();
+    let file = file_of(&mut office, "ada", NAME);
+    link(&mut office, &file, "");
+    let copied = office.app.run(|| {
+        acloud::db::statement(
+            r#"INSERT INTO "said" ("position", "event", "room", "person", "kind", "emote", "text", "node", "shown", "replies", "edited", "redacted", "at")
+                SELECT 1, 'link-' || n, 'far-' || n, "person", 'message', false, '', "node", true, 0, false, false, now()
+                FROM "said", (SELECT jsonb_array_elements_text($1::jsonb) AS n) numbers WHERE "node" IS NOT NULL"#,
+        )
+        .bind(acloud::prelude::Json((1..=1300).collect::<Vec<i64>>()))
+        .execute()
+    });
+    assert_eq!(copied.expect("the statement runs"), 1300);
+    office.app.stand_ins().changes.clear();
+    office.app.stand_ins().write_file(&file, b"%PDF-1.7 new");
+    office.app.deliver_file_events().expect("heard");
+    let heard = office.app.stand_ins().changes.clone();
+    let rooms = heard.iter().filter(|one| one.kind == "room").count();
+    assert_eq!(rooms, 1301);
+}
+
+#[test]
 fn only_who_sent_a_link_replaces_it_by_a_copy_that_everybody_can_open() {
     let mut office = Office::start();
     let file = file_of(&mut office, "ada", NAME);

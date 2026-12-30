@@ -257,6 +257,19 @@ fn line(room: Room, own: &Own) -> RoomLine {
 
 pub fn rooms(caller: &Caller, teams: &[TeamLine]) -> Result<(Vec<RoomLine>, bool)> {
     let (found, more) = every_room(caller)?;
+    Ok((lines(caller, teams, found)?, more))
+}
+
+pub fn line_of(caller: &Caller, frame: &Frame, room: &str) -> Result<Option<RoomLine>> {
+    let known = frame.rooms.iter().find(|line| line.id == room).cloned();
+    if known.is_some() || !frame.more_rooms {
+        return Ok(known);
+    }
+    let found = chat::summaries(caller, &[room.to_owned()])?;
+    Ok(lines(caller, &frame.teams, found)?.pop())
+}
+
+fn lines(caller: &Caller, teams: &[TeamLine], found: Vec<Room>) -> Result<Vec<RoomLine>> {
     let mut own = own(&caller.id)?;
     own.teams = teams.iter().map(|team| team.id).collect();
     own.meetings = Meeting::query()
@@ -279,7 +292,7 @@ pub fn rooms(caller: &Caller, teams: &[TeamLine]) -> Result<(Vec<RoomLine>, bool
     own.levels = urgency::of_events(&latest)?;
     let mut lines: Vec<RoomLine> = found.into_iter().map(|room| line(room, &own)).collect();
     company::fill(caller, &mut lines)?;
-    Ok((lines, more))
+    Ok(lines)
 }
 
 pub fn frame(caller: &Caller) -> Result<Frame> {

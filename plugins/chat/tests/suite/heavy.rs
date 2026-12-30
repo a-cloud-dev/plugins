@@ -38,6 +38,24 @@ impl Office {
         );
     }
 
+    fn in_many_chats(&mut self) {
+        let topic = "Boats and ropes ".repeat(120);
+        self.does_sql(
+        r#"INSERT INTO "conversation" ("room", "kind", "name", "topic", "encrypted", "past", "led", "shut", "person", "made_at", "last", "heard", "key")
+            SELECT 'many' || n, 'room', 'Chat ' || n, $1, false, true, false, false, 'ada', now(), 1, now(), 'many' || n
+            FROM (SELECT jsonb_array_elements_text($2::jsonb)::bigint AS n) numbers"#,
+        &topic,
+        1200,
+    );
+        self.does_sql(
+        r#"INSERT INTO "membership" ("room", "person", "name", "state", "power", "position", "since", "read", "notify")
+            SELECT 'many' || n, 'ada', $1, 'join', 100, 1, 0, 0, 'everything'
+            FROM (SELECT jsonb_array_elements_text($2::jsonb)::bigint AS n) numbers"#,
+        "ada",
+        1200,
+    );
+    }
+
     fn longest(&mut self) {
         self.does_sql(
             r#"UPDATE "said" SET "text" = $1 WHERE "kind" = 'message' AND $2::jsonb IS NOT NULL
@@ -127,21 +145,7 @@ fn long_messages_are_pinned_saved_quoted_found_and_answered() {
 #[test]
 fn a_person_with_many_chats_with_long_topics_sees_the_list() {
     let mut office = Office::start();
-    let topic = "Boats and ropes ".repeat(120);
-    office.does_sql(
-        r#"INSERT INTO "conversation" ("room", "kind", "name", "topic", "encrypted", "past", "led", "shut", "person", "made_at", "last", "heard", "key")
-            SELECT 'many' || n, 'room', 'Chat ' || n, $1, false, true, false, false, 'ada', now(), 1, now(), 'many' || n
-            FROM (SELECT jsonb_array_elements_text($2::jsonb)::bigint AS n) numbers"#,
-        &topic,
-        1200,
-    );
-    office.does_sql(
-        r#"INSERT INTO "membership" ("room", "person", "name", "state", "power", "position", "since", "read", "notify")
-            SELECT 'many' || n, 'ada', $1, 'join', 100, 1, 0, 0, 'everything'
-            FROM (SELECT jsonb_array_elements_text($2::jsonb)::bigint AS n) numbers"#,
-        "ada",
-        1200,
-    );
+    office.in_many_chats();
     let shown = office.props("/");
     assert_eq!(shown["frame"]["rooms"].as_array().map(Vec::len), Some(500));
     office.post("/here", json!({"active": true}));
@@ -209,4 +213,67 @@ fn many_heavy_chats_reach_other_programs_in_one_answer_that_fits() {
         room["timeline"]["limited"] == true && room["timeline"]["prev_batch"].is_string()
     };
     assert!(joined.values().any(is_open));
+}
+
+#[test]
+fn a_page_with_everything_at_its_largest_still_fits_into_one_answer() {
+    let mut office = Office::start();
+    let words = "Möwen \"über\" dem Kai\n".repeat(170);
+    office.filled_with(700, &words);
+    office.in_many_chats();
+    office.does_sql(
+        r#"UPDATE "said" SET "root" = 'old-600', "shown" = false WHERE "position" BETWEEN 1200 AND 1400
+            AND $1 <> '' AND $2::jsonb IS NOT NULL"#,
+        "yes",
+        1,
+    );
+    office.does_sql(
+        r#"UPDATE "said" SET "quoted" = 'old-' || ("position" - 1200) WHERE "position" > 1450
+            AND $1 <> '' AND $2::jsonb IS NOT NULL"#,
+        "yes",
+        1,
+    );
+    office.does_sql(
+        r#"INSERT INTO "membership" ("room", "person", "name", "state", "power", "position", "since", "read", "notify")
+            SELECT "room", 'mate-' || n, $1 || n, 'join', 0, 1, 0, 0, 'everything'
+            FROM "conversation", (SELECT jsonb_array_elements_text($2::jsonb)::bigint AS n) numbers
+            WHERE "name" = 'harbour'"#,
+        "Somebody with a name of usual length ",
+        2000,
+    );
+    for number in 1..=100 {
+        office.does("pin", json!({"event": format!("old-{number}"), "on": true}));
+    }
+    let path = format!("/c/{}?thread=old-600&pages=5", office.harbour);
+    let shown = office.props(&path);
+    let parts = ["frame", "messages", "thread", "pins", "head"];
+    let sizes = parts.map(|part| (part, shown[part].to_string().len()));
+    assert!(shown.to_string().len() < 900_000, "{sizes:?}");
+    assert_eq!(shown["pins"].as_array().map(Vec::len), Some(100));
+    assert_eq!(shown["head"]["people"], 2002);
+    let members = shown["head"]["members"].as_array().expect("members");
+    assert_eq!(members.len(), 500);
+    assert!(members.iter().any(|member| member["person"] == "ada"));
+}
+
+#[test]
+fn sorting_by_name_says_when_it_covers_only_the_newest_files() {
+    let mut office = Office::start();
+    office.filled_with(1100, "A plan");
+    office.does_sql(
+r#"UPDATE "said" SET "node" = $1 || "position" WHERE "event" LIKE 'old-%' AND $2::jsonb IS NOT NULL"#,
+        "far-",
+        1,
+    );
+    let path = format!("/c/{}?panel=files", office.harbour);
+    let by_time = office.props(&path)["files"].clone();
+    assert_eq!(
+        (&by_time["total"], &by_time["partly"]),
+        (&json!(1100), &json!(false))
+    );
+    let by_name = office.props(&format!("{path}&sort=name"))["files"].clone();
+    assert_eq!(
+        (&by_name["total"], &by_name["partly"]),
+        (&json!(1000), &json!(true))
+    );
 }

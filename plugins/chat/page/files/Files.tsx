@@ -65,6 +65,7 @@ export function Files({ data, files, act, onWish, onKey }: Props) {
           <>
             {mayAdd ? <Row gap={2} wrap>{field}{shelf ? null : <Button onPress={() => onKey('folder', '')}>{t('folder.new')}</Button>}</Row> : null}
             {isNarrow && files.sort !== 'when' ? <Row><Button variant="quiet" onPress={() => does.show({ sort: 'when', down: 'true' })}>{t('files.newest')}</Button></Row> : null}
+            {files.partly ? <Text tone="muted">{t('files.partly')}</Text> : null}
             <Table
               label={t('tabs.files')}
               columns={columnsOf(t, isNarrow)}

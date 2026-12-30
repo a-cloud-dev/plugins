@@ -61,7 +61,7 @@ macro_rules! rooms {
 }
 
 const LISTED: &str = rooms!(
-    r#"left(t."topic", 200)"#,
+    r#"left(t."topic", 90)"#,
     r#"AND (t."heard", t."room") < ($2, $3) ORDER BY t."heard" DESC, t."room" DESC LIMIT $4"#
 );
 const CHOSEN: &str = rooms!(

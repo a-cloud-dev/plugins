@@ -166,7 +166,7 @@ mod pages {
 
     use super::{Channels, Home, Later, Search, newest, opened};
     use crate::context::caller;
-    use crate::frame::frame;
+    use crate::frame::{frame, line_of};
     use crate::live::with_inbox;
     use crate::room::Place;
     use crate::{beginning, channels, search, shelf};
@@ -202,7 +202,7 @@ mod pages {
     fn talk(room: String, place: Query<Place>) -> Result<Answer> {
         let caller = caller()?;
         let frame = frame(&caller)?;
-        let line = frame.rooms.iter().find(|line| line.id == room).cloned();
+        let line = line_of(&caller, &frame, &room)?;
         let line = line.ok_or_else(Error::not_found)?;
         if line.invited {
             let answer = show(&super::invitation(frame, line))?;

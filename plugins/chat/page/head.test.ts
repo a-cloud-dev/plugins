@@ -8,8 +8,8 @@ const member = (person: string, name: string): MemberView => JSON.parse(JSON.str
 const room: RoomLine = { id: 'r', name: 'Festival', topic: 'Lights and boats', kind: 'group', listed: false, encrypted: false, invited: false, unread: 0, mentions: 0, starred: false, muted: false, shelf: null, draft: false, carries: false, team: null, general: false, posts: false, entering: false, hidden: false, level: '', mates: [{ name: 'Ben', presence: 'busy' }], said: '', by: '', at: null }
 const frame: Frame = { me: '1', name: 'Ada', rooms: [room], status, more_rooms: false, shelves: [], due: 0, news: 0, teams: [], ringing: null, calendar: false, sealing: null, has_keys: false, sealed_away: false }
 const PLAN = 'https://example.org/plan'
-const head: RoomHead = { id: 'r', topic: 'Lights and boats', can_send: true, can_begin: true, led: false, can_invite: false, can_manage: false, notify: 'all', draft: '', drawn: '2026-01-01T00:00:00Z', lookout: false, members: [member('1', 'Ada'), member('2', 'Ben'), member('3', 'Cleo')], bookmarks: [{ id: 1, title: 'Plan', address: PLAN }], wishes: [], read_up_to: null, latest: null, flagged: null, tags: [], sealed: null }
-const files = { folder: null, folders: [], messages: [], sort: 'when', down: true, skip: 0, total: 0 }
+const head: RoomHead = { id: 'r', topic: 'Lights and boats', can_send: true, can_begin: true, led: false, can_invite: false, can_manage: false, notify: 'all', draft: '', drawn: '2026-01-01T00:00:00Z', lookout: false, people: 3, members: [member('1', 'Ada'), member('2', 'Ben'), member('3', 'Cleo')], bookmarks: [{ id: 1, title: 'Plan', address: PLAN }], wishes: [], read_up_to: null, latest: null, flagged: null, tags: [], sealed: null }
+const files = { folder: null, folders: [], messages: [], sort: 'when', down: true, skip: 0, total: 0, partly: false }
 
 const pages = (count: number) => Array.from({ length: count }, (_, at) => ({ id: at + 1, title: `Plan ${at + 1} of the harbour`, address: `${PLAN}/${at + 1}` }))
 const call = { id: 1, video: false, started_at: '2026-01-01T00:00:00Z', seats: [{ person: '2', name: 'Ben', here: true }] }
@@ -48,6 +48,12 @@ test('name, faces and tabs are one line on a wide screen, a phone keeps the name
 test('beside the tools stands how the other person is, never a topic that takes the room of the name', async () => {
   const page = await open(null)
   expect(JSON.stringify(page.all('Text').map((one) => one.children))).not.toContain('Lights and boats')
+})
+
+test('a large chat tells how many are in it and that the list is a part', async () => {
+  const page = await open('members', false, { head: { ...head, people: 2002 } })
+  expect(page.all('IconButton').find((one) => one.props.icon === 'people')?.props.count).toBe(2002)
+  expect(JSON.stringify(page.all('Text').map((one) => one.children))).toContain('3 of 2002')
 })
 
 test('faces and added pages stand beside the tabs', async () => {

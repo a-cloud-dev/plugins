@@ -1,6 +1,7 @@
+use std::cmp::Reverse;
 use std::collections::HashMap;
 
-use crate::messenger::{self as chat, Details, Entry, Notify, Position, Timeline};
+use crate::messenger::{self as chat, Details, Entry, Member, Notify, Position, Timeline};
 use acloud::prelude::*;
 
 use crate::context::{Caller, shortened};
@@ -13,7 +14,11 @@ use crate::tags::{self, TagLine};
 const PER_VIEW: u32 = 50;
 const PER_THREAD: u32 = 100;
 const LONGEST_PIN: usize = 2000;
-const HEAVIEST: usize = 200_000;
+const LETTERS_OF_PINS: usize = 50_000;
+const HEAVIEST: usize = 120_000;
+const WEIGHT_OF_A_MESSAGE: usize = 600;
+const MOST_MEMBERS: usize = 500;
+const MOST_SEEN: usize = 300;
 const MOST_PAGES: u8 = 5;
 
 #[data]
@@ -78,6 +83,7 @@ pub struct RoomHead {
     pub draft: String,
     pub drawn: Timestamp,
     pub lookout: bool,
+    pub people: usize,
     pub members: Vec<MemberView>,
     pub bookmarks: Vec<BookmarkView>,
     pub wishes: Vec<WishView>,
@@ -119,6 +125,7 @@ impl RoomHead {
             draft: String::new(),
             drawn: Timestamp::now(),
             lookout: false,
+            people: 0,
             members: Vec::new(),
             bookmarks: Vec::new(),
             wishes: Vec::new(),
@@ -139,16 +146,17 @@ pub fn role_of(power: i32) -> &'static str {
     }
 }
 
-fn members(details: &Details) -> Result<Vec<MemberView>> {
-    let ids: Vec<String> = details
-        .members
-        .iter()
-        .map(|member| member.person.clone())
-        .collect();
+fn members(me: &str, details: &Details) -> Result<Vec<MemberView>> {
+    let mut first: Vec<&Member> = details.members.iter().collect();
+    first.sort_by_cached_key(|member| {
+        let turn = (member.person != me, Reverse(member.power));
+        (turn, member.name.to_lowercase())
+    });
+    first.truncate(MOST_MEMBERS);
+    let ids: Vec<String> = first.iter().map(|member| member.person.clone()).collect();
     let mut known = statuses(&ids)?;
-    let mut found: Vec<MemberView> = details
-        .members
-        .iter()
+    let mut found: Vec<MemberView> = first
+        .into_iter()
         .map(|member| {
             let person = member.person.clone();
             MemberView {
@@ -224,9 +232,9 @@ fn thread(
     })
 }
 
-fn brief(mut entry: Entry) -> Entry {
+pub fn brief(mut entry: Entry, letters: usize) -> Entry {
     if entry.kind != "encrypted" {
-        entry.text = shortened(&entry.text, LONGEST_PIN);
+        entry.text = shortened(&entry.text, letters);
     }
     entry
 }
@@ -236,7 +244,8 @@ fn pinned(caller: &Caller, room: &str, around: &Around) -> Result<Vec<MessageVie
     if ids.is_empty() {
         return Ok(Vec::new());
     }
-    let mut found = chat::named(caller, &ids, brief)?;
+    let letters = LONGEST_PIN.min(LETTERS_OF_PINS / ids.len());
+    let mut found = chat::named(caller, &ids, |entry| brief(entry, letters))?;
     found.retain(|entry| entry.room == room && !entry.redacted);
     found.sort_by_key(|entry| ids.iter().position(|id| *id == entry.id));
     Ok(found
@@ -278,7 +287,8 @@ fn head(caller: &Caller, details: &Details, draft: String) -> Result<RoomHead> {
         draft,
         drawn: Timestamp::now(),
         lookout: crate::lookout::is_on(&caller.id, room)?,
-        members: members(details)?,
+        people: details.members.iter().filter(|one| one.is_inside()).count(),
+        members: members(&caller.id, details)?,
         bookmarks: bookmarks
             .into_iter()
             .map(|mark| BookmarkView {
@@ -314,7 +324,11 @@ fn drafts(me: &str, room: &str) -> Result<HashMap<String, String>> {
 fn read(caller: &Caller, room: &str, place: &Place) -> Result<Timeline> {
     let mut line = chat::read(caller, room, None, &position(place), PER_VIEW)?;
     for _ in 1..place.pages.unwrap_or(1).min(MOST_PAGES) {
-        let weight: usize = line.events.iter().map(|entry| entry.text.len()).sum();
+        let weight: usize = line
+            .events
+            .iter()
+            .map(|entry| entry.text.len() + WEIGHT_OF_A_MESSAGE)
+            .sum();
         let Some(earlier) = line.previous.take_if(|_| weight < HEAVIEST) else {
             break;
         };
@@ -333,7 +347,7 @@ pub fn open(caller: &Caller, room: &str, place: &Place) -> Result<Opened> {
     let mut drafts = drafts(&caller.id, room)?;
     let line = read(caller, room, place)?;
     around.quoted = quotes(caller, &line.events)?;
-    let messages = line
+    let messages: Vec<MessageView> = line
         .events
         .into_iter()
         .map(|entry| shown(entry, &around))
@@ -347,12 +361,14 @@ pub fn open(caller: &Caller, room: &str, place: &Place) -> Result<Opened> {
         .receipts
         .iter()
         .filter(|receipt| receipt.person != caller.id)
+        .filter(|receipt| messages.iter().any(|message| message.id == receipt.event))
         .filter_map(|receipt| {
             Some(Seen {
                 name: around.names.get(&receipt.person)?.clone(),
                 event: receipt.event.clone(),
             })
         })
+        .take(MOST_SEEN)
         .collect();
     let typing = details
         .typing

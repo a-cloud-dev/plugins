@@ -85,7 +85,7 @@ function talkOf(data: Talk, t: Say): TalkData {
     people: joined.map((member) => member.name).slice(0, 500),
     others: room.posts ? othersOf(frame, room.id) : [],
     tags: head.tags,
-    joined: joined.length,
+    joined: head.people,
     alone: isOwn(room, frame.name),
     channels: frame.rooms.filter(isChannel).map((one) => one.name).slice(0, 300),
     shut: frame.teams.some((team) => team.id === room.team && team.shut),
