@@ -2,11 +2,12 @@ import type { SurfaceArea } from '@a-cloud/ui/surface'
 import type { AnswersView, BookmarkView, CallLine, MessageView, NoticeLine, Quote, Ringing, SealedRoom, Talk } from '../../page/generated.ts'
 import type { Begins } from '../../page/shared/beginning.ts'
 import { RELAYED } from './keys.ts'
+import type { Chosen } from '../../page/room/Choosing.tsx'
 import type { Current, Part } from '../../page/room/Area.tsx'
 import type { Sealed } from '../sealed/useSealed.ts'
 import type { Rail } from '../../page/shared/rail.ts'
 
-type SharedWish = 'remind' | 'forward'
+type SharedWish = 'remind' | 'forward' | 'keep'
 export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'thread' | 'seen' | 'typing' | 'panel' | 'meeting' | 'list'> & {
   room: string
   title: string
@@ -54,7 +55,7 @@ export const NOTHING: TalkData = {
 export type Answer = { ok: boolean; value: { event: string | null; go: string | null; note: string | null; events?: string[] } | null; reason: string }
 export type Pending = { key: string; text: string; files: number; failed: string; thread: string | null; quote: string | null; level: string; event: string; again: () => void }
 
-type Told = string | null | Record<string, string | number | null>
+type Told = string | null | Record<string, string | number | null> | Record<string, string | number>[]
 
 export type Link = {
   data: TalkData
@@ -89,6 +90,7 @@ export function callsOf(surface: SurfaceArea<DeskData>): Link['call'] {
   const waiting = new Map<number, (answer: Answer) => void>()
   surface.onMessage(({ type, data }) => {
     if (type === 'do') dispatchEvent(new CustomEvent(RELAYED, { detail: data }))
+    if (type === 'chosen') dispatchEvent(new CustomEvent(PICKED, { detail: data }))
     if (type !== 'answer') return
     const { id, ...answer } = data as unknown as Answer & { id: number }
     waiting.get(id)?.(answer)
@@ -101,6 +103,9 @@ export function callsOf(surface: SurfaceArea<DeskData>): Link['call'] {
       surface.send('call', { id: count, path, input: input as Record<string, string>, files })
     })
 }
+
+export const PICKED = 'picked'
+export type PickedFile = Chosen
 
 export const newKey = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
 

@@ -17,6 +17,7 @@ fn round<'a>(turn: &'a Turn<'_>, limit: u32) -> Round<'a> {
         server: turn.server,
         me: turn.me,
         filter: Filter { limit, lazy: true },
+        purse: &turn.purse,
     }
 }
 
@@ -100,11 +101,13 @@ fn joined(turn: &Turn, room: &Room, view: &View, sent: Option<&Sent>) -> Answere
             .filter(|one| one.standing == standing)
             .count()
     };
+    let timeline = events::events(&place, &slice.said);
+    turn.purse.spend(&timeline);
     let mut told = json!({
         "initial": sent.is_none(),
         "is_dm": room.direct,
         "required_state": facts(turn, &place, view, (&slice, whole)),
-        "timeline": events::events(&place, &slice.said),
+        "timeline": timeline,
         "limited": slice.limited,
         "num_live": seen.map_or(0, |_| slice.said.len()),
         "joined_count": count(Standing::Joined),
@@ -118,8 +121,8 @@ fn joined(turn: &Turn, room: &Room, view: &View, sent: Option<&Sent>) -> Answere
     } else {
         told["name"] = json!(room.name);
     }
-    if let Some(first) = slice.said.first() {
-        told["prev_batch"] = json!(boundary(first.position));
+    if let Some(from) = slice.start(room) {
+        told["prev_batch"] = json!(boundary(from));
     }
     if is_wider {
         told["expanded_timeline"] = json!(true);

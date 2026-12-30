@@ -9,7 +9,6 @@ pub use stage::{Order, Pass, carry_out, hush, is_there as has_sound, pass};
 
 use crate::messenger as chat;
 use acloud::prelude::*;
-use acloud::sharing::Grantee;
 
 use crate::context::Caller;
 use crate::live;
@@ -84,12 +83,8 @@ fn begin(caller: &Caller, room: &str, video: bool) -> Result<Call> {
 }
 
 fn ring(caller: &Caller, room: &str, call: &Call, others: &[(String, String)]) -> Result<()> {
-    let resource = call.resource();
-    resource.register()?;
-    for (person, _) in others {
-        resource.share(&Grantee::User(person.clone()), &["view"])?;
-    }
     let people: Vec<String> = others.iter().map(|(person, _)| person.clone()).collect();
+    chat::hang(caller, &call.resource(), &people)?;
     for (person, name) in others {
         Seat::insert(NewSeat {
             call: call.id,
@@ -112,6 +107,8 @@ fn ring(caller: &Caller, room: &str, call: &Call, others: &[(String, String)]) -
             words: "",
         },
     )?;
+    bell::wait(call)?;
+    chat::even_out_in(caller, room, &call.resource())?;
     bell::ring(caller, room, call, &people)
 }
 

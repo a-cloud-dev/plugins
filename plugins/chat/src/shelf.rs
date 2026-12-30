@@ -40,9 +40,9 @@ pub fn own(caller: &Caller, id: Id) -> Result<Saved> {
     Ok(saved)
 }
 
-fn keep(row: NewSaved) -> Result<Saved> {
+fn keep(caller: &Caller, row: NewSaved) -> Result<Saved> {
     let saved = Saved::insert(row)?;
-    saved.resource().register()?;
+    chat::hang(caller, &saved.resource(), &[])?;
     Ok(saved)
 }
 
@@ -52,7 +52,7 @@ pub fn save(caller: &Caller, room: &str, event: &str, on: bool) -> Result<()> {
         .filter(Saved::EVENT.eq(event))
         .first()?;
     match (found, on) {
-        (Some(saved), false) => forget(saved)?,
+        (Some(saved), false) => forget(caller, saved)?,
         (Some(saved), true) => {
             Saved {
                 state: "open".to_owned(),
@@ -72,7 +72,7 @@ fn fresh(caller: &Caller, room: &str, event: &str) -> Result<Saved> {
         .into_iter()
         .find(|entry| entry.room == room && !entry.redacted)
         .ok_or_else(Error::not_found)?;
-    keep(NewSaved {
+    let row = NewSaved {
         person: caller.id.clone(),
         room: room.to_owned(),
         event: event.to_owned(),
@@ -80,20 +80,21 @@ fn fresh(caller: &Caller, room: &str, event: &str) -> Result<Saved> {
         state: "open".to_owned(),
         remind_at: None,
         created_at: Timestamp::now(),
-    })
+    };
+    keep(caller, row)
 }
 
-fn forget(saved: Saved) -> Result<()> {
+fn forget(caller: &Caller, saved: Saved) -> Result<()> {
     work::REMIND.cancel(&saved.id.to_string())?;
     withdraw(&saved)?;
-    saved.resource().unregister()?;
+    chat::take_down(caller, &saved.resource())?;
     Saved::delete(saved.id)
 }
 
 pub fn drop_saved(caller: &Caller, id: Id) -> Result<()> {
     let saved = own(caller, id)?;
     let room = saved.room.clone();
-    forget(saved)?;
+    forget(caller, saved)?;
     live::inbox_changed(&caller.id)?;
     if room.is_empty() {
         return Ok(());
@@ -168,7 +169,7 @@ pub fn remind(caller: &Caller, wanted: &WantedReminder) -> Result<()> {
     if known > 0 {
         return Ok(());
     }
-    let saved = keep(NewSaved {
+    let row = NewSaved {
         person: caller.id.clone(),
         room: String::new(),
         event,
@@ -176,7 +177,8 @@ pub fn remind(caller: &Caller, wanted: &WantedReminder) -> Result<()> {
         state: "open".to_owned(),
         remind_at: None,
         created_at: Timestamp::now(),
-    })?;
+    };
+    let saved = keep(caller, row)?;
     plan(saved, wanted.at)?;
     live::inbox_changed(&caller.id)
 }

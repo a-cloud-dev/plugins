@@ -3,15 +3,20 @@ use std::collections::HashMap;
 use crate::messenger::{self as chat, Details, Entry, Notify, Position, Timeline};
 use acloud::prelude::*;
 
-use crate::context::Caller;
-use crate::frame::{Status, statuses};
+use crate::context::{Caller, shortened, within};
 use crate::messages::{Around, MessageView, Quote, quote_of, shown};
+use crate::roster::{MemberView, members};
 use crate::sealing::{self, SealedRoom};
 use crate::tables::{Bookmark, Draft, Follow, Placement};
 use crate::tags::{self, TagLine};
 
 const PER_VIEW: u32 = 50;
 const PER_THREAD: u32 = 100;
+const LONGEST_PIN: usize = 2000;
+const BYTES_OF_PINS: usize = 50_000;
+const HEAVIEST: usize = 120_000;
+const WEIGHT_OF_A_MESSAGE: usize = 600;
+const MOST_SEEN: usize = 300;
 const MOST_PAGES: u8 = 5;
 
 #[data]
@@ -29,16 +34,7 @@ pub struct Place {
     pub sort: Option<String>,
     pub down: Option<bool>,
     pub skip: Option<i64>,
-}
-
-#[data]
-#[derive(Clone)]
-pub struct MemberView {
-    pub person: String,
-    pub name: String,
-    pub role: String,
-    pub membership: String,
-    pub status: Status,
+    pub find: Option<String>,
 }
 
 #[data]
@@ -76,6 +72,7 @@ pub struct RoomHead {
     pub draft: String,
     pub drawn: Timestamp,
     pub lookout: bool,
+    pub people: usize,
     pub members: Vec<MemberView>,
     pub bookmarks: Vec<BookmarkView>,
     pub wishes: Vec<WishView>,
@@ -117,6 +114,7 @@ impl RoomHead {
             draft: String::new(),
             drawn: Timestamp::now(),
             lookout: false,
+            people: 0,
             members: Vec::new(),
             bookmarks: Vec::new(),
             wishes: Vec::new(),
@@ -135,31 +133,6 @@ pub fn role_of(power: i32) -> &'static str {
         50..=99 => "moderator",
         _ => "member",
     }
-}
-
-fn members(details: &Details) -> Result<Vec<MemberView>> {
-    let ids: Vec<String> = details
-        .members
-        .iter()
-        .map(|member| member.person.clone())
-        .collect();
-    let mut known = statuses(&ids)?;
-    let mut found: Vec<MemberView> = details
-        .members
-        .iter()
-        .map(|member| {
-            let person = member.person.clone();
-            MemberView {
-                status: known.remove(&person).unwrap_or_default(),
-                person,
-                name: member.name.clone(),
-                role: role_of(member.power).to_owned(),
-                membership: member.membership.clone(),
-            }
-        })
-        .collect();
-    found.sort_by_key(|member| member.name.to_lowercase());
-    Ok(found)
 }
 
 fn position(place: &Place) -> Position {
@@ -222,12 +195,20 @@ fn thread(
     })
 }
 
+pub fn brief(mut entry: Entry, bytes: usize) -> Entry {
+    if entry.kind != "encrypted" {
+        entry.text = within(&shortened(&entry.text, bytes), bytes);
+    }
+    entry
+}
+
 fn pinned(caller: &Caller, room: &str, around: &Around) -> Result<Vec<MessageView>> {
     let ids: Vec<String> = around.pinned.iter().take(100).cloned().collect();
     if ids.is_empty() {
         return Ok(Vec::new());
     }
-    let mut found: Vec<Entry> = chat::events(caller, &ids)?;
+    let bytes = LONGEST_PIN.min(BYTES_OF_PINS / ids.len());
+    let mut found = chat::named(caller, &ids, |entry| brief(entry, bytes))?;
     found.retain(|entry| entry.room == room && !entry.redacted);
     found.sort_by_key(|entry| ids.iter().position(|id| *id == entry.id));
     Ok(found
@@ -269,7 +250,8 @@ fn head(caller: &Caller, details: &Details, draft: String) -> Result<RoomHead> {
         draft,
         drawn: Timestamp::now(),
         lookout: crate::lookout::is_on(&caller.id, room)?,
-        members: members(details)?,
+        people: details.members.len(),
+        members: members(&caller.id, details)?,
         bookmarks: bookmarks
             .into_iter()
             .map(|mark| BookmarkView {
@@ -305,7 +287,12 @@ fn drafts(me: &str, room: &str) -> Result<HashMap<String, String>> {
 fn read(caller: &Caller, room: &str, place: &Place) -> Result<Timeline> {
     let mut line = chat::read(caller, room, None, &position(place), PER_VIEW)?;
     for _ in 1..place.pages.unwrap_or(1).min(MOST_PAGES) {
-        let Some(earlier) = line.previous.take() else {
+        let weight: usize = line
+            .events
+            .iter()
+            .map(|entry| entry.text.len() + WEIGHT_OF_A_MESSAGE)
+            .sum();
+        let Some(earlier) = line.previous.take_if(|_| weight < HEAVIEST) else {
             break;
         };
         let mut more = chat::read(caller, room, None, &Position::Before(earlier), PER_VIEW)?;
@@ -323,7 +310,7 @@ pub fn open(caller: &Caller, room: &str, place: &Place) -> Result<Opened> {
     let mut drafts = drafts(&caller.id, room)?;
     let line = read(caller, room, place)?;
     around.quoted = quotes(caller, &line.events)?;
-    let messages = line
+    let messages: Vec<MessageView> = line
         .events
         .into_iter()
         .map(|entry| shown(entry, &around))
@@ -337,12 +324,14 @@ pub fn open(caller: &Caller, room: &str, place: &Place) -> Result<Opened> {
         .receipts
         .iter()
         .filter(|receipt| receipt.person != caller.id)
+        .filter(|receipt| messages.iter().any(|message| message.id == receipt.event))
         .filter_map(|receipt| {
             Some(Seen {
                 name: around.names.get(&receipt.person)?.clone(),
                 event: receipt.event.clone(),
             })
         })
+        .take(MOST_SEEN)
         .collect();
     let typing = details
         .typing
