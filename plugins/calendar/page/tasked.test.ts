@@ -125,8 +125,8 @@ test('the done tasks are deleted in turns, and undo brings back exactly what was
   expect(sent(page, 'post', '/tasks/clear')).toHaveLength(2)
   await page.fire(page.find('Toast'), 'action', null)
   expect(sent(page, 'post', '/tasks/unclear')).toEqual([
-    { calendarId: 'work', gone: ['x'], freed: [] },
     { calendarId: 'work', gone: ['y'], freed: [{ uid: 'm', parent: 'y' }] },
+    { calendarId: 'work', gone: ['x'], freed: [] },
   ])
 })
 
@@ -182,7 +182,7 @@ test('the undo of a deleted task brings back all the server says it took, in tur
   await page.fire(row(page, 'Apples'), 'action', 'delete')
   await page.fire(page.find('Toast'), 'action', null)
   const turns = sent(page, 'post', '/tasks/unclear') as { gone: string[] }[]
-  expect(turns.flatMap((turn) => turn.gone)).toEqual(gone)
+  expect(turns.toReversed().flatMap((turn) => turn.gone)).toEqual(gone)
   expect(turns).toHaveLength(2)
   expect(page.all('Toast').at(-1)?.props.message).toBe('Some tasks were changed meanwhile and stayed as they are.')
 })

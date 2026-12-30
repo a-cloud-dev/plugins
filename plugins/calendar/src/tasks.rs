@@ -3,7 +3,7 @@ use acloud::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::ical::{self, Task, Wish};
-use crate::provider::{self, Batch, Key, Stored};
+use crate::provider::{self, Access, Batch, Key, Stored};
 use crate::room::{self, Room};
 use crate::store;
 
@@ -67,7 +67,11 @@ impl Shown {
 }
 
 pub fn list() -> Result<Vec<Shown>> {
-    let held = store::tasks(&provider::all()?)?.into_iter();
+    listed(&provider::all()?)
+}
+
+pub fn listed(all: &[Access]) -> Result<Vec<Shown>> {
+    let held = store::tasks(all)?.into_iter();
     let shown = held.filter_map(|one| Shown::of(one.calendar, one.uid, &one.data));
     let mut room = Room::of(room::TASKS);
     shown

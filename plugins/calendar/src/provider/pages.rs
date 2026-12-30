@@ -90,7 +90,11 @@ fn read(open: &[Access], (from, to): (i64, i64), after: Option<&str>) -> Result<
 }
 
 pub fn held_between(span: (i64, i64), after: Option<&str>) -> Result<Span> {
-    read(&open()?, span, after)
+    held_in(&open()?, span, after)
+}
+
+pub fn held_in(open: &[Access], span: (i64, i64), after: Option<&str>) -> Result<Span> {
+    read(open, span, after)
 }
 
 pub fn between(

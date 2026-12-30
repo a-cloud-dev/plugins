@@ -50,7 +50,7 @@ export function createTaskActions(env: CalendarEnv) {
   }
 
   const undoable = (calendarId: string, turns: readonly Cleared[], said: string) => {
-    const run = () => void tasks.unclear(calendarId, turns).then((kept) => kept > 0 && notify(t('cal.tasks.kept')), failed)
+    const run = () => void tasks.unclear(calendarId, turns.toReversed()).then((kept) => kept > 0 && notify(t('cal.tasks.kept')), failed)
     notify(said, { action: { label: t('cal.undo'), run } })
   }
 

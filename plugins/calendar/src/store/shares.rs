@@ -88,7 +88,7 @@ pub fn grant(access: &Access, grantee: &Grantee, role: Role) -> Outcome<()> {
     let resource = access.calendar.resource();
     resource.share(grantee, role.actions())?;
     searching::mirror(access.calendar.id, grantee, Some(role))?;
-    orphans::welcomed(access.calendar.id, grantee)?;
+    orphans::welcomed(access.calendar.id, grantee, role.can_manage())?;
     Ok(())
 }
 

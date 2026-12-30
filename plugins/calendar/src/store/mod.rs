@@ -48,7 +48,7 @@ pub use found::{read_again, worded};
 pub use letters::{Received, drop_letter, leave_letter, letter, letter_text, letters};
 pub use listed::{list, offers};
 pub use many::take_in;
-pub use orphans::{is_orphan, orphan, taken, without};
+pub use orphans::{appointed, is_orphan, orphan, taken, was_appointed, without};
 pub use reach::{Held, first, free_name, held, unused};
 pub use roles::{Role, Sight};
 pub use searching::{Page, Stored, cursor, keep_cursor, page, searched_after};
@@ -96,10 +96,23 @@ fn check_name(name: &str) -> Outcome<()> {
     Ok(())
 }
 
+fn open_and_queue(calendar: &Calendar) -> acloud::Result<()> {
+    if searching::open_for_search(calendar)? {
+        crate::find::queue(calendar.id)?;
+    }
+    Ok(())
+}
+
 pub fn open_all_for_search() -> acloud::Result<()> {
     for calendar in calendars::own()? {
-        if searching::open_for_search(&calendar)? {
-            crate::find::queue(calendar.id)?;
+        acloud::db::attempt(|| open_and_queue(&calendar)).unwrap_or_else(|why| {
+            acloud::log::warn!("{} is not in the search: {}", calendar.id, why.message())
+        });
+    }
+    let managed = calendars::shared()?.into_iter();
+    for access in managed.filter(|access| access.role.can_manage()) {
+        if is_orphan(access.calendar.id)? {
+            crate::orphaned::queue(access.calendar.id)?;
         }
     }
     Ok(())

@@ -1,7 +1,6 @@
 use acloud::farewell::{Farewell, GivenTo, Thing};
 use acloud::notifications::Notification;
 use acloud::prelude::*;
-use acloud::sharing::Grantee;
 use acloud::{ErrorKind, Subject};
 
 use crate::{orphaned, store};
@@ -23,7 +22,7 @@ pub fn calendars(gone: &Farewell) -> Result<()> {
         match (&given_to, held) {
             (GivenTo::Person(to), held) => {
                 if held.is_none() && !orphaned::manages(&calendar, to)? {
-                    orphaned::settle(calendar.id)?;
+                    orphaned::keep(&calendar, None)?;
                 } else if held.map_or(Ok(true), |held| handed(gone, held, to))? {
                     for thing in others {
                         handed(gone, thing, to)?;
@@ -31,16 +30,16 @@ pub fn calendars(gone: &Farewell) -> Result<()> {
                     store::give_calendar(calendar.id, to)?;
                     given = Some((to.clone(), id));
                 } else {
-                    keep(held, calendar.id)?;
+                    orphaned::keep(&calendar, held)?;
                 }
             }
             (_, Some(held)) if !held.shares.is_empty() => {
                 for thing in others.filter(|one| one.shares.is_empty()) {
                     gone.unregister(thing)?;
                 }
-                keep(Some(held), calendar.id)?;
+                orphaned::keep(&calendar, Some(held))?;
             }
-            (_, None) => orphaned::settle(calendar.id)?,
+            (_, None) => orphaned::keep(&calendar, None)?,
             (_, held) => {
                 store::drop_calendar(calendar.id)?;
                 for thing in held.into_iter().chain(others) {
@@ -50,15 +49,6 @@ pub fn calendars(gone: &Farewell) -> Result<()> {
         }
     }
     given.map_or(Ok(()), |(to, calendar)| told(&to, &calendar))
-}
-
-fn keep(held: Option<&Thing>, calendar: Id) -> Result<()> {
-    let grantees: Vec<Grantee> = held
-        .into_iter()
-        .flat_map(|held| held.shares.iter())
-        .map(|share| share.grantee.clone())
-        .collect();
-    store::orphan(calendar, &grantees)
 }
 
 fn told(person: &str, calendar: &str) -> Result<()> {

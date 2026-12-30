@@ -93,7 +93,7 @@ fn private_events_of_a_gone_person_stay_hidden_from_those_who_keep_the_calendar(
 }
 
 #[test]
-fn the_calendar_of_a_gone_person_goes_with_its_last_share() {
+fn the_calendar_of_a_gone_person_is_kept_when_its_last_share_ends() {
     let mut w = World::new();
     let shared = kept_for(&mut w, &[BEN, MIA]);
     w.gone(ANNA.0, GivenTo::Nobody);
@@ -113,11 +113,11 @@ fn the_calendar_of_a_gone_person_goes_with_its_last_share() {
     );
 
     while w.app.run_jobs().unwrap() > 0 {}
-    assert_eq!(rows(&mut w), 0);
+    assert_eq!(rows(&mut w), 1);
 }
 
 #[test]
-fn the_calendar_of_a_gone_person_goes_with_the_last_of_those_who_had_it() {
+fn the_calendar_of_a_gone_person_is_kept_when_those_who_had_it_are_gone() {
     let mut w = World::new();
     kept_for(&mut w, &[BEN]);
     w.gone(ANNA.0, GivenTo::Nobody);
@@ -126,7 +126,7 @@ fn the_calendar_of_a_gone_person_goes_with_the_last_of_those_who_had_it() {
     w.gone(BEN.0, GivenTo::Nobody);
 
     while w.app.run_jobs().unwrap() > 0 {}
-    assert_eq!(rows(&mut w), 0);
+    assert_eq!(rows(&mut w), 1);
 }
 
 #[test]
@@ -183,6 +183,8 @@ fn a_share_somebody_left_no_longer_shows_titles_in_their_search() {
     assert!(!finds(&mut w, BEN, "Harbour review"));
 }
 
+const DORA: (&str, &str) = ("dora", "Dora");
+
 fn handed_by_the_administrators(w: &mut World, calendar: &str, to: (&str, &str)) {
     let all = ["busy", "view", "edit", "share"];
     let calendar = calendar.to_owned();
@@ -194,27 +196,139 @@ fn handed_by_the_administrators(w: &mut World, calendar: &str, to: (&str, &str))
         .unwrap();
 }
 
-#[test]
-fn a_kept_calendar_somebody_was_given_since_is_never_deleted() {
-    let mut w = World::new();
-    let shared = w.own();
-    planned(&mut w, "Harbour review", "public");
-    planned(&mut w, "Doctor", "private");
-    w.share_with(BEN.0, &shared, "manage");
-    w.gone(ANNA.0, GivenTo::Nobody);
-    w.act(BEN);
-    handed_by_the_administrators(&mut w, &shared, MIA);
+fn drops_out_unheard(w: &mut World, calendar: &str) {
+    w.act(DORA);
+    let calendar = calendar.to_owned();
+    w.app
+        .run(|| {
+            let resource = acloud::sharing::Resource::new("calendar", "calendar", calendar);
+            let mine = acloud::sharing::Grantee::User(DORA.0.to_owned());
+            let held = resource.shares()?;
+            held.iter()
+                .filter(|share| share.grantee == mine)
+                .try_for_each(|share| acloud::sharing::revoke(share.id))
+        })
+        .unwrap();
+}
 
+fn kept_with_dora_and_ben(w: &mut World, bens_role: &str) -> String {
+    let shared = w.own();
+    w.app.stand_ins().add_person(DORA.0, DORA.1);
+    planned(w, "Harbour review", "public");
+    planned(w, "Doctor", "private");
+    w.share_with(DORA.0, &shared, "manage");
+    w.share_with(BEN.0, &shared, bens_role);
+    w.gone(ANNA.0, GivenTo::Nobody);
+    shared
+}
+
+fn leaves(w: &mut World, who: (&str, &str), calendar: &str) {
+    w.act(who);
     w.call(
         Method::Post,
-        &format!("/calendars/{shared}/leave"),
+        &format!("/calendars/{calendar}/leave"),
         &json!({}),
     );
     while w.app.run_jobs().unwrap() > 0 {}
+}
 
-    assert_eq!(titles(&mut w, MIA), ["Doctor", "Harbour review"]);
+fn mia_looks(w: &mut World) {
+    w.act(MIA);
     w.page("/");
-    assert!(finds(&mut w, MIA, "Doctor"));
+    while w.app.run_jobs().unwrap() > 0 {}
+}
+
+fn doctor_is_hidden_from(w: &mut World, who: (&str, &str)) -> bool {
+    !titles(w, who).contains(&"Doctor".to_owned())
+}
+
+fn assert_all_events_are_with_mia(w: &mut World) {
+    assert_eq!(titles(w, MIA), ["Doctor", "Harbour review"]);
+}
+
+#[test]
+fn a_kept_calendar_somebody_was_given_since_is_theirs_and_settling_twice_changes_nothing() {
+    let mut w = World::new();
+    let shared = kept_with_dora_and_ben(&mut w, "edit");
+    w.act(DORA);
+    handed_by_the_administrators(&mut w, &shared, MIA);
+
+    leaves(&mut w, DORA, &shared);
+    let input = format!("\"{shared}\"");
+    w.app.run_job("settle", &input).unwrap();
+    w.app.run_job("settle", &input).unwrap();
+
+    assert_all_events_are_with_mia(&mut w);
+}
+
+#[test]
+fn a_kept_calendar_stays_while_who_it_was_given_to_is_away() {
+    let mut w = World::new();
+    let shared = kept_with_dora_and_ben(&mut w, "edit");
+    w.act(DORA);
+    handed_by_the_administrators(&mut w, &shared, MIA);
+    w.app.stand_ins().send_away(MIA.0);
+    drops_out_unheard(&mut w, &shared);
+
+    leaves(&mut w, BEN, &shared);
+
+    assert_all_events_are_with_mia(&mut w);
+}
+
+#[test]
+fn a_kept_calendar_nobody_held_for_a_while_is_whole_for_who_is_given_it() {
+    let mut w = World::new();
+    let shared = kept_with_dora_and_ben(&mut w, "edit");
+    leaves(&mut w, BEN, &shared);
+    w.act(DORA);
+    handed_by_the_administrators(&mut w, &shared, MIA);
+    drops_out_unheard(&mut w, &shared);
+
+    mia_looks(&mut w);
+
+    assert_all_events_are_with_mia(&mut w);
+}
+
+#[test]
+fn private_events_stay_hidden_while_an_old_manager_and_somebody_new_both_hold_it() {
+    let mut w = World::new();
+    let shared = kept_with_dora_and_ben(&mut w, "edit");
+    w.act(DORA);
+    handed_by_the_administrators(&mut w, &shared, MIA);
+
+    mia_looks(&mut w);
+    assert!(doctor_is_hidden_from(&mut w, MIA));
+    assert!(doctor_is_hidden_from(&mut w, DORA));
+    leaves(&mut w, DORA, &shared);
+
+    assert_all_events_are_with_mia(&mut w);
+}
+
+#[test]
+fn a_calendar_that_changed_hands_is_found_by_those_who_kept_it() {
+    let mut w = World::new();
+    let shared = kept_with_dora_and_ben(&mut w, "edit");
+    w.entries();
+    w.act(DORA);
+    handed_by_the_administrators(&mut w, &shared, MIA);
+
+    leaves(&mut w, DORA, &shared);
+
+    assert!(finds(&mut w, BEN, "Harbour review"));
+    assert!(!finds(&mut w, BEN, "Doctor"));
+}
+
+#[test]
+fn a_manager_the_owner_had_appointed_does_not_become_the_owner() {
+    let mut w = World::new();
+    kept_with_dora_and_ben(&mut w, "edit");
+
+    w.act(DORA);
+    w.page("/");
+    while w.app.run_jobs().unwrap() > 0 {}
+
+    assert!(doctor_is_hidden_from(&mut w, DORA));
+    assert_eq!(rows(&mut w), 1);
 }
 
 #[test]
