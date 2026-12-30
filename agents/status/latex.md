@@ -4,7 +4,7 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 202
 
 ## To decide by the lead
 
-1. **Size** is decided: 50 MB for the first release. The package has 49797827 bytes. Chinese, LuaLaTeX and more font families come later as data beside the app.
+1. **Size** is decided: 50 MB for the first release. The package has 49.8 MB (49,797,827 bytes). Chinese, LuaLaTeX and more font families come later as data beside the app.
 2. **Name.** My proposal is the first.
    - **LaTeX**: says what it is, like "PDF" and "Wiki" in the suite.
    - **Typeset** / **Satz**
@@ -25,11 +25,13 @@ Command by command, against its public pages. Done since your nine cures, one co
 6. **A source by its DOI.** Type or paste a DOI into `\cite{…}` and choose it: the entry goes to the end of the first `.bib`, tidied, and its key into the text. A DOI that is there already is not fetched again; while suggesting, both are suggestions. **It is off until an administrator switches it on** ("Sources by DOI"); without that, the server asks nobody. Then only the DOI goes out, from the server and not from the browser, to `doi.org`, `api.crossref.org` or `data.crosscite.org`. The administrator also sees these three hosts among the permissions of the app.
 7. **Spelling in the source view** by the browser, only on the words of the text: no commands, names, formulas, code or comments. It is told the language of the document. A switch in Settings, kept on the device. No dictionary comes with the app, see below.
 8. **A table from a spreadsheet or a web page** is pasted as LaTeX, columns of numbers on the right; inside a table only the rows. Words together with a table stay plain words.
+9. **Presenting, and keys in the pages** (after the whole run below). One page at a time over the whole screen: arrows, space, Page Up and Down, Home, End or a click turn it, Escape ends it. Where a browser gives no full screen, it fills the app's own area. In the pages view the arrows left and right go page by page, `+`, `-` and `0` change the size. Cured on the way: the mark for the cursor's line covered a whole slide.
 
 ![Suggestions all at once, and words for each section](latex/review.webp)
 ![A project as a template](latex/template.webp)
 ![The switch of the administrator, and a DOI in the text](latex/doi.webp)
 ![A pasted table](latex/table-pasted.webp)
+![A presentation](latex/present.webp)
 ![Settings, a DOI and the words on the phone](latex/compared-phone.webp)
 
 **Checked:** `./build.sh test latex` on `main` (b866e1c2) with this branch up to the pasted table: exit 0, with 182 tests of the web part and 94 of the Rust part. In the running app at 1440 px: all eight, the DOI against the real `doi.org`; the journal zip has `main.bbl`, text, sources and picture in it. At 390 px: the words, the template, the DOI and the switch for spelling, but not accepting all, the named versions, the journal zip and the pasted table. Cured there: the entries of the completion list were too low for a finger, they have 44 px now.
@@ -38,18 +40,17 @@ Command by command, against its public pages. Done since your nine cures, one co
 
 ### What is still missing, in the order I build it
 
-1. Pages: keys for the next page and for the size, and a presentation over the whole screen.
-2. Sources from one's other projects while typing `\cite`.
-3. The files a run has made, one by one (`.bbl`, `.log`, `.aux`).
-4. Accept or refuse only what is selected.
-5. Vim keys.
-6. Paste words from Word or a web page with their headings, lists and bold.
-7. A form for a source instead of the raw `.bib`.
-8. Import of Word and Markdown.
-9. A dictionary of our own for German and English, the same in every browser. **A question of size:** the package has about 0.2 MB left below 50 MB, and the usual German dictionaries need more. It would fit as data beside the app, like LuaLaTeX.
-10. Zotero. Needs an administrator's yes like the DOI.
-11. Ask for more rights.
-12. LuaLaTeX and Chinese as data beside the app; guests by link and Git need something from the platform.
+1. Sources from one's other projects while typing `\cite`.
+2. The files a run has made, one by one (`.bbl`, `.log`, `.aux`).
+3. Accept or refuse only what is selected.
+4. Vim keys.
+5. Paste words from Word or a web page with their headings, lists and bold.
+6. A form for a source instead of the raw `.bib`.
+7. Import of Word and Markdown.
+8. A dictionary of our own for German and English, the same in every browser. **A question of size:** the package has about 0.2 MB left below 50 MB, and the usual German dictionaries need more. It would fit as data beside the app, like LuaLaTeX.
+9. Zotero. Needs an administrator's yes like the DOI.
+10. Ask for more rights.
+11. LuaLaTeX and Chinese as data beside the app; guests by link and Git need something from the platform.
 
 ## Your nine cures of 2026-12-30, morning
 
@@ -373,7 +374,7 @@ From its public documentation, read on 2026-12-29 (docs.overleaf.com: premium fe
 | Git, GitHub (paid) | no | later; a folder in Files covers much of it |
 | Dropbox (paid), Google Drive | through Files | see the section above |
 | Working offline for minutes | yes, while the page stays open | |
-| Page as a presentation, in a window of its own | in a window of its own: yes. As a presentation: no | later |
+| Page as a presentation, in a window of its own | yes, both | |
 | Send to journals | a zip with the finished list of sources | sending itself: left out, contracts of that company |
 | Writing help by AI | left out: belongs to an assistant of the platform, not to one app | |
 | Years of TeX Live to choose from | no | later, see above |
