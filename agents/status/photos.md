@@ -329,7 +329,7 @@ Taken unchanged from `agents/icons/photos.svg`. The four pictures of the catalog
 **Not ready yet.** It waits for a.cloud 0.8.4: `main` pins 0.8.3, and no image or SDK of 0.8.4 can be fetched from here. Two things hang on it: `files::still` in the timeline, and the weights read from the package. `app/photos-ready` is cut when both are in.
 
 Done on `app/photos`, 30 December:
-- **Settings of the administrator:** forbid faces for the whole cloud; go through many photos "at any time" or "only at night", with the hours. Forbidding hides them everywhere at once and deletes them in the following night, so that a wrong click can be taken back. **Say if you want it deleted at once.**
+- **Settings of the administrator:** forbid faces for the whole cloud; go through many photos "at any time" or "only at night", with the hours. Forbidding hides them everywhere at once and deletes them in the following night, so that a wrong click can be taken back. Decided by the owner on 30 December: it stays that way.
 - **Only at night** means pictures that were there when somebody switched faces on, and folders gone through for the first time. The hours count in the time zone the person had when they switched it on. Dates and previews are still read at any time, since the timeline needs them.
 - **The job at night** (03:20) goes through all folders again, puts back up to 500 pictures that broke off, each with one more try, and wakes the counting of the groups. It reckons nothing itself.
 - **Where the models come from** stands on the page that asks and in `docs/faces.md`; `docs/limits.md` names what the app cannot do; the licence list has the models, FairFace, GeoNames and the coasts.
