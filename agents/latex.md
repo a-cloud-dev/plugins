@@ -252,3 +252,13 @@ All five blocking points are cured. Before the release, small and each with a te
 
 Later, or as known limits in `docs/`: LFS patterns beyond the root `.gitattributes`; Zotero entries that were left out are to be counted and named; one forbidden Zotero group must not refuse the whole key; very long lines in a comparison.
 
+
+## The engine as a draft release (30 December)
+
+LaTeX is in `main` (71442e67). The owner said yes on 30 December: the engine is published in a-cloud-dev/plugins. Upload it as a DRAFT only, the lead compares and publishes it.
+1. Compare the sums first: `latex-engine.tar.xz` c699d4cc22e1631284446889b67dc28ca4a73498b4b9a8e82cf3b8d66e94ade4 (47,433,868 bytes), `latex-engine-sources.tar.xz` f83119948837f7559490c11b2e47d3d755b590fd55873a0ae26bcca94d3654c1 (461,703,376 bytes). If one differs or is gone, stop and say so.
+2. `gh release create latex-engine-1 --repo a-cloud-dev/plugins --draft --latest=false --target main --title "LaTeX engine 1" --notes "The TeX programs the LaTeX app is built with, and their sources." latex-engine.tar.xz latex-engine-sources.tar.xz`
+3. Do not publish it, start no workflow. If the session has no right to make a release, do not look for another way: write that into the status and keep both files.
+4. One line in `agents/status/latex.md`: draft made, or why not. Push.
+
+5cf27a4d (Zotero names what it leaves out, long lines in the comparison) comes with the next merge.
