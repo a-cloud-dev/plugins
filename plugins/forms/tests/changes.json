@@ -1,0 +1,11 @@
+[
+  { "name": "words of one question change", "before": ["a:1", "b:1"], "put": ["b:2"], "after": ["a:1", "b:2"] },
+  { "name": "a new question stands where the order says", "before": ["a:1", "b:1"], "put": ["n:1"], "order": ["a", "n", "b"], "after": ["a:1", "n:1", "b:1"] },
+  { "name": "a question somebody else took away stays away", "before": ["a:1"], "put": ["b:2"], "after": ["a:1"] },
+  { "name": "a question somebody else added keeps its neighbour", "before": ["a:1", "x:1", "b:1"], "order": ["b", "a"], "after": ["b:1", "a:1", "x:1"] },
+  { "name": "a question somebody else added at the start stays there", "before": ["x:1", "a:1"], "order": ["a"], "after": ["x:1", "a:1"] },
+  { "name": "a question goes", "before": ["a:1", "b:1", "c:1"], "gone": ["b"], "after": ["a:1", "c:1"] },
+  { "name": "a moved question that is gone meanwhile does not come back", "before": ["a:1", "c:1"], "order": ["c", "b", "a"], "after": ["c:1", "a:1"] },
+  { "name": "an order that names a question twice counts it once", "before": ["a:1", "b:1"], "order": ["b", "a", "b"], "after": ["b:1", "a:1"] },
+  { "name": "undoing brings a question back to its place", "before": ["a:1", "c:1"], "put": ["b:1"], "order": ["a", "b", "c"], "after": ["a:1", "b:1", "c:1"] }
+]
