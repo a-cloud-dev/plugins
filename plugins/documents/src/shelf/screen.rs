@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use acloud::db::statement;
-use acloud::files;
+use acloud::files::{self, Entry};
 use acloud::pages::{Answer, Presentation, show};
 use acloud::prelude::*;
 
@@ -11,6 +11,7 @@ use super::labels::{Groups, Named, groups};
 use super::list::{Hit, SHOWN, State, find, state};
 use super::passage::{Passage, passages};
 use super::views::{Kept, views};
+use crate::filing::{Plan, Proposal, SetUp, filing, proposals};
 use crate::inbox::desk;
 use crate::order::{Rule, rules};
 use crate::source::{is_missing, look, look_again};
@@ -34,6 +35,7 @@ pub struct Row {
     pub about: About,
     pub copies: i64,
     pub passage: Option<Passage>,
+    pub filing: Option<Proposal>,
 }
 
 #[data]
@@ -59,22 +61,24 @@ pub struct Shelf {
     pub views: Vec<Kept>,
     pub rules: Vec<Rule>,
     pub desk: Option<String>,
+    pub filing: Option<SetUp>,
 }
 
 pub fn screen(wanted: Wanted) -> Result<Answer> {
     let person = me()?.id;
     let checking = look()?;
     let words = Words::of(&wanted.words);
-    let (hits, versions) = seen(&person, &wanted, &words)?;
+    let (hits, entries) = seen(&person, &wanted, &words)?;
     let Groups {
         senders,
         kinds,
         tags,
     } = groups(&person)?;
     let papers: Vec<(i64, String)> = hits.iter().map(|hit| (hit.id, hit.file.clone())).collect();
+    let plan = filing(&person)?;
     let page = show(&Shelf {
         total: hits.first().map_or(0, |hit| hit.total),
-        rows: rows(hits, &versions, &words)?,
+        rows: rows(&person, hits, (&entries, plan.as_ref()), &words)?,
         shown: SHOWN,
         state: state(&person)?,
         checking,
@@ -85,6 +89,10 @@ pub fn screen(wanted: Wanted) -> Result<Answer> {
         views: views(&person)?,
         rules: rules(&person)?,
         desk: desk(&person)?,
+        filing: plan.map(|plan| SetUp {
+            name: plan.name,
+            pattern: plan.text,
+        }),
         wanted,
     })?;
     let give = |page: Answer, (id, file): &(i64, String)| {
@@ -93,23 +101,23 @@ pub fn screen(wanted: Wanted) -> Result<Answer> {
     Ok(papers.iter().fold(page, give))
 }
 
-type Versions = BTreeMap<String, String>;
+type Entries = BTreeMap<String, Entry>;
 
-fn seen(person: &str, wanted: &Wanted, words: &Words) -> Result<(Vec<Hit>, Versions)> {
+fn seen(person: &str, wanted: &Wanted, words: &Words) -> Result<(Vec<Hit>, Entries)> {
     let hits = find(person, wanted, words)?;
-    let mut versions = Versions::new();
+    let mut entries = Entries::new();
     let mut gone = Vec::new();
     for hit in &hits {
         match files::get(&hit.file) {
             Ok(entry) => {
-                versions.insert(hit.file.clone(), entry.version);
+                entries.insert(hit.file.clone(), entry);
             }
             Err(error) if is_missing(&error) => gone.push(hit.id),
             Err(error) => return Err(error),
         }
     }
     if gone.is_empty() {
-        return Ok((hits, versions));
+        return Ok((hits, entries));
     }
     statement(
         r#"UPDATE "document" SET "place" = 0, "lost" = $3 WHERE "person" = $1
@@ -121,11 +129,24 @@ fn seen(person: &str, wanted: &Wanted, words: &Words) -> Result<(Vec<Hit>, Versi
     .execute()?;
     look_again()?;
     let mut hits = find(person, wanted, words)?;
-    hits.retain(|hit| versions.contains_key(&hit.file));
-    Ok((hits, versions))
+    hits.retain(|hit| entries.contains_key(&hit.file));
+    Ok((hits, entries))
 }
 
-fn rows(hits: Vec<Hit>, versions: &Versions, words: &Words) -> Result<Vec<Row>> {
+fn rows(
+    person: &str,
+    hits: Vec<Hit>,
+    (entries, plan): (&Entries, Option<&Plan>),
+    words: &Words,
+) -> Result<Vec<Row>> {
+    let writable = hits.iter().filter_map(|hit| {
+        let entry = entries.get(&hit.file)?;
+        Some((hit.id, entry.writable))
+    });
+    let mut filed = match plan {
+        Some(plan) => proposals(person, plan, &writable.collect())?,
+        None => BTreeMap::new(),
+    };
     let mut found: BTreeMap<i64, Passage> = passages(&hits, words)?.into_iter().collect();
     let ids: Vec<i64> = hits.iter().map(|hit| hit.id).collect();
     let tagged: Vec<(i64, i64)> = statement(
@@ -141,9 +162,13 @@ fn rows(hits: Vec<Hit>, versions: &Versions, words: &Words) -> Result<Vec<Row>> 
             .filter(|(document, _)| *document == hit.id)
             .map(|(_, label)| *label)
             .collect(),
-        version: versions.get(&hit.file).cloned().unwrap_or_default(),
+        version: entries
+            .get(&hit.file)
+            .map(|entry| entry.version.clone())
+            .unwrap_or_default(),
         passage: found.remove(&hit.paper),
         about: told.remove(&hit.id).unwrap_or_default(),
+        filing: filed.remove(&hit.id),
         id: hit.id,
         file: hit.file,
         name: hit.name,

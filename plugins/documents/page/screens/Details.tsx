@@ -1,6 +1,7 @@
 import { Button, Callout, FileLink, List, ListItem, Row as Line, SidePanel, Stack, Text, useFormat, useState, useT } from '@a-cloud/ui'
 import { get, post, type Row, type Shelf } from '../generated.ts'
 import { Fields } from './Fields.tsx'
+import { FilingOf } from './Filing.tsx'
 import { BLANK, Rule, type Draft } from './Rule.tsx'
 import { useFields, useSaid } from './said.ts'
 import type { Queue } from './useQueue.ts'
@@ -60,6 +61,7 @@ export function About({ row, shelf, browsing, queue }: Shown) {
       {row.about.proposed.length > 0 && !isInbox ? <Text tone="muted">{t('proposed.text')}</Text> : null}
       {row.about.doubted.length > 0 ? <Callout tone="warning">{`${t('proposed.doubted')}: ${row.about.doubted.map((field) => t(field)).join(', ')}`}</Callout> : null}
       <Fields key={`${row.id} ${row.about.checked}`} row={row} shelf={shelf} browsing={browsing} />
+      <FilingOf row={row} shelf={shelf} />
       <Button onPress={() => setRule({ ...BLANK, sender: senderOf(row) })}>{t('rule.from')}</Button>
       <Reading key={row.id} row={row} browsing={browsing} />
       {rule ? <Rule start={rule} shelf={shelf} browsing={browsing} onClose={() => setRule(null)} /> : null}

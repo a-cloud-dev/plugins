@@ -1,6 +1,7 @@
 #[cfg(feature = "assistants")]
 mod assistant;
 pub mod facts;
+mod filing;
 mod folded;
 mod inbox;
 mod model;
@@ -14,7 +15,7 @@ mod shelf;
 mod source;
 mod words;
 
-pub use model::{Desk, Document, Label, Paper, Place, Rule, Sheet, Source, Tagged, View};
+pub use model::{Desk, Document, Filing, Label, Paper, Place, Rule, Sheet, Source, Tagged, View};
 pub use shelf::Shelf;
 
 #[acloud::pages]
@@ -22,6 +23,7 @@ mod screens {
     use acloud::pages::{Answer, data, done};
     use acloud::prelude::*;
 
+    use crate::filing::{self, Language, Plan};
     use crate::inbox;
     use crate::order;
     use crate::shelf::{self, Fields, NewRule, Wanted};
@@ -121,6 +123,59 @@ mod screens {
     #[post("/desk")]
     fn choose_desk(chosen: Json<Chosen>) -> Result<Answer> {
         data(&inbox::choose(&chosen.folder)?)
+    }
+
+    #[data]
+    struct NewFiling {
+        folder: Option<String>,
+        pattern: String,
+        language: Language,
+    }
+
+    #[post("/filing")]
+    fn keep_filing(new: Json<NewFiling>) -> Result<Answer> {
+        let folder = match &new.folder {
+            Some(folder) => folder.clone(),
+            None => filing::noted(&me()?.id)?
+                .map(|plan| plan.folder)
+                .ok_or_else(|| Error::invalid("choose a folder"))?,
+        };
+        filing::keep(&folder, &new.pattern, new.language)?;
+        Ok(done())
+    }
+
+    #[get("/filing/folder", read_only)]
+    fn name_folder(chosen: Query<Chosen>) -> Result<Answer> {
+        data(&filing::name_of(&chosen.folder)?)
+    }
+
+    #[delete("/filing")]
+    fn stop_filing() -> Result<Answer> {
+        filing::stop()?;
+        Ok(done())
+    }
+
+    #[data]
+    struct Trying {
+        pattern: String,
+        language: Language,
+        ids: String,
+    }
+
+    #[get("/filing/tried", read_only)]
+    fn try_filing(trying: Query<Trying>) -> Result<Answer> {
+        let Trying {
+            pattern,
+            language,
+            ids,
+        } = trying.0;
+        let plan = Plan {
+            folder: String::new(),
+            name: String::new(),
+            text: pattern,
+            language,
+        };
+        data(&filing::tried(&plan, &ids)?)
     }
 
     #[post("/brought")]

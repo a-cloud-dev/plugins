@@ -6,7 +6,7 @@ import { addressOf, NOTHING } from './screens/wanted.ts'
 
 const ABOUT = { amount: null, currency: null, number: null, named: null, class: null, maybe: [], proposed: [], doubted: [], checked: false, dated: true }
 
-const row = (id: number, more: Partial<Row> = {}): Row => ({ id, file: String(id + 100), version: 'v1', name: `Letter ${id}.pdf`, date: '2026-03-01', state: 'read', reason: null, pages: 2, sender: null, kind: null, tags: [], about: ABOUT, copies: 1, passage: null, ...more })
+const row = (id: number, more: Partial<Row> = {}): Row => ({ id, file: String(id + 100), version: 'v1', name: `Letter ${id}.pdf`, date: '2026-03-01', state: 'read', reason: null, pages: 2, sender: null, kind: null, tags: [], about: ABOUT, copies: 1, passage: null, filing: null, ...more })
 
 const shelf = (more: Partial<Shelf> = {}): Shelf => ({
   wanted: NOTHING,
@@ -22,6 +22,7 @@ const shelf = (more: Partial<Shelf> = {}): Shelf => ({
   views: [],
   rules: [],
   desk: null,
+  filing: null,
   ...more,
 })
 
@@ -249,5 +250,50 @@ test('the first upload asks for a folder', async () => {
 
   expect(page.visits).toEqual([])
   expect(page.find('FilePicker', 'Folder for uploads').props).toMatchObject({ open: true, write: 'needed' })
+  page.close()
+})
+
+const textsOf = (page: Awaited<ReturnType<typeof openPage>>) => page.all('Text').map(({ children }) => children.join(''))
+
+const GOES = { standing: 'ready' as const, folders: ['Hafenwerk', '2025'], name: '2025-08-18 Invoice.pdf', missing: [], open: ['sender' as const] }
+const FILING = { name: 'Documents', pattern: '{sender}/{year}/{day} {kind}' }
+
+test('a document shows where it would go only when filing is set up', async () => {
+  const off = await open(shelf())
+  await off.fire(off.all('ListItem').at(0) ?? off.find('ListItem'), 'press', null)
+  expect(textsOf(off)).not.toContain('Proposed place')
+  off.close()
+
+  const page = await open(shelf({ filing: FILING, rows: [row(1, { filing: GOES })] }))
+  await page.fire(page.find('ListItem'), 'press', null)
+
+  expect(textsOf(page)).toEqual(expect.arrayContaining(['Documents / Hafenwerk / 2025 / 2025-08-18 Invoice.pdf', 'Not confirmed yet: Sender']))
+  page.close()
+})
+
+test('filing is set up with a folder and words of the own language', async () => {
+  const visit = ({ path }: { path: string }) => (path === '/filing/folder' ? { value: 'Documents' } : path === '/filing/tried' ? { value: [GOES] } : {})
+  const page = await openPage({ view: 'Shelf', data: shelf({ senders: [], rows: [row(1, { sender: 3 })] }), locale: 'de', visit })
+  await page.fire(page.find('NavAction'), 'choose', 'filing')
+  const pattern = page.find('TextField', 'Ordner und Name')
+  expect(pattern.props.value).toBe('{Absender}/{Jahr}/{Datum} {Art} {Nummer}')
+  expect(page.find('Dialog', 'Ablage in Dateien').props.confirm).toMatchObject({ disabled: true })
+
+  await page.fire(page.find('FilePicker', 'Ordner wählen'), 'choose', { id: 12, write: true })
+  await page.fire(page.find('TextField', 'Ordner und Name'), 'change', '{Absender}/{Quatsch}')
+  expect(page.find('TextField', 'Ordner und Name').props.error).toContain('Klammern')
+  await page.fire(page.find('TextField', 'Ordner und Name'), 'change', '{absender}/{Datum}')
+  await page.fire(page.find('Dialog', 'Ablage in Dateien'), 'confirm', null)
+
+  expect(page.visits.find(({ method }) => method === 'post')).toMatchObject({ path: '/filing', data: { folder: '12', pattern: '{sender}/{day}', language: 'de' } })
+  page.close()
+})
+
+test('several documents show their places in one list', async () => {
+  const page = await open(shelf({ filing: FILING, rows: [row(1, { filing: GOES }), row(2, { filing: { ...GOES, standing: 'missing', folders: [], name: '', missing: ['date'] } })] }))
+  await page.fire(page.find('List'), 'select', ['1', '2'])
+  await page.fire(page.find('IconButton', 'Proposed place'), 'press', null)
+
+  expect(textsOf(page)).toEqual(expect.arrayContaining(['Letter 1.pdf', 'No place found, missing: Date']))
   page.close()
 })

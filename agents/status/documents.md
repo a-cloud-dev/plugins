@@ -1,6 +1,27 @@
 # Documents: status
 
-Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see the next part. Your points on the inbox are done.**
+Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there.**
+
+## Filing (1): the proposal
+
+Off until a person sets it up under "Add", "Filing in Files": a folder and a pattern in words of their own language, `{Sender}/{Year}/{Date} {Kind} {Number}` to begin with. The dialog shows at once, with three of their documents, what would come out.
+
+| Setting it up | On a phone, German |
+|---|---|
+| ![Setting up filing](documents/filing-setup.webp) | <img src="documents/phone-filing.webp" width="260" alt="Filing on a phone"> |
+
+- **Where it shows:** beside every document, and for several chosen ones as a list. With it stands what is not confirmed yet, what is missing, that the file already lies right, or that the app may only read there.
+- **Parts:** sender, kind, year, month, date, number, present name. If a folder part is missing, there is no proposal. If only a part of the name is missing, it is left out.
+- **Names:** letters that Windows or a sync client refuse become a dash, and no part can lead out of the chosen folder. A name taken by another document gets "(2)".
+- **Kinds** built in are written in the language in which filing was set up, so the folders do not change with the language of the page.
+- **Privacy, with a test:** names one person gave are in no proposal of another. Only documents this person may see count when a name is taken; so a hidden file can still be in the way, and the moving must take the next number then.
+- **The moving is one place:** it takes the ready proposal (folders and name) and the file. There is no button for it yet, because one that does nothing would be worse. One, a selection, automatic and undo follow with need 7.
+- **Not as you wrote it:** there is one pattern for each person. Other places for certain senders or kinds come with the workflows (4), so that there is one editor and not two. Say so if you want it earlier.
+- **To decide with need 7:** a file moved out of a shared folder is lost to the others there, and its new name is seen by all who may see the file. I would say so before moving and never do it automatically in shared folders.
+
+Checked: 5 tests against PostgreSQL, 4 of the pattern, 3 of the page; by eye in the real a.cloud 0.8.3 at 1440 and 390 px, light German and dark English. The list with 50 of about 500 documents takes 0.60 to 0.78 s with filing on, 0.61 to 0.69 s before: no difference that I could measure. Not checked: thousands of documents in one target folder; a name with accents written in two parts.
+
+**The server part is now 7.91 MB of the 8.39 MB a.cloud accepts, 0.12 MB of it from this step.** Pictures and Office (3) will not fit without making it smaller. I will look at that before I begin with them; if the limit can be higher, tell me.
 
 ## Tools for assistants (15)
 
@@ -43,7 +64,7 @@ From its public documentation, ordered by how often I think people need it. "Ord
 | Views kept | partly: in the side bar | columns of one's own, on the start page: order 5 and 11 |
 | Matching: any word, all words, exact, pattern, similar | partly: all words, plus the sender | grows into workflows: order 4 |
 | Several documents at once | partly: confirm, set aside, tag, sender, kind; by keys also day, amount, number | the rest: order 9 |
-| Where the file lies and what it is called | no | next after the tools: order 1. It needs 7 below |
+| Where the file lies and what it is called | partly: the place and name are proposed | moving needs 7 below |
 | Mail | no | order 2, by the general way of the platform; mail accounts of its own are left out, Mail does that |
 | Own fields | partly: amount and number are built in | order 5 |
 | Tags in tags, colours, a tag for the inbox | no | order 5. "To check" does the work of the inbox tag |
@@ -297,4 +318,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-Filing (1): first the proposal, where a document would go and what it would be called, with the moving behind one function until need 7 is there. Then ways in (2). Amounts come first when I return to the reading.
+Ways in (2): a folder in Files as inbox, attachments of Mail, several pages by camera. The moving of filing as soon as need 7 is there. Amounts come first when I return to the reading.

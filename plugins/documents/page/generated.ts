@@ -2,6 +2,8 @@ export type Desk = { id: number; person: string; folder: string; name: string }
 export type NewDesk = { person: string; folder: string; name: string }
 export type Document = { id: number; person: string; paper: number; place: number; run: number; added: string; lost: string | null; date: string | null; sender: number | null; kind: number | null; amount: number | null; currency: string | null; number: string | null; settled: string; guessed_sender: number | null; guessed_kind: number | null; guessed_tags: unknown | null; ruled: unknown | null; taught: string | null; is_stale: boolean; aside: boolean; before: unknown | null }
 export type NewDocument = { person: string; paper: number; place: number; run: number; added: string; lost?: string | null; date?: string | null; sender?: number | null; kind?: number | null; amount?: number | null; currency?: string | null; number?: string | null; settled: string; guessed_sender?: number | null; guessed_kind?: number | null; guessed_tags?: unknown | null; ruled?: unknown | null; taught?: string | null; is_stale?: boolean; aside?: boolean; before?: unknown | null }
+export type Filing = { id: number; person: string; folder: string; name: string; pattern: string; language: string }
+export type NewFiling = { person: string; folder: string; name: string; pattern: string; language: string }
 export type Label = { id: number; person: string; sort: string; name: string; folded: string; code: string | null }
 export type NewLabel = { person: string; sort: string; name: string; folded: string; code?: string | null }
 export type Paper = { id: number; file: string; version: string; name: string; folded: string; size: number; changed: string; state: string; reason: string | null; turn: number; due: string; tries: number; pages: number; print: string | null; picture: string | null; day: string | null; facts: unknown | null; traits: unknown | null; told: number }
@@ -18,24 +20,27 @@ export type Tagged = { id: number; document: number; label: number }
 export type NewTagged = { document: number; label: number }
 export type View = { id: number; person: string; name: string; wanted: unknown }
 export type NewView = { person: string; name: string; wanted: unknown }
-export type Shelf = { wanted: Wanted; rows: Array<Row>; total: number; shown: number; state: State; checking: boolean; folders: Array<Folder>; senders: Array<Named>; kinds: Array<Named>; tags: Array<Named>; views: Array<Kept>; rules: Array<Rule>; desk: string | null }
+export type Shelf = { wanted: Wanted; rows: Array<Row>; total: number; shown: number; state: State; checking: boolean; folders: Array<Folder>; senders: Array<Named>; kinds: Array<Named>; tags: Array<Named>; views: Array<Kept>; rules: Array<Rule>; desk: string | null; filing: SetUp | null }
 export type Wanted = { words: string; sender: number | null; kind: number | null; class: Class | null; tag: number | null; place: number | null; from: string | null; to: string | null; show: Show | null; order: Order | null; part: number | null }
-export type Row = { id: number; file: string; version: string; name: string; date: string; state: string; reason: string | null; pages: number; sender: number | null; kind: number | null; tags: Array<number>; about: About; copies: number; passage: Passage | null }
+export type Row = { id: number; file: string; version: string; name: string; date: string; state: string; reason: string | null; pages: number; sender: number | null; kind: number | null; tags: Array<number>; about: About; copies: number; passage: Passage | null; filing: Proposal | null }
 export type State = { all: number; waiting: number; unread: number; twice: number; open: number; aside: number; looking: boolean; ordering: boolean }
 export type Folder = { id: number; source: number; name: string; root: boolean }
 export type Named = { id: number; name: string; code: Class | null }
 export type Kept = { id: number; name: string; wanted: Wanted }
+export type SetUp = { name: string; pattern: string }
 export type Class = "invoice" | "reminder" | "contract" | "notice" | "offer" | "termination" | "statement" | "payslip" | "policy" | "receipt" | "certificate" | "letter"
 export type Show = "all" | "open" | "unread" | "twice" | "aside"
 export type Order = "newest" | "oldest" | "name" | "added"
 export type About = { amount: number | null; currency: string | null; number: string | null; named: string | null; class: Class | null; maybe: Array<number>; proposed: Array<Field>; doubted: Array<Field>; checked: boolean; dated: boolean }
 export type Passage = { before: string; word: string; after: string; page: number }
+export type Proposal = { standing: Standing; folders: Array<string>; name: string; missing: Array<Field>; open: Array<Field> }
 export type Field = "date" | "sender" | "kind" | "amount" | "number" | "tags"
+export type Standing = "ready" | "there" | "missing" | "locked"
 
-export type GetPath = '/' | `/documents/${string}/text`
-export type PostPath = '/aside' | '/brought' | '/confirmed' | '/desk' | '/fields' | '/folders' | '/reopened' | '/rules' | '/tags' | '/views'
+export type GetPath = '/' | `/documents/${string}/text` | '/filing/folder' | '/filing/tried'
+export type PostPath = '/aside' | '/brought' | '/confirmed' | '/desk' | '/fields' | '/filing' | '/folders' | '/reopened' | '/rules' | '/tags' | '/views'
 export type PutPath = `/labels/${string}`
-export type DeletePath = `/folders/${string}` | `/labels/${string}` | `/rules/${string}` | `/views/${string}`
+export type DeletePath = '/filing' | `/folders/${string}` | `/labels/${string}` | `/rules/${string}` | `/views/${string}`
 
 export const get = (path: GetPath): GetPath => path
 export const post = (path: PostPath): PostPath => path

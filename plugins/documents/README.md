@@ -10,6 +10,7 @@ Finds every PDF of a person by the words in it, scans too. The files stay in Fil
 - `engine/` builds Tesseract from pinned sources with checksums. It is part of the server component, so nothing leaves the server.
 - `src/shelf/` is what the page shows: words, filters, passages, tags and views. Every row is checked against the rights of the person before it is shown.
 - `src/inbox/` is what happens to new documents: the folder for uploads, taking files in, setting aside, taking a confirmation back.
+- `src/filing/` says where a document would lie in Files and what it would be called, by the pattern of the person. It moves nothing.
 - `src/assistant.rs` holds the tools for assistants. They are built only with the feature `assistants`, which is off; their tests run with `cargo test --features assistants`.
 - `page/` is the page, made of the kit alone. `surface/` draws the PDF beside the fields with the view engine of `kit/pdf`; `engine/engine.sh` copies it from the PDF app into `surface/assets/`, which is not in git.
 

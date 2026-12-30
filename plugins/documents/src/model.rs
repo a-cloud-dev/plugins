@@ -121,6 +121,18 @@ pub struct Desk {
 }
 
 #[derive(Table)]
+pub struct Filing {
+    pub id: Id,
+    #[unique]
+    #[person(goes)]
+    pub person: String,
+    pub folder: String,
+    pub name: String,
+    pub pattern: String,
+    pub language: String,
+}
+
+#[derive(Table)]
 pub struct Rule {
     pub id: Id,
     #[index]

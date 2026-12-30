@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import { Dialog, IconButton, SelectionBar, TextField, useState, useT } from '@a-cloud/ui'
 import { post, type Shelf } from '../generated.ts'
+import { FilingList } from './Filing.tsx'
 import type { Queue } from './useQueue.ts'
 import type { Browsing } from './useShelf.ts'
 
@@ -17,6 +18,7 @@ export function Chosen({ shelf, browsing, queue, resting }: { shelf: Shelf; brow
   const { act, chosen, setChosen } = browsing
   const [asking, setAsking] = useState<What | null>(null)
   const [name, setName] = useState('')
+  const [isFiling, setFiling] = useState(false)
   const label = WAYS.find(({ what }) => what === asking)?.label
   const set = async () => {
     const ids = chosen.map(Number)
@@ -39,7 +41,9 @@ export function Chosen({ shelf, browsing, queue, resting }: { shelf: Shelf; brow
         {WAYS.map(({ what, icon, label }) => (
           <IconButton key={what} icon={icon} label={t(label)} onPress={() => ask(what)} />
         ))}
+        {shelf.filing ? <IconButton icon="archive" label={t('filing.proposal')} onPress={() => setFiling(true)} /> : null}
       </SelectionBar>
+      {isFiling && shelf.filing ? <FilingList rows={shelf.rows.filter(({ id }) => chosen.includes(String(id)))} base={shelf.filing.name} onClose={() => setFiling(false)} /> : null}
       <Dialog title={label ? t(label) : ''} open={asking !== null} onClose={() => setAsking(null)} confirm={{ label: t('save'), disabled: !name.trim() }} onConfirm={() => void set()}>
         <TextField label={t('set.name')} value={name} onChange={setName} autoFocus />
       </Dialog>

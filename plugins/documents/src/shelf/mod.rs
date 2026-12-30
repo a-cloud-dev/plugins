@@ -13,8 +13,7 @@ use acloud::prelude::*;
 
 use crate::facts::Class;
 
-#[cfg(feature = "assistants")]
-pub use about::Field;
+pub use about::{About, Field, about};
 pub use fields::{Fields, NewRule, confirm, keep_rule, set_fields, tag};
 pub use labels::{change_label, drop_label};
 pub use screen::{Shelf, screen};
