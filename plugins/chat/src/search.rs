@@ -1,13 +1,15 @@
 use crate::messenger::{self as chat, Entry, Position};
 use acloud::prelude::*;
 
-use crate::context::Caller;
+use crate::context::{Caller, shortened};
 use crate::frame::{RoomLine, saved_events};
 use crate::messages::{Around, MessageView, shown};
 use crate::people::PersonLine;
 use crate::tables::Pin;
 
 const PER_ANSWER: usize = 40;
+const LONGEST_HIT: usize = 400;
+const LEAD: usize = 100;
 const PER_CALL: u32 = 50;
 const MOST_CALLS: usize = 6;
 
@@ -276,10 +278,28 @@ pub fn find(
     Ok(Found { hits, next })
 }
 
+fn excerpt(text: &str, words: &[String]) -> String {
+    if text.chars().count() <= LONGEST_HIT {
+        return text.to_owned();
+    }
+    let lower = text.to_lowercase();
+    let at = words
+        .iter()
+        .find_map(|word| lower.find(&word.to_lowercase()));
+    let before = at.map_or(0, |at| lower[..at].chars().count());
+    let skipped = before.saturating_sub(LEAD);
+    let rest: String = text.chars().skip(skipped).collect();
+    let start = if skipped > 0 { "…" } else { "" };
+    format!("{start}{}", shortened(&rest, LONGEST_HIT))
+}
+
 fn hits(entries: Vec<Entry>, asked: &Asked<'_>) -> Vec<Hit> {
     entries
         .into_iter()
-        .filter_map(|entry| {
+        .filter_map(|mut entry| {
+            if entry.kind != "encrypted" {
+                entry.text = excerpt(&entry.text, &asked.wanted.words);
+            }
             let room = asked.rooms.iter().find(|room| room.id == entry.room)?;
             Some(Hit {
                 room_name: room.name.clone(),

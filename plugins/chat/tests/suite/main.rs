@@ -36,6 +36,8 @@ mod found;
 #[cfg(test)]
 mod gone;
 #[cfg(test)]
+mod heavy;
+#[cfg(test)]
 mod here;
 #[cfg(test)]
 mod keeping;

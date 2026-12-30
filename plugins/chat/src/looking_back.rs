@@ -52,6 +52,14 @@ fn sent(entry: Entry) -> Option<Sent> {
     })
 }
 
+fn part((found, has_more): (Vec<Entry>, bool), edge: impl Fn(&Entry) -> Option<String>) -> Step {
+    let before = found.last().filter(|_| has_more).and_then(edge);
+    Step {
+        messages: found.into_iter().filter_map(sent).collect(),
+        before,
+    }
+}
+
 pub fn step(caller: &Caller, asked: Asked) -> Result<Step> {
     chat::seated(caller, &asked.room)?;
     let position = asked.before.map_or(Position::Newest, Position::Before);
@@ -65,10 +73,12 @@ pub fn step(caller: &Caller, asked: Asked) -> Result<Step> {
 pub fn changed(caller: &Caller, since: &After) -> Result<Step> {
     chat::seated(caller, &since.room)?;
     let found = chat::changed(caller, &since.room, since.after)?;
-    Ok(Step {
-        messages: found.into_iter().filter_map(sent).collect(),
-        before: None,
-    })
+    Ok(part(found, |entry| {
+        entry
+            .change
+            .as_ref()
+            .map(|change| change.cursor.to_string())
+    }))
 }
 
 pub fn named(caller: &Caller, named: Named) -> Result<Step> {
@@ -77,8 +87,5 @@ pub fn named(caller: &Caller, named: Named) -> Result<Step> {
         return Err(Error::invalid("problem.tooMany"));
     }
     let found = chat::placed(caller, &named.room, named.places)?;
-    Ok(Step {
-        messages: found.into_iter().filter_map(sent).collect(),
-        before: None,
-    })
+    Ok(part(found, |entry| Some(entry.cursor.to_string())))
 }

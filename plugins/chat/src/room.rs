@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use crate::messenger::{self as chat, Details, Entry, Notify, Position, Timeline};
 use acloud::prelude::*;
 
-use crate::context::Caller;
+use crate::context::{Caller, shortened};
 use crate::frame::{Status, statuses};
 use crate::messages::{Around, MessageView, Quote, quote_of, shown};
 use crate::sealing::{self, SealedRoom};
@@ -12,6 +12,8 @@ use crate::tags::{self, TagLine};
 
 const PER_VIEW: u32 = 50;
 const PER_THREAD: u32 = 100;
+const LONGEST_PIN: usize = 2000;
+const HEAVIEST: usize = 200_000;
 const MOST_PAGES: u8 = 5;
 
 #[data]
@@ -222,12 +224,19 @@ fn thread(
     })
 }
 
+fn brief(mut entry: Entry) -> Entry {
+    if entry.kind != "encrypted" {
+        entry.text = shortened(&entry.text, LONGEST_PIN);
+    }
+    entry
+}
+
 fn pinned(caller: &Caller, room: &str, around: &Around) -> Result<Vec<MessageView>> {
     let ids: Vec<String> = around.pinned.iter().take(100).cloned().collect();
     if ids.is_empty() {
         return Ok(Vec::new());
     }
-    let mut found: Vec<Entry> = chat::events(caller, &ids)?;
+    let mut found = chat::named(caller, &ids, brief)?;
     found.retain(|entry| entry.room == room && !entry.redacted);
     found.sort_by_key(|entry| ids.iter().position(|id| *id == entry.id));
     Ok(found
@@ -305,7 +314,8 @@ fn drafts(me: &str, room: &str) -> Result<HashMap<String, String>> {
 fn read(caller: &Caller, room: &str, place: &Place) -> Result<Timeline> {
     let mut line = chat::read(caller, room, None, &position(place), PER_VIEW)?;
     for _ in 1..place.pages.unwrap_or(1).min(MOST_PAGES) {
-        let Some(earlier) = line.previous.take() else {
+        let weight: usize = line.events.iter().map(|entry| entry.text.len()).sum();
+        let Some(earlier) = line.previous.take_if(|_| weight < HEAVIEST) else {
             break;
         };
         let mut more = chat::read(caller, room, None, &Position::Before(earlier), PER_VIEW)?;

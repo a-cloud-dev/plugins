@@ -12,6 +12,7 @@ mod log;
 mod make;
 mod members;
 mod names;
+mod queries;
 pub mod reach;
 mod removal;
 mod rest;
@@ -20,6 +21,7 @@ mod seeking;
 mod tables;
 mod tally;
 mod types;
+mod weight;
 mod write;
 
 pub use access::seated;
@@ -27,7 +29,7 @@ pub use bell::{Rung, ring, tell_available};
 pub use carry::{linked_in, own_copy};
 pub use circles::{closed, settle_some};
 pub use departed::{clear_out, forget};
-pub use entries::{answered_by, blobs, changed, events, files, placed, read};
+pub use entries::{answered_by, blobs, changed, events, files, named, placed, read};
 pub use finding::{Sought, find};
 pub use folders::{
     Order, Span, add_folder, filed, folders, put_away, remove_folder, rename_folder, unfile,
