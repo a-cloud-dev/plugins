@@ -4,7 +4,7 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 202
 
 ## To decide by the lead
 
-1. **Size** is decided: 50 MB for the first release. The package has 49.8 MB (49,863,446 bytes). Chinese, LuaLaTeX and more font families come later as data beside the app.
+1. **Size** is decided: 50 MB for the first release. The package has 49.9 MB (49,863,446 bytes). Chinese, LuaLaTeX and more font families come later as data beside the app.
 2. **Name.** My proposal is the first.
    - **LaTeX**: says what it is, like "PDF" and "Wiki" in the suite.
    - **Typeset** / **Satz**
@@ -44,13 +44,13 @@ Command by command, against its public pages. Done since your nine cures, one co
 
 **Checked:** `./build.sh test latex` on `main` (b866e1c2) with all fourteen: exit 0, 190 tests of the web part and 95 of the Rust part. In the running app at 1440 px: all fourteen, the DOI against the real `doi.org`; the journal zip has `main.bbl`, text, sources and picture in it. At 390 px: the words, the template, the DOI and the switch for spelling, presenting, the sources of other projects and the files of a run, but not accepting all or a part, the named versions, the journal zip, the pasted table and pasted words. Cured there: the entries of the completion list were too low for a finger, they have 44 px now.
 
-**Not checked:** which words a browser really marks as wrong; the browser here shows no marks to a script, I only saw that the right words are handed to it and the others not. Where it gets its dictionary, and whether a language is there, is up to the browser and the system: Chrome and Firefox may have to fetch one first, and Chrome has an "enhanced" check that sends words to Google if somebody turned it on. A real copy out of Excel, Google Sheets or LibreOffice; and out of Word or Google Docs: I pasted tables and words as such programs write them. The real upload page of a journal.
+**Not checked:** which words a browser really marks as wrong; the browser here shows no marks to a script, I only saw that the right words are handed to it and the others not. Where it gets its dictionary, and whether a language is there, is up to the browser and the system: Chrome and Firefox may have to fetch one first, and Chrome has an "enhanced" check that sends words to Google if somebody turned it on. A real copy out of Excel, Google Sheets or LibreOffice; and out of Word or Google Docs: I pasted tables and words as such programs write them. The real upload page of a journal. In the running app not tried: a DOI while suggesting, "Refuse" for a part, and the files of a run that ended with an error.
 
 ### What is still missing, in the order I build it
 
 1. A form for a source instead of the raw `.bib`.
 2. Import of Word and Markdown.
-3. A dictionary of our own for German and English, the same in every browser. **A question of size:** the package has 0.15 MB left below 50 MB, and the usual German dictionaries need more. It would fit as data beside the app, like LuaLaTeX.
+3. A dictionary of our own for German and English, the same in every browser. **A question of size:** the package has 0.14 MB left below 50 MB, and the usual German dictionaries need more. It would fit as data beside the app, like LuaLaTeX.
 4. Zotero. Needs an administrator's yes like the DOI.
 5. Ask for more rights.
 6. LuaLaTeX and Chinese as data beside the app; guests by link and Git need something from the platform.
