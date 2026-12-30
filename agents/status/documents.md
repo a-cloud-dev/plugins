@@ -1,6 +1,42 @@
 # Documents: status
 
-Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found.**
+Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found. The rules are now workflows (4).**
+
+## Workflows (4)
+
+The rules have grown: **when - if - then**, in one editor. What is rarely needed is behind "More options".
+
+| | |
+|---|---|
+| ![The editor](documents/rules-editor.webp) | ![The notice](documents/rules-notice.webp) |
+| ![What another person sees](documents/rules-told.webp) | <img src="documents/rules-phone.webp" width="260" alt="A rule for a day on a phone"> |
+
+| When | If (all of it) | Then |
+|---|---|---|
+| as soon as a document fits | sender, words, kind, tag, folder with what is below it | set sender, kind, tag; take a tag away |
+| the file was changed | | tell me |
+| a day: so many days before or after its date or the day it was taken in, at 8 o'clock where the person lives | | tell others (up to 20), with a message |
+
+**Two things are other than you wrote:**
+- "Taken in" became "as soon as it fits". A rule also works when a tag or a sender is set later, and on what is already there, as rules did before.
+- "File" as a result is not there. It waits for need 7, like filing itself.
+
+**How it behaves**
+- A rule works once for a document, for "changed" once for each new version. Rules can lead to each other; a circle ends by itself.
+- If a rule rests on a sender, kind or date nobody has confirmed, it only proposes what it would set. A notice goes out all the same, because a reminder that waits for a confirmation comes too late. So a notice can rest on a wrong reading.
+- Nobody is told about old documents when a rule is made, nor about a folder chosen for the first time, nor about days more than 30 days past.
+- More than three at once become one notice.
+- **Others get the name of the file and the message, nothing else:** no sender, no number, no tag. Only those get it who may open the file; the core checks that, and there is a test. Whoever does not have the file in Documents gets a small page with a button to open it.
+- Changing a rule makes it a new one: notices count from then on.
+- Files that could not be read follow no rules.
+
+**Checked:** 9 new tests against PostgreSQL, 70 in the suite; 39 for the page. In the real a.cloud 0.8.3 with 506 documents: a rule from before the change was carried over; a rule on 182 old documents told nobody; new and changed files were told once each. A second account got the notice for the file shared with it and none for the other, though both changed together. Day rule made with the keyboard on 390 px, dark and English.
+
+**Not checked:** a day really passing in the real cloud (the test moves the day instead); notices by mail or on a phone; the bundled notice in the real cloud; how long the rules take with 20,000 documents.
+
+**For the merge:** migration 8 leaves the column `document.ruled` in place, unused, because the server refuses to drop what the running version still reads. It can go in a later release.
+
+**Room:** the server part is 8.16 MB of 8.39, **0.23 MB are left**, 0.1 less than before. The package is 6.9 MB. The next steps need room; I will look for savings with step 5 and say so before it gets tight.
 
 ## Pictures and Office files (3)
 
@@ -497,4 +533,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-The API (14) goes on when needs 12 and 13 are decided. Until then workflows (4).
+The API (14) goes on when needs 12 and 13 are decided. Until then own fields, tags in tags, colours, the inbox tag and links (5).
