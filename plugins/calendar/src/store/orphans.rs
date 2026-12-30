@@ -83,13 +83,19 @@ pub fn left(calendar: Id, grantee: &Grantee) -> Result<bool> {
     is_orphan(calendar)
 }
 
-pub fn without(grantee: &Grantee) -> Result<Vec<Id>> {
-    let grantee = word(grantee);
+fn dropped(word: String) -> Result<()> {
     let found = Orphan::query()
-        .filter(Orphan::GRANTEE.eq(grantee.clone()))
+        .filter(Orphan::GRANTEE.eq(word.clone()))
         .all()?;
-    for one in found {
-        forgotten(one.calendar, &grantee)?;
+    found
+        .into_iter()
+        .try_for_each(|one| forgotten(one.calendar, &word))
+}
+
+pub fn without(grantee: &Grantee) -> Result<Vec<Id>> {
+    dropped(word(grantee))?;
+    if matches!(grantee, Grantee::User(_)) {
+        dropped(appointment(grantee))?;
     }
     let orphans = Orphan::query()
         .filter(Orphan::GRANTEE.eq(MARKER.to_owned()))

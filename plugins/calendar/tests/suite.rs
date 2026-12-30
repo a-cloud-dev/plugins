@@ -9,6 +9,8 @@ mod around;
 #[cfg(test)]
 mod attached;
 #[cfg(test)]
+mod birthdays;
+#[cfg(test)]
 mod busy;
 #[cfg(test)]
 mod by_guest;
@@ -35,6 +37,8 @@ mod files;
 mod following;
 #[cfg(test)]
 mod forward;
+#[cfg(test)]
+mod groups;
 #[cfg(test)]
 mod hours;
 #[cfg(test)]

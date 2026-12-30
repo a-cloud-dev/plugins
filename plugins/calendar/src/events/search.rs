@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use super::shown;
+use crate::birthdays;
 use crate::calendars;
 use crate::ical::EventView;
 use crate::ical::model::Participant;
@@ -40,9 +41,16 @@ pub fn search(text: &str) -> Result<Vec<EventView>> {
     if text.trim().len() > LONGEST_TERM {
         return Err(Error::invalid("search for at most 100 characters"));
     }
+    let mut found = stored(&terms)?;
+    let named = birthdays::coming()?.into_iter();
+    found.extend(named.filter(|view| holds(&told(view), &terms)));
+    Ok(found)
+}
+
+fn stored(terms: &[String]) -> Result<Vec<EventView>> {
     let held = calendars::held()?;
     let ids: Vec<&str> = held.iter().map(|found| found.id.as_str()).collect();
-    let keys = provider::worded(&ids, &terms, CANDIDATES)?;
+    let keys = provider::worded(&ids, terms, CANDIDATES)?;
     if keys.is_empty() {
         return Ok(Vec::new());
     }
@@ -52,7 +60,7 @@ pub fn search(text: &str) -> Result<Vec<EventView>> {
         .iter()
         .filter(|object| object.is_event && !object.masked)
         .filter_map(|object| shown(object).ok())
-        .filter(|view| holds(&told(view), &terms))
+        .filter(|view| holds(&told(view), terms))
         .map(EventView::shortened)
         .filter_map(|view| {
             room.takes(&view)

@@ -2,6 +2,7 @@ use acloud::log;
 use acloud::prelude::*;
 
 use super::readable;
+use crate::birthdays;
 use crate::ical::EventView;
 use crate::provider;
 use crate::provider::{Access, Span};
@@ -60,18 +61,33 @@ pub fn check_span(from: i64, to: i64) -> Result<()> {
 pub fn between(asked: &Asked) -> Result<EventRange> {
     check_span(asked.from, asked.to)?;
     let span = provider::held_between((asked.from, asked.to), asked.after.as_deref())?;
-    shown(span)
+    shown(span, asked)
 }
 
 fn shown_in(open: &[Access], asked: &Asked) -> Result<EventRange> {
     check_span(asked.from, asked.to)?;
     let span = provider::held_in(open, (asked.from, asked.to), asked.after.as_deref())?;
-    shown(span)
+    shown(span, asked)
 }
 
-fn shown(span: Span) -> Result<EventRange> {
+fn born(asked: &Asked, room: &mut Room) -> Result<Vec<EventView>> {
+    if asked.after.is_some() {
+        return Ok(Vec::new());
+    }
+    let mut fitting = Vec::new();
+    for view in birthdays::events(asked.from, asked.to)? {
+        if !room.takes(&view)? {
+            log::warn!("not every birthday is shown");
+            break;
+        }
+        fitting.push(view);
+    }
+    Ok(fitting)
+}
+
+fn shown(span: Span, asked: &Asked) -> Result<EventRange> {
     let mut room = Room::of(room::EVENTS);
-    let mut events = Vec::new();
+    let mut events = born(asked, &mut room)?;
     let mut last = None;
     for object in &span.events {
         match readable(object) {

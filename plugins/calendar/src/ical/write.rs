@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use super::address::{full, plain};
+use super::membership;
 use super::model::{
     EventFields, EventKind, EventPatch, EventStatus, FreeBusyStatus, Link, Participant,
     ParticipantKind, ParticipantRole, ParticipationStatus, Privacy,
@@ -142,6 +143,7 @@ fn person_prop(existing: Option<&Prop>, person: &Participant) -> Prop {
         };
         prop = note::without(prop.with_param("PARTSTAT", status));
     }
+    prop = membership::written(prop, before.as_ref(), person);
     if before.as_ref().is_none_or(|old| old.kind != person.kind) {
         match person.kind {
             ParticipantKind::Individual => prop = prop.without_param("CUTYPE"),

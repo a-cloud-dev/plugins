@@ -80,10 +80,11 @@ mod pages {
     use crate::events::{search, undo};
     use crate::feeds::{self, Country, Wanted as Subscribe};
     use crate::files::{self, Chosen, Ids, Place, Saved};
+    use crate::groups;
     use crate::importing::{self, From, Part, Text};
     use crate::people;
     use crate::provider::{self, Watched};
-    use crate::queries::{BusyAsked, Shown, UndoAsked, Words};
+    use crate::queries::{BusyAsked, OfGroup, Shown, UndoAsked, Words};
     use crate::settings::{self, Settings};
     use crate::sharing::{self, Wanted as Share};
     use crate::tasks::{self, Asked as Task, Spot};
@@ -97,7 +98,11 @@ mod pages {
             .unwrap_or_else(|why| acloud::log::warn!("not in the search: {}", why.message()));
         let shown = super::calendar(&asked)?;
         let start = show(&shown)?;
-        let held: Vec<&str> = shown.calendars.iter().map(|one| one.id.as_str()).collect();
+        let stored = shown
+            .calendars
+            .iter()
+            .filter(|one| one.id != crate::birthdays::ID);
+        let held: Vec<&str> = stored.map(|one| one.id.as_str()).collect();
         let lists = sharing::lists_of(&acloud::me()?.id);
         Ok(lists
             .into_iter()
@@ -384,6 +389,11 @@ mod pages {
     #[get("/guests", read_only)]
     fn find_guests(words: Query<Words>) -> Result<Answer> {
         data(&people::guests(&words.q)?)
+    }
+
+    #[get("/members", read_only)]
+    fn group_members(asked: Query<OfGroup>) -> Result<Answer> {
+        data(&groups::members(&asked.group)?)
     }
 
     #[get("/busy", read_only)]

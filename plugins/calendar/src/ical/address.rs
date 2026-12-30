@@ -36,7 +36,7 @@ fn principal(name: &str) -> String {
 
 pub fn full(plain: &str) -> String {
     let text = plain.trim();
-    if key_of(text).is_some() {
+    if key_of(text).is_some() || text.starts_with("principal:") {
         text.to_owned()
     } else if text.contains(['@', ':', '/']) {
         format!("mailto:{text}")

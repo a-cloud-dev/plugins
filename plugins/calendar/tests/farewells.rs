@@ -344,3 +344,29 @@ fn no_reminder_of_a_hidden_event_of_a_gone_person_reaches_anybody() {
 
     assert!(rung.is_empty(), "{rung:?}");
 }
+
+fn told_of(w: &mut World, word: &str) -> i64 {
+    let count = r#"SELECT count(*) FROM "orphan" WHERE "grantee" = $1"#;
+    let word = word.to_owned();
+    let found = w
+        .app
+        .run(move || db::statement(count).bind(word).one::<(i64,)>());
+    found.unwrap().map_or(0, |(count,)| count)
+}
+
+#[test]
+fn whoever_is_gone_is_no_holder_and_the_calendar_is_still_looked_at() {
+    let mut w = World::new();
+    let shared = kept_for(&mut w, &[]);
+    w.share_with(BEN.0, &shared, "manage");
+    w.share_with(MIA.0, &shared, "manage");
+    w.gone(ANNA.0, GivenTo::Nobody);
+    while w.app.run_jobs().unwrap() > 0 {}
+    w.sql(r#"DELETE FROM "orphan" WHERE "grantee" = 'u:mia'"#);
+
+    w.gone(MIA.0, GivenTo::Nobody);
+
+    assert_eq!(told_of(&mut w, "u:mia") + told_of(&mut w, "m:mia"), 0);
+    assert!(told_of(&mut w, "m:ben") > 0);
+    assert!(w.app.run_jobs().unwrap() > 0);
+}
