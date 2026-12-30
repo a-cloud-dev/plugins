@@ -1,5 +1,7 @@
-import { FilePicker, Page, Surface, useCall, useEffect, useState, useSurface, useT, useVisit, type Json } from '@a-cloud/ui'
+import { FilePicker, Page, Surface, Toast, useCall, useEffect, useNarrow, useState, useSurface, useT, useVisit, type Json } from '@a-cloud/ui'
 import { get, post, type Added, type Editor as Props } from '../generated.ts'
+import { Remarks } from '../talk/Remarks.tsx'
+import { spotOf, useTalk } from '../talk/talk.ts'
 import { Bar, type Told } from './Bar.tsx'
 
 type Asked = { [key: string]: Json }
@@ -63,15 +65,17 @@ function useAnswers({ file, version, surface }: { file: string; version: string;
   }
 }
 
-export function Editor({ file = '', name = '', version = '', writable = false, person = '', me = '', pictures = [], added = null }: Partial<Props>) {
+export function Editor({ file = '', name = '', version = '', writable = false, person = '', me = '', pictures = [], added = null, remarks = [], thread = null }: Partial<Props>) {
   const t = useT()
   const call = useCall()
   const visit = useVisit()
   const surface = useSurface()
+  const isNarrow = useNarrow()
   const [told, setTold] = useState<Told | null>(null)
   const [turn, setTurn] = useState(0)
   const answers = useAnswers({ file, version, surface })
   const adding = useAdding({ file, added, surface })
+  const talk = useTalk({ remarks, linked: thread, surface, isReady: told !== null })
   useEffect(() => void call('post', post(`/edit/${file}/seen`)), [file])
   const reopen = async () => {
     const errors = await visit('get', get(`/edit/${file}`))
@@ -83,14 +87,23 @@ export function Editor({ file = '', name = '', version = '', writable = false, p
     if (type === 'state') return setTold(toldOf(askedOf(data)))
     if (type === 'again') return void reopen()
     if (type === 'pick') return adding.ask(String(askedOf(data).id))
+    if (type === 'comment') return talk.begin(spotOf(askedOf(data)))
+    if (type === 'thread') return talk.show(typeof data === 'number' ? data : null)
     answers(type, askedOf(data))
+  }
+  const go = (id: number) => {
+    talk.show(id)
+    surface.send('goto', id)
+    if (isNarrow) talk.close()
   }
   const files: Record<string, string> = Object.fromEntries(['content', ...pictures.map((key) => `picture ${key}`)].map((key) => [key, key]))
   if (added) files[`added ${added.file}`] = 'added'
   return (
     <Page title={name} fill nav="none" unsaved={told?.losing ?? false}>
-      <Bar file={file} name={name} told={told} surface={surface} onBack={() => void visit('get', get('/'))} />
+      <Bar file={file} name={name} told={told} surface={surface} talking={{ count: remarks.filter(({ parent, done }) => parent === null && !done).length, isOpen: talk.isOpen, toggle: talk.toggle }} onBack={() => void visit('get', get('/'))} />
       <Surface key={`${file}.${turn}`} name="whiteboard" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, version, writable, person, me, pictures }} files={files} onMessage={hear} />
+      {talk.isOpen ? <Remarks file={file} remarks={remarks} talk={talk} writes={writable} onGo={go} /> : null}
+      {talk.act.message === '' ? null : <Toast message={talk.act.message} {...(talk.undo ? { action: t('undo'), onAction: talk.undo } : {})} />}
       <FilePicker label={t('add')} kind="file" accept={PICTURES} open={adding.isOpen} onClose={adding.leave} onChoose={({ id }) => void adding.choose(String(id))} />
     </Page>
   )

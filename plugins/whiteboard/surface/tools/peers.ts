@@ -7,15 +7,17 @@ import type { Room } from '../live/room.ts'
 import type { Board } from '../model/board.ts'
 import { isRecord, numberOf, parsed, patchOf, slim, thingOf } from '../model/check.ts'
 import { bounds, type Point, type Rect } from '../model/geometry.ts'
+import { isSign } from './cheers.ts'
 import { thinned, type Plain, type Thing } from '../model/thing.ts'
 
-type Peer = { name: string; colour: string; at: Point | null; aim: Point | null; view: Rect | null; edits: string | null; lifted: Map<string, Thing>; heard: number; until: number }
-type Shape = { readonly p: readonly number[] | null; readonly v: readonly number[]; readonly l: readonly Plain[] | null; e: string | null }
+type Peer = { name: string; colour: string; at: Point | null; aim: Point | null; view: Rect | null; edits: string | null; lifted: Map<string, Thing>; heard: number; until: number; cheer: number }
+type Shape = { readonly p: readonly number[] | null; readonly v: readonly number[]; readonly l: readonly Plain[] | null; e: string | null; readonly r?: readonly [string, number, number, number] }
 
 const MOST_BYTES = 3600
 const STILL_MS = 12_000
 const AFTER_MS = 800
 const EVERY_MS = 90
+const CHEER_MS = 3000
 const KEYS = ['x', 'y', 'w', 'h', 'angle', 'points', 'size', 'opacity', 'fixed', 'start', 'end']
 
 const size = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length
@@ -31,6 +33,7 @@ export function preview(things: readonly Thing[], find: (id: string) => Thing | 
 export class Peers {
   following: string | null = null
   onFollowed: () => void = () => undefined
+  onCheer: (name: string, sign: string, at: Point) => void = () => undefined
   private peers = new Map<string, Peer>()
   private mine: Shape = { p: null, v: [], l: null, e: null }
   private last = ''
@@ -60,6 +63,25 @@ export class Peers {
     this.tell()
   }
 
+  cheer(sign: string, { x, y }: Point): void {
+    const cheer = [sign, Math.round(x), Math.round(y), Date.now()] as const
+    this.mine = { ...this.mine, r: cheer }
+    this.tell()
+    setTimeout(() => {
+      if (this.mine.r !== cheer) return
+      const { r: _, ...rest } = this.mine
+      this.mine = rest
+    }, CHEER_MS)
+  }
+
+  private cheered(peer: Peer, told: unknown): void {
+    if (!Array.isArray(told) || !isSign(told[0])) return
+    const nth = numberOf(told[3])
+    if (nth === peer.cheer) return
+    peer.cheer = nth
+    this.onCheer(peer.name, told[0], { x: numberOf(told[1]), y: numberOf(told[2]) })
+  }
+
   writerOf(id: string): string | null {
     for (const { edits, name } of this.peers.values()) if (edits === id) return name
     return null
@@ -77,7 +99,7 @@ export class Peers {
     const data = typeof told === 'string' ? parsed(told) : null
     if (!member || !isRecord(data)) return
     const known = this.peers.get(from)
-    const peer: Peer = known ?? { name: member.name, colour: this.colourOf(avatarLook(member.name).signal), at: null, aim: null, view: null, edits: null, lifted: new Map(), heard: 0, until: 0 }
+    const peer: Peer = known ?? { name: member.name, colour: this.colourOf(avatarLook(member.name).signal), at: null, aim: null, view: null, edits: null, lifted: new Map(), heard: 0, until: 0, cheer: 0 }
     peer.heard = Date.now()
     if (Array.isArray(data.p)) {
       peer.aim = { x: numberOf(data.p[0]), y: numberOf(data.p[1]) }
@@ -86,6 +108,7 @@ export class Peers {
     if (Array.isArray(data.v) && data.v.length === 4) peer.view = { x: numberOf(data.v[0]), y: numberOf(data.v[1]), w: numberOf(data.v[2], 1), h: numberOf(data.v[3], 1) }
     peer.edits = typeof data.e === 'string' ? data.e : null
     this.peers.set(from, peer)
+    this.cheered(peer, data.r)
     if (Array.isArray(data.l)) {
       peer.lifted = new Map(data.l.slice(0, 200).flatMap((raw: unknown) => this.raised(raw)))
       peer.until = Infinity

@@ -1,5 +1,5 @@
 {
-  "migration": 1,
+  "migration": 2,
   "floor": 0,
   "tables": [
     {
@@ -122,6 +122,135 @@
           "index": false,
           "references": null
         }
+      ]
+    },
+    {
+      "name": "reaction",
+      "columns": [
+        {
+          "name": "remark",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "remark",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "sign",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "remark",
+          "person",
+          "sign"
+        ]
+      ]
+    },
+    {
+      "name": "remark",
+      "columns": [
+        {
+          "name": "file",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "parent",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": "remark",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "author",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "body",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "spot",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "edited_at",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "done_at",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "deleted_by",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "index": [
+        [
+          "file",
+          "created_at"
+        ]
       ]
     }
   ]

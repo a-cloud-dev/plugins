@@ -23,7 +23,9 @@ const TOOLS: readonly One[] = [
   { tool: 'marker', words: ['Marker', 'Textmarker'], sign: 'highlighter', keys: 'M' },
   { tool: 'eraser', words: ['Eraser', 'Radierer'], sign: 'eraser', keys: 'E' },
   { tool: 'frame', words: ['Frame', 'Rahmen'], sign: 'frame', keys: 'F' },
+  { tool: 'comment', words: ['Comment', 'Kommentar'], sign: 'comment', keys: 'C' },
 ]
+const TO_LOOK: readonly Tool[] = ['select', 'hand', 'comment']
 const ON_PHONE: readonly Tool[] = ['select', 'note', 'text', 'pen', 'shape', 'line']
 
 export const FORM_WORDS: readonly { form: Form; words: Words }[] = [
@@ -76,21 +78,22 @@ function Choices({ tool, look, onLook }: { tool: Tool; look: Look; onLook: (look
 const HAS_CHOICES: readonly Tool[] = ['note', 'text', 'pen', 'marker', 'shape', 'line']
 
 type Pictures = { readonly files: () => void; readonly device: () => void }
-type More = { rest: readonly One[]; pictures: Pictures; onPick: (tool: Tool) => void; onClose: () => void }
+type More = { rest: readonly One[]; pictures: Pictures | null; onCheer: (at: HTMLElement) => void; onPick: (tool: Tool) => void; onClose: () => void }
 
-function Entry({ words, sign, onPress }: { words: Words; sign: Mark; onPress: () => void }) {
+function Entry({ words, sign, onPress }: { words: Words; sign: Mark; onPress: (at: HTMLElement) => void }) {
   const say = useWords()
   return (
-    <button type="button" role="menuitem" className="entry" onClick={onPress}>
+    <button type="button" role="menuitem" className="entry" onClick={({ currentTarget }) => onPress(currentTarget)}>
       <Sign name={sign} />
       {say(words)}
     </button>
   )
 }
 
-function Rest({ rest, pictures, onPick, onClose }: More) {
-  const then = (run: () => void) => (): void => {
-    run()
+function Rest({ rest, pictures, onCheer, onPick, onClose }: More) {
+  const isNarrow = useNarrow()
+  const then = (run: (at: HTMLElement) => void) => (at: HTMLElement): void => {
+    run(at)
     onClose()
   }
   return (
@@ -98,13 +101,20 @@ function Rest({ rest, pictures, onPick, onClose }: More) {
       {rest.map(({ tool, words, sign }) => (
         <Entry key={tool} words={words} sign={sign} onPress={then(() => onPick(tool))} />
       ))}
-      <Entry words={['Picture from Files', 'Bild aus Dateien']} sign="picture" onPress={then(pictures.files)} />
-      <Entry words={['Picture from this device', 'Bild von diesem Gerät']} sign="upload" onPress={then(pictures.device)} />
+      {pictures ? (
+        <>
+          <Entry words={['Picture from Files', 'Bild aus Dateien']} sign="picture" onPress={then(pictures.files)} />
+          <Entry words={['Picture from this device', 'Bild von diesem Gerät']} sign="upload" onPress={then(pictures.device)} />
+        </>
+      ) : null}
+      {isNarrow ? <Entry words={CHEER} sign="smile" onPress={then(onCheer)} /> : null}
     </>
   )
 }
 
-export function Tools({ session, pictures }: { session: Session; pictures: Pictures }) {
+const CHEER: Words = ['Send a reaction', 'Reaktion senden']
+
+export function Tools({ session, pictures }: { session: Session; pictures: Pictures | null }) {
   const say = useWords()
   const isNarrow = useNarrow()
   const { editor } = session
@@ -114,10 +124,15 @@ export function Tools({ session, pictures }: { session: Session; pictures: Pictu
   const hasChosen = useStore(editor.store, (state) => state.chosen.size > 0)
   const [isOpen, setOpen] = useState(false)
   const more = useRef<HTMLButtonElement>(null)
+  const cheer = async (at: HTMLElement): Promise<void> => {
+    const sign = await session.area.emoji({ at })
+    if (sign !== null) session.cheer(sign)
+  }
   const isStroke = (one: Tool): boolean => one === 'pen' || one === 'marker' || one === 'eraser'
   const pick = (one: Tool): void => editor.use(one, isStroke(one) || (one === tool && !isKept))
-  const shown = isNarrow ? TOOLS.filter((one) => ON_PHONE.includes(one.tool)) : TOOLS
-  const rest = TOOLS.filter((one) => !shown.includes(one))
+  const all = pictures ? TOOLS : TOOLS.filter((one) => TO_LOOK.includes(one.tool))
+  const shown = isNarrow && pictures ? all.filter((one) => ON_PHONE.includes(one.tool)) : all
+  const rest = all.filter((one) => !shown.includes(one))
   const words: Words = isNarrow ? ['More tools', 'Weitere Werkzeuge'] : ['Picture', 'Bild']
   return (
     <div className="tools" hidden={isNarrow && hasChosen}>
@@ -125,7 +140,8 @@ export function Tools({ session, pictures }: { session: Session; pictures: Pictu
         {shown.map(({ tool: one, words: name, sign, keys }) => (
           <SignButton key={one} words={name} sign={sign} keys={keys} pressed={tool === one} onPress={() => pick(one)} className={tool === one && isKept && !isStroke(one) ? 'kept' : ''} />
         ))}
-        <SignButton ref={more} words={words} sign={isNarrow ? 'plus' : 'picture'} expanded={isOpen} pressed={rest.some((one) => one.tool === tool)} onPress={() => setOpen(!isOpen)} />
+        {pictures ? <SignButton ref={more} words={words} sign={isNarrow ? 'plus' : 'picture'} expanded={isOpen} pressed={rest.some((one) => one.tool === tool)} onPress={() => setOpen(!isOpen)} /> : null}
+        {isNarrow && pictures ? null : <SignButton words={CHEER} sign="smile" onPress={({ currentTarget }) => void cheer(currentTarget)} />}
       </div>
       {HAS_CHOICES.includes(tool) && !hasChosen ? (
         <div className="tray choices" key={tool}>
@@ -134,7 +150,7 @@ export function Tools({ session, pictures }: { session: Session; pictures: Pictu
       ) : null}
       {isOpen ? (
         <Popup anchor={more} label={say(words)} onClose={() => setOpen(false)}>
-          <Rest rest={rest} pictures={pictures} onPick={pick} onClose={() => setOpen(false)} />
+          <Rest rest={rest} pictures={pictures} onCheer={(at) => void cheer(at)} onPick={pick} onClose={() => setOpen(false)} />
         </Popup>
       ) : null}
     </div>

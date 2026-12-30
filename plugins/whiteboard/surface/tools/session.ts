@@ -7,16 +7,17 @@ import { Room } from '../live/room.ts'
 import { Store } from '../core/store.ts'
 import { Board } from '../model/board.ts'
 import type { Thing } from '../model/thing.ts'
+import { Cheers, isSign } from './cheers.ts'
 import { Clip } from './clip.ts'
 import { noMarks, type Desk } from './desk.ts'
 import { Editor } from './editor.ts'
 import { overlay } from './over.ts'
 import { Peers } from './peers.ts'
 import { Pointer } from './pointer.ts'
+import { Talk } from './talk.ts'
 
 export type Notice = 'kind' | 'size' | 'full' | 'sent' | 'much' | 'taken' | 'part'
-export type Asked = { readonly at: { readonly x: number; readonly y: number } }
-export type Extra = { readonly notice: { readonly what: Notice; readonly nth: number; readonly name: string } | null; readonly following: string | null; readonly comment: Asked | null }
+export type Extra = { readonly notice: { readonly what: Notice; readonly nth: number; readonly name: string } | null; readonly following: string | null}
 
 export type Session = {
   readonly area: Area
@@ -30,6 +31,10 @@ export type Session = {
   readonly clip: Clip
   readonly pictures: Pictures
   readonly extra: Store<Extra>
+  readonly talk: Talk
+  readonly cheers: Cheers
+  readonly drawn: Set<() => void>
+  readonly cheer: (sign: string) => void
   readonly tell: (what: Notice, name?: string) => void
   readonly follow: (key: string | null) => void
   readonly menu: { open: (event: MouseEvent) => void }
@@ -57,7 +62,7 @@ export async function begin(area: Area, host: HTMLElement, label: (thing: Thing)
   const page = new Page(area)
   const measure = measurer()
   const board = new Board()
-  const extra = new Store<Extra>({ notice: null, following: null, comment: null })
+  const extra = new Store<Extra>({ notice: null, following: null })
   const tell = (what: Notice, name = ''): void => extra.set({ notice: { what, name, nth: (extra.get().notice?.nth ?? 0) + 1 } })
   const parts: { room: Room | null; peers: Peers | null } = { room: null, peers: null }
   const pictures = new Pictures(page, () => stage.again(), async () => void (await shelf.load().catch(() => undefined)))
@@ -77,19 +82,36 @@ export async function begin(area: Area, host: HTMLElement, label: (thing: Thing)
     extra.set({ following: key })
   }
   peers.onFollowed = () => extra.set({ following: null })
+  const talk = new Talk(area, editor)
+  const cheers = new Cheers(stage)
+  peers.onCheer = (name, sign, at) => cheers.show(name, sign, at)
+  const cheer = (sign: string): void => {
+    if (!isSign(sign)) return
+    const at = editor.middle()
+    peers.cheer(sign, at)
+    cheers.show(area.data.person, sign, at)
+  }
+  const drawn = new Set<() => void>()
   const menu = { open: (_event: MouseEvent): void => undefined }
   const pointer = new Pointer(host, desk, {
     onPoint: (at) => {
       peers.point(at)
       clip.point(at)
     },
-    onComment: (at) => extra.set({ comment: { at } }),
+    onComment: (at) => {
+      talk.begin(at)
+      editor.used()
+    },
     onMenu: (event) => menu.open(event),
     onPanned: () => follow(null),
   })
   const tint = (): { tint: string; paper: string } => ({ tint: token('--ring') || '#5e6ad2', paper: token('--background') || '#ffffff' })
   let tints = tint()
-  stage.over = overlay(desk, peers, () => pointer.isTouch, () => tints)
+  const over = overlay(desk, peers, () => pointer.isTouch, () => tints)
+  stage.over = (pen, view) => {
+    over(pen, view)
+    for (const run of drawn) run()
+  }
   const look = (view: typeof stage.view): void => {
     editor.store.set({ view })
     peers.look()
@@ -104,7 +126,7 @@ export async function begin(area: Area, host: HTMLElement, label: (thing: Thing)
   })
   watching({ editor, room, tell, peers })
   editor.store.set({ writes: area.data.writable })
-  return { area, page, board, stage, editor, room, peers, pointer, clip, pictures, extra, tell, follow, menu }
+  return { area, page, board, stage, editor, room, peers, pointer, clip, pictures, extra, talk, cheers, drawn, cheer, tell, follow, menu }
 }
 
 function watching({ editor, room, tell, peers }: Pick<Session, 'editor' | 'room' | 'tell' | 'peers'>): void {

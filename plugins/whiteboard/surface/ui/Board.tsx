@@ -9,9 +9,11 @@ import { listen } from '../tools/keys.ts'
 import { more } from '../tools/menus.ts'
 import type { Session } from '../tools/session.ts'
 import { Chosen } from './Chosen.tsx'
+import { Cheers } from './Cheers.tsx'
 import { Notices } from './Notices.tsx'
 import { Outline } from './Outline.tsx'
 import { People } from './People.tsx'
+import { Pins } from './Pins.tsx'
 import { Tools } from './Tools.tsx'
 import { Writing } from './Writing.tsx'
 import { Zoom } from './Zoom.tsx'
@@ -69,7 +71,7 @@ export function Board({ session }: { session: Session }) {
   const [isOver, setOver] = useState(false)
   const measure = useMemo(measurer, [])
   const link = useLinking(session)
-  const doing = { comment: null, link: () => void link() }
+  const doing = { comment: () => session.talk.beside(editor.chosen), link: () => void link() }
   const fromFiles = async (): Promise<void> => {
     const at = editor.middle()
     const file = await session.page.picked()
@@ -118,9 +120,11 @@ export function Board({ session }: { session: Session }) {
   return (
     <>
       <Writing session={session} measure={measure} />
-      {writes ? <Tools session={session} pictures={{ files: () => void fromFiles(), device: () => picker.current?.click() }} /> : null}
+      <Pins session={session} />
+      <Tools session={session} pictures={writes ? { files: () => void fromFiles(), device: () => picker.current?.click() } : null} />
       <Chosen session={session} doing={doing} />
       <People session={session} />
+      <Cheers session={session} />
       <Zoom session={session} />
       <Notices session={session} />
       {isEmpty && writes ? <p className="hint">{say(['This board is empty. Take a tool, or press twice to write.', 'Dieses Board ist leer. Nimm ein Werkzeug oder drücke zweimal, um zu schreiben.'])}</p> : null}

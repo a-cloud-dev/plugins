@@ -6,7 +6,8 @@ use acloud::files::{self, Entry};
 use acloud::pages::{self, Answer, Presentation, show};
 use acloud::prelude::*;
 
-use crate::{model, names, start};
+use crate::remarks::{self, Shown};
+use crate::{model, names, start, talk};
 
 pub const EXTENSION: &str = "excalidraw";
 const MEDIA_TYPE: &str = "application/json";
@@ -25,6 +26,14 @@ pub struct Editor {
     pub me: String,
     pub pictures: Vec<String>,
     pub added: Option<Added>,
+    pub remarks: Vec<Shown>,
+    pub thread: Option<Id>,
+}
+
+#[derive(Default)]
+pub struct Look<'a> {
+    pub other: Option<&'a str>,
+    pub thread: Option<Id>,
 }
 
 #[data]
@@ -67,6 +76,10 @@ fn parts(name: &str) -> (&str, &str) {
     name.rsplit_once('.').unwrap_or((name, ""))
 }
 
+pub fn plain_name(name: &str) -> &str {
+    parts(name).0
+}
+
 pub fn openable(file: &str) -> Result<Entry> {
     let entry = files::get(file)?;
     if entry.is_folder() || !parts(&entry.name).1.eq_ignore_ascii_case(EXTENSION) {
@@ -94,11 +107,16 @@ fn added(file: &str) -> Result<Added> {
     }
 }
 
-pub fn screen(file: &str, other: Option<&str>) -> Result<Answer> {
+pub fn screen(file: &str, look: Look) -> Result<Answer> {
     let entry = openable(file)?;
-    let added = other.map(added).transpose()?;
+    let added = look.other.map(added).transpose()?;
     let person = me()?;
     let pictures = model::pictures(&entry.id)?;
+    let remarks = if pages::wants("remarks") {
+        remarks::shown(&entry.id, &person.id)?
+    } else {
+        Vec::new()
+    };
     let answer = show(&Editor {
         file: entry.id.clone(),
         name: entry.name,
@@ -108,8 +126,12 @@ pub fn screen(file: &str, other: Option<&str>) -> Result<Answer> {
         me: person.id,
         pictures: pictures.iter().map(|held| held.key.clone()).collect(),
         added: added.clone(),
+        remarks,
+        thread: look.thread,
     })?;
-    let answer = answer.drive_file("content", &entry.id, Presentation::Download);
+    let answer = answer
+        .watch(talk::subject(&entry.id), &["remarks"])
+        .drive_file("content", &entry.id, Presentation::Download);
     let answer = match &added {
         Some(added) => answer.drive_file("added", &added.file, Presentation::Download),
         None => answer,

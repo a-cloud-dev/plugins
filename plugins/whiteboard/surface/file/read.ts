@@ -138,7 +138,7 @@ export function picturesOf(files: unknown): Map<string, string> {
 }
 
 export function opened(text: string): Opened {
-  const value = parsed(text)
+  const value = text.trim() === '' ? { elements: [] } : parsed(text)
   if (!isRecord(value) || !Array.isArray(value.elements)) throw new Error('not a board')
   const state = isRecord(value.appState) ? value.appState : {}
   const board = isRecord(value.board) ? value.board : {}

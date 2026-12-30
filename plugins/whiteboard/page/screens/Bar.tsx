@@ -23,9 +23,9 @@ export function stateOf({ state, saved, writes }: Told): State {
   return isState(saved) ? saved : 'waiting'
 }
 
-type Props = { file: string; name: string; told: Told | null; surface: ReturnType<typeof useSurface>; onBack: () => void }
+type Props = { file: string; name: string; told: Told | null; surface: ReturnType<typeof useSurface>; talking: { count: number; isOpen: boolean; toggle: () => void }; onBack: () => void }
 
-export function Bar({ file, name, told, surface, onBack }: Props) {
+export function Bar({ file, name, told, surface, talking, onBack }: Props) {
   const t = useT()
   const state = told ? stateOf(told) : 'opening'
   const isStill = state === 'saved' || state === 'looking'
@@ -41,6 +41,7 @@ export function Bar({ file, name, told, surface, onBack }: Props) {
         { id: 'redo', label: t('redo'), icon: 'redo', keys: 'mod+shift+z', disabled: !told?.redo },
       ]}
       end={[
+        { id: 'talk', label: t('talk'), icon: 'comment', count: talking.count, pressed: talking.isOpen },
         {
           id: 'more',
           label: t('more'),
@@ -53,7 +54,7 @@ export function Bar({ file, name, told, surface, onBack }: Props) {
         },
         { id: 'share', label: t('share'), icon: 'share', cloud: 'share', main: true },
       ]}
-      onAction={(action) => surface.send('run', action)}
+      onAction={(action) => (action === 'talk' ? talking.toggle() : surface.send('run', action))}
       onBack={onBack}
     />
   )

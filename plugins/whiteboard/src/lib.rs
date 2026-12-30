@@ -1,10 +1,15 @@
 mod model;
 mod names;
+mod remarks;
+mod said;
 mod start;
+mod talk;
 mod work;
 
 pub use model::{Opened, Picture, Place};
+pub use remarks::{Given, Reaction, Remark, Shown, Spot};
 pub use start::{Recent, Start};
+pub use talk::{Hit, Made, New};
 pub use work::{Added, Editor, Outcome, Saved};
 
 #[acloud::pages]
@@ -12,7 +17,9 @@ mod screens {
     use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
 
-    use crate::{model, start, work};
+    use acloud::serde_json::Value;
+
+    use crate::{model, start, talk, work};
 
     #[data]
     struct Wanted {
@@ -25,7 +32,7 @@ mod screens {
     }
 
     #[data]
-    struct New {
+    struct Named {
         name: String,
         folder: Option<String>,
     }
@@ -51,6 +58,22 @@ mod screens {
         pinned: bool,
     }
 
+    #[data]
+    struct Body {
+        body: Value,
+    }
+
+    #[data]
+    struct Done {
+        done: bool,
+    }
+
+    #[data]
+    struct Sign {
+        sign: String,
+        given: bool,
+    }
+
     #[get("/", read_only)]
     fn home(wanted: Query<Wanted>) -> Result<Answer> {
         start::screen(wanted.words.as_deref().unwrap_or_default(), false)
@@ -62,8 +85,8 @@ mod screens {
     }
 
     #[post("/new")]
-    fn new(new: Json<New>) -> Result<Answer> {
-        let New { name, folder } = new.0;
+    fn new(new: Json<Named>) -> Result<Answer> {
+        let Named { name, folder } = new.0;
         data(&work::create(&name, folder)?.id)
     }
 
@@ -81,12 +104,65 @@ mod screens {
 
     #[get("/edit/{file}", read_only)]
     fn edit(file: String) -> Result<Answer> {
-        work::screen(&file, None)
+        work::screen(&file, work::Look::default())
     }
 
     #[get("/edit/{file}/with/{other}", read_only)]
     fn edit_with(file: String, other: String) -> Result<Answer> {
-        work::screen(&file, Some(&other))
+        let look = work::Look {
+            other: Some(&other),
+            ..Default::default()
+        };
+        work::screen(&file, look)
+    }
+
+    #[get("/edit/{file}/talk/{thread}", read_only)]
+    fn edit_at(file: String, thread: Id) -> Result<Answer> {
+        let look = work::Look {
+            thread: Some(thread),
+            ..Default::default()
+        };
+        work::screen(&file, look)
+    }
+
+    #[post("/edit/{file}/remarks")]
+    fn remark(file: String, new: Json<talk::New>) -> Result<Answer> {
+        data(&talk::add(&file, new.0)?)
+    }
+
+    #[put("/remarks/{id}")]
+    fn change_remark(id: Id, body: Json<Body>) -> Result<Answer> {
+        talk::edit(id, body.0.body)?;
+        Ok(done())
+    }
+
+    #[put("/remarks/{id}/done")]
+    fn finish_remark(id: Id, state: Json<Done>) -> Result<Answer> {
+        talk::finish(id, state.done)?;
+        Ok(done())
+    }
+
+    #[put("/remarks/{id}/reaction")]
+    fn react(id: Id, sign: Json<Sign>) -> Result<Answer> {
+        talk::react(id, &sign.sign, sign.given)?;
+        Ok(done())
+    }
+
+    #[delete("/remarks/{id}")]
+    fn delete_remark(id: Id) -> Result<Answer> {
+        talk::delete(id)?;
+        Ok(done())
+    }
+
+    #[post("/remarks/{id}/back")]
+    fn bring_remark_back(id: Id) -> Result<Answer> {
+        talk::bring_back(id)?;
+        Ok(done())
+    }
+
+    #[get("/people", read_only)]
+    fn people(wanted: Query<Wanted>) -> Result<Answer> {
+        data(&talk::people(wanted.words.as_deref().unwrap_or_default())?)
     }
 
     #[post("/edit/{file}/seen")]
@@ -123,10 +199,11 @@ mod screens {
 mod nightly {
     use acloud::prelude::*;
 
-    use crate::model;
+    use crate::{model, remarks};
 
     #[job(daily = "03:20")]
     fn tidy() -> Result<()> {
+        remarks::forget_deleted()?;
         model::drop_old_pictures()
     }
 }
@@ -137,15 +214,17 @@ mod heard {
     use acloud::files::Node;
     use acloud::prelude::*;
 
-    use crate::model;
+    use crate::{model, remarks};
 
     #[on(platform::FILE_REMOVED)]
     fn removed(node: Node) -> Result<()> {
+        remarks::file_gone(node.id())?;
         model::file_gone(node.id())
     }
 
     #[on(platform::PERSON_REMOVED)]
     fn person_removed(person: String) -> Result<()> {
+        remarks::person_gone(&person)?;
         model::person_gone(&person)
     }
 }

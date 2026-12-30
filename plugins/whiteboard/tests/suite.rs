@@ -4,3 +4,6 @@ mod files;
 #[cfg(test)]
 #[path = "suite/rights.rs"]
 mod rights;
+#[cfg(test)]
+#[path = "suite/talk.rs"]
+mod talk;

@@ -8,3 +8,12 @@ write = true
 extension = "excalidraw"
 template = "blank.json"
 names = { en = "Whiteboard", de = "Whiteboard" }
+
+
+[notifications.mention]
+en = "{person} mentioned you on {board}"
+de = "{person} hat dich auf „{board}“ erwähnt"
+
+[notifications.answer]
+en = "{person} answered on {board}"
+de = "{person} hat auf „{board}“ geantwortet"

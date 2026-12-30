@@ -65,7 +65,9 @@ describe('a file of Excalidraw', () => {
 })
 
 describe('a file nobody can trust', () => {
-  it.each(['', '{}', '[]', 'null', '{"elements":3}'])('%s is refused', (text) => expect(() => opened(text)).toThrow())
+  it('with nothing in it is an empty board', () => expect(opened('\n').things).toEqual([]))
+
+  it.each(['{}', '[]', 'null', '{"elements":3}'])('%s is refused', (text) => expect(() => opened(text)).toThrow())
 
   it('loses what is no picture, no colour and no address', () => {
     const { things: held, pictures } = opened(JSON.stringify({ elements: [{ id: 'a', type: 'rectangle', x: 'x', width: -5, strokeColor: 'url(https://bad)', link: 'javascript:alert(1)', angle: null }, 4, null, { type: 'text' }], files: { a: { dataURL: 'data:text/html;base64,AAAA' }, b: { dataURL: 'https://bad' } } }))
