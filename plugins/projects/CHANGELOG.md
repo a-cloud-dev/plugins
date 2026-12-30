@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.9.0](https://github.com/a-cloud-dev/plugins/compare/projects-v3.8.0...projects-v3.9.0) (2026-12-30)
+
+
+### Features
+
+* **chat:** checks and releases build the key library on the state of main ([cdf8424](https://github.com/a-cloud-dev/plugins/commit/cdf84246167759a9cb7cf04b1fb259599fc69437))
+* **projects:** an import goes on by itself and brings nothing twice ([841944a](https://github.com/a-cloud-dev/plugins/commit/841944aed794b643a74f4143675c74fb385c3b99))
+* **projects:** lists, labels and the summary use the parts of kit 0.139 ([2d119e0](https://github.com/a-cloud-dev/plugins/commit/2d119e05de34fa4a1ef2da23162bbcfdb380dbe4))
+
+
+### Bug Fixes
+
+* **projects:** an import follows the rights of today and tells when it ends ([e73f754](https://github.com/a-cloud-dev/plugins/commit/e73f7543b1a1b303b739802e04877dda8d8ee7d5))
+
 ## [3.8.0](https://github.com/a-cloud-dev/plugins/compare/projects-v3.7.0...projects-v3.8.0) (2026-12-28)
 
 
