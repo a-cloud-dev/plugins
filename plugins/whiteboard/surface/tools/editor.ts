@@ -4,7 +4,7 @@ import type { Changes } from '../model/change.ts'
 import { contains, hits, united, type Point, type Rect } from '../model/geometry.ts'
 import { grownBy, type Measure } from '../model/layout.ts'
 import { above, below, shifted } from '../model/order.ts'
-import { freshId, holdsText, type Patch, type Thing } from '../model/thing.ts'
+import { INK, freshId, holdsText, type Patch, type Thing } from '../model/thing.ts'
 import { Undo } from '../model/undo.ts'
 import type { Stage } from '../draw/stage.ts'
 import { fitted, part, toBoard, zoomed, type View } from '../draw/view.ts'
@@ -199,6 +199,10 @@ export class Editor {
     const slack = reach / this.state.view.zoom
     const there = this.stage.row().findLast((thing) => hits(thing, point, slack, this.stage.find))
     return there ?? this.stage.row().findLast((thing) => thing.kind === 'frame' && this.isTitle(thing, point))
+  }
+
+  within(point: Point): Thing | undefined {
+    return this.stage.row().findLast((thing) => thing.kind === 'shape' && hits({ ...thing, fill: INK }, point, 0, this.stage.find))
   }
 
   private isTitle(frame: Thing, { x, y }: Point): boolean {

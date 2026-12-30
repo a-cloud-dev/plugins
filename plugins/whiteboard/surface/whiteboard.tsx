@@ -17,7 +17,7 @@ function useSession(area: Area, say: ReturnType<typeof useWords>) {
     const place = host.current
     if (!place) return
     let stop = (): void => undefined
-    begin(area, place, (thing) => nameOf(thing, say)).then(
+    begin(area, place, (thing) => (thing.text === '' ? nameOf(thing, say) : thing.text)).then(
       (made) => {
         const fit = (): void => made.stage.size(place.clientWidth, place.clientHeight, devicePixelRatio)
         const watch = new ResizeObserver(fit)

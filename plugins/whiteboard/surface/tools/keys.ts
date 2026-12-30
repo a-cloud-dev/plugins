@@ -22,6 +22,7 @@ function withMod(event: KeyboardEvent, editor: Editor, acts: Acts): (() => void)
   if (key === '=' || key === '+') return () => editor.zoom(1.25)
   if (key === '-') return () => editor.zoom(0.8)
   if (key === '0') return () => editor.zoom(1 / editor.stage.view.zoom)
+  if (key === 's') return () => undefined
   if (key === 'f') return acts.find ?? null
   if (key === 'p') return acts.print ?? null
   return null

@@ -27,6 +27,7 @@ export class Pointer {
     host.addEventListener('pointerup', (event) => this.up(event))
     host.addEventListener('pointercancel', (event) => this.up(event, true))
     host.addEventListener('pointerleave', () => this.told.onPoint(null))
+    host.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false })
     host.addEventListener('wheel', (event) => this.wheel(event), { passive: false })
     host.addEventListener('contextmenu', (event) => {
       event.preventDefault()
@@ -67,6 +68,7 @@ export class Pointer {
     if (this.there.size > 1 || event.button === 2) return
     const { editor } = this.desk
     if (editor.state.editing) editor.edit(null)
+    this.host.focus({ preventScroll: true })
     this.held = this.begun(press, event)
   }
 
@@ -96,10 +98,16 @@ export class Pointer {
     if (grip) return this.gripped(start, grip, far)
     const thing = editor.at(start.at, start.isTouch ? 14 : 6)
     const isChosen = thing !== undefined && editor.state.chosen.has(thing.id)
-    if (!thing) return { start, far, gesture: null, begin: () => (start.isTouch ? this.panning(start) : selecting(this.desk, start)), tap: () => this.tapped(start, null) }
+    if (!thing) return { start, far, gesture: null, begin: () => (start.isTouch ? this.panning(start) : selecting(this.desk, start)), tap: () => this.inside(start) }
     if (!isChosen && !start.isTouch && !start.shift) editor.choose(editor.whole(thing.id))
     const mayMove = editor.state.writes && !thing.locked && (isChosen || !start.isTouch)
     return { start, far, gesture: null, begin: () => (mayMove ? moving(this.desk, start) : start.isTouch ? this.panning(start) : selecting(this.desk, start)), tap: () => this.tapped(start, thing.id, isChosen) }
+  }
+
+  private inside(start: Press): void {
+    const { editor } = this.desk
+    const thing = editor.within(start.at)
+    this.tapped(start, thing?.id ?? null, thing !== undefined && editor.state.chosen.has(thing.id))
   }
 
   private gripped(start: Press, grip: Grip, far: number): Held {

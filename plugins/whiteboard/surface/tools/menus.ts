@@ -48,10 +48,10 @@ export function more(editor: Editor, { comment, link }: Doing): readonly (readon
   ]
   return [
     [
-      { words: ['To the front', 'Ganz nach vorn'], keys: 'pageup', run: () => editor.order('front') },
+      { words: ['To the front', 'Ganz nach vorn'], run: () => editor.order('front') },
       { words: ['One forward', 'Eins nach vorn'], keys: 'mod+]', run: () => editor.order('up') },
       { words: ['One back', 'Eins nach hinten'], keys: 'mod+[', run: () => editor.order('down') },
-      { words: ['To the back', 'Ganz nach hinten'], keys: 'pagedown', run: () => editor.order('back') },
+      { words: ['To the back', 'Ganz nach hinten'], run: () => editor.order('back') },
     ],
     grouping,
     [...(comment ? [{ words: ['Comment', 'Kommentieren'], icon: 'comment', run: comment } satisfies Choice] : []), { words: ['Link', 'Link'], icon: 'link', disabled: things.length !== 1, run: link }],
