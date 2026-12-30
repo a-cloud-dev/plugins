@@ -29,6 +29,8 @@ function entries(t: Texts, { fill }: Format, others: Book[], hidden: boolean, is
   ]
 }
 
+const MOST_IN_A_LINK = 1000
+
 export function Selection({ frame, query, rows, total, ids, act, onSelect, children }: Props) {
   const t = useT()
   const format = useFormat()
@@ -51,8 +53,11 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect, child
     const shown = rows.map((row) => row.id).filter((id) => ids.includes(id))
     return [...shown, ...ids.filter((id) => !shown.includes(id))].join(',')
   }
+  const isTooMany = ids.length > MOST_IN_A_LINK
+  const write = () => (isTooMany ? act.say(t('select.many')) : open('mail'))
   const choose = (item: string) => {
     const [action, book] = item.split(':', 2)
+    if (action === 'print' && isTooMany && ids.length !== total) return act.say(t('select.many'))
     if (action === 'delete') return open('delete')
     if (action === 'star' || action === 'unstar') return void act.set('/star', { ids, on: action === 'star' })
     if (action === 'hide' || action === 'show') return void act.set('/hidden', { ids, on: action === 'hide' }, t(action === 'hide' ? 'hidden.done' : 'shown.done')).then(finish)
@@ -72,7 +77,7 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect, child
       <SelectionBar count={ids.length} total={total} onAll={() => void everyone()} onClear={() => onSelect([])} resting={children}>
         {ids.length === 0 ? null : (
           <>
-            <Button onPress={() => open('mail')}>{t('field.email')}</Button>
+            <Button onPress={write}>{t('field.email')}</Button>
             {isLocked ? null : <LabelTicks key={ids.join()} button={t('nav.labels')} known={frame.labels.map((label) => label.name)} given={given} some={some} busy={act.busy} onSave={(add, remove) => void act.set('/labels/apply', { ids, add, remove })} />}
             {!isLocked && ids.length > 1 && ids.length <= MOST_MERGED ? <Button onPress={() => void visit('get', withQuery('/merge/chosen', { ids: ids.join(',') }))}>{t('merge')}</Button> : null}
             <Menu label={t('more')} icon="more" items={items} onChoose={choose} />

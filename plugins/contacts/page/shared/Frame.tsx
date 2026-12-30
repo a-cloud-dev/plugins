@@ -9,9 +9,9 @@ import { useSearch } from './search.ts'
 import { useUndoShown } from './undo.ts'
 import { bookTitle, canWrite, type FrameData, type Query } from './types.ts'
 
-export type Place = 'all' | 'starred' | 'hidden' | 'often' | 'others' | 'label' | 'book' | 'person' | 'merge' | 'exchange' | 'history' | 'bin' | 'books'
+export type Place = 'all' | 'starred' | 'hidden' | 'directory' | 'often' | 'others' | 'label' | 'book' | 'person' | 'merge' | 'exchange' | 'history' | 'bin' | 'books'
 type Children = Parameters<typeof Page>[0]['children']
-type Props = { title: string; heading?: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; quiet?: boolean; unsaved?: boolean; above?: { label: string; to: string }; query?: Query; actions?: Children; children?: Children }
+type Props = { title: string; heading?: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; quiet?: boolean; unsaved?: boolean; above?: { label: string; to: string }; query?: Query; directory?: string; actions?: Children; children?: Children }
 
 const TOOLS: { at: Place; icon: IconName; to: string; key: string }[] = [
   { at: 'merge', icon: 'copy', to: '/merge', key: 'nav.merge' },
@@ -76,7 +76,7 @@ function Told({ frame, act, here, quiet }: { frame: FrameData; act: Act; here: s
   )
 }
 
-export function Frame({ title, heading = title, frame, at, act, here, chosen = '', readable = false, quiet = false, unsaved, above, query, actions, children }: Props) {
+export function Frame({ title, heading = title, frame, at, act, here, chosen = '', readable = false, quiet = false, unsaved, above, query, directory, actions, children }: Props) {
   const t = useT()
   const { leave, question } = useLeave(unsaved)
   const isPhone = useNarrow()
@@ -84,7 +84,7 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
   const canStart = frame.books.some(canWrite) && (!isPhone || LISTS.includes(at))
   const [naming, setNaming] = useState(false)
   act.place.current = here
-  const search = useSearch(query, frame.books.some(canWrite), leave)
+  const search = useSearch({ query, directory }, frame.books.some(canWrite), leave)
   const start = withQuery('/new', at === 'label' ? { label: chosen } : at === 'book' ? { book: chosen } : {})
   return (
     <Page title={title} width={readable ? 'readable' : 'full'} heading="page" settings="/books" unsaved={unsaved} {...search}>
@@ -93,6 +93,7 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
       <NavSection>
         <NavItem label={t('nav.all')} icon="people" to="/" active={at === 'all'} count={frame.total} />
         <NavItem label={t('nav.starred')} icon="star" to="/?view=starred" active={at === 'starred'} />
+        <NavItem label={t('nav.directory')} icon="contents" to="/directory" active={at === 'directory'} />
         {frame.has_written || at === 'often' ? <NavItem label={t('nav.often')} icon="comment" to="/often" active={at === 'often'} /> : null}
         {frame.has_written || at === 'others' ? <NavItem label={t('nav.others')} icon="user" to="/others" active={at === 'others'} /> : null}
       </NavSection>

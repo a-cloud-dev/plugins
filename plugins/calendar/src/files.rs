@@ -16,6 +16,10 @@ const SCHEME: &str = "urn:uuid:";
 const MOST_ROWS: usize = 50;
 const NAMES_TRIED: u32 = 20;
 
+pub fn handed(id: &str) -> Result<Link> {
+    Ok(link(&files::get(id)?))
+}
+
 fn link(entry: &Entry) -> Link {
     Link {
         href: format!("{LINKED}{}", entry.id),

@@ -1,0 +1,35 @@
+Fensterbau Lehnigk GmbH & Co. KG	Abrechnung der Brutto/Netto-Bezüge
+Industriering 22	für April 2025
+03999 Spreewitz	Blatt 1
+	Erstellt am 28.04.2025
+
+Personal-Nr. 00718	Geburtsdatum 11.07.1984	StKl 4	Ki.Frbtr. 1,0	Konf. --
+Eintritt 01.09.2016	SV-Nummer 52110784H041	KK mediNord BKK	KK% 17,10
+Steuer-ID 61 774 208 593	St.Tg. 30	SV-Tg. 30
+
+Herrn
+Dariusz Hentschke
+Waldweg 5
+03998 Kolkwalde
+
+Brutto-Bezüge
+Lohnart	Bezeichnung	Menge	Faktor	Betrag
+1000	Stundenlohn	168,00	20,40	3.427,20
+1210	Überstundenzuschlag 25%	8,00	5,10	40,80
+2300	Zuschuss VL AG			26,59
+Gesamt-Brutto				3.494,59
+
+Steuer / Sozialversicherung
+Lohnsteuer	3.494,59		302,33
+Krankenversicherung	3.494,59		298,79
+Rentenversicherung	3.494,59		325,00
+Arbeitslosenversicherung	3.494,59		45,43
+Pflegeversicherung	3.494,59		62,90
+Netto-Verdienst				2.460,14
+
+Netto-Bezüge/Netto-Abzüge
+VL Gesamt				-28,97
+
+Auszahlungsbetrag				2.431,17
+
+Bank: Kreditbank Lausow  IBAN DE80 9999 0505 0000 1184 70

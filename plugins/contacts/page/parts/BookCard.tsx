@@ -53,7 +53,7 @@ function Sharing({ book, act, onClose }: { book: Book; act: Act; onClose: () => 
   return (
     <Dialog title={fill('share.title', { name: book.name })} open onClose={onClose}>
       <Stack gap={3}>
-        <Access roles={ROLES.map((role) => ({ value: role, label: t(`role.${role}`) }))} owner={{ id: 'owner', title: book.owner }} entries={entries} found={found} disabled={act.busy} onSearch={onSearch} onAdd={grant} onRole={grant} onRemove={end} />
+        <Access roles={ROLES.map((role) => ({ value: role, label: t(`role.${role}`) }))} owner={{ id: 'owner', title: book.owner || t('book.nobody') }} entries={entries} found={found} disabled={act.busy} onSearch={onSearch} onAdd={grant} onRole={grant} onRemove={end} />
         <Text tone="muted" size="small">
           {t('share.private')}
         </Text>
@@ -79,7 +79,7 @@ export function BookCard({ book, act, last }: { book: Book; act: Act; last: bool
   const { fill, many } = useFormat()
   const [opened, open] = useState<'share' | 'change' | 'delete' | 'leave' | null>(null)
   const own = book.role === 'owner'
-  const hint = own ? many('book.count', book.count) : many('book.from', book.count, { owner: book.owner, role: t(`role.${book.role}`) })
+  const hint = own ? many('book.count', book.count) : many(book.owner === '' ? 'book.left' : 'book.from', book.count, { owner: book.owner, role: t(`role.${book.role}`) })
   const items = [
     ...(canManage(book) ? [{ id: 'change', label: t('book.change'), icon: 'edit' as const }] : []),
     ...(own && !last ? [{ id: 'delete', label: t('book.delete'), icon: 'trash' as const, danger: true, separator: true }] : []),
@@ -97,7 +97,7 @@ export function BookCard({ book, act, last }: { book: Book; act: Act; last: bool
       </Row>
       {opened === 'share' ? <Sharing book={book} act={act} onClose={() => open(null)} /> : null}
       {opened === 'change' ? <BookDialog book={book} onDone={() => open(null)} /> : null}
-      {opened === 'leave' ? <Confirm question={fill('book.leave.sure', { name: book.name, owner: book.owner })} action={t('book.leave')} busy={act.busy} onCancel={() => open(null)} onConfirm={leave} /> : null}
+      {opened === 'leave' ? <Confirm question={fill(book.owner === '' ? 'book.leave.left' : 'book.leave.sure', { name: book.name, owner: book.owner })} action={t('book.leave')} busy={act.busy} onCancel={() => open(null)} onConfirm={leave} /> : null}
       {opened === 'delete' ? <Delete book={book} act={act} onCancel={() => open(null)} /> : null}
     </Section>
   )

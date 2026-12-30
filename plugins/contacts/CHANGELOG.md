@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.3.9](https://github.com/a-cloud-dev/plugins/compare/contacts-v0.3.8...contacts-v0.3.9) (2026-12-30)
+
+
+### Features
+
+* **chat:** checks and releases build the key library on the state of main ([cdf8424](https://github.com/a-cloud-dev/plugins/commit/cdf84246167759a9cb7cf04b1fb259599fc69437))
+* **contacts:** look at a file before it is imported, bring it from Files and save exports there ([066e674](https://github.com/a-cloud-dev/plugins/commit/066e6740ce5131f2a9691396107950f8f9a652fc))
+* **contacts:** pages, dialogs, words and times come from the kit ([9ac17d4](https://github.com/a-cloud-dev/plugins/commit/9ac17d4029c0720c9586e72a9c00114578eb4638))
+* **contacts:** people already there are told from people alike, and numbers and private contacts are found ([0607e37](https://github.com/a-cloud-dev/plugins/commit/0607e37b84f855440ab0f6e08fb93e2619617587))
+* **contacts:** photos from Files, and books of a person who is gone go to who was chosen ([280d07c](https://github.com/a-cloud-dev/plugins/commit/280d07c34fd55a8a50fc96288524a60c684a32a4))
+* **contacts:** the directory of the cloud beside the contacts ([d4a44bf](https://github.com/a-cloud-dev/plugins/commit/d4a44bfa84ee186d5f945acc592392c5a33db15f))
+* **contacts:** the search of the cloud finds contacts ([b89fa73](https://github.com/a-cloud-dev/plugins/commit/b89fa7359706024a022ba8f4235daa3472b9a155))
+
+
+### Bug Fixes
+
+* **contacts:** a large book is undone, chosen and imported to its last contact ([c197a0e](https://github.com/a-cloud-dev/plugins/commit/c197a0e2464b011417fe61a359c8058291b61aa3))
+* **contacts:** an address book given on can be told apart from the own ones ([62c989d](https://github.com/a-cloud-dev/plugins/commit/62c989d075af7d6f455211c880c9e56d25b0c673))
+* **contacts:** an empty address book of somebody who is gone just goes ([d2e6492](https://github.com/a-cloud-dev/plugins/commit/d2e6492303665e36bb2ec2b0e5f5319835bb7f05))
+* **contacts:** books and private contacts of people who are gone ([8a073d8](https://github.com/a-cloud-dev/plugins/commit/8a073d8ccdfaf02fbe727ab52bacdda291fe493e))
+* **contacts:** books given on more than once are counted on ([bba5adc](https://github.com/a-cloud-dev/plugins/commit/bba5adc50c41163c4c83f3225150963b02bc7b80))
+* **contacts:** hidden contacts of others go with the account ([ad0684a](https://github.com/a-cloud-dev/plugins/commit/ad0684a148e125b5ed40d0ebba583a36a5411694))
+* **contacts:** nothing is deleted before an administrator says so ([5211e30](https://github.com/a-cloud-dev/plugins/commit/5211e3011da50a431467f6e9a1eebbb43058880c))
+* **contacts:** private contacts go to the chosen heir, phones no longer drop what they do not know ([82b18ac](https://github.com/a-cloud-dev/plugins/commit/82b18ac08c708506f36f8127b5cde6c855cfe0aa))
+* **contacts:** private contacts of a shared book really wait on their own ([aae9de0](https://github.com/a-cloud-dev/plugins/commit/aae9de011d8d0de6c76477a01c75e962de5c76b5))
+
 ## [0.3.8](https://github.com/a-cloud-dev/plugins/compare/contacts-v0.3.7...contacts-v0.3.8) (2026-12-28)
 
 

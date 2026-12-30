@@ -2,7 +2,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::books::Books;
-use crate::change::{self, MOST_SELECTED, Reached};
+use crate::change::{self, Reached};
 use crate::journal::Step;
 use crate::list::{self, ListQuery};
 use crate::text::counted_key;
@@ -85,6 +85,8 @@ pub fn put(
     })
 }
 
+const LABELLED_AT_ONCE: usize = 1_000;
+
 fn writable_with(books: &Books, name: &str) -> Result<Vec<Id>> {
     let own = Books {
         all: books
@@ -101,11 +103,12 @@ fn writable_with(books: &Books, name: &str) -> Result<Vec<Id>> {
             view: list::EVERYONE.to_owned(),
             ..ListQuery::default()
         },
+        LABELLED_AT_ONCE,
     )
 }
 
 fn goes_on(ids: &[Id], done: &Reached) -> bool {
-    done.count > 0 && (!done.left.is_empty() || ids.len() >= MOST_SELECTED)
+    done.count > 0 && (!done.left.is_empty() || ids.len() >= LABELLED_AT_ONCE)
 }
 
 pub fn rename(books: &Books, step: &Step, from: &str, to: &str) -> Result<bool> {

@@ -1,0 +1,34 @@
+Privatärztliche Abrechnungsstelle Weserland eG
+Postfach 30 05, 31999 Hamelsen
+
+Privatärztliche Abrechnungsstelle Weserland · PF 30 05 · 31999 Hamelsen
+
+Herrn
+Eckart Reifenrath
+Birkenstieg 21
+31998 Emmerbeck
+
+Rechnungsnummer: 4471-25-00682
+Rechnungsdatum: 12.08.2025
+Zahlbar bis: 11.09.2025
+
+Wir berechnen für ärztliche Leistungen von
+Dr. med. Friederike Alberding, Fachärztin für Dermatologie, Emmerbeck
+Patient: Eckart Reifenrath, geb. 30.01.1958
+Diagnosen: Aktinische Keratose; Naevuszellnaevi
+
+Datum	GOÄ	Leistung	Faktor	Betrag EUR
+03.07.25	1	Beratung	2,3	10,72
+03.07.25	7	Vollst. Untersuchung Hautorgan	2,3	21,45
+03.07.25	750	Auflichtmikroskopie	2,3	16,09
+17.07.25	5	Symptombezogene Untersuchung	2,3	10,72
+17.07.25	A2403	Exzision	2,3	17,83
+17.07.25	2404	Exzision größerer Bezirk	2,3	74,27
+17.07.25	§10	Histologie Versand/Material		43,29
+
+Gesamtbetrag				194,37
+
+Umsatzsteuerfrei nach § 4 Nr. 14 UStG. Bitte reichen Sie das Original bei
+Ihrer Versicherung ein.
+Fragen zur Rechnung: 05151 000 440, Mo-Do 8-16 Uhr
+Fragen zur Behandlung: Praxis 05154 000 17

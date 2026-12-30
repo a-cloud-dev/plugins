@@ -1,33 +1,13 @@
-import { Button, FileField, Form, Row, Section, Select, Text, useForm, useState, useFormat, useT, useVisit } from '@a-cloud/ui'
+import { Button, Form, Row, Section, Select, Text, useState, useFormat, useT } from '@a-cloud/ui'
+import { Bring } from '../parts/Bring.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { withQuery } from '../shared/paths.ts'
-import { canWrite, usual, type FrameData } from '../shared/types.ts'
+import { canWrite, type FrameData } from '../shared/types.ts'
 
-type ExchangeData = { frame: FrameData; label: string; book: string }
+type ExchangeData = { frame: FrameData; problem: string; label: string; book: string }
 
-function Import({ frame }: { frame: FrameData }) {
-  const t = useT()
-  const books = frame.books.filter(canWrite)
-  const form = useForm({ book: usual(frame.books)?.id ?? '', label: '' })
-  if (books.length === 0) return null
-  return (
-    <Section title={t('import')} hint={t('import.hint')}>
-      <Form label={t('import')} error={form.error} onSubmit={() => form.post('/import')}>
-        {books.length > 1 ? <Select label={t('book')} {...form.field('book')} options={books.map((book) => ({ value: book.id, label: book.name }))} /> : null}
-        {frame.labels.length > 0 ? <Select label={t('import.label')} {...form.field('label')} options={[{ value: '', label: t('import.label.none') }, ...frame.labels.map((label) => ({ value: label.name, label: label.name }))]} /> : null}
-        <FileField label={t('import.file')} accept=".vcf,.vcard,.csv" {...form.files} />
-        <Row>
-          <Button type="submit" variant="filled" disabled={form.processing}>
-            {t(form.processing ? 'import.reading' : 'import')}
-          </Button>
-        </Row>
-      </Form>
-    </Section>
-  )
-}
-
-function Export({ frame, label, book, act }: ExchangeData & { act: Act }) {
+function Export({ frame, label, book, act }: Omit<ExchangeData, 'problem'> & { act: Act }) {
   const t = useT()
   const { fill, count } = useFormat()
   const [source, setSource] = useState(label !== '' ? `label:${label}` : book !== '' ? `book:${book}` : '')
@@ -46,7 +26,7 @@ function Export({ frame, label, book, act }: ExchangeData & { act: Act }) {
     <Section title={t('export')} hint={t('export.hint')}>
       <Form label={t('export')} onSubmit={run}>
         <Select label={t('export.what')} value={source} options={sources.slice(0, 500)} onChange={setSource} />
-        <Select label={t('export.format')} value={format} options={['vcard', 'google', 'outlook'].map((value) => ({ value, label: t(`format.${value}`) }))} onChange={setFormat} />
+        <Select label={t('export.format')} value={format} options={['vcard', 'vcard4', 'google', 'outlook'].map((value) => ({ value, label: t(`format.${value}`) }))} onChange={setFormat} />
         <Row>
           <Button type="submit" variant="filled" disabled={act.busy}>
             {t('export')}
@@ -64,7 +44,7 @@ export function Exchange(data: ExchangeData) {
   const first = data.label + data.book !== ''
   return (
     <Frame title={t('nav.exchange')} frame={data.frame} at="exchange" act={act} here={here} readable>
-      {first ? null : <Import frame={data.frame} />}
+      {first || !data.frame.books.some(canWrite) ? null : <Bring problem={data.problem} />}
       {data.frame.total > 0 ? <Export {...data} act={act} /> : <Text tone="muted">{t('export.nothing')}</Text>}
     </Frame>
   )

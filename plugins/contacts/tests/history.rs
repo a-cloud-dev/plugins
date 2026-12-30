@@ -120,3 +120,47 @@ fn an_action_on_many_is_one_line_of_the_history_and_is_undone_as_a_whole() {
     );
     assert!(kit.names("/").is_empty());
 }
+
+#[test]
+fn undo_does_not_bring_back_what_somebody_deleted_since() {
+    let mut kit = Kit::start();
+    kit.names("/");
+    kit.phone_adds("p1", &card("p1", "Ida Lund", ""));
+    let id = kit.id("Ida Lund");
+    kit.put("/star", json!({"ids": [id], "on": true}));
+    kit.phone_changes("p1", |_| None);
+    assert_eq!(undo(&mut kit)["restored"], 0);
+    assert!(kit.names("/").is_empty());
+}
+
+#[test]
+fn undo_of_a_deletion_leaves_out_what_came_back_and_was_deleted_again() {
+    let mut kit = Kit::start();
+    kit.names("/");
+    kit.phone_adds("p1", &card("p1", "Ida Lund", ""));
+    let id = kit.id("Ida Lund");
+    kit.post("/delete", json!({"ids": [id]}));
+    let step = kit.props("/")["frame"]["undo"]["step"].clone();
+    kit.phone_adds("p1", &card("p1", "Ida Lund", ""));
+    kit.phone_changes("p1", |_| None);
+    let done = value(kit.post("/undo", json!({"step": step})));
+    assert_eq!(
+        (&done["restored"], &done["skipped"]),
+        (&json!(0), &json!(1))
+    );
+    assert!(kit.names("/").is_empty());
+}
+
+#[test]
+fn undo_of_a_move_does_not_bring_back_what_was_deleted_in_the_new_book() {
+    let mut kit = Kit::start();
+    let id = kit.create(json!({"name": "Ida Lund"}));
+    kit.post("/books", json!({"name": "Harbour"}));
+    let books = kit.props("/books")["frame"]["books"].clone();
+    kit.post("/move", json!({"ids": [id], "book": books[1]["id"]}));
+    let step = kit.props("/")["frame"]["undo"]["step"].clone();
+    kit.post("/delete", json!({"ids": [id]}));
+    let done = value(kit.post("/undo", json!({"step": step})));
+    assert_eq!(done["restored"], 0);
+    assert!(kit.names("/").is_empty());
+}

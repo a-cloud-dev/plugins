@@ -1,0 +1,32 @@
+Herr
+Ferdinand Aschenbrücker
+Zum Alten Stellwerk 9
+67999 Kaiserslohe
+
+RECHNUNG
+
+Rech.-Nr.	Rech.-Datum	Kd.-Nr.	Projekt
+250227-03	27.02.2025	7015	Umbau Zählerschrank
+
+Leistungszeitraum: 18. bis 20.02.2025
+
+4,5 Std. Elektroinstallateur	58,00	261,00
+1 Stk. FI/LS-Schutzschalter 4-polig	139,00	139,00
+20 m Mantelleitung NYM-J 5x2,5	2,50	50,00
+1 pausch. Kleinmaterial	15,00	15,00
+1 pausch. Messung mit Prüfprotokoll	75,00	75,00
+
+	Summe ohne USt	540,00
+	USt 19,00 %	102,60
+	Summe inkl. USt	642,60
+
+Bei Zahlung bis zum 09.03.2025 gewähren wir 2 % Skonto (12,85), Sie zahlen dann
+629,75. Ansonsten rein netto bis 27.03.2025.
+
+Vielen Dank für Ihren Auftrag!
+
+___________________________________________________________________________
+Elektro Machulla GmbH	Pfalzbank eG	Steuer-Nr. 19/000/2703
+Voltastraße 6	DE22 9999 4050 0007 0150 00	HRB 000270 Kaiserslohe
+67998 Weilersbach	BIC XXXXDE00PFA	GF: Janina Machulla
+Tel. 06374 000 58		www.elektro-machulla.example

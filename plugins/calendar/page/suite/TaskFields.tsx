@@ -78,6 +78,7 @@ export function TaskFields({ task, lists, signals, actions, onChoose, onDraft, o
   }
   return (
     <Stack gap={3}>
+      {task.about ? <Row><Button variant="quiet" to={task.about.to}>{`${t('cal.tasks.from')}: ${task.about.title}`.slice(0, 500)}</Button></Row> : null}
       <TextField label={t('cal.tasks.name')} value={words.title} maxLength={LONGEST_TITLE} onChange={(title) => words.type({ title })} onCommit={(title) => words.commit({ title })} />
       <Due task={task} actions={actions} />
       <Repeats task={task} actions={actions} />

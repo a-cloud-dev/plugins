@@ -1,0 +1,76 @@
+[[built]]
+file = "../surface/assets/keys/keys_bg.wasm"
+also = ["../surface/assets/keys/keys.js"]
+from = "../sealed"
+
+[[package]]
+name = "eyeball"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "eyeball-im"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "readlock"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/mpl.txt"]
+why = "The package carries none; the text of the MPL-2.0 it names"
+
+[[package]]
+name = "gloo-timers"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/apache.txt"]
+why = "The package carries none; the text of the Apache-2.0 it names"
+
+[[package]]
+name = "matrix-pickle"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/apache.txt"]
+why = "The package carries none; the text of the Apache-2.0 it names"
+
+[[package]]
+name = "matrix-sdk-common"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/apache.txt"]
+why = "The package carries none; the text of the Apache-2.0 it names"
+
+[[package]]
+name = "matrix-sdk-crypto"
+kind = "rust"
+texts = ["../../../kit/office/licences/terms/apache.txt"]
+why = "The package carries none; the text of the Apache-2.0 it names"
+
+[[package]]
+name = "ruma"
+kind = "rust"
+texts = ["ruma.txt"]
+why = "The package carries none; LICENSE of github.com/ruma/ruma at cc0bdeae"
+
+[[package]]
+name = "ruma-client-api"
+kind = "rust"
+texts = ["ruma.txt"]
+why = "The package carries none; LICENSE of github.com/ruma/ruma at cc0bdeae"
+
+[[package]]
+name = "ruma-common"
+kind = "rust"
+texts = ["ruma.txt"]
+why = "The package carries none; LICENSE of github.com/ruma/ruma at cc0bdeae"
+
+[[package]]
+name = "ruma-events"
+kind = "rust"
+texts = ["ruma.txt"]
+why = "The package carries none; LICENSE of github.com/ruma/ruma at cc0bdeae"
+
+[[package]]
+name = "ruma-identifiers-validation"
+kind = "rust"
+texts = ["ruma.txt"]
+why = "The package carries none; LICENSE of github.com/ruma/ruma at cc0bdeae"

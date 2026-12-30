@@ -46,7 +46,8 @@ Every page with contacts watches its address books. A change, a share and its en
 | `known` | up to 50 addresses | those of them that stand in a book, written as they were given |
 | `wrote` | up to 500 people: name (may be empty) and address | nothing. Call it once for each mail that is sent, with everybody in To, Cc and Bcc but the sender. It feeds "Frequently contacted" and "Other contacts" |
 | `heard` | the address a mail came from, its text without HTML | nothing. Call it when somebody opens a mail. Telephone numbers in the last lines are offered on the page of the contact; nothing else of the text is kept, and nothing at all when the address stands in no book |
-| `birthdays` | from, to as `2026-12-24`, up to 800 days | contact, book, uid, name, date, age |
+| `birthdays` | from, to as `2026-12-24`, up to 800 days | contact, book, uid, name, date, age. At most the first page, up to 480 KiB: some 3,500 birthdays |
+| `birthdays_from` | the same, and `next`: nothing for the first page, then what the page before gave | the birthdays of this page by day, and `next` as long as there are more. A person with several birthdays in the range stands on one page |
 
 - Upper and lower case do not matter, in `find` accents neither: `jorg` finds Jörg. In `known` they do: `moller@…` is not `möller@…`.
 - `wrote` and `heard` write, so they cannot be called from a route that may only read. They take 8 and 20 ms.
@@ -54,6 +55,8 @@ Every page with contacts watches its address books. A change, a share and its en
 - `find` is made to be asked while typing: 28 to 44 ms with 10,000 contacts and 2,000 people written to. `known` takes about 10 ms, ask for all addresses at once.
 - What a phone or computer changed is there with the next call.
 - An address in a book says that the person wrote it down, not that a mail really came from there.
+
+What it cannot do: [`docs/limits.md`](docs/limits.md).
 
 ## What is shipped, and where it is from
 

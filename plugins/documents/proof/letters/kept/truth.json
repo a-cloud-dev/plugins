@@ -1,0 +1,437 @@
+{
+ "01.txt": {
+  "date": "2025-01-24",
+  "amount": 26736,
+  "currency": "EUR",
+  "number": [
+   "7000.226.914-5",
+   "BG-2025-031877"
+  ],
+  "sender": [
+   "Abfallwirtschaftsbetrieb Kreis Lüderitz",
+   "Abfallwirtschaftsbetrieb"
+  ],
+  "kind": "notice"
+ },
+ "02.txt": {
+  "date": "2025-07-11",
+  "amount": 14377,
+  "currency": "USD",
+  "number": "4401-88217-3",
+  "sender": "Prairie Fork Electric Cooperative",
+  "kind": "invoice"
+ },
+ "03.txt": {
+  "date": "2024-08-19",
+  "amount": null,
+  "currency": null,
+  "number": "53 140772 B 018",
+  "sender": [
+   "Deutsche Altersrente Mitte-Ost",
+   "Altersrente Mitte-Ost"
+  ],
+  "kind": "letter"
+ },
+ "04.txt": {
+  "date": "2025-03-05",
+  "amount": 189042,
+  "currency": "EUR",
+  "number": "HKP 5583",
+  "sender": [
+   "Zahnarztpraxis Dr. Levke Thomsen",
+   "Dr. Levke Thomsen"
+  ],
+  "kind": "offer"
+ },
+ "05.txt": {
+  "date": "2025-05-30",
+  "amount": 30500,
+  "currency": "EUR",
+  "number": "47/2025",
+  "sender": [
+   "Termoidraulica Scaramuzzi di Scaramuzzi Loris",
+   "Termoidraulica Scaramuzzi"
+  ],
+  "kind": "invoice"
+ },
+ "06.txt": {
+  "date": "2025-11-27",
+  "amount": 31294,
+  "currency": "EUR",
+  "number": "8.220.417/25",
+  "sender": [
+   "CREDONIA Forderungsmanagement GmbH",
+   "CREDONIA Forderungsmanagement"
+  ],
+  "kind": "reminder"
+ },
+ "07.txt": {
+  "date": "2025-09-30",
+  "amount": null,
+  "currency": null,
+  "number": [
+   "3300 451 07",
+   "9/2025"
+  ],
+  "sender": [
+   "Raiffbank Oberes Kinztal eG",
+   "Raiffbank Oberes Kinztal"
+  ],
+  "kind": "statement"
+ },
+ "08.txt": {
+  "date": "2025-08-22",
+  "amount": 23160,
+  "currency": "GBP",
+  "number": "KT 88 21 07 C",
+  "sender": "Revenue Assessments Office",
+  "kind": "notice"
+ },
+ "09.txt": {
+  "date": "2025-11-14",
+  "amount": 51877,
+  "currency": "EUR",
+  "number": [
+   "R 7741-2026",
+   "KH 4 410 883 201"
+  ],
+  "sender": [
+   "Allwetter Direktversicherung",
+   "Allwetter Direktversicherung AG"
+  ],
+  "kind": "invoice"
+ },
+ "10.txt": {
+  "date": "2025-04-02",
+  "amount": null,
+  "currency": null,
+  "number": "L-009214",
+  "sender": "Médiathèque municipale Jean-Lanvollier",
+  "kind": "reminder"
+ },
+ "11.txt": {
+  "date": "2025-06-23",
+  "amount": 79410,
+  "currency": "EUR",
+  "number": "11-0423-07",
+  "sender": [
+   "Wohnbau Genossenschaft Flussaue eG",
+   "Wohnbau Genossenschaft Flussaue"
+  ],
+  "kind": "letter"
+ },
+ "12.txt": {
+  "date": "2025-01-02",
+  "amount": 14400,
+  "currency": "EUR",
+  "number": "2025/0318",
+  "sender": [
+   "TSV Blau-Weiß Heidmoor 1909 e.V.",
+   "TSV Blau-Weiß Heidmoor"
+  ],
+  "kind": "invoice"
+ },
+ "13.txt": {
+  "date": "2025-01-29",
+  "amount": 48600,
+  "currency": "PLN",
+  "number": "FN.3120.1.2217.2025",
+  "sender": "Wójt Gminy Stare Olszany",
+  "kind": "notice"
+ },
+ "14.txt": {
+  "date": "2025-03-31",
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": [
+   "Holzhandel Drosselmeyer KG",
+   "Drosselmeyer KG"
+  ],
+  "kind": "certificate"
+ },
+ "15.txt": {
+  "date": null,
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": "Carla & Frieder",
+  "kind": "letter"
+ },
+ "16.txt": {
+  "date": "2025-02-26",
+  "amount": 18755,
+  "currency": "GBP",
+  "number": "A-3309 1174 28",
+  "sender": [
+   "Larkspur Energy",
+   "Larkspur Energy Ltd"
+  ],
+  "kind": "reminder"
+ },
+ "17.txt": {
+  "date": "2025-08-05",
+  "amount": null,
+  "currency": null,
+  "number": [
+   "0151 000 44 712",
+   "K-60117734"
+  ],
+  "sender": [
+   "Funkelmobil",
+   "Funkelmobil GmbH"
+  ],
+  "kind": "termination"
+ },
+ "18.txt": {
+  "date": "2024-12-17",
+  "amount": 4780,
+  "currency": "EUR",
+  "number": "TK24-119806",
+  "sender": [
+   "Teekontor Fennmoor",
+   "Teekontor Fennmoor, Inh. Rieke Janshen"
+  ],
+  "kind": "invoice"
+ },
+ "19.txt": {
+  "date": "2024-11-22",
+  "amount": null,
+  "currency": null,
+  "number": "HO-2024-0611",
+  "sender": [
+   "Verhuurkantoor Duinzicht B.V.",
+   "Verhuurkantoor Duinzicht"
+  ],
+  "kind": "contract"
+ },
+ "20.txt": {
+  "date": "2025-02-10",
+  "amount": 16400,
+  "currency": "EUR",
+  "number": [
+   "2 VI 418/24",
+   "KR 0088 2510 417"
+  ],
+  "sender": [
+   "Gerichtskasse Amtsgericht Haselünde",
+   "Amtsgericht Haselünde"
+  ],
+  "kind": "invoice"
+ },
+ "21.txt": {
+  "date": "2025-03-18",
+  "amount": 264990,
+  "currency": "EUR",
+  "number": "P-2025/77",
+  "sender": [
+   "REFORMAS ALBARRACÍN HNOS. S.L.",
+   "Reformas Albarracín Hnos. S.L.",
+   "Reformas Albarracín Hnos."
+  ],
+  "kind": "offer"
+ },
+ "22.txt": {
+  "date": "2025-10-02",
+  "amount": 7000,
+  "currency": "EUR",
+  "number": "25-E-0071188",
+  "sender": [
+   "Klinikum St. Barbara Eisleden",
+   "St. Barbara Kliniken gGmbH"
+  ],
+  "kind": "invoice"
+ },
+ "23.txt": {
+  "date": "2025-04-11",
+  "amount": 136614,
+  "currency": "USD",
+  "number": "DD-20551",
+  "sender": [
+   "Copperleaf Logistics Inc.",
+   "Copperleaf Logistics"
+  ],
+  "kind": "payslip"
+ },
+ "24.txt": {
+  "date": "2025-03-22",
+  "amount": 8942,
+  "currency": "EUR",
+  "number": "B-41177",
+  "sender": [
+   "Kleintierpraxis am Mühlbach",
+   "Tierärztin Sibylle Hoppenstedt"
+  ],
+  "kind": "receipt"
+ },
+ "25.txt": {
+  "date": "2025-11-10",
+  "amount": null,
+  "currency": null,
+  "number": "V 700 218 446",
+  "sender": [
+   "Grünwatt Energiehandel GmbH",
+   "Grünwatt"
+  ],
+  "kind": "letter"
+ },
+ "26.txt": {
+  "date": "2025-05-16",
+  "amount": 97320,
+  "currency": "EUR",
+  "number": "EG-08/2025-11492",
+  "sender": [
+   "Kreisverwaltung Nahebergen, Elterngeldstelle",
+   "Kreisverwaltung Nahebergen"
+  ],
+  "kind": "notice"
+ },
+ "27.txt": {
+  "date": "2024-12-31",
+  "amount": 178455,
+  "currency": "EUR",
+  "number": "S00342",
+  "sender": [
+   "SARL Le Fournil d'Ambroise",
+   "Le Fournil d'Ambroise"
+  ],
+  "kind": "payslip"
+ },
+ "28.txt": {
+  "date": "2025-01-10",
+  "amount": null,
+  "currency": null,
+  "number": "31 077 418 / 02",
+  "sender": [
+   "Bausparkasse Eichenfels AG",
+   "Bausparkasse Eichenfels"
+  ],
+  "kind": "statement"
+ },
+ "29.txt": {
+  "date": "2025-06-09",
+  "amount": null,
+  "currency": null,
+  "number": "ML/2025/031",
+  "sender": [
+   "Marchbank Lettings Limited",
+   "Marchbank Lettings"
+  ],
+  "kind": "contract"
+ },
+ "30.txt": {
+  "date": "2025-08-28",
+  "amount": 163740,
+  "currency": "EUR",
+  "number": "S-25-90417-3",
+  "sender": [
+   "Hanseatic Schutz Lebens- und Sachversicherung",
+   "Hanseatic Schutz"
+  ],
+  "kind": "letter"
+ },
+ "31.txt": {
+  "date": "2025-04-14",
+  "amount": null,
+  "currency": null,
+  "number": "SP7.4310.12.2025",
+  "sender": [
+   "Szkoła Podstawowa nr 7 im. Marii Zawiei",
+   "Szkoła Podstawowa nr 7"
+  ],
+  "kind": "letter"
+ },
+ "32.txt": {
+  "date": "2024-09-12",
+  "amount": null,
+  "currency": null,
+  "number": "MS-1409",
+  "sender": [
+   "Städtische Musikschule Quellstadt",
+   "Musikschule Quellstadt"
+  ],
+  "kind": "contract"
+ },
+ "33.txt": {
+  "date": "2025-02-17",
+  "amount": 42150,
+  "currency": "EUR",
+  "number": "1/0774/30/99120418",
+  "sender": "Compagnia Assicuratrice Falco Azzurro S.p.A.",
+  "kind": "policy"
+ },
+ "34.txt": {
+  "date": "2025-07-04",
+  "amount": 155890,
+  "currency": "EUR",
+  "number": "2507-19",
+  "sender": [
+   "Umzüge Borowiak",
+   "Umzüge Borowiak, Inh. Marek Borowiak"
+  ],
+  "kind": "offer"
+ },
+ "35.txt": {
+  "date": "2025-05-12",
+  "amount": null,
+  "currency": null,
+  "number": [
+   "RV7734021",
+   "999 014 2207"
+  ],
+  "sender": "Thornbury Vale Hospitals Trust",
+  "kind": "letter"
+ },
+ "36.txt": {
+  "date": "2025-10-03",
+  "amount": 38219,
+  "currency": "GBP",
+  "number": "XXXX XXXX XXXX 6604",
+  "sender": [
+   "Ferrybridge Card Services",
+   "Ferrybridge Card Services Ltd"
+  ],
+  "kind": "statement"
+ },
+ "37.txt": {
+  "date": null,
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": [
+   "Schornsteinfeger Lutz Ackerknecht",
+   "Lutz Ackerknecht"
+  ],
+  "kind": null
+ },
+ "38.txt": {
+  "date": "2025-09-16",
+  "amount": 7425,
+  "currency": "EUR",
+  "number": [
+   "25300417",
+   "D-10882"
+  ],
+  "sender": "Dierenkliniek De Vier Poten",
+  "kind": "reminder"
+ },
+ "39.txt": {
+  "date": "2025-11-05",
+  "amount": null,
+  "currency": null,
+  "number": "2025/EM/3308",
+  "sender": [
+   "Ayuntamiento de Montejara",
+   "Excmo. Ayuntamiento de Montejara"
+  ],
+  "kind": "certificate"
+ },
+ "40.txt": {
+  "date": "2024-10-08",
+  "amount": null,
+  "currency": null,
+  "number": "IG-55 20 71",
+  "sender": "Iron Gull Athletic Club",
+  "kind": "termination"
+ }
+}

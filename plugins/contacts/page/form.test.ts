@@ -6,7 +6,7 @@ import type { FrameData, Row } from './shared/types.ts'
 const book = { id: 'b1', name: 'Contacts', description: '', colour: '#427bfa', role: 'owner' as const, owner: 'Anna', usual: true, count: 1, shares: [] }
 const frame: FrameData = { books: [book], labels: [], prefs: { sort: 'first', columns: [] }, total: 1, undo: null, has_written: false }
 const row: Row = { id: 1, name: 'Ida Lund', company: '', job: '', email: '', phone: '+49 1555 1', city: '', labels: [], starred: false, book: 'b1', birthday: '', photo: false }
-const fresh = (visit?: (visit: Visit) => Reply) => openPage({ view: 'EditPerson', visit, data: JSON.parse(JSON.stringify({ frame, person: null, label: '', book: '', name: '' })) })
+const fresh = (visit?: (visit: Visit) => Reply) => openPage({ view: 'EditPerson', visit, data: JSON.parse(JSON.stringify({ frame, person: null, label: '', book: '', name: '', picture: '' })) })
 
 test('a new contact begins with a person sign, not with a question mark', async () => {
   const page = await fresh()
@@ -33,13 +33,13 @@ test('two numbers of a new contact reach the server with their types', async () 
 })
 
 test('the picture of a person is large enough on a phone', async () => {
-  const page = await openPage({ view: 'People', narrow: true, data: JSON.parse(JSON.stringify({ frame, query: { q: '', label: '', book: '', view: '', page: 0 }, found: { rows: [row], total: 1, page: 0, pages: 1, letters: [] } })) })
+  const page = await openPage({ view: 'People', narrow: true, data: JSON.parse(JSON.stringify({ colleagues: [], frame, query: { q: '', label: '', book: '', view: '', page: 0 }, found: { rows: [row], total: 1, page: 0, pages: 1, letters: [] } })) })
   expect(page.find('ListItem', 'Ida Lund').props.leading).toMatchObject([{ kind: 'avatar', size: 'medium' }])
 })
 
 test('on a phone an address has the whole line, its type stands below', async () => {
   const inRow = async (narrow: boolean) => {
-    const page = await openPage({ view: 'EditPerson', narrow, data: JSON.parse(JSON.stringify({ frame, person: null, label: '', book: '', name: '' })) })
+    const page = await openPage({ view: 'EditPerson', narrow, data: JSON.parse(JSON.stringify({ frame, person: null, label: '', book: '', name: '', picture: '' })) })
     const field = page.find('TextField', 'Email')
     const holder = page.all('Stack').find((one) => one.children.includes(field.id))
     return page.all('Row').some((one) => one.children.includes(holder?.id ?? field.id))
@@ -48,7 +48,7 @@ test('on a phone an address has the whole line, its type stands below', async ()
 })
 
 test('on a phone the type comes with the first letter and stays when it is taken away again', async () => {
-  const page = await openPage({ view: 'EditPerson', narrow: true, data: JSON.parse(JSON.stringify({ frame, person: null, label: '', book: '', name: '' })) })
+  const page = await openPage({ view: 'EditPerson', narrow: true, data: JSON.parse(JSON.stringify({ frame, person: null, label: '', book: '', name: '', picture: '' })) })
   const types = () => page.all('Select').filter((one) => one.props.label === 'Type').length
   expect(types()).toBe(0)
   await page.change(page.find('TextField', 'Phone'), '+')
@@ -57,4 +57,14 @@ test('on a phone the type comes with the first letter and stays when it is taken
   expect(types()).toBe(1)
   await page.press(page.find('Button', '+ Email'))
   expect(types()).toBe(3)
+})
+
+test('a photo is taken from Files without losing what was typed', async () => {
+  const page = await fresh(({ method, path }) => (method === 'get' && path.includes('picture=') ? { data: JSON.parse(JSON.stringify({ frame, person: null, label: '', book: '', name: '', picture: '12' })) } : {}))
+  await page.fire(page.find('TextField', 'First name'), 'change', 'Ida')
+  await page.press(page.find('Button', 'Photo from Files'))
+  await page.fire(page.find('FilePicker'), 'choose', { id: '12' })
+  expect(page.visits.at(-1)).toMatchObject({ method: 'get', path: '/new?picture=12', only: ['picture'] })
+  expect(page.find('TextField', 'First name').props.value).toBe('Ida')
+  expect(page.find('Surface', 'Photo').props.files).toEqual({ photo: 'picked' })
 })

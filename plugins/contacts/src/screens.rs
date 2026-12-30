@@ -6,6 +6,8 @@ mod handlers {
 
     use crate::books::Books;
     use crate::change;
+    use crate::change::MOST_SELECTED;
+    use crate::colleagues;
     use crate::contacted;
     use crate::details;
     use crate::events;
@@ -36,6 +38,7 @@ mod handlers {
         let seen = found.rows.iter().filter(|row| row.photo).map(|row| row.id);
         let faces = photos::faces(&seen.collect::<Vec<Id>>())?;
         let page = views::People {
+            colleagues: colleagues::beside(&query)?,
             found,
             query,
             frame,
@@ -46,7 +49,7 @@ mod handlers {
 
     #[get("/ids")]
     fn all_ids(query: Query<ListQuery>) -> Result<Answer> {
-        data(&list::ids(&Books::load()?, &query)?)
+        data(&list::ids(&Books::load()?, &query, MOST_SELECTED)?)
     }
 
     #[get("/often")]
@@ -66,6 +69,24 @@ mod handlers {
         show(&views::Others {
             frame: Frame::load(&books, &me()?.id)?,
             circle: contacted::others(&books, &me()?.id)?,
+        })
+    }
+
+    #[get("/directory")]
+    fn directory(query: Query<DirectoryQuery>) -> Result<Answer> {
+        show(&views::Directory {
+            frame: Frame::load(&Books::load()?, &me()?.id)?,
+            people: colleagues::listed(&query.q)?,
+            q: query.0.q,
+        })
+    }
+
+    #[get("/directory/{id}")]
+    fn directory_card(id: String) -> Result<Answer> {
+        let books = Books::load()?;
+        show(&views::DirectoryCard {
+            frame: Frame::load(&books, &me()?.id)?,
+            card: colleagues::card(&books, &id)?,
         })
     }
 
@@ -95,13 +116,15 @@ mod handlers {
     #[get("/new")]
     fn new_person(query: Query<NewQuery>) -> Result<Answer> {
         let books = Books::load()?;
-        show(&views::EditPerson {
+        let answer = show(&views::EditPerson {
             frame: Frame::load(&books, &me()?.id)?,
             person: None,
             label: query.label.clone(),
             book: query.book.clone(),
             name: query.name.clone(),
-        })
+            picture: query.picture.clone(),
+        })?;
+        Ok(photos::with_picked(answer, &query.picture))
     }
 
     #[get("/c/{id}")]
@@ -112,7 +135,15 @@ mod handlers {
 
     fn opened(books: &Books, person: Option<person::Shown>) -> Result<Answer> {
         let frame = Frame::load(books, &me()?.id)?;
-        let page = views::Person { frame, person };
+        let colleague = match &person {
+            Some(person) => colleagues::behind(&person.addresses())?,
+            None => None,
+        };
+        let page = views::Person {
+            frame,
+            person,
+            colleague,
+        };
         let answer = show(&page)?;
         let (book, answer) = match &page.person {
             Some(person) => (person.book.as_str(), with_photo(books, person.id, answer)?),
@@ -129,7 +160,7 @@ mod handlers {
     }
 
     #[get("/c/{id}/edit")]
-    fn edit_page(id: Id) -> Result<Answer> {
+    fn edit_page(id: Id, query: Query<PictureQuery>) -> Result<Answer> {
         let books = Books::load()?;
         let found = person::find(&books, id)?;
         let Some(shown) = found.filter(|person| person.can_write) else {
@@ -141,8 +172,9 @@ mod handlers {
             label: String::new(),
             book: String::new(),
             name: String::new(),
+            picture: query.picture.clone(),
         })?;
-        with_photo(&books, id, answer)
+        with_photo(&books, id, photos::with_picked(answer, &query.picture))
     }
 
     #[get("/c/{id}/history")]

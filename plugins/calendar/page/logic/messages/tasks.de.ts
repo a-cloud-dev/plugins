@@ -48,6 +48,7 @@ export const deTasks = {
   'cal.tasks.star': 'Mit Stern markieren',
   'cal.tasks.unstar': 'Stern entfernen',
   'cal.tasks.addSubtask': 'Unteraufgabe hinzufügen',
+  'cal.tasks.from': 'Aus',
   'cal.tasks.subtask': 'Unteraufgabe',
   'cal.tasks.indent': 'Zur Unteraufgabe der Aufgabe darüber machen',
   'cal.tasks.outdent': 'Zu einer eigenen Aufgabe machen',

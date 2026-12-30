@@ -2,6 +2,7 @@ mod books;
 mod entries;
 mod fault;
 mod filters;
+mod first;
 mod tree;
 mod write;
 
@@ -30,5 +31,5 @@ fn server() -> Dav {
 }
 
 pub fn answer(request: Served, account: String) -> Response {
-    server().answer(request, &tree::Contacts { account })
+    server().answer(first::in_parts(request), &tree::Contacts { account })
 }

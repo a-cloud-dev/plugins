@@ -1,4 +1,4 @@
-use acloud::db::statement;
+use acloud::db::{Statement, statement};
 use acloud::prelude::*;
 use acloud::serde_json::json;
 
@@ -10,7 +10,6 @@ use crate::text;
 use crate::text::id_list;
 
 pub const AT_ONCE: i64 = 100;
-const MOST_IDS: i64 = 1000;
 const IDS_AT_ONCE: usize = 20_000;
 pub const EVERYONE: &str = "everyone";
 
@@ -78,7 +77,9 @@ type Raw = (
     i64,
 );
 
-const ROWS: &str = "WITH matching AS MATERIALIZED (
+macro_rules! listed {
+    () => {
+        "WITH matching AS MATERIALIZED (
       SELECT id, starred, CASE WHEN $6 THEN last ELSE first END AS place,
           CASE WHEN $4 = '' OR starts_with(first, $4) OR starts_with(last, $4) THEN 0
                WHEN strpos(first, $4) > 0 THEN 1 ELSE 2 END AS near
@@ -95,7 +96,16 @@ const ROWS: &str = "WITH matching AS MATERIALIZED (
     SELECT c.id, scope, name, company, job, email, phone, city, labels, c.starred,
         birthday, birth_year, photo, (SELECT count(*) FROM matching)
     FROM chosen JOIN card c ON c.id = chosen.id
-    ORDER BY near, chosen.starred DESC, place COLLATE \"C\", c.id";
+    ORDER BY near, chosen.starred DESC, place COLLATE \"C\", c.id"
+    };
+}
+
+const ROWS: &str = listed!();
+const IDS: &str = concat!(
+    "SELECT coalesce(string_agg(found.id::text, ','), '') FROM (",
+    listed!(),
+    ") found"
+);
 
 macro_rules! ordered {
     ($key:literal) => {
@@ -185,11 +195,17 @@ fn hidden_ones(query: &ListQuery) -> &'static str {
     }
 }
 
-fn raw(books: &Books, query: &ListQuery, by_last: bool, limit: i64) -> Result<Vec<Raw>> {
+fn chosen(
+    text: &'static str,
+    books: &Books,
+    query: &ListQuery,
+    by_last: bool,
+    limit: i64,
+) -> Result<Statement> {
     let words = text::words(&query.q);
     let longest = words.iter().max_by_key(|word| word.len());
     let others: Vec<&String> = words.iter().filter(|word| Some(*word) != longest).collect();
-    statement(ROWS)
+    let found = statement(text)
         .bind(id_list(&books.within(Some(&query.book))?))
         .bind(query.label.clone())
         .bind(query.view == "starred")
@@ -199,8 +215,12 @@ fn raw(books: &Books, query: &ListQuery, by_last: bool, limit: i64) -> Result<Ve
         .bind(limit)
         .bind(query.page.max(0) * AT_ONCE)
         .bind(hidden_ones(query).to_owned())
-        .bind(me()?.id)
-        .rows()
+        .bind(me()?.id);
+    Ok(found)
+}
+
+fn raw(books: &Books, query: &ListQuery, by_last: bool, limit: i64) -> Result<Vec<Raw>> {
+    chosen(ROWS, books, query, by_last, limit)?.rows()
 }
 
 fn counted(scopes: &[i64], only_starred: bool) -> Result<i64> {
@@ -272,13 +292,14 @@ pub fn find(books: &Books, prefs: &Prefs, query: &ListQuery) -> Result<Found> {
     })
 }
 
-pub fn ids(books: &Books, query: &ListQuery) -> Result<Vec<Id>> {
+pub fn ids(books: &Books, query: &ListQuery, most: usize) -> Result<Vec<Id>> {
     let query = ListQuery {
         page: 0,
         ..query.clone()
     };
-    let rows = raw(books, &query, false, MOST_IDS)?;
-    Ok(rows.into_iter().map(|row| row.0).collect())
+    let row: Option<(String,)> = chosen(IDS, books, &query, false, i64::try_from(most)?)?.one()?;
+    let (ids,) = row.unwrap_or_default();
+    Ok(ids.split(',').filter_map(|id| id.parse().ok()).collect())
 }
 
 pub fn every_id(books: &Books, query: &ListQuery) -> Result<Vec<Id>> {

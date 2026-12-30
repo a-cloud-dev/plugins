@@ -22,8 +22,8 @@ const told = (page: Awaited<ReturnType<typeof openPage>>) => JSON.stringify(['To
 
 const written = (page: Awaited<ReturnType<typeof openPage>>) => page.visits.filter((visit) => visit.method !== 'get')
 
-const people = (changes: object = {}, visit?: (visit: Visit) => Reply) => openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame, query, found, ...changes })), visit })
-const edit = (changes: object = {}, visit?: (visit: Visit) => Reply) => openPage({ view: 'EditPerson', data: JSON.parse(JSON.stringify({ frame, person, label: '', book: '', name: '', ...changes })), visit })
+const people = (changes: object = {}, visit?: (visit: Visit) => Reply) => openPage({ view: 'People', data: JSON.parse(JSON.stringify({ colleagues: [], frame, query, found, ...changes })), visit })
+const edit = (changes: object = {}, visit?: (visit: Visit) => Reply) => openPage({ view: 'EditPerson', data: JSON.parse(JSON.stringify({ frame, person, label: '', book: '', name: '', picture: '', ...changes })), visit })
 
 test('the list shows names, starred people with a star, and columns', async () => {
   const page = await people()
@@ -172,7 +172,7 @@ test('a contact gets a new label on its own page, even as the first one', async 
 test('a long action goes on by itself and adds up what was done', async () => {
   const answers: Reply['value'][] = [{ restored: 40, skipped: 1, rest: { step: 's', again: 'a', ids: [7, 8] } }, { restored: 2, skipped: 0 }]
   acted()
-  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame: { ...frame, undo: { step: 's', action: 'deleted', count: 42, name: '' } }, query, found })), visit: (visit) => (visit.path === '/undo' ? { value: answers.shift() } : {}) })
+  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ colleagues: [], frame: { ...frame, undo: { step: 's', action: 'deleted', count: 42, name: '' } }, query, found })), visit: (visit) => (visit.path === '/undo' ? { value: answers.shift() } : {}) })
   await page.fire(page.find('Toast'), 'action', null)
   expect(written(page).map((visit) => visit.data)).toEqual([{ step: 's' }, { step: 's', again: 'a', ids: [7, 8] }])
   expect(page.find('Toast').props.message).toBe(en['undo.some']?.replace('{n}', '1'))

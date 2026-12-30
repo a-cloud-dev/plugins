@@ -1,4 +1,5 @@
 import { Avatar, Button, Callout, Empty, Hotkey, IconButton, Menu, Row, Stack, Text, useNarrow, useState, useFormat, useT, useVisit } from '@a-cloud/ui'
+import { FromDirectory } from '../parts/Colleagues.tsx'
 import { More, Reach, Ways } from '../parts/Details.tsx'
 import { Numbers } from '../parts/Numbers.tsx'
 import { Labels, Notes } from '../parts/Own.tsx'
@@ -9,7 +10,7 @@ import { useAct, type Act } from '../shared/act.ts'
 import { short } from '../shared/format.ts'
 import { lastList, withQuery } from '../shared/paths.ts'
 import { role } from '../shared/people.ts'
-import { bookTitle, canWrite, type Fields, type FrameData, type Person as Shown } from '../shared/types.ts'
+import { bookTitle, canWrite, type Colleague, type Fields, type FrameData, type Person as Shown } from '../shared/types.ts'
 
 type PersonData = { frame: FrameData; person: Shown }
 
@@ -97,11 +98,11 @@ function Gone({ frame }: { frame: FrameData }) {
   )
 }
 
-export function Person({ frame, person }: { frame: FrameData; person: Shown | null }) {
-  return person ? <Open frame={frame} person={person} /> : <Gone frame={frame} />
+export function Person({ frame, person, colleague }: { frame: FrameData; person: Shown | null; colleague: Colleague | null }) {
+  return person ? <Open frame={frame} person={person} colleague={colleague} /> : <Gone frame={frame} />
 }
 
-function Open({ frame, person }: PersonData) {
+function Open({ frame, person, colleague }: PersonData & { colleague: Colleague | null }) {
   const t = useT()
   const { fill } = useFormat()
   const act = useAct()
@@ -121,6 +122,7 @@ function Open({ frame, person }: PersonData) {
         </Callout> : null}
       <Head frame={frame} person={person} title={title} act={act} />
       <Ways fields={person.fields} />
+      <FromDirectory people={colleague ? [colleague] : []} />
       <Reach fields={person.fields} />
       <More fields={person.fields} />
       <Notes key={person.id} person={person} act={act} />

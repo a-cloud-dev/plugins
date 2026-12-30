@@ -1,0 +1,27 @@
+Cedar Hollow Family Dentistry
+Marcus T. Ellingboe, DDS
+2280 Old Quarry Rd, Suite 4
+Pinemont, OH 45999
+(555) 013-7742
+
+INVOICE
+
+Bill To:		Invoice No.	100483-B
+Rosalind Vantongeren		Invoice Date	01/27/2025
+61 Meadowlark Ct		Due Date	02/26/2025
+Pinemont, OH 45999		Patient	Vantongeren, Theo
+		Patient DOB	09/14/2013
+
+Service Date	Code	Description	Fee
+01/09/2025	D0150	Comprehensive oral evaluation	$96.00
+01/09/2025	D0274	Bitewings, four images	$82.00
+01/09/2025	D1120	Prophylaxis - child	$74.00
+01/16/2025	D2391	Resin composite, 1 surface	$228.00
+
+Total charges	$480.00
+Insurance payment (Lakeline Dental)	-$236.60
+Contractual adjustment	-$25.00
+PLEASE PAY THIS AMOUNT	$218.40
+
+A late charge of 1.5% per month applies to balances over 60 days.
+We accept checks, HSA and all major cards. Thank you for your smile!

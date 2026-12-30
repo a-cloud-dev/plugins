@@ -74,6 +74,29 @@ export type Deed = { id: number; step: string; action: string; kind: Event['kind
 export type Deeds = { rows: Deed[]; page: number; pages: number; total: number }
 export type Outcome = { restored: number; skipped: number }
 
+export type Seen = { place: number; name: string; company: string; email: string; phone: string; state: string; like: number | null; like_name: string }
+export type Report = {
+  id: number
+  name: string
+  book: string
+  book_name: string
+  label: string
+  begun: boolean
+  looked: number
+  fresh: number
+  same: number
+  place: number
+  total: number
+  created: number
+  skipped: number
+  failed: string[]
+  step: string
+  done: boolean
+  undone: boolean
+  alike: number
+  sight: { rows: Seen[]; page: number; pages: number } | null
+}
+
 export type Member = { id: number; name: string; email: string; phone: string; company: string; book: string; fields: Fields; photo: boolean }
 export type Group = { sure: boolean; reason: string; shared: string; members: Member[]; result: Fields }
 
@@ -109,8 +132,11 @@ const WRITING: Role[] = ['edit', 'manage', 'owner']
 
 export const canWrite = (book: Book | undefined): boolean => book !== undefined && WRITING.includes(book.role)
 export const canManage = (book: Book): boolean => book.role === 'manage' || book.role === 'owner'
-export const bookTitle = (book: Book): string => (book.role === 'owner' ? book.name : `${book.name} · ${book.owner}`)
+export const bookTitle = (book: Book): string => (book.role === 'owner' || book.owner === '' ? book.name : `${book.name} · ${book.owner}`)
 export const usual = (books: Book[]): Book | undefined => books.find((book) => book.usual && book.role === 'owner') ?? books.find(canWrite)
+
+export type Colleague = { id: string; name: string; account: string }
+export type ColleagueCard = { colleague: Colleague; time_zone: string; saved: { id: number; name: string }[]; books: { id: string; name: string; is_theirs: boolean }[]; is_me: boolean }
 
 export type Mailed = { contact: number | null; name: string; address: string; count: number; last: string; suits: { id: number; name: string } | null; photo: boolean }
 export type Circle = { people: Mailed[] }

@@ -1,0 +1,18 @@
+[[package]]
+name = "atoi_simd"
+kind = "rust"
+texts = ["atoi-simd-mit.txt", "atoi-simd-apache.txt"]
+why = "The package carries none; from LICENSE-MIT and LICENSE-APACHE of its repository, https://github.com/RoDmitry/atoi_simd"
+
+[[package]]
+name = "@pdf-lib/fontkit"
+kind = "npm"
+texts = ["fontkit-mit.txt"]
+why = "The package and its repository, https://github.com/Hopding/fontkit, name MIT and carry no text; from LICENSE of the project it was forked from, https://github.com/foliojs/fontkit"
+
+[[data]]
+name = "Inter"
+source = "https://github.com/rsms/inter"
+licence = "OFL-1.1"
+files = ["../surface/assets/inter-*.woff"]
+text = "inter-ofl.txt"

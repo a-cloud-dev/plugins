@@ -84,9 +84,29 @@ pub struct LabelGone {
 #[data]
 pub struct ImportInput {
     #[serde(default)]
-    pub book: String,
+    pub file: String,
+}
+
+#[data]
+pub struct FolderInput {
+    pub folder: String,
+}
+
+#[data]
+pub struct MergeQuery {
     #[serde(default)]
-    pub label: String,
+    pub page: i64,
+    #[serde(default)]
+    pub of: String,
+}
+
+#[data]
+#[derive(Default)]
+pub struct Place {
+    #[serde(default)]
+    pub ids: Vec<Id>,
+    #[serde(default)]
+    pub after: Option<Id>,
 }
 
 #[data]
@@ -94,8 +114,8 @@ pub struct StepInput {
     pub step: String,
     #[serde(default)]
     pub again: String,
-    #[serde(default)]
-    pub ids: Option<Vec<Id>>,
+    #[serde(flatten)]
+    pub place: Place,
 }
 
 #[data]
@@ -103,8 +123,8 @@ pub struct TimeInput {
     pub at: Timestamp,
     #[serde(default)]
     pub step: String,
-    #[serde(default)]
-    pub ids: Option<Vec<Id>>,
+    #[serde(flatten)]
+    pub place: Place,
 }
 
 #[data]
@@ -163,9 +183,24 @@ pub struct NewQuery {
     pub book: String,
     #[serde(default)]
     pub name: String,
+    #[serde(default)]
+    pub picture: String,
 }
 
 #[data]
+pub struct DirectoryQuery {
+    #[serde(default)]
+    pub q: String,
+}
+
+#[data]
+pub struct PictureQuery {
+    #[serde(default)]
+    pub picture: String,
+}
+
+#[data]
+#[derive(Default)]
 pub struct ExchangeQuery {
     #[serde(default)]
     pub label: String,
@@ -210,4 +245,6 @@ impl PrintQuery {
 pub struct AgainInput {
     #[serde(default)]
     pub step: String,
+    #[serde(default)]
+    pub of: String,
 }

@@ -73,6 +73,28 @@ en = 'The coming days as a list on a phone'
 de = 'Die nächsten Tage als Liste auf dem Telefon'
 
 [[changelog]]
+version = "3.11.0"
+date = "2026-12-30"
+
+[changelog.entries]
+en = [
+  "Tasks have lists, subtasks, stars and your own order.",
+  "Birthdays from Contacts have a calendar of their own.",
+  "Invite a whole group at once.",
+  "Files at an event are linked from Files instead of copied.",
+  "The search of your cloud finds events and tasks.",
+  "A shared calendar stays when its owner leaves.",
+]
+de = [
+  "Aufgaben haben Listen, Unteraufgaben, Sterne und deine eigene Reihenfolge.",
+  "Geburtstage aus den Kontakten haben einen eigenen Kalender.",
+  "Lade eine ganze Gruppe auf einmal ein.",
+  "Dateien an einem Termin werden aus „Dateien“ verlinkt statt kopiert.",
+  "Die Suche deiner Cloud findet Termine und Aufgaben.",
+  "Ein geteilter Kalender bleibt, wenn sein Besitzer geht.",
+]
+
+[[changelog]]
 version = "3.10.0"
 date = "2026-12-28"
 

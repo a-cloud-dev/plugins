@@ -1,0 +1,25 @@
+Rechnung / Lieferschein
+Rechnungsnr. TK24-119806
+Bestellnr. 302-88140 vom 15.12.2024
+Rechnungsdatum = Lieferdatum 17.12.2024
+
+Rechnungsadresse:	Lieferadresse:
+Margit Ploog	Margit Ploog
+Tulpenweg 16	c/o Ploog jun.
+26599 Aurichsen	Hinterm Deich 2, 26598 Norderhusum
+
+Art.	Bezeichnung	Anz.	Preis	Summe
+0210	Ostfriesenmischung lose 500 g	2	12,90	25,80
+0774	Kluntje weiß 1 kg	1	4,20	4,20
+9002	Teesieb Edelstahl	1	11,90	11,90
+	Versand			5,90
+	Gesamt			47,80
+enthalten: MwSt. 7 % aus 30,00: 1,96   MwSt. 19 % aus 17,80: 2,84
+
+Bezahlt per Lastschrift/Online-Zahlung am 15.12.2024. Bitte nicht überweisen!
+
+Widerruf innerhalb von 14 Tagen möglich, Rücksendungen bitte ausreichend
+frankieren.
+
+Teekontor Fennmoor, Inh. Rieke Janshen, Alter Hafen 7, 26999 Leerhafen
+St.-Nr. 60/122/00981 · hallo@teekontor-fennmoor.example · Tel 0491 000 330

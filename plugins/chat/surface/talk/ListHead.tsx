@@ -1,4 +1,4 @@
-import type { SurfaceEntry } from '@a-cloud/ui/surface'
+import type { Choice } from './entries.ts'
 import { useEffect, useRef } from 'react'
 import { useLink, useMenu } from './context.ts'
 import { Face } from './Face.tsx'
@@ -11,7 +11,7 @@ export function Own() {
   const menu = useMenu()
   const { name, presence, words, due } = rail.own
   const state = words || t(`presence.${presence}`)
-  const items: SurfaceEntry[] = [
+  const items: Choice[] = [
     { id: 'status', label: t('status.set'), icon: 'user' },
     { id: 'later', label: due > 0 ? `${t('nav.later')} (${due})` : t('nav.later'), icon: 'bookmark' },
     { id: 'shelf', label: t('shelf.new'), icon: 'folder', separator: true },

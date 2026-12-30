@@ -2,6 +2,7 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use crate::books::Books;
+use crate::colleagues::{Card, Colleague};
 use crate::contacted::Circle;
 use crate::deeds::Deeds;
 use crate::events::Events;
@@ -50,12 +51,27 @@ pub struct People {
     pub frame: Frame,
     pub query: ListQuery,
     pub found: Found,
+    pub colleagues: Vec<Colleague>,
 }
 
 #[acloud::view]
 pub struct Person {
     pub frame: Frame,
     pub person: Option<Shown>,
+    pub colleague: Option<Colleague>,
+}
+
+#[acloud::view]
+pub struct Directory {
+    pub frame: Frame,
+    pub q: String,
+    pub people: Vec<Colleague>,
+}
+
+#[acloud::view]
+pub struct DirectoryCard {
+    pub frame: Frame,
+    pub card: Option<Card>,
 }
 
 #[acloud::view]
@@ -65,11 +81,13 @@ pub struct EditPerson {
     pub label: String,
     pub book: String,
     pub name: String,
+    pub picture: String,
 }
 
 #[acloud::view]
 pub struct Merge {
     pub frame: Frame,
+    pub of: String,
     pub suggestions: Groups,
 }
 
@@ -82,6 +100,7 @@ pub struct MergeChosen {
 #[acloud::view]
 pub struct Exchange {
     pub frame: Frame,
+    pub problem: String,
     pub label: String,
     pub book: String,
 }

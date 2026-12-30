@@ -1,0 +1,297 @@
+#[cfg(feature = "assistants")]
+mod assistant;
+pub mod facts;
+mod filing;
+mod folded;
+mod format;
+mod inbox;
+mod model;
+mod office;
+mod opened;
+mod order;
+mod parts;
+pub mod pdf;
+mod pictures;
+#[cfg_attr(not(feature = "programs"), expect(dead_code))]
+mod programs;
+mod queue;
+pub mod reading;
+mod recital;
+mod shelf;
+mod source;
+mod words;
+
+pub use model::{
+    Desk, Document, Filing, Label, Marks, Paper, Place, Rule, Sheet, Source, Tagged, View,
+};
+pub use shelf::Shelf;
+
+#[acloud::pages]
+mod screens {
+    use acloud::pages::{Answer, data, done};
+    use acloud::prelude::*;
+
+    use crate::filing::{self, Language, Plan};
+    use crate::inbox;
+    use crate::order;
+    use crate::queue;
+    use crate::shelf::{self, Fields, NewRule, Wanted};
+    use crate::source;
+
+    #[data]
+    struct Chosen {
+        folder: String,
+    }
+
+    #[data]
+    struct Change {
+        ids: Vec<i64>,
+        fields: Fields,
+    }
+
+    #[data]
+    struct Tagging {
+        ids: Vec<i64>,
+        tag: String,
+        on: bool,
+    }
+
+    #[data]
+    struct Name {
+        name: String,
+    }
+
+    #[data]
+    struct NewView {
+        name: String,
+        wanted: Wanted,
+    }
+
+    #[get("/")]
+    fn home(wanted: Query<Wanted>) -> Result<Answer> {
+        shelf::screen(wanted.0)
+    }
+
+    #[data]
+    struct Part {
+        from: Option<i64>,
+    }
+
+    #[get("/documents/{id}/text", read_only)]
+    fn text(id: Id, part: Query<Part>) -> Result<Answer> {
+        data(&shelf::text(id.get(), part.from.unwrap_or_default())?)
+    }
+
+    #[post("/folders")]
+    fn add_folder(chosen: Json<Chosen>) -> Result<Answer> {
+        data(&source::add(&chosen.folder)?)
+    }
+
+    #[delete("/folders/{id}")]
+    fn drop_folder(id: Id) -> Result<Answer> {
+        source::take_out(id.get(), &me()?.id)?;
+        Ok(done())
+    }
+
+    #[post("/fields")]
+    fn set_fields(change: Json<Change>) -> Result<Answer> {
+        let past = shelf::keep_past(&change.ids, change.fields.is_clearing())?;
+        shelf::set_fields(&change.ids, &change.fields)?;
+        shelf::changed(past)
+    }
+
+    #[data]
+    struct Ids {
+        ids: Vec<i64>,
+    }
+
+    #[post("/confirmed")]
+    fn confirm(chosen: Json<Ids>) -> Result<Answer> {
+        shelf::confirm(&chosen.ids)?;
+        Ok(done())
+    }
+
+    #[post("/undone/{id}")]
+    fn undo(id: Id) -> Result<Answer> {
+        shelf::bring_past(id.get())?;
+        Ok(done())
+    }
+
+    #[post("/again")]
+    fn read_again(chosen: Json<Ids>) -> Result<Answer> {
+        queue::read_again(&chosen.ids)?;
+        Ok(done())
+    }
+
+    #[post("/reopened")]
+    fn reopen(chosen: Json<Ids>) -> Result<Answer> {
+        inbox::reopen(&chosen.ids)?;
+        Ok(done())
+    }
+
+    #[data]
+    struct Aside {
+        ids: Option<Vec<i64>>,
+        on: bool,
+    }
+
+    #[post("/aside")]
+    fn set_aside(aside: Json<Aside>) -> Result<Answer> {
+        let Aside { ids, on } = aside.0;
+        inbox::set_aside(ids, on)?;
+        Ok(done())
+    }
+
+    #[post("/desk")]
+    fn choose_desk(chosen: Json<Chosen>) -> Result<Answer> {
+        data(&inbox::choose(&chosen.folder)?)
+    }
+
+    #[data]
+    struct NewFiling {
+        folder: Option<String>,
+        pattern: String,
+        language: Language,
+    }
+
+    #[post("/filing")]
+    fn keep_filing(new: Json<NewFiling>) -> Result<Answer> {
+        let folder = match &new.folder {
+            Some(folder) => folder.clone(),
+            None => filing::noted(&me()?.id)?
+                .map(|plan| plan.folder)
+                .ok_or_else(|| Error::invalid("choose a folder"))?,
+        };
+        filing::keep(&folder, &new.pattern, new.language)?;
+        Ok(done())
+    }
+
+    #[get("/filing/folder", read_only)]
+    fn name_folder(chosen: Query<Chosen>) -> Result<Answer> {
+        data(&filing::name_of(&chosen.folder)?)
+    }
+
+    #[delete("/filing")]
+    fn stop_filing() -> Result<Answer> {
+        filing::stop()?;
+        Ok(done())
+    }
+
+    #[data]
+    struct Trying {
+        pattern: String,
+        language: Language,
+        ids: String,
+    }
+
+    #[get("/filing/tried", read_only)]
+    fn try_filing(trying: Query<Trying>) -> Result<Answer> {
+        let Trying {
+            pattern,
+            language,
+            ids,
+        } = trying.0;
+        let plan = Plan {
+            folder: String::new(),
+            name: String::new(),
+            text: pattern,
+            language,
+        };
+        data(&filing::tried(&plan, &ids)?)
+    }
+
+    #[data]
+    struct Desktop {
+        tags: bool,
+    }
+
+    #[put("/desk")]
+    fn change_desk(change: Json<Desktop>) -> Result<Answer> {
+        inbox::change(change.tags)?;
+        Ok(done())
+    }
+
+    #[post("/brought")]
+    fn bring() -> Result<Answer> {
+        data(&inbox::bring()?)
+    }
+
+    #[post("/rules")]
+    fn add_rule(rule: Json<NewRule>) -> Result<Answer> {
+        shelf::keep_rule(&rule)?;
+        Ok(done())
+    }
+
+    #[delete("/rules/{id}")]
+    fn drop_rule(id: Id) -> Result<Answer> {
+        order::drop_rule(&me()?.id, id.get())?;
+        Ok(done())
+    }
+
+    #[post("/tags")]
+    fn tag(tagging: Json<Tagging>) -> Result<Answer> {
+        let past = shelf::keep_past(&tagging.ids, false)?;
+        shelf::tag(&tagging.ids, &tagging.tag, tagging.on)?;
+        shelf::changed(past)
+    }
+
+    #[put("/labels/{id}")]
+    fn change_label(id: Id, name: Json<Name>) -> Result<Answer> {
+        shelf::change_label(id.get(), &name.name)?;
+        Ok(done())
+    }
+
+    #[delete("/labels/{id}")]
+    fn drop_label(id: Id) -> Result<Answer> {
+        shelf::drop_label(id.get())?;
+        Ok(done())
+    }
+
+    #[post("/views")]
+    fn keep_view(view: Json<NewView>) -> Result<Answer> {
+        let NewView { name, wanted } = view.0;
+        shelf::keep_view(&name, wanted)?;
+        Ok(done())
+    }
+
+    #[delete("/views/{id}")]
+    fn drop_view(id: Id) -> Result<Answer> {
+        shelf::drop_view(id.get())?;
+        Ok(done())
+    }
+}
+
+#[cfg(feature = "programs")]
+#[acloud::serve]
+fn programs_ask(request: acloud::serve::Served) -> acloud::Result<acloud::http::Response> {
+    programs::served(&request)
+}
+
+#[acloud::events]
+mod heard {
+    use acloud::events::platform;
+    use acloud::files::Node;
+    use acloud::prelude::*;
+
+    use crate::source;
+
+    #[on(platform::FILE_CHANGED)]
+    fn changed(node: Node) -> Result<()> {
+        source::changed(&node)
+    }
+
+    #[on(platform::FILE_REMOVED)]
+    fn removed(node: Node) -> Result<()> {
+        source::removed(&node)
+    }
+
+    #[on(platform::FOLDER_WITHDRAWN)]
+    fn withdrawn(node: Node) -> Result<()> {
+        source::removed(&node)
+    }
+
+    #[on(platform::PERSON_REMOVED)]
+    fn person_removed(person: String) -> Result<()> {
+        source::person_gone(&person)
+    }
+}

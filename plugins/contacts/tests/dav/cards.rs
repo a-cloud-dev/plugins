@@ -195,6 +195,36 @@ fn a_shared_book_shows_no_private_card_and_keeps_to_its_right() {
 }
 
 #[test]
+fn a_reader_hears_once_of_a_card_that_turned_private_and_never_of_others() {
+    let mut kit = Kit::start();
+    kit.put_card("open.vcf", &card("open", "Ida Lund", ""));
+    let book = kit.book();
+    kit.share(&book, "2", Right::View);
+    let shared = format!("{BENS}contacts_shared_by_1/");
+    let mut place = token(&kit.ben().report(&shared, &sync("")));
+    let mut news = |kit: &mut Kit| {
+        let news = kit.ben().report(&shared, &sync(&place));
+        place = token(&news);
+        kit.ada();
+        news
+    };
+    kit.ada();
+    kit.put_card("own.vcf", &card("own", "Dr. Berg", "CLASS:PRIVATE\n"));
+    assert_eq!(count(&news(&mut kit), "<d:response>"), 0);
+    kit.dav("DELETE", &format!("{BOOK}own.vcf"), &[], "");
+    assert_eq!(count(&news(&mut kit), "<d:response>"), 0);
+    kit.put_card("open.vcf", &card("open", "Ida Lund", "CLASS:PRIVATE\n"));
+    assert_eq!(count(&news(&mut kit), "404 Not Found"), 1);
+    kit.put_card("open.vcf", &card("open", "Ida Holm", "CLASS:PRIVATE\n"));
+    assert_eq!(count(&news(&mut kit), "<d:response>"), 0);
+    let own = kit.report(BOOK, &sync(""));
+    assert_eq!(count(&own, "open.vcf"), 1);
+    kit.put_card("open.vcf", &card("open", "Ida Holm", "CLASS:PUBLIC\n"));
+    let back = news(&mut kit);
+    assert_eq!((count(&back, "open.vcf"), count(&back, "404")), (1, 0));
+}
+
+#[test]
 fn cards_are_copied_and_moved_between_own_books() {
     let mut kit = Kit::start();
     let team = format!("{HOME}team/");

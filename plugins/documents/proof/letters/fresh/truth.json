@@ -1,0 +1,418 @@
+{
+ "01.txt": {
+  "date": "2025-01-13",
+  "amount": 46437,
+  "currency": "EUR",
+  "number": [
+   "01.44017.2",
+   "2025/GA/06618"
+  ],
+  "sender": "Gemeinde Pfaffenried",
+  "kind": "notice"
+ },
+ "02.txt": {
+  "date": "2025-02-27",
+  "amount": 64260,
+  "currency": "EUR",
+  "number": "250227-03",
+  "sender": [
+   "Elektro Machulla GmbH",
+   "Elektro Machulla"
+  ],
+  "kind": "invoice"
+ },
+ "03.txt": {
+  "date": "2024-11-29",
+  "amount": 20816,
+  "currency": "GBP",
+  "number": "VI/58204",
+  "sender": [
+   "Paddock & Pine Veterinary Surgeons Ltd",
+   "Paddock & Pine Veterinary Surgeons"
+  ],
+  "kind": "invoice"
+ },
+ "04.txt": {
+  "date": "2025-06-25",
+  "amount": 16000,
+  "currency": "EUR",
+  "number": [
+   "A 118 503 662",
+   "L25-774019"
+  ],
+  "sender": [
+   "BKK Handwerk & Handel Südwest",
+   "BKK Handwerk & Handel"
+  ],
+  "kind": "letter"
+ },
+ "05.txt": {
+  "date": "2025-04-03",
+  "amount": 24900,
+  "currency": "EUR",
+  "number": "2025000417733",
+  "sender": "Comune di Castelfosco",
+  "kind": "notice"
+ },
+ "06.txt": {
+  "date": "2025-09-19",
+  "amount": 32430,
+  "currency": "EUR",
+  "number": "33107",
+  "sender": [
+   "Brillenwerkstatt Scharfsinn OHG",
+   "Brillenwerkstatt Scharfsinn"
+  ],
+  "kind": "invoice"
+ },
+ "07.txt": {
+  "date": "2025-03-20",
+  "amount": null,
+  "currency": null,
+  "number": "6012 884 509",
+  "sender": [
+   "Genossenschaftsbank Ostalbtal eG",
+   "Genossenschaftsbank Ostalbtal"
+  ],
+  "kind": "contract"
+ },
+ "08.txt": {
+  "date": "2025-06-05",
+  "amount": 208450,
+  "currency": "EUR",
+  "number": "D25-0193",
+  "sender": [
+   "Menuiserie Kergoalec et Fille SARL",
+   "Menuiserie Kergoalec et Fille"
+  ],
+  "kind": "offer"
+ },
+ "09.txt": {
+  "date": "2025-10-31",
+  "amount": 13220,
+  "currency": "EUR",
+  "number": [
+   "RG-0925-55471",
+   "5009 338"
+  ],
+  "sender": [
+   "Weserbergland-Kurier Verlagsgesellschaft mbH",
+   "Weserbergland-Kurier"
+  ],
+  "kind": "reminder"
+ },
+ "10.txt": {
+  "date": "2025-08-18",
+  "amount": null,
+  "currency": null,
+  "number": "RS 881 20 4456",
+  "sender": [
+   "Justitia Rechtsschutz Versicherungsverein a.G.",
+   "Justitia Rechtsschutz"
+  ],
+  "kind": "termination"
+ },
+ "11.txt": {
+  "date": "2025-03-27",
+  "amount": 41200,
+  "currency": "PLN",
+  "number": "DOM 0071 448 552",
+  "sender": [
+   "Towarzystwo Ubezpieczeń \"Bocian\" S.A.",
+   "Towarzystwo Ubezpieczeń \"Bocian\""
+  ],
+  "kind": "policy"
+ },
+ "12.txt": {
+  "date": "2025-05-08",
+  "amount": 7500,
+  "currency": "USD",
+  "number": "2025-CV-0093",
+  "sender": [
+   "Saguaro Ridge Homeowners Association",
+   "Saguaro Ridge Homeowners Association, Inc."
+  ],
+  "kind": "notice"
+ },
+ "13.txt": {
+  "date": "2024-12-05",
+  "amount": null,
+  "currency": null,
+  "number": "S3-24-118830",
+  "sender": [
+   "Landesamt für Soziales Mittelelbe",
+   "Landesamt für Soziales Mittelelbe, Außenstelle Stendorf"
+  ],
+  "kind": "notice"
+ },
+ "14.txt": {
+  "date": "2025-07-31",
+  "amount": 52634,
+  "currency": "EUR",
+  "number": "2204",
+  "sender": [
+   "Bäckerei Kringelmann e.K.",
+   "Bäckerei Kringelmann"
+  ],
+  "kind": "payslip"
+ },
+ "15.txt": {
+  "date": "2025-04-18",
+  "amount": 10750,
+  "currency": "EUR",
+  "number": "2025-0341",
+  "sender": "Rijwielhandel Spaakman",
+  "kind": "invoice"
+ },
+ "16.txt": {
+  "date": "2025-05-04",
+  "amount": 34440,
+  "currency": "EUR",
+  "number": "10774",
+  "sender": [
+   "Hotel Seeadler",
+   "Hotel Seeadler, Inh. Fam. Rathmann"
+  ],
+  "kind": "invoice"
+ },
+ "17.txt": {
+  "date": "2025-08-25",
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": "Gymnasium Zum Hohen Stein",
+  "kind": "certificate"
+ },
+ "18.txt": {
+  "date": "2025-04-05",
+  "amount": null,
+  "currency": null,
+  "number": "20-7718-006",
+  "sender": "Tarnbeck Building Society",
+  "kind": "statement"
+ },
+ "19.txt": {
+  "date": "2024-10-15",
+  "amount": 7900,
+  "currency": "EUR",
+  "number": "S-1182",
+  "sender": "Club Natación Ribamar",
+  "kind": "reminder"
+ },
+ "20.txt": {
+  "date": "2025-02-06",
+  "amount": null,
+  "currency": null,
+  "number": "4.881.206-33",
+  "sender": [
+   "Concordantia Lebensversicherung AG",
+   "Concordantia Lebensversicherung"
+  ],
+  "kind": "statement"
+ },
+ "21.txt": {
+  "date": "2025-09-06",
+  "amount": 1249100,
+  "currency": "EUR",
+  "number": "K-7718/2",
+  "sender": [
+   "Küchenatelier Wohlgemuth GmbH",
+   "Küchenatelier Wohlgemuth"
+  ],
+  "kind": "offer"
+ },
+ "22.txt": {
+  "date": "2025-06-29",
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": "Isolde Fuhrländer",
+  "kind": "letter"
+ },
+ "23.txt": {
+  "date": "2025-03-14",
+  "amount": null,
+  "currency": null,
+  "number": "900418822",
+  "sender": "Thistle Creek State College",
+  "kind": "letter"
+ },
+ "24.txt": {
+  "date": "2024-09-26",
+  "amount": 5712,
+  "currency": "EUR",
+  "number": "PH-3017.882.05",
+  "sender": [
+   "Gothländer Allgemeine VVaG",
+   "Gothländer Allgemeine"
+  ],
+  "kind": "policy"
+ },
+ "25.txt": {
+  "date": "2025-02-19",
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": [
+   "Radiologisches Zentrum am Stadtwald",
+   "MVZ Radiologisches Zentrum am Stadtwald GmbH"
+  ],
+  "kind": "letter"
+ },
+ "26.txt": {
+  "date": "2025-02-05",
+  "amount": 60500,
+  "currency": "EUR",
+  "number": null,
+  "sender": [
+   "SCI Les Hirondelles",
+   "Les Hirondelles"
+  ],
+  "kind": "receipt"
+ },
+ "27.txt": {
+  "date": "2025-10-24",
+  "amount": 232632,
+  "currency": "EUR",
+  "number": "H 90 2217",
+  "sender": [
+   "Brennstoffe Kassebohm GmbH & Co. KG",
+   "Brennstoffe Kassebohm"
+  ],
+  "kind": "invoice"
+ },
+ "28.txt": {
+  "date": "2024-08-07",
+  "amount": null,
+  "currency": null,
+  "number": "UM/77/0418/24",
+  "sender": [
+   "Telsat Kabel Sp. z o.o.",
+   "Telsat Kabel"
+  ],
+  "kind": "contract"
+ },
+ "29.txt": {
+  "date": "2025-07-17",
+  "amount": 16300,
+  "currency": "GBP",
+  "number": "8120447736",
+  "sender": "Swaleford District Council",
+  "kind": "reminder"
+ },
+ "30.txt": {
+  "date": "2025-03-03",
+  "amount": 5087,
+  "currency": "EUR",
+  "number": [
+   "J24-0033816",
+   "60-3381-6"
+  ],
+  "sender": [
+   "Wasserverband Obere Ruhme",
+   "Wasserverband Obere Ruhme KdöR"
+  ],
+  "kind": "invoice"
+ },
+ "31.txt": {
+  "date": "2025-09-24",
+  "amount": null,
+  "currency": null,
+  "number": "WM-25-7702",
+  "sender": [
+   "Waterbedrijf Rijn en Veen N.V.",
+   "Waterbedrijf Rijn en Veen"
+  ],
+  "kind": "letter"
+ },
+ "32.txt": {
+  "date": "2025-04-12",
+  "amount": 6292,
+  "currency": "EUR",
+  "number": "0087 03 4418",
+  "sender": [
+   "Bau- und Gartenmarkt Hammerich",
+   "Bau- und Gartenmarkt Hammerich GmbH"
+  ],
+  "kind": "receipt"
+ },
+ "33.txt": {
+  "date": "2024-05-02",
+  "amount": 545360,
+  "currency": "USD",
+  "number": "E-1406",
+  "sender": [
+   "Okafor Brothers Painting & Drywall LLC",
+   "Okafor Brothers Painting & Drywall"
+  ],
+  "kind": "offer"
+ },
+ "34.txt": {
+  "date": "2025-01-16",
+  "amount": null,
+  "currency": null,
+  "number": "CT-0099317",
+  "sender": [
+   "Lumavia Telecomunicazioni S.r.l.",
+   "Lumavia Telecomunicazioni"
+  ],
+  "kind": "termination"
+ },
+ "35.txt": {
+  "date": "2025-05-21",
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": [
+   "Gärtnerei Blütenreich GbR",
+   "Gärtnerei Blütenreich"
+  ],
+  "kind": "contract"
+ },
+ "36.txt": {
+  "date": "2025-05-20",
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": "IES Sierra Umbría",
+  "kind": "letter"
+ },
+ "37.txt": {
+  "date": null,
+  "amount": null,
+  "currency": null,
+  "number": "PX 0044 7718 2 GB",
+  "sender": "Pigeonpost Couriers",
+  "kind": null
+ },
+ "38.txt": {
+  "date": null,
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": null,
+  "kind": null
+ },
+ "39.txt": {
+  "date": null,
+  "amount": null,
+  "currency": null,
+  "number": "7 GAS 0118 4402",
+  "sender": [
+   "Gasversorgung Nordheide",
+   "Gasversorgung Nordheide GmbH"
+  ],
+  "kind": "letter"
+ },
+ "40.txt": {
+  "date": "2025-09-03",
+  "amount": null,
+  "currency": null,
+  "number": "MC/660/21948",
+  "sender": [
+   "Wrenfield Motor Insurance Services Ltd",
+   "Wrenfield Motor Insurance Services"
+  ],
+  "kind": "certificate"
+ }
+}

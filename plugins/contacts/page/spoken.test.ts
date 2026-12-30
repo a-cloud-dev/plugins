@@ -4,7 +4,7 @@ import './index.tsx'
 import { NOTHING, type FrameData } from './shared/types.ts'
 
 const frame: FrameData = { books: [{ id: 'b1', name: 'Contacts', description: '', colour: '#427bfa', role: 'owner', owner: 'Anna', usual: true, count: 2, shares: [] }], labels: [], prefs: { sort: 'first', columns: ['email', 'phone'] }, total: 2, undo: null, has_written: true }
-const form = () => openPage({ view: 'EditPerson', data: JSON.parse(JSON.stringify({ frame, person: null, label: '', book: '', name: '' })) })
+const form = () => openPage({ view: 'EditPerson', data: JSON.parse(JSON.stringify({ frame, person: null, label: '', book: '', name: '', picture: '' })) })
 type Page = Awaited<ReturnType<typeof form>>
 const focused = (page: Page) => page.all('TextField').filter((one) => one.props.autoFocus).map((one) => one.props.label)
 

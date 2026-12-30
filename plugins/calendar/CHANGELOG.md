@@ -1,5 +1,59 @@
 # Changes
 
+## [3.11.0](https://github.com/a-cloud-dev/plugins/compare/calendar-v3.10.0...calendar-v3.11.0) (2026-12-30)
+
+
+### Features
+
+* **calendar:** birthdays from Contacts are a calendar of their own ([d0398f1](https://github.com/a-cloud-dev/plugins/commit/d0398f100261ead43b58c8973f516a384efee9d1))
+* **calendar:** calendars others use survive their owner ([1c0112d](https://github.com/a-cloud-dev/plugins/commit/1c0112de892eacbef3fdcada51fb7dd3cdb18fa5))
+* **calendar:** events and tasks in the search of the cloud ([45a5f99](https://github.com/a-cloud-dev/plugins/commit/45a5f99e126baba860766a90932f6e44b83ed02d))
+* **calendar:** files at events are linked from Files instead of copied ([1593ff8](https://github.com/a-cloud-dev/plugins/commit/1593ff8470324e634fd1763aa1bc7917604fdc9d))
+* **calendar:** invite a group ([913af1e](https://github.com/a-cloud-dev/plugins/commit/913af1edc91817402c8421e970ef9294569ae95e))
+* **calendar:** invite whole groups, and birthdays from Contacts ([ed7e1eb](https://github.com/a-cloud-dev/plugins/commit/ed7e1eb9fc95eeb465f2187fc44b0105171c79e3))
+* **calendar:** other apps can begin an event or a task ([d2ca50c](https://github.com/a-cloud-dev/plugins/commit/d2ca50c6d54af9ad9670b4c3e87c87407a170f88))
+* **calendar:** task lists as columns, adding in place and a menu per list ([605b0f7](https://github.com/a-cloud-dev/plugins/commit/605b0f7ea7708988425aab6c5d09b7970661d67c))
+* **calendar:** task lists, subtasks, stars and an order by hand ([a7fc728](https://github.com/a-cloud-dev/plugins/commit/a7fc72844bf91725e497af3c505c95d9b31ce699))
+* **calendar:** tasks like Google Tasks, search, linked files, calendars of people who are gone ([d4365fa](https://github.com/a-cloud-dev/plugins/commit/d4365fa7fcc9417e233fae565a07ed38cbb59686))
+* **chat:** checks and releases build the key library on the state of main ([cdf8424](https://github.com/a-cloud-dev/plugins/commit/cdf84246167759a9cb7cf04b1fb259599fc69437))
+* **documents:** the first version, without what is half done ([3018858](https://github.com/a-cloud-dev/plugins/commit/301885832345a1b769652cca986796500c8122f8))
+
+
+### Bug Fixes
+
+* **calendar:** a birthday offers no copy of itself, but the way to its contact ([44120c2](https://github.com/a-cloud-dev/plugins/commit/44120c296e8e00a6635ff048c6311e79633267f3))
+* **calendar:** a birthday says that it is one, and the search finds it ([57fb9d9](https://github.com/a-cloud-dev/plugins/commit/57fb9d98366b48806d169fd907c4336844e886f3))
+* **calendar:** a calendar somebody was given since is never deleted, a half-opened search closes ([9938418](https://github.com/a-cloud-dev/plugins/commit/9938418d2e09b160414f948d84bc19bf8b730746))
+* **calendar:** a file one may not read has no name on the page ([ee58321](https://github.com/a-cloud-dev/plugins/commit/ee5832107d25b5e7b2d0b020afe856b007382274))
+* **calendar:** a German birthday begins with the name, too ([81c3369](https://github.com/a-cloud-dev/plugins/commit/81c3369c53a34644455484f2628906aee77049e0))
+* **calendar:** a group counts all its people, and takes only those who came with it ([952121a](https://github.com/a-cloud-dev/plugins/commit/952121a7298a845425365a32301306611ff07293))
+* **calendar:** a group is invited although a person has the same number ([98f9354](https://github.com/a-cloud-dev/plugins/commit/98f9354eae905f298ae8cc9eac726e561f6b50e7))
+* **calendar:** a group that is too large says so where it is suggested ([c570ff0](https://github.com/a-cloud-dev/plugins/commit/c570ff00d97656bf591bf4388afc02c14221ba91))
+* **calendar:** a hand-over finishes on a retry, and private events of the gone stay private ([37c85f5](https://github.com/a-cloud-dev/plugins/commit/37c85f526e8bf9e720c00b071da767cade776aa8))
+* **calendar:** a list of tasks takes no event, from a file or a phone ([b1fd644](https://github.com/a-cloud-dev/plugins/commit/b1fd644545f3271ede809d85bb4388f824ec2747))
+* **calendar:** a part of the search index is bounded by bytes ([0c1e9e7](https://github.com/a-cloud-dev/plugins/commit/0c1e9e764fdec011a8a53f633e0a77bc582834d1))
+* **calendar:** a star keeps the priority a phone gave and hands it back ([a541396](https://github.com/a-cloud-dev/plugins/commit/a54139616a724cd88603967e54789924781a4d83))
+* **calendar:** a task moves into a list somebody shared ([e632bab](https://github.com/a-cloud-dev/plugins/commit/e632bab56e72cf7f5ced4f020ddd8decc3c277b3))
+* **calendar:** an event does not move into a list of tasks ([735a921](https://github.com/a-cloud-dev/plugins/commit/735a9212c859ae225c2ee155b6ec77f3b5a58e3e))
+* **calendar:** an undo brings back what it can, whole, and leaves what changed ([19cd88c](https://github.com/a-cloud-dev/plugins/commit/19cd88cb155a9bbdac86aa173f943de3ee4b44de))
+* **calendar:** an undo never writes over what somebody else changed since ([3b5dd11](https://github.com/a-cloud-dev/plugins/commit/3b5dd1115fd72409941b94583198a871dda38abe))
+* **calendar:** calendars from before the search get in when a phone syncs too ([7db5995](https://github.com/a-cloud-dev/plugins/commit/7db5995a112bdd8e8ce4defdd55b67e0f173de81))
+* **calendar:** deleting the done tasks never takes an open one, and works on the whole list ([4066842](https://github.com/a-cloud-dev/plugins/commit/406684298ccec8b5bbb0b1982244fbea1925c9b8))
+* **calendar:** leaving a calendar takes its titles out of one's search ([8b26f88](https://github.com/a-cloud-dev/plugins/commit/8b26f8843f33526f8427d9c5a332e6a12d080be3))
+* **calendar:** no job deletes a kept calendar, and only a lone newcomer takes it ([35d57ca](https://github.com/a-cloud-dev/plugins/commit/35d57ca348e8408d2cfd90b93791e55b46e1c61f))
+* **calendar:** no word of an empty calendar while one is hidden ([11dd3a2](https://github.com/a-cloud-dev/plugins/commit/11dd3a2c51b54445445a8130aeccfd1e2e9bcce0))
+* **calendar:** quieter file rows, one-line task rows, the whole date ([22dee43](https://github.com/a-cloud-dev/plugins/commit/22dee4312ef4b228afbd9dd14cea4a8dc4005de4))
+* **calendar:** quieter open task, overdue in red, delete from the row, one word for subtasks ([e85a81a](https://github.com/a-cloud-dev/plugins/commit/e85a81a8d2553fe0e3f055fd7d9675a7c0fb1956))
+* **calendar:** settings and colours go with the account ([f5a24af](https://github.com/a-cloud-dev/plugins/commit/f5a24af14d66bc113bca873caedbc6b681e55724))
+* **calendar:** the card says on its own line how many a group brought ([030adb3](https://github.com/a-cloud-dev/plugins/commit/030adb3380152a532f6d31f0316cc6158f74c1d8))
+* **calendar:** the first calendar is named in its owner's language ([e86cc87](https://github.com/a-cloud-dev/plugins/commit/e86cc870d9c6cf8d5e4d890b50957ee2a1775186))
+* **calendar:** who is gone for good holds no kept calendar ([9a92911](https://github.com/a-cloud-dev/plugins/commit/9a9291114a2c64c7f3939a64fe922e8e8b4b3f63))
+
+
+### Refactoring
+
+* **calendar:** request shapes in a file of their own ([4acb29a](https://github.com/a-cloud-dev/plugins/commit/4acb29af86e07f0fc2506533935ab97458419f87))
+
 ## [3.10.0](https://github.com/a-cloud-dev/plugins/compare/calendar-v3.9.1...calendar-v3.10.0) (2026-12-28)
 
 
@@ -25,6 +79,7 @@
 
 ## [Unreleased]
 
+- Other apps can begin an event or a task here, and a meeting can begin a mail or a message to all its guests.
 - A calendar others use stays with them when its owner is gone for good, or goes to the person the administrator chose, private events included; what nobody else has goes with them. Private events of somebody gone stay hidden from those who keep a calendar, and it goes with its last share.
 - Files on an event are linked from Files instead of copied. Uploads go into a folder of the person there, which is remembered; older copies can be saved to Files.
 - The search of the cloud finds events and tasks and opens them. Only who may read one finds it: private events of a shared calendar are found by their owner alone, and what is deleted or no longer shared is gone.

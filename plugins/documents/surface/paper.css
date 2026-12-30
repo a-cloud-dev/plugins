@@ -1,0 +1,79 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+#paper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--muted);
+}
+
+#room {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline-offset: -2px;
+  position: relative;
+}
+
+#bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--border);
+  background: var(--background);
+}
+
+#place {
+  min-width: 6em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+#said {
+  margin: 48px auto;
+  max-width: 28em;
+  padding: 0 16px;
+  text-align: center;
+}
+
+.sheet {
+  margin: 16px auto;
+  background: white;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+}
+
+.sheet canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (pointer: coarse) {
+  #bar .ac-icon-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+#bar[hidden] {
+  display: none;
+}
+
+.words {
+  box-sizing: border-box;
+  max-width: 48em;
+  margin: 16px auto;
+  padding: 24px;
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 6;
+}

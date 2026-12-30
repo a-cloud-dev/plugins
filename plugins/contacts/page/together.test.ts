@@ -86,11 +86,11 @@ test('a note begun before somebody else wrote is never saved over theirs', async
 test('a visit that did not arrive says so in words, never with its code', async () => {
   for (const [code, words] of [['failed 0', 'No connection to the server. Check your network and try again.'], ['failed 500', 'Something went wrong. Please try again.']] as const) {
     const visit = ({ method }: { method: string }) => (method === 'get' ? {} : { errors: { visit: code } })
-    const exchange = await openPage({ view: 'Exchange', data: JSON.parse(JSON.stringify({ frame, label: '', book: '' })), visit })
+    const exchange = await openPage({ view: 'Exchange', data: JSON.parse(JSON.stringify({ frame, problem: '', label: '', book: '' })), visit })
     await exchange.fire(exchange.find('Form', 'Export'), 'submit', null)
     expect(told(exchange)).toContain(words)
-    await exchange.fire(exchange.find('Form', 'Import'), 'submit', null)
-    expect(exchange.find('Form', 'Import').props.error).toBe(words)
+    await exchange.fire(exchange.find('FilePicker'), 'choose', { id: '3' })
+    expect(exchange.find('FileField').props.error).toBe(words)
     const books = await openPage({ view: 'AddressBooks', data: JSON.parse(JSON.stringify({ frame })), visit })
     await books.press(books.find('Button', 'New address book'))
     await books.fire(books.find('Dialog'), 'confirm', null)

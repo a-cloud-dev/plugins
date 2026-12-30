@@ -1,0 +1,13 @@
+#pragma once
+#include <functional>
+#include <utility>
+namespace std {
+struct thread {
+  thread() = default;
+  template <class F, class... A> explicit thread(F f, A... a) { std::invoke(f, a...); }
+  bool joinable() const { return false; }
+  void join() {}
+  void detach() {}
+};
+}
+namespace std { namespace this_thread { inline void yield() {} } }
