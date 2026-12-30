@@ -149,3 +149,15 @@ test('a new calendar is called empty only while nothing is hidden', async () => 
   expect(titles(empty)).toContain('Your calendar is still empty.')
   expect(titles(hidden)).not.toContain('Your calendar is still empty.')
 })
+
+test('a group is invited too when a person has the same number', async () => {
+  const numbered = { ...team, id: '2' }
+  const page = await editor(numbered)
+  await page.fire(page.find('PeopleField'), 'change', [{ id: 'ben@example.org', title: 'ben@example.org' }])
+  await page.fire(page.find('PeopleField'), 'search', 'Te')
+  const [found] = page.find('PeopleField').props.found?.people ?? []
+  await page.fire(page.find('PeopleField'), 'change', [found])
+  await page.fire(page.find('Form'), 'submit', null)
+  const sent = page.visits.find(({ method, path }) => method === 'post' && path === '/events')?.data as { fields: { participants: Record<string, { name: string }> } }
+  expect(Object.values(sent.fields.participants).map(({ name }) => name)).toContain('Team')
+})

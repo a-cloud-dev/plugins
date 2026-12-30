@@ -207,7 +207,8 @@ export function participantsFor(guests: readonly Guest[], previous: Record<strin
     [owner?.[0] ?? 'me']: owner?.[1] ?? { name: me.name, email: me.email, roles: ['owner'], participationStatus: 'accepted', kind: 'individual' },
   }
   for (const guest of guests) {
-    const [key, known] = found(guest.email) ?? [guest.id, null]
+    const isTaken = guest.id in result || guest.id in previous
+    const [key, known] = found(guest.email) ?? [isTaken ? guest.email : guest.id, null]
     const roles: Participant['roles'] = [guest.optional ? 'optional' : 'attendee']
     if (key in result) continue
     const tie = guest.memberOf ? { memberOf: guest.memberOf, ...(guest.alone ? { invitedAlone: true } : {}) } : {}
