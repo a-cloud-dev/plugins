@@ -10,5 +10,6 @@ mod projects;
 mod remarks;
 mod roles;
 mod sharing;
+mod shelf;
 mod together;
 mod zips;

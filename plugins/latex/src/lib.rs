@@ -18,10 +18,12 @@ mod projects;
 mod remarks;
 mod room;
 mod screens;
+mod shelf;
 pub mod tables;
 mod taking;
 mod templates;
 pub mod tidying;
+mod views;
 mod work;
 
 #[acloud::search_source]

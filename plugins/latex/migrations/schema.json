@@ -1,5 +1,5 @@
 {
-  "migration": 6,
+  "migration": 7,
   "floor": 0,
   "tables": [
     {
@@ -524,6 +524,22 @@
           "name": "starred",
           "type": "bool",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "archived",
+          "type": "bool",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "tags",
+          "type": "json",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null

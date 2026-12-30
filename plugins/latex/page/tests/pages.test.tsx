@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { noteIn, toldIn, wishIn } from '../screens/heard.ts'
 import '../index.tsx'
 
-const row = { id: 7, title: 'Harbour report', owner: 'ada', is_mine: true, role: 'owner', starred: false, changed_at: '2026-12-01T10:00:00Z', changed_by: 'ada', trashed: false }
+const row = { id: 7, title: 'Harbour report', owner: 'ada', is_mine: true, role: 'owner', starred: false, archived: false, tags: [], changed_at: '2026-12-01T10:00:00Z', changed_by: 'ada', trashed: false }
 
 test('the list shows projects and the ways to begin', async () => {
   const page = await openPage({ view: 'Projects', data: { query: '', projects: [row, { ...row, id: 8, title: 'Old letter', trashed: true }] } })

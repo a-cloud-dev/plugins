@@ -27,6 +27,8 @@ pub struct Listed {
     pub is_mine: bool,
     pub role: Role,
     pub starred: bool,
+    pub archived: bool,
+    pub tags: Vec<String>,
     pub changed_at: Timestamp,
     pub changed_by: String,
     pub trashed: bool,
@@ -50,8 +52,10 @@ type Found = (
     String,
     Timestamp,
     String,
-    bool,
     Option<Timestamp>,
+    bool,
+    bool,
+    Json<Vec<String>>,
 );
 
 pub fn list(text: &str) -> Result<Vec<Listed>> {
@@ -63,7 +67,8 @@ pub fn list(text: &str) -> Result<Vec<Listed>> {
     let ids: Vec<i64> = roles.keys().filter_map(|id| id.parse().ok()).collect();
     let me = me()?.id;
     let rows: Vec<Found> = statement(
-        "SELECT p.id, p.title, p.owner, p.changed_at, p.changed_by, coalesce(s.starred, false), p.trashed_at
+        "SELECT p.id, p.title, p.owner, p.changed_at, p.changed_by, p.trashed_at,
+             coalesce(s.starred, false), coalesce(s.archived, false), coalesce(s.tags, '[]'::jsonb)
          FROM project p LEFT JOIN shelf s ON s.project = p.id AND s.person = $2
          WHERE p.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
            AND strpos(lower(p.title), lower($3)) > 0
@@ -77,7 +82,7 @@ pub fn list(text: &str) -> Result<Vec<Listed>> {
     let known = rows.iter().flat_map(|row| [&row.2, &row.4]);
     let names = Names::of(known.chain([&me]))?;
     let shown = rows.into_iter().filter_map(|row| {
-        let (id, title, owner, changed_at, changed_by, starred, trashed_at) = row;
+        let (id, title, owner, changed_at, changed_by, trashed_at, starred, archived, tags) = row;
         let role = *roles.get(&id.to_string())?;
         let is_shown = trashed_at.is_none() || role == Role::Owner;
         is_shown.then(|| Listed {
@@ -87,6 +92,8 @@ pub fn list(text: &str) -> Result<Vec<Listed>> {
             is_mine: role == Role::Owner,
             role,
             starred,
+            archived,
+            tags: tags.0,
             changed_at,
             changed_by: names.name(&changed_by),
             trashed: trashed_at.is_some(),
@@ -236,34 +243,4 @@ pub fn delete(project: &Project) -> Result<()> {
     Project::delete(project.id)?;
     tidying::soon()?;
     Project::item(project.id).unregister()
-}
-
-pub fn star(project: Id, starred: bool) -> Result<()> {
-    statement(
-        "INSERT INTO shelf (person, project, starred) VALUES ($1, $2, $3)
-         ON CONFLICT (person, project) DO UPDATE SET starred = $3",
-    )
-    .bind(me()?.id)
-    .bind(project)
-    .bind(starred)
-    .execute()?;
-    Ok(())
-}
-
-pub fn is_rich() -> Result<bool> {
-    let found: Option<(bool,)> = statement("SELECT is_rich FROM habit WHERE person = $1")
-        .bind(me()?.id)
-        .one()?;
-    Ok(found.is_some_and(|(is_rich,)| is_rich))
-}
-
-pub fn write_rich(is_rich: bool) -> Result<()> {
-    statement(
-        "INSERT INTO habit (person, is_rich) VALUES ($1, $2)
-         ON CONFLICT (person) DO UPDATE SET is_rich = $2",
-    )
-    .bind(me()?.id)
-    .bind(is_rich)
-    .execute()?;
-    Ok(())
 }

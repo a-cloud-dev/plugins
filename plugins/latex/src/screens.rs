@@ -1,58 +1,14 @@
-use acloud::prelude::*;
-
-use crate::access::Role;
-use crate::people::Sharing;
-use crate::{drive, entries, history, projects, remarks};
-
-#[acloud::view]
-pub struct Projects {
-    pub query: String,
-    pub projects: Vec<projects::Listed>,
-}
-
-#[acloud::view]
-pub struct Desk {
-    pub id: Id,
-    pub title: String,
-    pub main: String,
-    pub program: String,
-    pub language: String,
-    pub trashed: bool,
-    pub role: Role,
-    pub me: String,
-    pub saved: i64,
-    pub left_out: usize,
-    pub file: Option<Id>,
-    pub remark: Option<Id>,
-    pub kept_pdf: Option<drive::InFiles>,
-    pub is_rich: bool,
-    pub entries: Vec<entries::Shown>,
-    pub remarks: Vec<remarks::Said>,
-    pub sharing: Option<Sharing>,
-}
-
-#[acloud::view]
-pub struct Open {
-    pub file: String,
-    pub name: String,
-}
-
-#[data]
-pub struct Past {
-    pub versions: Vec<history::Moment>,
-}
-
 #[acloud::pages]
 mod handlers {
     use acloud::blobs::Blob;
     use acloud::pages::{Answer, Presentation, data, done, files, invalid, redirect, show, wants};
     use acloud::prelude::*;
 
-    use super::{Desk, Open, Past, Projects};
     use crate::access::{Role, any, current};
     use crate::asked::{
-        At, Before, FolderInput, FromFiles, KeepInput, LabelInput, NewInput, On, Own, PartQuery,
-        PathInput, PdfInput, RestoreInput, SaveInput, ShareInput, TextQuery, Words,
+        At, Before, FolderInput, FromFiles, KeepInput, LabelInput, NewInput, On, Own, OwnerInput,
+        PartQuery, PathInput, PdfInput, RestoreInput, SaveInput, ShareInput, TagsInput, TextQuery,
+        Words,
     };
     use crate::entries::{self, Holds};
     use crate::history::Late;
@@ -62,7 +18,8 @@ mod handlers {
     use crate::projects::{self, ProjectInput};
     use crate::remarks::{self, RemarkInput, StateInput};
     use crate::tables::Project;
-    use crate::{changes, drive, history, links, notify, room, taking};
+    use crate::views::{Desk, Open, Past, Projects};
+    use crate::{changes, drive, history, links, notify, room, shelf, taking};
 
     fn to(project: &Project) -> Answer {
         redirect(format!("/projects/{}", project.id))
@@ -151,7 +108,7 @@ mod handlers {
             file: asked.file,
             remark: asked.remark,
             kept_pdf,
-            is_rich: projects::is_rich()?,
+            is_rich: shelf::is_rich()?,
         })?;
         for blob in blobs {
             answer = answer.kept_file(&blob, &blob, Presentation::Inline);
@@ -176,13 +133,27 @@ mod handlers {
     #[put("/projects/{id}/starred")]
     fn star(id: Id, input: Json<On>) -> Result<Answer> {
         any(id, Role::View)?;
-        projects::star(id, input.on)?;
+        shelf::star(id, input.on)?;
+        Ok(done())
+    }
+
+    #[put("/projects/{id}/archived")]
+    fn archive(id: Id, input: Json<On>) -> Result<Answer> {
+        any(id, Role::View)?;
+        shelf::archive(id, input.on)?;
+        Ok(done())
+    }
+
+    #[put("/projects/{id}/tags")]
+    fn tag(id: Id, input: Json<TagsInput>) -> Result<Answer> {
+        any(id, Role::View)?;
+        shelf::tag(id, &input.tags)?;
         Ok(done())
     }
 
     #[put("/rich")]
     fn write_rich(input: Json<On>) -> Result<Answer> {
-        projects::write_rich(input.on)?;
+        shelf::write_rich(input.on)?;
         Ok(done())
     }
 
@@ -317,6 +288,12 @@ mod handlers {
     #[put("/projects/{id}/sharing")]
     fn share(id: Id, input: Json<ShareInput>) -> Result<Answer> {
         people::let_in(&any(id, Role::Owner)?, &input.id, input.role)?;
+        Ok(done())
+    }
+
+    #[put("/projects/{id}/owner")]
+    fn give(id: Id, input: Json<OwnerInput>) -> Result<Answer> {
+        people::give(&current(id, Role::Owner)?, &input.id)?;
         Ok(done())
     }
 

@@ -58,6 +58,16 @@ pub struct FolderInput {
 }
 
 #[data]
+pub struct TagsInput {
+    pub tags: Vec<String>,
+}
+
+#[data]
+pub struct OwnerInput {
+    pub id: String,
+}
+
+#[data]
 pub struct ShareInput {
     pub id: String,
     #[serde(default)]

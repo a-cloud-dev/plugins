@@ -133,6 +133,8 @@ pub struct Shelf {
     #[references(Project, on_delete = cascade)]
     pub project: Id,
     pub starred: bool,
+    pub archived: Option<bool>,
+    pub tags: Option<Json<Vec<String>>>,
     pub opened_at: Option<Timestamp>,
 }
 

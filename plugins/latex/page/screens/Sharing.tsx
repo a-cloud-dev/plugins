@@ -1,4 +1,4 @@
-import { Access, Dialog, Toast, useCall, useFound, useState, useT, useVisit } from '@a-cloud/ui'
+import { Access, Button, Dialog, Select, Text, Toast, useCall, useFound, useState, useT, useVisit } from '@a-cloud/ui'
 import { get, put, type Desk } from '../generated.ts'
 import { peopleIn, type Person } from './heard.ts'
 
@@ -14,6 +14,7 @@ export function Sharing({ project, sharing, isOpen, onClose }: Props) {
   const call = useCall()
   const visit = useVisit()
   const [wrong, setWrong] = useState<string | null>(null)
+  const [heir, setHeir] = useState<string | null>(null)
   const { found, onSearch } = useFound(async (query: string): Promise<Found> => {
     const { data } = await call('get', get('/people'), { q: query })
     return { query, people: peopleIn(data) }
@@ -21,6 +22,15 @@ export function Sharing({ project, sharing, isOpen, onClose }: Props) {
   const set = async (id: string, role: string | null) => {
     const errors = await visit('put', put(`/projects/${project}/sharing`), { id, role }, { only: ['sharing'] })
     setWrong(Object.values(errors)[0] ?? null)
+  }
+  const writers = (sharing?.entries ?? []).filter(({ id, role }) => id.startsWith('user:') && role === 'edit')
+  const chosen = writers.find(({ id }) => id === heir)
+  const give = async () => {
+    const errors = await visit('put', put(`/projects/${project}/owner`), { id: heir ?? '' })
+    setHeir(null)
+    const problem = Object.values(errors)[0]
+    if (problem === undefined) onClose()
+    setWrong(problem ?? null)
   }
   return (
     <>
@@ -39,6 +49,11 @@ export function Sharing({ project, sharing, isOpen, onClose }: Props) {
             onRemove={(id) => void set(id, null)}
           />
         ) : null}
+        {writers[0] ? <Button variant="quiet" onPress={() => setHeir(writers[0]?.id ?? null)}>{t('give')}</Button> : null}
+      </Dialog>
+      <Dialog title={t('give.title')} open={isOpen && heir !== null} onClose={() => setHeir(null)} confirm={{ label: t('give.do') }} onConfirm={() => void give()}>
+        <Select label={t('give.to')} value={heir ?? ''} options={writers.map(({ id, title }) => ({ value: id, label: title }))} onChange={setHeir} />
+        <Text>{t('give.about').replaceAll('{name}', chosen?.title ?? '')}</Text>
       </Dialog>
       {wrong ? <Toast key={wrong} message={wrong} /> : null}
     </>

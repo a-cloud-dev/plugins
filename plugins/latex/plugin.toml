@@ -9,6 +9,10 @@ de = "{person} hat dich in „{title}“ erwähnt"
 en = "{person} answered in {title}"
 de = "{person} hat in „{title}“ geantwortet"
 
+[notifications.given]
+en = "{person} gave you the project {title}"
+de = "{person} hat dir das Projekt „{title}“ übergeben"
+
 [[opens]]
 extensions = ["tex", "ltx"]
 types = ["text/x-tex", "application/x-tex"]

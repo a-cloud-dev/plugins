@@ -90,16 +90,21 @@ fn tell(held: &Held, kind: &str, thread: Id, people: &BTreeSet<String>) -> Resul
     if people.is_empty() {
         return Ok(());
     }
-    let id = held.project.id;
-    let title: String = held.project.title.chars().take(MOST_TITLE).collect();
     let people: Vec<String> = people.iter().take(MOST_PEOPLE).cloned().collect();
-    Notification::new(
-        kind,
-        Subject::new("project", id),
-        format!("/projects/{id}?remark={thread}"),
-    )
-    .argument("person", Names::of([&held.me])?.name(&held.me))
-    .argument("title", title)
-    .send(&people)
-    .map(drop)
+    let path = format!("/projects/{}?remark={thread}", held.project.id);
+    send(held, kind, path, &people)
+}
+
+pub fn given(held: &Held, to: &str) -> Result<()> {
+    let path = format!("/projects/{}", held.project.id);
+    send(held, "given", path, &[to.to_owned()])
+}
+
+fn send(held: &Held, kind: &str, path: String, people: &[String]) -> Result<()> {
+    let title: String = held.project.title.chars().take(MOST_TITLE).collect();
+    Notification::new(kind, Subject::new("project", held.project.id), path)
+        .argument("person", Names::of([&held.me])?.name(&held.me))
+        .argument("title", title)
+        .send(people)
+        .map(drop)
 }

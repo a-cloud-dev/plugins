@@ -63,6 +63,8 @@ fn ways(entry: i64, spare: i64, linked: i64, version: &Value) -> Vec<Way> {
         way(Method::Get, "", json!({}), VIEW),
         way(Method::Post, "/copy", json!({"title": "Copy"}), VIEW),
         way(Method::Put, "/starred", json!({"on": true}), VIEW),
+        way(Method::Put, "/archived", json!({"on": true}), VIEW),
+        way(Method::Put, "/tags", json!({"tags": ["a"]}), VIEW),
         way(Method::Get, &at, json!({}), VIEW),
         way(Method::Get, "/people", json!({}), COMMENT),
         way(Method::Post, "/save", json!({}), EDIT),
@@ -91,6 +93,7 @@ fn ways(entry: i64, spare: i64, linked: i64, version: &Value) -> Vec<Way> {
     ];
     ways.extend(past_ways(version));
     ways.push(way(Method::Put, "/sharing", share, OWNER));
+    ways.push(way(Method::Put, "/owner", json!({"id": "user:3"}), OWNER));
     ways.push(way(Method::Put, "/trashed", json!({"on": false}), OWNER));
     ways
 }
