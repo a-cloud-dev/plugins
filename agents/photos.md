@@ -75,3 +75,14 @@ Faces inside the app, with the switch, the tests for "nothing is kept" and the h
 Next: `agents/suite.md` table, HEIC, then the map only as far as it needs nothing from outside, and small corrections.
 
 - **2026-12-30:** the sign of the app is drawn, `agents/icons/photos.svg`, rule in `agents/COMMON.md`.
+
+## 30 December: faces go into the first version (decided by the owner)
+
+- YuNet (MIT) and SFace 8 bit (Apache-2.0) are accepted, and faces are part of `app/photos-ready`. An earlier message said to leave them out: that no longer holds.
+- **Off by default.** Each person switches it on for their own pictures. Switching off deletes faces, groups, names and consent at once, as built. Nobody can switch it on for others, no administrator either; an administrator can forbid it for the whole cloud.
+- The build switch `PHOTOS_FACES` goes away. In its place a test holds that a new person has faces off and that nothing is looked at, claimed or stored before they agree.
+- **Where the models come from** stands on the page that asks and in `docs/`: names, licences, and that they were trained on face pictures collected for research. Plain words, one or two sentences. Say also what is stored, that it stays on this server, and that the app can be wrong, above all with small children.
+- The weights lie in the package (`package_files`, `package::file` / `package::read` of a.cloud 0.8.4), with checksums and an entry in the licence list. The page no longer hands them over.
+- To check before "ready", because it was not looked at yet: switching off, joining two people, hiding, all of it in German and on the phone; how a correction carries over to later pictures; a person whose account is deleted; an agent (assistant) learns no names and no groups.
+- Children stay as they are: the app asks and never groups them by itself.
+
