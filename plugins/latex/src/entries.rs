@@ -290,6 +290,9 @@ pub fn readable(bytes: &[u8]) -> Option<String> {
         Ok(text) => text.to_owned(),
         Err(_) => encoding_rs::WINDOWS_1252.decode(bytes).0.into_owned(),
     };
+    if !bytes.contains(&b'\r') {
+        return Some(text);
+    }
     Some(text.replace("\r\n", "\n").replace('\r', "\n"))
 }
 

@@ -3,6 +3,7 @@ import { said, type Words } from '../core/words.ts'
 import type { Entry } from '../core/given.ts'
 import type { Around } from './around.ts'
 import { convert, isWord } from './converting.ts'
+import { unpack } from './unpacking.ts'
 import { folderOf, joinedPath, nameOf } from './tree.ts'
 
 const MOST_AT_ONCE = 20
@@ -62,6 +63,10 @@ export class Filing {
 
   async turned(entry: Entry): Promise<void> {
     await convert(this.around, entry, folderOf(entry))
+  }
+
+  async unpacked(entry: Entry): Promise<void> {
+    await unpack(this.around, entry, true)
   }
 
   async bring(given: readonly File[], folder: string): Promise<void> {

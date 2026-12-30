@@ -135,3 +135,42 @@ fn a_word_or_markdown_file_begins_a_project_that_holds_it_untouched() {
         assert_eq!(desk.paths(project), [name]);
     }
 }
+
+#[test]
+fn what_is_too_much_for_one_request_is_unpacked_later() {
+    let mut desk = Desk::start();
+    let large = vec![b'x'; 10_000_000];
+    let files = [
+        ("a/main.tex", b"\\documentclass{article}".as_slice()),
+        ("a/one.pdf", &large),
+        ("a/pictures/two.pdf", &large),
+        ("a/.hidden/three.pdf", &large),
+    ];
+    let answer = desk.send("/projects/zip", json!({}), "Thesis.zip", &zipped(&files));
+    let project = Desk::made(&answer);
+    assert_eq!(desk.paths(project), ["Thesis.zip", "main.tex", "one.pdf"]);
+    let zip = desk.entry(project, "Thesis.zip");
+    let to = Answer::Redirect(format!("/projects/{project}?unpack={zip}"));
+    assert_eq!(answer, to);
+    let path = format!("/projects/{project}/zip/{zip}");
+    assert_eq!(
+        desk.data(&path),
+        json!([{"order": 2, "path": "pictures/two.pdf"}])
+    );
+    assert_eq!(desk.post(&path, json!({"on": true})), Answer::Done);
+    assert_eq!(desk.paths(project).len(), 3);
+    let folder = json!({"folder": "pictures"});
+    let put = desk.send(
+        &format!("/projects/{project}/pictures"),
+        folder,
+        "two.pdf",
+        b"x",
+    );
+    assert!(matches!(put, Answer::Data(_)), "{put:?}");
+    assert_eq!(desk.data(&path), json!([]));
+    assert_eq!(desk.post(&path, json!({"on": true})), Answer::Done);
+    assert_eq!(
+        desk.paths(project),
+        ["main.tex", "one.pdf", "pictures", "pictures/two.pdf"]
+    );
+}

@@ -8,7 +8,7 @@ import { Cloud } from './cloud.ts'
 
 type Dialog = { title: string; fields?: object; errors?: object }
 type Filled = { values: Record<string, string>; changed: string[] } | null
-type Wanted = { role: string; main?: string; files: Record<string, string>; more?: Entry[]; blobs?: Record<string, string>; refuses?: string; answer?: (type: string, wish: Record<string, unknown>) => Json; hasDoi?: boolean; fills?: (dialog: Dialog) => Filled }
+type Wanted = { role: string; main?: string; files: Record<string, string>; more?: Entry[]; blobs?: Record<string, BlobPart>; refuses?: string; answer?: (type: string, wish: Record<string, unknown>) => Json; hasDoi?: boolean; fills?: (dialog: Dialog) => Filled }
 
 const none = () => () => undefined
 const nothing = () => Promise.resolve(null)
@@ -20,6 +20,7 @@ export async function deskOf({ role, main, files, more = [], blobs = {}, refuses
   const sent: { type: string; data: Json }[] = []
   const paths = Object.keys(files)
   const cloud = new Cloud(JSON.stringify({ files: Object.fromEntries(paths.map((path, at) => [String(at + 1), files[path]])) }), undefined, role === 'edit')
+  const brought: [string, Blob][] = []
   const saved = new Map<string, Blob>()
   let hear = (_: SurfaceMessage): void => undefined
   const surface: SurfaceArea = {
@@ -39,7 +40,7 @@ export async function deskOf({ role, main, files, more = [], blobs = {}, refuses
       if (answer && isRecord(data) && typeof data.key === 'string') hear({ type: 'answer', data: { key: data.key, done: true, data: answer(type, data) } })
     },
     read: (name) => (blobs[name] === undefined ? refused() : new Blob([blobs[name]]).arrayBuffer()),
-    upload: (name) => (name === refuses ? refused() : Promise.resolve(`up-${name}`)),
+    upload: (name, content) => (name === refuses ? refused() : (brought.push([name, content]), Promise.resolve(`up-${name}`))),
     print: () => undefined,
     open: refused,
     download: (name, blob) => Promise.resolve(void (blob && saved.set(name, blob))),
@@ -53,5 +54,5 @@ export async function deskOf({ role, main, files, more = [], blobs = {}, refuses
   await work.start()
   const told: string[] = []
   const around = { work, tell: (words: string) => void told.push(words) }
-  return { cloud, work, around, sent, told, saved, words: (path: string) => String(work.text(work.at(path)?.id ?? '')) }
+  return { cloud, work, around, sent, told, saved, brought, words: (path: string) => String(work.text(work.at(path)?.id ?? '')) }
 }

@@ -9,8 +9,8 @@ use acloud::prelude::*;
 use acloud::secrets;
 use acloud::serde_json::Value;
 use acloud::servers::{self, Server};
+use sha2::{Digest, Sha256};
 
-use crate::history::digest;
 use crate::language::refuse;
 
 const PATIENCE: Duration = Duration::from_secs(30);
@@ -53,6 +53,11 @@ pub struct Host {
     pub api: String,
     place: Place,
     key: String,
+}
+
+fn hidden(text: &str) -> String {
+    let digest = Sha256::digest(text.as_bytes());
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 fn escaped(text: &str) -> String {
@@ -147,7 +152,7 @@ impl Host {
             Kind::Gitlab => format!("https://{server}/api/v4/projects/{}", escaped(&path)),
             Kind::Gitea => format!("https://{server}/api/v1/repos/{path}"),
         };
-        let whose = digest(&format!("{}\n{server}", me()?.id));
+        let whose = hidden(&format!("{}\n{server}", me()?.id));
         Ok(Self {
             kind,
             page: format!("https://{server}/{path}"),
@@ -252,12 +257,13 @@ impl Host {
         self.read(&reply)
     }
 
-    pub fn zip(&self, path: &str) -> Result<Blob> {
-        let reply = self.sent(fetch::get(format!("{}{path}", self.api)), true)?;
+    pub fn blob(&self, path: &str, accept: &str) -> Result<Blob> {
+        let request = fetch::get(format!("{}{path}", self.api)).header("accept", accept);
+        let reply = self.sent(request, true)?;
         self.accepted(&reply)?;
         match reply.content {
             Content::Blob(blob) => Ok(blob),
-            _ => blobs::store("code.zip", "application/zip", &reply.bytes()?),
+            _ => blobs::store("file", "application/octet-stream", &reply.bytes()?),
         }
     }
 

@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use acloud::prelude::*;
 
 const MOST_MERGED: usize = 512 * 1024;
-const MOST_WORK: usize = 60_000_000;
+const MOST_WORK: usize = 600_000;
 
 pub struct Base {
     pub theirs: String,
@@ -36,18 +36,47 @@ pub fn doing(local: Option<&str>, base: Option<&Base>, far: Option<&str>) -> Doi
     }
 }
 
-fn work(before: &str, after: &str) -> usize {
-    let same = |pairs: &mut dyn Iterator<Item = (&str, &str)>| {
-        pairs.take_while(|(one, other)| one == other).count()
-    };
-    let start = same(&mut before.lines().zip(after.lines()));
-    let (old, new) = (
-        before.lines().count() - start,
-        after.lines().count() - start,
-    );
-    let ends = before.lines().rev().zip(after.lines().rev());
-    let end = same(&mut ends.take(old.min(new)));
-    (old - end + 1).saturating_mul(new - end + 1)
+fn steps(before: &str, after: &str, most: usize) -> Option<usize> {
+    let mut old: Vec<&str> = before.lines().collect();
+    let mut new: Vec<&str> = after.lines().collect();
+    while old.last().is_some_and(|line| new.last() == Some(line)) {
+        old.pop();
+        new.pop();
+    }
+    let start = old.iter().zip(&new).take_while(|(a, b)| a == b).count();
+    let (old, new) = (&old[start..], &new[start..]);
+    let middle = most.isqrt() * 2 + 2;
+    let mut reached = vec![0_usize; middle * 2];
+    let mut spent = 0;
+    for far in 0..=old.len() + new.len() {
+        spent += far + 1;
+        if spent > most {
+            return None;
+        }
+        for at in (middle - far..=middle + far).step_by(2) {
+            let is_down =
+                at == middle - far || (at != middle + far && reached[at - 1] < reached[at + 1]);
+            let mut x = if far == 0 {
+                0
+            } else if is_down {
+                reached[at + 1]
+            } else {
+                reached[at - 1] + 1
+            };
+            while old
+                .get(x)
+                .is_some_and(|line| new.get(x + middle - at) == Some(line))
+            {
+                x += 1;
+                spent += 1;
+            }
+            reached[at] = x;
+            if x >= old.len() && x + middle - at >= new.len() {
+                return Some(spent);
+            }
+        }
+    }
+    None
 }
 
 pub struct Merging {
@@ -59,13 +88,22 @@ impl Merging {
         Self { left: MOST_WORK }
     }
 
+    pub fn spend(&mut self, work: usize) -> bool {
+        let left = self.left.checked_sub(work);
+        self.left = left.unwrap_or(self.left);
+        left.is_some()
+    }
+
     pub fn together(&mut self, before: &str, ours: &str, theirs: &str) -> Option<String> {
         let all = [before, ours, theirs];
         if all.iter().any(|text| text.len() > MOST_MERGED) {
             return None;
         }
-        let needed = work(before, ours).saturating_add(work(before, theirs));
-        self.left = self.left.checked_sub(needed)?;
+        for after in [ours, theirs] {
+            let needed = steps(before, after, self.left);
+            self.left -= needed.unwrap_or(self.left);
+            needed?;
+        }
         diffy::merge(before, ours, theirs).ok()
     }
 }
@@ -120,7 +158,7 @@ mod tests {
         };
         let mut merging = Merging::start();
         assert_eq!(merging.together(&lines(1), &lines(7), &lines(31)), None);
-        assert_eq!(merging.left, MOST_WORK);
+        let mut merging = Merging::start();
         let long = lines(1);
         let ours = format!("mine\n{long}");
         let theirs = format!("{long}theirs\n");
@@ -130,8 +168,10 @@ mod tests {
 
     #[test]
     fn many_texts_share_what_may_be_spent() {
-        let lines =
-            |sign: &str| -> String { (0..5_000).map(|at| format!("{sign}{at}\n")).collect() };
+        let lines = |sign: &str| -> String {
+            let all = (0..350).map(|at| format!("{sign}{at}\n"));
+            all.collect()
+        };
         let mut merging = Merging::start();
         let (before, ours) = (lines("a"), lines("b"));
         assert!(merging.together(&before, &ours, &before).is_some());

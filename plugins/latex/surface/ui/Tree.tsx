@@ -7,6 +7,7 @@ import { useWords, type Words } from '../core/words.ts'
 import { useAround } from './around.ts'
 import { FileSign } from './FileSign.tsx'
 import { isDocument } from './converting.ts'
+import { isPacked } from './unpacking.ts'
 import { hasFiles, type Filing } from './filing.ts'
 import { Key } from './Key.tsx'
 import { forJournal, zip } from './zipping.ts'
@@ -44,12 +45,14 @@ export function Tree({ filing, onOpen, onFind }: Props) {
       [
         ...(entry.path.endsWith('.tex') ? [{ id: 'main', label: say(['Use as main file', 'Als Hauptdatei nehmen']), icon: 'star', checked: isMain } as const] : []),
         ...(isDocument(entry.path) && entry.kind !== 'folder' ? [{ id: 'turn', label: say(['Make LaTeX of it', 'In LaTeX umwandeln']), icon: 'refresh' } as const] : []),
+        ...(isPacked(entry.path) && entry.kind === 'file' ? [{ id: 'unpack', label: say(['Unpack here', 'Hier entpacken']), icon: 'archive' } as const] : []),
         { id: 'rename', label: say(['Rename or move', 'Umbenennen oder verschieben']), icon: 'edit' },
         { id: 'remove', label: say(['Delete', 'Löschen']), icon: 'trash', danger: true },
       ],
       { at: at.nativeEvent, label: nameOf(entry.path) },
     )
     if (wanted === 'turn') void filing.turned(entry)
+    if (wanted === 'unpack') void filing.unpacked(entry)
     if (wanted === 'main') filing.main(entry)
     if (wanted === 'rename') void filing.rename(entry)
     if (wanted === 'remove') void filing.remove(entry)

@@ -13,7 +13,7 @@ use crate::language::refuse;
 use crate::links;
 use crate::people::Names;
 use crate::tables::{NewProject, Project};
-use crate::{history, index, paths, room, templates, tidying};
+use crate::{beginning, history, index, long, paths, room, templates, tidying};
 
 const MOST_TITLE: usize = 200;
 const MOST_SHOWN: i64 = 1000;
@@ -155,7 +155,23 @@ pub fn from_template(title: &str, template: &str) -> Result<Project> {
     make(title, templates::brought(template)?)
 }
 
-fn from_zip(blob: Blob) -> Result<(Project, usize)> {
+pub struct Came {
+    pub project: Project,
+    pub left_out: usize,
+    pub waiting: Option<Id>,
+}
+
+impl Came {
+    pub fn whole(project: Project) -> Self {
+        Self {
+            project,
+            left_out: 0,
+            waiting: None,
+        }
+    }
+}
+
+fn from_zip(blob: Blob) -> Result<Came> {
     let name = blob.name.clone();
     let title = name.strip_suffix(".zip").unwrap_or(&name).to_owned();
     let title = if title.trim().is_empty() {
@@ -163,29 +179,68 @@ fn from_zip(blob: Blob) -> Result<(Project, usize)> {
     } else {
         title
     };
-    let brought = incoming::from_zip(blob)?;
-    if brought.files.is_empty() {
+    let zip = incoming::open(blob.clone())?;
+    let mut brought = incoming::from_zip(&zip)?;
+    if zip.paths().next().is_none() {
         return Err(refuse(
             "There is nothing in this zip file",
             "In dieser Zip-Datei ist nichts",
         ));
     }
     let left_out = brought.left_out;
-    Ok((make(&title, brought)?, left_out))
+    if !brought.waits {
+        acloud::blobs::release(&blob.id)?;
+        return Ok(Came {
+            left_out,
+            ..Came::whole(make(&title, brought)?)
+        });
+    }
+    let known: Vec<String> = zip.paths().map(|(_, path)| path.to_lowercase()).collect();
+    let packed = paths::clean(&format!("{title}.zip")).unwrap_or_else(|_| "files.zip".to_owned());
+    let packed = paths::free(&packed, |path| known.contains(&path.to_lowercase()));
+    brought.files.push((packed.clone(), Holds::File(blob)));
+    let project = make(&title, brought)?;
+    let waiting = entries::at(project.id, &packed)?.map(|entry| entry.id);
+    Ok(Came {
+        project,
+        left_out,
+        waiting,
+    })
 }
 
 pub fn is_document(name: &str) -> bool {
     matches!(paths::ending(name).as_str(), "docx" | "md" | "markdown")
 }
 
-pub fn from_file(blob: Blob) -> Result<(Project, usize)> {
+pub fn from_file(blob: Blob) -> Result<Came> {
     if is_document(&blob.name) {
-        return Ok((from_document(blob)?, 0));
+        return from_document(blob).map(Came::whole);
     }
-    let used = blob.id.clone();
-    let made = from_zip(blob)?;
-    acloud::blobs::release(&used)?;
-    Ok(made)
+    from_zip(blob)
+}
+
+pub fn with_main(project: &Project) -> Result<()> {
+    if entries::at(project.id, &project.main)?.is_some_and(|entry| entry.kind == "text") {
+        return Ok(());
+    }
+    let begun: Vec<(Id, String)> = statement(
+        "SELECT id, path FROM entry WHERE project = $1 AND kind = 'text'
+         AND strpos(body, $2) > 0 ORDER BY length(path) LIMIT 20",
+    )
+    .bind(project.id)
+    .bind("\\documentclass".to_owned())
+    .rows()?;
+    let mut texts = Vec::new();
+    for (id, path) in begun {
+        texts.push((path, Holds::Text(long::read(long::Place::Entry, id)?)));
+    }
+    let (main, program) = beginning::started(&texts);
+    statement("UPDATE project SET main = $2, program = $3 WHERE id = $1")
+        .bind(project.id)
+        .bind(main)
+        .bind(program)
+        .execute()
+        .map(drop)
 }
 
 fn from_document(blob: Blob) -> Result<Project> {
@@ -203,6 +258,7 @@ fn from_document(blob: Blob) -> Result<Project> {
         main: String::new(),
         program: "pdftex".to_owned(),
         left_out: 0,
+        waits: false,
     };
     make(&title, brought)
 }
@@ -223,10 +279,11 @@ pub fn from_text(blob: &Blob) -> Result<Project> {
         .rsplit_once('.')
         .map_or(path.as_str(), |(name, _)| name);
     let brought = Brought {
-        program: incoming::program_of(&text, &[]).to_owned(),
+        program: beginning::program_of(&text, &[]).to_owned(),
         main: path.clone(),
         files: vec![(path.clone(), Holds::Text(text))],
         left_out: 0,
+        waits: false,
     };
     make(title, brought)
 }
@@ -248,6 +305,7 @@ pub fn copy(held: &Held, title: &str) -> Result<Project> {
         main: held.project.main.clone(),
         program: held.project.program.clone(),
         left_out: 0,
+        waits: false,
     };
     make(title, brought)
 }

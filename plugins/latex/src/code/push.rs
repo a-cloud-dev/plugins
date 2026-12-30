@@ -1,9 +1,10 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use acloud::db;
 use acloud::prelude::*;
 
 use super::compare::{Base, Bases};
+use super::hosts::Kind;
 use super::repository::{Change, Sent};
 use super::tree::{Fit, Tree};
 use super::{
@@ -12,13 +13,13 @@ use super::{
 };
 use crate::access::Held;
 use crate::entries;
-use crate::history;
 use crate::language::refuse;
-use crate::{marks, room};
+use crate::{contents, room};
 
 const MOST_FILES: usize = 20;
-const MOST_AT_ONCE: u64 = 12 * 1024 * 1024;
-const MOST_FILE: u64 = 20 * 1024 * 1024;
+const MOST_AT_ONCE: u64 = 5 * 1024 * 1024;
+const MOST_FILE: u64 = 10 * 1024 * 1024;
+const MOST_MARKED_FILE: u64 = 6 * 1024 * 1024;
 const MOST_MESSAGE: usize = 2000;
 
 #[data]
@@ -36,29 +37,25 @@ struct Packed {
     base: Option<Base>,
 }
 
-fn body(project: Id, local: &Local) -> Result<(Sent, Base)> {
-    let ours = local.mark.clone();
+fn body(local: &Local, contents: &Contents) -> Result<(Sent, Base)> {
+    let mut base = Base {
+        theirs: String::new(),
+        ours: local.mark.clone(),
+        content: None,
+    };
     if local.item.kind == "file" {
         let blob = entries::blob_of(&local.item)?.ok_or_else(Error::not_found)?;
-        let bytes = blob.bytes()?;
-        let base = Base {
-            theirs: marks::of(&bytes),
-            ours,
-            content: None,
-        };
-        return Ok((Sent::Bytes(bytes), base));
+        return Ok((Sent::Bytes(blob.bytes()?), base));
     }
-    let text = local.item.body()?;
-    let base = Base {
-        theirs: marks::of(text.as_bytes()),
-        ours,
-        content: Some(history::content(project, &text)?),
-    };
-    Ok((Sent::Text(text), base))
+    base.content = contents.get(&local.item.id).map(|(content, _)| *content);
+    Ok((Sent::Text(local.item.body()?), base))
 }
 
+type Contents = BTreeMap<Id, (Id, String)>;
+
 struct Sending<'a> {
-    project: Id,
+    contents: Contents,
+    most: u64,
     locals: &'a Locals,
     bases: &'a Bases,
     tree: &'a Tree,
@@ -76,7 +73,7 @@ impl Sending<'_> {
         let mut taken = (0, 0);
         if let Some(local) = self.locals.get(&path) {
             let weight = u64::try_from(local.item.size)?;
-            if weight > MOST_FILE {
+            if weight > self.most {
                 self.told.too_large.push(path);
                 return Ok(());
             }
@@ -87,12 +84,17 @@ impl Sending<'_> {
                 return Ok(());
             }
             taken = (weight, usize::from(is_file));
-            let (body, kept) = body(self.project, local)?;
+            let (body, kept) = body(local, &self.contents)?;
             sent = body;
             base = Some(kept);
         }
         let before = self.bases.get(&path).map(|base| base.theirs.clone());
-        let change = Change { path, before, sent };
+        let change = Change {
+            path,
+            before,
+            sent,
+            made: None,
+        };
         match self.tree.fit(&change) {
             Fit::Kept => self.told.kept.push(change.path),
             Fit::Same => self.same.push(Packed { change, base }),
@@ -110,7 +112,10 @@ impl Sending<'_> {
 fn settle(project: Id, done: Vec<Packed>) -> Result<()> {
     for Packed { change, base } in done {
         match base {
-            Some(base) => remember(project, &change.path, base)?,
+            Some(base) => {
+                let theirs = change.marked();
+                remember(project, &change.path, Base { theirs, ..base })?;
+            }
             None => forget(project, &change.path)?,
         }
     }
@@ -128,6 +133,37 @@ fn message_of(typed: &str) -> Result<String> {
     Ok(message)
 }
 
+fn prepared(
+    project: Id,
+    kind: Kind,
+    tree: &Tree,
+    files: Vec<Changed>,
+) -> Result<(Pushed, Vec<Packed>, Vec<Packed>)> {
+    let shown: BTreeSet<Changed> = files.into_iter().collect();
+    let (locals, bases) = (locals(project)?, bases(project)?);
+    let mut sending = Sending {
+        contents: contents::of(project)?,
+        most: match kind {
+            Kind::Github => MOST_FILE,
+            _ => MOST_MARKED_FILE,
+        },
+        locals: &locals,
+        bases: &bases,
+        tree,
+        told: Pushed::default(),
+        packed: Vec::new(),
+        same: Vec::new(),
+        size: 0,
+        files: 0,
+    };
+    for one in changed(&locals, &bases) {
+        if shown.contains(&one) {
+            sending.add(one.path)?;
+        }
+    }
+    Ok((sending.told, sending.packed, sending.same))
+}
+
 pub fn push(held: &Held, input: PushInput) -> Result<Pushed> {
     let message = message_of(&input.message)?;
     let project = held.project.id;
@@ -141,30 +177,7 @@ pub fn push(held: &Held, input: PushInput) -> Result<Pushed> {
         });
     }
     let tree = host.tree(&mirror.head)?;
-    let shown: BTreeSet<Changed> = input.files.into_iter().collect();
-    let (locals, bases) = (locals(project)?, bases(project)?);
-    let mut sending = Sending {
-        project,
-        locals: &locals,
-        bases: &bases,
-        tree: &tree,
-        told: Pushed::default(),
-        packed: Vec::new(),
-        same: Vec::new(),
-        size: 0,
-        files: 0,
-    };
-    for one in changed(&locals, &bases) {
-        if shown.contains(&one) {
-            sending.add(one.path)?;
-        }
-    }
-    let Sending {
-        mut told,
-        packed,
-        same,
-        ..
-    } = sending;
+    let (mut told, packed, same) = prepared(project, host.kind, &tree, input.files)?;
     db::save()?;
     if packed.is_empty() {
         still(&mirror)?;
@@ -172,16 +185,18 @@ pub fn push(held: &Held, input: PushInput) -> Result<Pushed> {
         return Ok(told);
     }
     told.sent = packed.len();
-    let (changes, bases): (Vec<Change>, Vec<Option<Base>>) =
+    let (mut changes, bases): (Vec<Change>, Vec<Option<Base>>) =
         packed.into_iter().map(|one| (one.change, one.base)).unzip();
-    let head = host.commit(&mirror.branch, (&mirror.head, &tree), &message, &changes)?;
+    let head = host.commit(
+        &mirror.branch,
+        (&mirror.head, &tree),
+        &message,
+        &mut changes,
+    )?;
     still(&mirror)?;
     let sent = changes.into_iter().zip(bases);
-    settle(
-        project,
-        sent.map(|(change, base)| Packed { change, base }).collect(),
-    )?;
-    settle(project, same)?;
+    let sent = sent.map(|(change, base)| Packed { change, base });
+    settle(project, sent.chain(same).collect())?;
     reached(project, &head)?;
     Ok(told)
 }

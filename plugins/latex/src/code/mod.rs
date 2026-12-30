@@ -1,6 +1,8 @@
 mod compare;
 mod hosts;
+mod news;
 mod plan;
+mod pointing;
 mod pull;
 mod push;
 mod repository;
@@ -12,16 +14,19 @@ use acloud::db::{self, statement};
 use acloud::prelude::*;
 
 use crate::access::{Held, Role, current};
+use crate::effort::Effort;
 use crate::entries::{self, Item};
-use crate::history::{self, digest};
-use crate::incoming::{self, Brought};
+use crate::history;
+use crate::incoming::Brought;
 use crate::language::refuse;
-use crate::tables::{Mirror, NewMirror, Project};
-use crate::{doi, paths, projects};
+use crate::projects::{self, Came};
+use crate::tables::{Mirror, NewMirror};
+use crate::{contents, doi, paths};
 use compare::{Base, Bases};
 use hosts::{Host, Kind};
+use news::News;
+use pull::Choices;
 pub use pull::pull;
-use pull::{Choices, News};
 pub use push::push;
 
 const MOST_BRANCH: usize = 200;
@@ -124,12 +129,13 @@ fn still(before: &Mirror) -> Result<()> {
 
 fn locals(project: Id) -> Result<Locals> {
     let mut found = Locals::new();
+    let mut digests = contents::digests(project)?;
     for item in entries::of(project)? {
         if item.kind != "folder" && paths::is_leaving(&item.path) {
             continue;
         }
         let mark = match (item.kind.as_str(), &item.blob) {
-            ("text", _) => digest(&item.body()?),
+            ("text", _) => digests.remove(&item.id).unwrap_or_default(),
             (_, Some(blob)) => blob.clone(),
             _ => String::new(),
         };
@@ -291,30 +297,27 @@ pub fn write_key(held: &Held, key: &str) -> Result<()> {
     }
 }
 
-pub fn begin(wanted: &Wanted) -> Result<(Project, usize)> {
+pub fn begin(wanted: &Wanted) -> Result<Came> {
     let (host, branch, head) = found(wanted)?;
-    let packed = host.files(&head)?;
-    let used = packed.id.clone();
-    let zip = incoming::open(packed)?;
+    let news = News::fetch(&host, &head, &Bases::new(), Effort::whole())?;
     let title = host.page.rsplit('/').next().unwrap_or("LaTeX").to_owned();
     let nothing = Brought {
         files: Vec::new(),
         main: String::new(),
         program: "pdftex".to_owned(),
         left_out: 0,
+        waits: false,
     };
     let project = projects::make(&title, nothing)?;
     link(project.id, &host, branch)?;
     let held = current(project.id, Role::Owner)?;
     let (mirror, _) = linked(project.id)?;
-    let news = News {
-        zip: &zip,
-        tree: None,
-        head: &head,
-    };
     let done = pull::apply(&held, &mirror, &news, &BTreeMap::new(), true)?;
-    acloud::blobs::release(&used)?;
-    Ok((project, done.left_out))
+    news.done(true)?;
+    Ok(Came {
+        left_out: done.left_out,
+        ..Came::whole(project)
+    })
 }
 
 #[cfg(test)]

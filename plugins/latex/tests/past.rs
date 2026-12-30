@@ -304,3 +304,23 @@ fn only_the_named_versions_are_listed_when_asked_for() {
     assert_eq!(named["versions"].as_array().map(Vec::len), Some(1));
     assert_eq!(named["versions"][0]["label"], "Sent");
 }
+
+#[test]
+fn a_text_is_known_again_wherever_its_digest_was_made() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let id = desk.entry(project, "main.tex");
+    for text in ["Maß \\ \u{1F30A} 'quay'", "", "\n", "line\r\ttab"] {
+        desk.typed(project, "1", json!({id.to_string(): text}));
+        let label = json!({"label": "A state"});
+        desk.post(&format!("/projects/{project}/versions"), label);
+        let here = desk.count(
+            "SELECT count(*) FROM entry e JOIN content c ON c.project = e.project AND c.body = e.body
+             AND c.digest = md5(e.body) || md5(concat('#', e.body))",
+        );
+        assert_eq!(here, 1, "{text:?}");
+    }
+    let all = desk.count("SELECT count(*) FROM content");
+    let kinds = desk.count("SELECT count(DISTINCT body) FROM content");
+    assert_eq!(all, kinds);
+}

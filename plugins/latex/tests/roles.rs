@@ -3,7 +3,7 @@ use acloud::pages::Answer;
 use acloud::prelude::Grantee;
 use acloud::serde_json::{Value, json};
 
-use crate::kit::Desk;
+use crate::kit::{Desk, zipped};
 
 const VIEW: usize = 1;
 const COMMENT: usize = 2;
@@ -57,8 +57,9 @@ fn past_ways(version: &Value) -> Vec<Way> {
     ]
 }
 
-fn ways(entry: i64, spare: i64, linked: i64, version: &Value) -> Vec<Way> {
+fn ways(entry: i64, spare: i64, linked: i64, packed: i64, version: &Value) -> Vec<Way> {
     let at = format!("/entries/{entry}");
+    let zip = format!("/zip/{packed}");
     let share = json!({"id": "user:3", "role": "view"});
     let mut ways = vec![
         way(Method::Get, "", json!({}), VIEW),
@@ -82,6 +83,8 @@ fn ways(entry: i64, spare: i64, linked: i64, version: &Value) -> Vec<Way> {
             json!({"message": "x", "files": []}),
             EDIT,
         ),
+        way(Method::Get, &zip, json!({}), EDIT),
+        way(Method::Post, &zip, json!({"on": false}), EDIT),
         way(Method::Put, "/template", json!({"on": true}), OWNER),
         way(Method::Put, "", json!({"title": "Pier"}), EDIT),
         way(
@@ -148,6 +151,9 @@ fn every_way_opens_for_whom_it_is_meant_and_for_nobody_else() {
         let spare = desk.entry(project, "sources.bib");
         let path = format!("/projects/{project}");
         let linked = linked(&mut desk, project);
+        let zip = zipped(&[("a.tex", b"")]);
+        desk.send(&format!("{path}/pictures"), json!({}), "a.zip", &zip);
+        let packed = desk.entry(project, "a.zip");
         let past = desk.data(&format!("{path}/versions"));
         let version = past["versions"][0]["id"].clone();
         desk.ben();
@@ -156,7 +162,7 @@ fn every_way_opens_for_whom_it_is_meant_and_for_nobody_else() {
             path: rest,
             input,
             need,
-        } in ways(entry, spare, linked, &version)
+        } in ways(entry, spare, linked, packed, &version)
         {
             let answer = desk.app.visit(method, &format!("{path}{rest}"), &input);
             let is_open = matches!(
@@ -190,9 +196,10 @@ fn a_file_or_a_version_of_another_project_is_not_reached_through_ones_own() {
         path: rest,
         input,
         ..
-    } in ways(entry, entry, entry, &version)
+    } in ways(entry, entry, entry, entry, &version)
     {
         let is_foreign = rest.contains("/entries/")
+            || rest.starts_with("/zip/")
             || rest.starts_with("/versions/")
             || input.get("version").is_some();
         if is_foreign {

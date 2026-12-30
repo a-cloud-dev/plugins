@@ -50,7 +50,7 @@ function freeName(work: Workspace, folder: string, name: string): string {
   }
 }
 
-async function put(work: Workspace, path: string, content: Blob): Promise<string> {
+export async function put(work: Workspace, path: string, content: Blob): Promise<string> {
   const at = path.lastIndexOf('/')
   const upload = await work.surface.upload(path.slice(at + 1), content)
   const { done, data } = await work.asking.ask('picture', { folder: path.slice(0, Math.max(0, at)), upload })

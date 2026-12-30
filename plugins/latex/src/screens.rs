@@ -19,8 +19,10 @@ mod handlers {
     use crate::projects::{self, ProjectInput};
     use crate::remarks::{self, RemarkInput, StateInput};
     use crate::tables::Project;
-    use crate::views::{Open, Past, Projects, brought, to};
-    use crate::{changes, desk, doi, drive, history, links, notify, room, shelf, sources, taking};
+    use crate::views::{Open, Past, Projects, brought, to, written};
+    use crate::{
+        changes, desk, doi, drive, history, links, notify, room, shelf, sources, taking, unpacking,
+    };
 
     fn changing(id: Id) -> Result<Project> {
         let project = current(id, Role::Edit)?.project;
@@ -46,14 +48,24 @@ mod handlers {
     fn bring() -> Result<Answer> {
         let blob = files().into_iter().next();
         let blob = blob.ok_or_else(|| refuse("Choose a file", "Wähle eine Datei"))?;
-        let (project, left_out) = projects::from_file(blob)?;
-        Ok(brought(&project, left_out))
+        Ok(brought(&projects::from_file(blob)?))
+    }
+
+    #[get("/projects/{id}/zip/{entry}")]
+    fn zip_waiting(id: Id, entry: Id) -> Result<Answer> {
+        current(id, Role::Edit)?;
+        data(&unpacking::list(id, entry)?)
+    }
+
+    #[post("/projects/{id}/zip/{entry}")]
+    fn zip_done(id: Id, entry: Id, input: Json<On>) -> Result<Answer> {
+        unpacking::finish(&changing(id)?, entry, input.on)?;
+        written(id)
     }
 
     #[post("/projects/code")]
     fn begin_from_code(input: Json<Wanted>) -> Result<Answer> {
-        let (project, left_out) = code::begin(&input)?;
-        Ok(brought(&project, left_out))
+        Ok(brought(&code::begin(&input)?))
     }
 
     #[get("/projects/{id}/code")]
@@ -91,8 +103,7 @@ mod handlers {
 
     #[post("/projects/from-files")]
     fn begin_from_files(input: Json<FromFiles>) -> Result<Answer> {
-        let (project, left_out) = drive::begin(&input.file)?;
-        Ok(brought(&project, left_out))
+        Ok(brought(&drive::begin(&input.file)?))
     }
 
     #[get("/open/{file}", read_only)]
@@ -208,8 +219,7 @@ mod handlers {
             Holds::Text(text)
         };
         entries::add(&project, &path, holds)?;
-        wrote(id)?;
-        Ok(done())
+        written(id)
     }
 
     #[post("/projects/{id}/files")]
@@ -242,8 +252,7 @@ mod handlers {
     #[post("/projects/{id}/entries/{entry}/own")]
     fn own_file(id: Id, entry: Id) -> Result<Answer> {
         links::own(&changing(id)?, entry)?;
-        wrote(id)?;
-        Ok(done())
+        written(id)
     }
 
     #[post("/projects/{id}/pdf")]
@@ -287,16 +296,14 @@ mod handlers {
     fn rename_entry(id: Id, entry: Id, input: Json<PathInput>) -> Result<Answer> {
         let project = changing(id)?;
         entries::rename(&project, entry, &input.path)?;
-        wrote(id)?;
-        Ok(done())
+        written(id)
     }
 
     #[delete("/projects/{id}/entries/{entry}")]
     fn remove_entry(id: Id, entry: Id) -> Result<Answer> {
         room::save(&current(id, Role::Edit)?, false)?;
         entries::remove(&current(id, Role::Edit)?.project, entry)?;
-        wrote(id)?;
-        Ok(done())
+        written(id)
     }
 
     #[get("/people", read_only)]

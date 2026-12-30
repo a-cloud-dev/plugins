@@ -2,7 +2,8 @@ use acloud::pages::{Answer, redirect};
 use acloud::prelude::*;
 
 use crate::access::Role;
-use crate::people::Sharing;
+use crate::people::{Sharing, wrote};
+use crate::projects::Came;
 use crate::tables::Project;
 use crate::{drive, entries, history, projects, remarks};
 
@@ -26,6 +27,7 @@ pub struct Desk {
     pub saved: i64,
     pub left_out: usize,
     pub is_template: bool,
+    pub unpack: Option<Id>,
     pub has_doi: bool,
     pub has_code: bool,
     pub file: Option<Id>,
@@ -54,9 +56,21 @@ pub fn to(project: &Project) -> Answer {
     redirect(format!("/projects/{}", project.id))
 }
 
-pub fn brought(project: &Project, left_out: usize) -> Answer {
-    if left_out == 0 {
-        return to(project);
+pub fn brought(came: &Came) -> Answer {
+    let mut told = Vec::new();
+    if came.left_out > 0 {
+        told.push(format!("left={}", came.left_out));
     }
-    redirect(format!("/projects/{}?left={left_out}", project.id))
+    if let Some(waiting) = came.waiting {
+        told.push(format!("unpack={waiting}"));
+    }
+    match told.is_empty() {
+        true => to(&came.project),
+        false => redirect(format!("/projects/{}?{}", came.project.id, told.join("&"))),
+    }
+}
+
+pub fn written(id: Id) -> Result<Answer> {
+    wrote(id)?;
+    Ok(acloud::pages::done())
 }

@@ -83,6 +83,53 @@ fn a_pointer_to_a_large_file_is_left_out() {
 }
 
 #[test]
+fn files_kept_elsewhere_by_the_list_of_git_are_left_out() {
+    let mut code = Code::start(&[
+        ("main.tex", MAIN.as_bytes()),
+        (".gitattributes", b"*.pdf filter=lfs diff=lfs\n"),
+        ("a.pdf", b"%PDF whole"),
+    ]);
+    assert_eq!(code.desk.paths(code.project), ["main.tex"]);
+    code.put("", "a.pdf", b"%PDF mine");
+    code.takes(SECOND);
+    assert_eq!(Desk::answered(&code.send("Mine"))["kept"], json!(["a.pdf"]));
+}
+
+#[test]
+fn large_files_are_fetched_one_by_one_and_too_much_is_refused() {
+    let large: Vec<Vec<u8>> = (0..3).map(|one| vec![one; 6_000_000]).collect();
+    let mut code = Code::start(&[
+        ("main.tex", MAIN.as_bytes()),
+        ("a.pdf", &large[0]),
+        ("b.pdf", &large[1]),
+        ("c.pdf", &large[2]),
+    ]);
+    assert_eq!(code.desk.paths(code.project).len(), 4);
+    let alone = |code: &mut Code| {
+        let held = code.desk.app.stand_ins();
+        let asked = held.requests.iter();
+        asked
+            .filter(|one| one.url.contains("/git/blobs/"))
+            .map(|one| one.url.clone())
+            .collect::<Vec<_>>()
+    };
+    let asked = alone(&mut code);
+    assert_eq!(asked, [format!("{API}/git/blobs/{}", mark(&large[2]))]);
+    let many: Vec<(String, Vec<u8>)> = (0..30)
+        .map(|one| (format!("f{one}.pdf"), vec![one; 2_000_000]))
+        .collect();
+    let many: Vec<(&str, &[u8])> = many
+        .iter()
+        .map(|(path, bytes)| (path.as_str(), bytes.as_slice()))
+        .collect();
+    code.far(SECOND, &many);
+    let path = code.path("/fetch");
+    let refused = code.desk.post(&path, json!({}));
+    assert!(said(&refused).contains("too much at once"));
+    assert_eq!(code.desk.paths(code.project).len(), 4);
+}
+
+#[test]
 fn a_file_that_can_be_run_stays_one() {
     let mut code = Code::start(&[("main.tex", MAIN.as_bytes())]);
     let mut run = blob("main.tex", MAIN.as_bytes());
@@ -208,8 +255,10 @@ fn a_text_that_is_replaced_gives_its_room_back() {
     let old: &'static str = part.leak();
     let new: &'static str = old.replace("words", "terms").leak();
     let mut code = Code::start(&files(old));
-    code.far(SECOND, &files(new));
-    assert_eq!(code.fetched(json!({}))["taken"], 5);
+    let mut mixed = files(old);
+    mixed[..3].copy_from_slice(&files(new)[..3]);
+    code.far(SECOND, &mixed);
+    assert_eq!(code.fetched(json!({}))["taken"], 3);
     let project = code.project;
     let texts = code.desk.app.run(|| {
         statement("SELECT count(*) FROM entry WHERE project = $1 AND kind = 'text'")

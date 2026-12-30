@@ -48,6 +48,11 @@ export function pictureIn(data: unknown): { key: string; folder: string; upload:
   return { key: words(key), folder: words(folder), upload: words(upload) }
 }
 
+export function packedIn(data: unknown): { key: string; id: string; away: boolean } {
+  const { key, id, away } = fields(data)
+  return { key: words(key), id: words(id), away: away === true }
+}
+
 export function sourceIn(data: unknown): { key: string; doi: string; typed: string } {
   const { key, doi, words: typed } = fields(data)
   return { key: words(key), doi: words(doi), typed: words(typed) }

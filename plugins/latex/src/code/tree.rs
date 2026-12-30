@@ -6,7 +6,7 @@ use acloud::serde_json::Value;
 use super::hosts::{Host, Kind};
 use super::repository::{Change, Sent};
 use crate::language::refuse;
-use crate::{marks, paths};
+use crate::paths;
 
 const MOST_PAGES: usize = 20;
 const PER_PAGE: usize = 100;
@@ -20,7 +20,8 @@ pub struct Far {
 
 #[derive(Default)]
 pub struct Tree {
-    pub mark: String,
+    pub root: String,
+    pub asked: usize,
     files: BTreeMap<String, Far>,
     folders: BTreeSet<String>,
 }
@@ -44,8 +45,8 @@ fn unreadable() -> Error {
 
 fn too_many() -> Error {
     refuse(
-        "This repository has too many files to compare them before sending",
-        "Dieses Repository hat zu viele Dateien, um sie vor dem Senden zu vergleichen",
+        "This repository has too many files to compare them: at most 2,000",
+        "Dieses Repository hat zu viele Dateien, um sie zu vergleichen: höchstens 2.000",
     )
 }
 
@@ -71,6 +72,10 @@ impl Tree {
         self.files.contains_key(path)
     }
 
+    pub fn mark(&self, path: &str) -> Option<&str> {
+        self.files.get(path).map(|far| far.mark.as_str())
+    }
+
     pub fn mode(&self, path: &str) -> &str {
         self.files.get(path).map_or(PLAIN, |far| &far.mode)
     }
@@ -82,16 +87,17 @@ impl Tree {
 
     pub fn fit(&self, change: &Change) -> Fit {
         let there = self.files.get(&change.path);
-        let mark = match &change.sent {
-            Sent::Gone if there.is_some() => return Fit::Send,
-            Sent::Gone => return Fit::Same,
-            Sent::Text(text) => marks::of(text.as_bytes()),
-            Sent::Bytes(bytes) => marks::of(bytes),
-        };
+        if matches!(change.sent, Sent::Gone) {
+            return if there.is_some() {
+                Fit::Send
+            } else {
+                Fit::Same
+            };
+        }
         match (there, &change.before) {
             (Some(far), _) if far.mode == LINK => Fit::Kept,
-            (Some(far), _) if far.mark == mark => Fit::Same,
             (Some(far), Some(before)) if far.mark == *before => Fit::Send,
+            (Some(far), _) if change.is(&far.mark) => Fit::Same,
             (Some(_), _) | (None, Some(_)) => Fit::Kept,
             (None, None) => {
                 let is_blocked = self.folders.contains(&change.path)
@@ -131,7 +137,8 @@ impl Host {
             return Err(too_many());
         }
         let mut tree = Tree {
-            mark: mark.to_owned(),
+            root: mark.to_owned(),
+            asked: 2,
             ..Tree::default()
         };
         tree.add(found["tree"].as_array().ok_or_else(unreadable)?);
@@ -145,6 +152,7 @@ impl Host {
             let entries = found.as_array().or_else(|| found["tree"].as_array());
             let entries = entries.ok_or_else(unreadable)?;
             tree.add(entries);
+            tree.asked = page;
             let has_more = match self.kind {
                 Kind::Gitea => found["truncated"] == true,
                 _ => entries.len() == PER_PAGE,

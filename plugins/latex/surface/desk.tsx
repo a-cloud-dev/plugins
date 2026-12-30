@@ -3,6 +3,7 @@ import '@a-cloud/ui/surface.css'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { isRecord, text } from './core/fields.ts'
+import { given } from './core/given.ts'
 import { pause } from './core/past.ts'
 import { renew } from './core/renewing.ts'
 import { LocaleContext, said } from './core/words.ts'
@@ -16,6 +17,7 @@ import { Runner } from './tex/running.ts'
 import { App } from './ui/App.tsx'
 import { AroundContext, type Around } from './ui/around.ts'
 import { convertFirst } from './ui/converting.ts'
+import { unpackFirst } from './ui/unpacking.ts'
 import { citeNew, NEW_SOURCE } from './ui/describing.ts'
 import { bringSource, fetchSource, sourcesElsewhere } from './ui/sourcing.ts'
 
@@ -54,5 +56,6 @@ export default function draw(surface: SurfaceArea): void {
   root.id = 'latex'
   document.body.append(root)
   createRoot(root).render(<Root around={around} />)
-  void work.start().then(() => convertFirst(around)).catch(() => surface.send('again'))
+  const first = given(surface.data).unpack
+  void work.start().then(() => (first ? unpackFirst(around, first) : convertFirst(around))).catch(() => surface.send('again'))
 }

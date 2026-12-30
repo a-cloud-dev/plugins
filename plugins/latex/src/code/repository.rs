@@ -8,6 +8,7 @@ use base64::engine::general_purpose::STANDARD;
 use super::hosts::{Host, Kind, absent, branch_name, branch_path};
 use super::tree::Tree;
 use crate::language::refuse;
+use crate::marks;
 
 pub enum Sent {
     Text(String),
@@ -19,6 +20,28 @@ pub struct Change {
     pub path: String,
     pub before: Option<String>,
     pub sent: Sent,
+    pub made: Option<String>,
+}
+
+const MOST_MARKED: usize = 1024 * 1024;
+
+impl Change {
+    fn bytes(&self) -> &[u8] {
+        match &self.sent {
+            Sent::Text(text) => text.as_bytes(),
+            Sent::Bytes(bytes) => bytes,
+            Sent::Gone => &[],
+        }
+    }
+
+    pub fn is(&self, mark: &str) -> bool {
+        self.bytes().len() <= MOST_MARKED && marks::of(self.bytes()) == mark
+    }
+
+    pub fn marked(&self) -> String {
+        let known = self.made.clone();
+        known.unwrap_or_else(|| marks::of(self.bytes()))
+    }
 }
 
 fn text(value: &Value, at: &str) -> String {
@@ -58,11 +81,25 @@ impl Host {
     }
 
     pub fn files(&self, head: &str) -> Result<Blob> {
-        self.zip(&match self.kind {
+        let path = match self.kind {
             Kind::Github => format!("/zipball/{head}"),
             Kind::Gitlab => format!("/repository/archive.zip?sha={head}"),
             Kind::Gitea => format!("/archive/{head}.zip"),
-        })
+        };
+        self.blob(&path, "*/*")
+    }
+
+    pub fn raw(&self, path: &str, mark: &str, head: &str) -> Result<Blob> {
+        let path = match self.kind {
+            Kind::Github => format!("/git/blobs/{mark}"),
+            Kind::Gitlab => format!("/repository/blobs/{mark}/raw"),
+            Kind::Gitea => format!("/raw/{}?ref={head}", branch_path(path)),
+        };
+        let accept = match self.kind {
+            Kind::Github => "application/vnd.github.raw+json",
+            _ => "*/*",
+        };
+        self.blob(&path, accept)
     }
 
     pub fn commit(
@@ -70,7 +107,7 @@ impl Host {
         branch: &str,
         (head, tree): (&str, &Tree),
         message: &str,
-        changes: &[Change],
+        changes: &mut [Change],
     ) -> Result<String> {
         let made = match self.kind {
             Kind::Github => self.on_github(branch, (head, tree), message, changes)?,
@@ -88,23 +125,27 @@ impl Host {
         branch: &str,
         (head, tree): (&str, &Tree),
         message: &str,
-        changes: &[Change],
+        changes: &mut [Change],
     ) -> Result<String> {
         let mut files = Vec::new();
-        for Change { path, sent, .. } in changes {
+        for Change {
+            path, sent, made, ..
+        } in changes
+        {
             let mut one = json!({"path": path, "mode": tree.mode(path), "type": "blob"});
             match sent {
                 Sent::Text(text) => one["content"] = json!(text),
                 Sent::Gone => one["sha"] = Value::Null,
                 Sent::Bytes(bytes) => {
                     let body = json!({"content": STANDARD.encode(bytes), "encoding": "base64"});
-                    let made = self.told(Method::Post, "/git/blobs", &body)?;
-                    one["sha"] = json!(text(&made, "/sha"));
+                    let mark = text(&self.told(Method::Post, "/git/blobs", &body)?, "/sha");
+                    one["sha"] = json!(mark);
+                    *made = Some(mark);
                 }
             }
             files.push(one);
         }
-        let body = json!({"base_tree": tree.mark, "tree": files});
+        let body = json!({"base_tree": tree.root, "tree": files});
         let tree = self.told(Method::Post, "/git/trees", &body)?;
         let body = json!({"message": message, "tree": tree["sha"], "parents": [head]});
         let made = text(&self.told(Method::Post, "/git/commits", &body)?, "/sha");
@@ -121,7 +162,9 @@ impl Host {
         message: &str,
         changes: &[Change],
     ) -> Result<String> {
-        let action = |Change { path, before, sent }: &Change| {
+        let action = |Change {
+                          path, before, sent, ..
+                      }: &Change| {
             let how = match (sent, before) {
                 (Sent::Gone, _) => "delete",
                 (_, Some(_)) => "update",
@@ -148,7 +191,9 @@ impl Host {
     }
 
     fn on_gitea(&self, branch: &str, message: &str, changes: &[Change]) -> Result<String> {
-        let file = |Change { path, before, sent }: &Change| {
+        let file = |Change {
+                        path, before, sent, ..
+                    }: &Change| {
             let (how, bytes) = match (sent, before) {
                 (Sent::Gone, _) => ("delete", None),
                 (Sent::Text(text), before) => (named(before), Some(text.as_bytes())),

@@ -1,6 +1,6 @@
 import { useCall, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { get, post, put, remove } from '../generated.ts'
-import { noteIn, pastIn, pictureIn, sourceIn } from './heard.ts'
+import { noteIn, packedIn, pastIn, pictureIn, sourceIn } from './heard.ts'
 import { whole } from './whole.ts'
 
 const BUSY = 'busy'
@@ -69,6 +69,17 @@ export function useTalk(id: string, tell: (wrong: string) => void, surface: Surf
     if (Object.keys(found.errors).length === 0) await visit('get', get(`/projects/${id}`), {}, { only: ['entries'], background: true })
     answer(key, found.errors, found.data)
   }
+  const unpack = async (data: unknown) => {
+    const { key, id: entry } = packedIn(data)
+    const found = await call('get', get(`/projects/${id}/zip/${entry}`))
+    answer(key, found.errors, found.data)
+  }
+  const unpacked = async (data: unknown) => {
+    const { key, id: entry, away } = packedIn(data)
+    const found = await call('post', post(`/projects/${id}/zip/${entry}`), { on: away })
+    await visit('get', get(`/projects/${id}`), {}, { only: ['entries', 'main', 'program'] })
+    answer(key, found.errors)
+  }
   const source = async (data: unknown) => {
     const { key, doi } = sourceIn(data)
     const found = await call('get', get(`/projects/${id}/doi`), { q: doi })
@@ -79,5 +90,5 @@ export function useTalk(id: string, tell: (wrong: string) => void, surface: Surf
     const found = await call('get', get(`/projects/${id}/sources`), { q: typed })
     surface.send('answer', { key, done: Object.keys(found.errors).length === 0, data: found.data ?? null })
   }
-  return { remark, past, readers, picture, source, sources }
+  return { remark, past, readers, picture, unpack, unpacked, source, sources }
 }

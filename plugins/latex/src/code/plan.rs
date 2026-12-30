@@ -1,13 +1,16 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use acloud::prelude::*;
 
 use super::compare::{Base, Bases, Doing, Merging, doing};
-use super::pull::{Choice, Choices, News, Pulled};
+use super::news::News;
+use super::pull::{Choice, Choices, Pulled};
 use super::{Local, Locals};
 use crate::entries::{self, Holds, MOST_TEXT};
 use crate::incoming::Opened;
 use crate::{history, marks, paths};
+
+const PER_STEP: usize = 20;
 
 pub enum Step {
     New(usize),
@@ -23,12 +26,12 @@ pub enum Step {
 enum Found {
     Step(Step),
     Conflict,
+    Elsewhere,
     Nothing,
 }
 
 pub struct Plan {
     pub steps: Vec<(String, Step)>,
-    pub marks: BTreeMap<String, String>,
     pub told: Pulled,
 }
 
@@ -64,7 +67,12 @@ fn both(
 ) -> Result<Option<Step>> {
     if local.item.kind == "file" {
         let blob = entries::blob_of(&local.item)?.ok_or_else(Error::not_found)?;
-        return Ok((marks::of_blob(&blob)? == mark).then_some(Step::Same));
+        let is_read = merging.spend(usize::try_from(blob.size)? / PER_STEP);
+        return Ok((is_read && marks::of_blob(&blob)? == mark).then_some(Step::Same));
+    }
+    let size = usize::try_from(zip.size(at))? + usize::try_from(local.item.size)?;
+    if !merging.spend(size / PER_STEP) {
+        return Ok(None);
     }
     let Some(theirs) = text_of(zip, at)? else {
         return Ok(None);
@@ -85,7 +93,7 @@ fn both(
 
 pub struct Known<'a> {
     pub project: Id,
-    pub news: &'a News<'a>,
+    pub news: &'a News,
     pub locals: &'a Locals,
     pub bases: &'a Bases,
     pub choices: &'a Choices,
@@ -103,13 +111,16 @@ impl Known<'_> {
     fn step(&self, at: usize, path: &str, mark: &str, merging: &mut Merging) -> Result<Found> {
         let (local, base) = (self.locals.get(path), self.bases.get(path));
         let what = doing(local.map(|one| one.mark.as_str()), base, Some(mark));
+        if what != Doing::Nothing && self.news.is_elsewhere(at, path)? {
+            return Ok(Found::Elsewhere);
+        }
         Ok(match (what, local) {
             (Doing::Take, None) => Found::Step(Step::New(at)),
             (Doing::Take, Some(_)) => Found::Step(Step::Instead(at)),
             (Doing::Both, Some(local)) => {
                 let made = both(
                     self.project,
-                    self.news.zip,
+                    &self.news.zip,
                     (at, mark),
                     local,
                     base,
@@ -123,7 +134,7 @@ impl Known<'_> {
     }
 
     fn missing(&self, path: &str, base: &Base) -> Found {
-        if self.news.tree.as_ref().is_none_or(|tree| tree.has(path)) {
+        if self.news.tree.has(path) {
             return Found::Nothing;
         }
         let local = self.locals.get(path).map(|one| one.mark.as_str());
@@ -135,31 +146,19 @@ impl Known<'_> {
     }
 
     pub fn plan(&self) -> Result<Plan> {
-        let zip = self.news.zip;
+        let zip = &self.news.zip;
         let mut plan = Plan {
             steps: Vec::new(),
-            marks: BTreeMap::new(),
             told: Pulled {
                 left_out: zip.left_out,
                 ..Pulled::default()
             },
         };
-        let mut pointers = BTreeSet::new();
-        for (at, path) in zip.paths() {
-            let marked = zip.mark(at)?;
-            plan.marks.insert(path.to_owned(), marked.mark);
-            if marked.is_pointer {
-                pointers.insert(path);
-            }
-        }
         for (path, base) in self.bases {
-            if plan.marks.contains_key(path) {
-                continue;
-            }
             match self.missing(path, base) {
                 Found::Step(step) => plan.steps.push((path.clone(), step)),
                 Found::Conflict => plan.told.gone_there.push(path.clone()),
-                Found::Nothing => {}
+                Found::Elsewhere | Found::Nothing => {}
             }
         }
         let deleted = plan.steps.iter();
@@ -167,14 +166,15 @@ impl Known<'_> {
         let gone: BTreeSet<String> = deleted.map(|(path, _)| path.clone()).collect();
         let mut merging = Merging::start();
         for (at, path) in zip.paths() {
-            if pointers.contains(path) || is_blocked(path, self.locals, &gone) {
+            let mark = self.news.tree.mark(path);
+            let Some(mark) = mark.filter(|_| !is_blocked(path, self.locals, &gone)) else {
                 plan.told.left_out += 1;
                 continue;
-            }
-            let mark = plan.marks.get(path).map(String::as_str).unwrap_or_default();
+            };
             match self.step(at, path, mark, &mut merging)? {
                 Found::Step(step) => plan.steps.push((path.to_owned(), step)),
                 Found::Conflict => plan.told.conflicts.push(path.to_owned()),
+                Found::Elsewhere => plan.told.left_out += 1,
                 Found::Nothing => {}
             }
         }

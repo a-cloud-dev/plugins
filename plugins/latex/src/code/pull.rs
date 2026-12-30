@@ -1,19 +1,20 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use acloud::db;
 use acloud::prelude::*;
 
 use super::compare::Base;
+use super::news::News;
 use super::plan::{Known, Step, text_of};
-use super::tree::Tree;
 use super::{Locals, PullInput, bases, forget, linked, locals, reached, remember, still};
 use crate::access::{Held, Role, current};
+use crate::contents::{self, digest};
+use crate::effort::Effort;
 use crate::entries::{self, Holds, room_left};
-use crate::history::{self, digest};
-use crate::incoming::{self, Opened};
+use crate::history;
 use crate::long;
 use crate::tables::{Mirror, Project};
-use crate::{anchors, paths, people, room, taking};
+use crate::{anchors, paths, people, projects, room, taking};
 
 pub type Choices = BTreeMap<String, Choice>;
 
@@ -38,12 +39,6 @@ pub struct Pulled {
     pub gone_there: Vec<String>,
 }
 
-pub struct News<'a> {
-    pub zip: &'a Opened,
-    pub tree: Option<Tree>,
-    pub head: &'a str,
-}
-
 fn is_head(head: &str) -> bool {
     head.len() >= 40 && head.len() <= 64 && head.bytes().all(|one| one.is_ascii_hexdigit())
 }
@@ -65,29 +60,19 @@ pub fn pull(held: &Held, input: &PullInput) -> Result<Pulled> {
             ..Pulled::default()
         });
     }
-    let packed = host.files(&head)?;
-    let used = packed.id.clone();
-    let zip = incoming::open(packed)?;
-    let there: BTreeSet<&str> = zip.paths().map(|(_, path)| path).collect();
-    let is_less = bases(held.project.id)?
-        .keys()
-        .any(|path| !there.contains(path.as_str()));
+    let bases = bases(held.project.id)?;
     db::save()?;
-    let news = News {
-        zip: &zip,
-        tree: is_less.then(|| host.tree(&head)).transpose()?,
-        head: &head,
-    };
+    let news = News::fetch(&host, &head, &bases, Effort::part())?;
     let done = apply(held, &mirror, &news, choices, input.anyway)?;
-    acloud::blobs::release(&used)?;
+    news.done(done.conflicts.is_empty() && done.gone_there.is_empty())?;
     Ok(done)
 }
 
 struct Work<'a> {
     project: &'a Project,
-    zip: &'a Opened,
+    news: &'a News,
     locals: Locals,
-    marks: BTreeMap<String, String>,
+    based: Vec<String>,
     room: i64,
     fresh: Vec<(String, Holds)>,
     told: Pulled,
@@ -95,11 +80,9 @@ struct Work<'a> {
 
 impl Work<'_> {
     fn base(&self, path: &str, holds: Option<&Holds>) -> Result<()> {
-        let theirs = self.marks.get(path).cloned().unwrap_or_default();
+        let theirs = self.theirs(path);
         let (ours, content) = match holds {
-            Some(Holds::Text(text)) => {
-                (digest(text), Some(history::content(self.project.id, text)?))
-            }
+            Some(Holds::Text(text)) => (digest(text), Some(contents::add(self.project.id, text)?)),
             Some(Holds::File(blob)) => (blob.id.clone(), None),
             _ => (String::new(), None),
         };
@@ -109,6 +92,14 @@ impl Work<'_> {
             content,
         };
         remember(self.project.id, path, base)
+    }
+
+    fn came(&mut self, path: &str, holds: &Holds) -> Result<()> {
+        if matches!(holds, Holds::Text(_)) {
+            self.based.push(path.to_owned());
+            return Ok(());
+        }
+        self.base(path, Some(holds))
     }
 
     fn free(&mut self, path: &str) {
@@ -131,22 +122,22 @@ impl Work<'_> {
     }
 
     fn kept(&self, path: &str, at: usize) -> Result<()> {
-        let theirs = text_of(self.zip, at)?.map(Holds::Text);
+        let theirs = text_of(&self.news.zip, at)?.map(Holds::Text);
         self.base(path, theirs.as_ref())
     }
 
     fn step(&mut self, path: String, step: Step) -> Result<()> {
         match step {
             Step::New(at) => {
-                let holds = self.zip.holds(at, &mut self.room)?;
-                self.base(&path, Some(&holds))?;
+                let holds = self.news.holds(at, &path, &mut self.room)?;
+                self.came(&path, &holds)?;
                 self.fresh.push((path, holds));
                 self.told.taken += 1;
             }
             Step::Instead(at) => {
                 self.free(&path);
-                let holds = self.zip.holds(at, &mut self.room)?;
-                self.base(&path, Some(&holds))?;
+                let holds = self.news.holds(at, &path, &mut self.room)?;
+                self.came(&path, &holds)?;
                 self.instead(&path, holds)?;
                 self.told.taken += 1;
             }
@@ -157,14 +148,14 @@ impl Work<'_> {
                 self.instead(&path, Holds::Text(text))?;
                 self.told.merged += 1;
             }
-            Step::Same => self.same(&path)?,
+            Step::Same => self.same(path)?,
             Step::Ours(at) => self.kept(&path, at)?,
             Step::Beside(at) => {
                 self.kept(&path, at)?;
-                let holds = self.zip.holds(at, &mut self.room)?;
+                let holds = self.news.holds(at, &path, &mut self.room)?;
                 let is_taken = |path: &str| {
                     self.locals.contains_key(path)
-                        || self.marks.contains_key(path)
+                        || self.news.tree.has(path)
                         || self.fresh.iter().any(|(known, _)| known == path)
                 };
                 let beside = paths::free(&path, is_taken);
@@ -183,38 +174,50 @@ impl Work<'_> {
         Ok(())
     }
 
-    fn same(&self, path: &str) -> Result<()> {
-        let local = self.locals.get(path).ok_or_else(Error::not_found)?;
-        let content = match local.item.kind.as_str() {
-            "text" => Some(history::content(self.project.id, &local.item.body()?)?),
-            _ => None,
-        };
-        let base = Base {
-            theirs: self.marks.get(path).cloned().unwrap_or_default(),
-            ours: local.mark.clone(),
-            content,
-        };
-        remember(self.project.id, path, base)
-    }
-}
-
-fn with_main(project: &Project) -> Result<()> {
-    if entries::at(project.id, &project.main)?.is_some_and(|entry| entry.kind == "text") {
-        return Ok(());
-    }
-    let mut texts = Vec::new();
-    for item in entries::of(project.id)? {
-        if item.kind == "text" {
-            texts.push((item.path.clone(), Holds::Text(item.body()?)));
+    fn same(&mut self, path: String) -> Result<()> {
+        let local = self.locals.get(&path).ok_or_else(Error::not_found)?;
+        if local.item.kind == "text" {
+            self.based.push(path);
+            return Ok(());
         }
+        let base = Base {
+            theirs: self.theirs(&path),
+            ours: local.mark.clone(),
+            content: None,
+        };
+        remember(self.project.id, &path, base)
     }
-    let (main, program) = incoming::started(&texts);
-    db::statement("UPDATE project SET main = $2, program = $3 WHERE id = $1")
-        .bind(project.id)
-        .bind(main)
-        .bind(program)
-        .execute()
-        .map(drop)
+
+    fn theirs(&self, path: &str) -> String {
+        self.news.tree.mark(path).unwrap_or_default().to_owned()
+    }
+
+    fn finish(self) -> Result<Pulled> {
+        let project = self.project;
+        if self.told.taken + self.told.merged + self.told.gone > 0 {
+            history::all_anew(project, self.fresh)?;
+            projects::with_main(project)?;
+            people::wrote(project.id)?;
+            room::start_again(project.id)?;
+        }
+        if self.based.is_empty() {
+            return Ok(self.told);
+        }
+        let contents = contents::of(project.id)?;
+        let texts = entries::of(project.id)?.into_iter();
+        let mut texts: BTreeMap<String, Id> = texts.map(|one| (one.path, one.id)).collect();
+        for path in self.based {
+            let known = texts.remove(&path).and_then(|id| contents.get(&id));
+            let (content, ours) = known.ok_or_else(Error::not_found)?;
+            let base = Base {
+                theirs: self.news.tree.mark(&path).unwrap_or_default().to_owned(),
+                ours: ours.clone(),
+                content: Some(*content),
+            };
+            remember(project.id, &path, base)?;
+        }
+        Ok(self.told)
+    }
 }
 
 pub fn apply(
@@ -244,9 +247,9 @@ pub fn apply(
     history::keep(&project, history::BEFORE)?;
     let mut work = Work {
         project: &project,
-        zip: news.zip,
+        news,
         locals,
-        marks: plan.marks,
+        based: Vec::new(),
         room: room_left(project.id)?,
         fresh: Vec::new(),
         told,
@@ -254,13 +257,7 @@ pub fn apply(
     for (path, step) in plan.steps {
         work.step(path, step)?;
     }
-    let Work { fresh, told, .. } = work;
-    if told.taken + told.merged + told.gone > 0 {
-        history::all_anew(&project, fresh)?;
-        with_main(&project)?;
-        people::wrote(project.id)?;
-        room::start_again(project.id)?;
-    }
-    reached(project.id, news.head)?;
+    let told = work.finish()?;
+    reached(project.id, &news.head)?;
     Ok(told)
 }

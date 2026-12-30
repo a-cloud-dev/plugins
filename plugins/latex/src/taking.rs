@@ -5,7 +5,7 @@ use acloud::prelude::*;
 
 use crate::entries::{self, Holds, Item, add, at, holding, room_left, taken};
 use crate::tables::{Kept, Project};
-use crate::{history, paths};
+use crate::{contents, history, paths};
 
 #[data]
 #[derive(PartialEq, Eq)]
@@ -32,7 +32,7 @@ pub fn take(project: &Project, folder: &str, blob: Blob) -> Result<Option<Fresh>
     match holds {
         Holds::Text(body) if before.kind == "text" => Ok(Some(Fresh {
             id: before.id,
-            content: history::content(project.id, &body)?,
+            content: contents::add(project.id, &body)?,
         })),
         holds => {
             history::keep(project, history::BEFORE)?;

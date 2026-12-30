@@ -65,6 +65,9 @@ pub fn far(desk: &mut Desk, head: &str, files: &[(&str, &[u8])]) -> Vec<Value> {
     let at = json!({"object": {"sha": head}}).to_string();
     held.answer(&format!("{API}/git/ref/heads/main"), 200, at);
     held.answer(&format!("{API}/zipball/"), 200, packed(files));
+    for (_, bytes) in files {
+        held.answer(&format!("{API}/git/blobs/{}", mark(bytes)), 200, *bytes);
+    }
     drop(held);
     planted(desk, &tree);
     tree

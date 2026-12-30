@@ -4,14 +4,13 @@ use std::time::Duration;
 
 use acloud::db::statement;
 use acloud::prelude::*;
-use sha2::{Digest, Sha256};
 
 use crate::access::Held;
 use crate::entries::{self, Holds, Item};
 use crate::long::{self, Part, Place};
 use crate::people::Names;
 use crate::tables::{Kept, NewVersion, Project, Version};
-use crate::{anchors, people, remarks, room};
+use crate::{anchors, contents, people, remarks, room};
 
 type Row = (Id, i32, String, String, Json<Vec<String>>, Timestamp);
 
@@ -57,59 +56,18 @@ fn latest(project: Id) -> Result<Option<Version>> {
         .first()
 }
 
-pub fn digest(body: &str) -> String {
-    let digest = Sha256::digest(body.as_bytes());
-    digest.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
-pub fn content(project: Id, body: &str) -> Result<Id> {
-    let digest = digest(body);
-    if let Some(id) = content_of(project, &digest)? {
-        return Ok(id);
-    }
-    let mut first = body.to_owned();
-    let rest = long::split(&mut first);
-    let made: Option<(Id,)> = statement(
-        "INSERT INTO content (project, digest, body) VALUES ($1, $2, $3)
-         ON CONFLICT DO NOTHING RETURNING id",
-    )
-    .bind(project)
-    .bind(digest.clone())
-    .bind(first)
-    .one()?;
-    if let Some((id,)) = made {
-        long::append(Place::Content, id, &rest)?;
-        return Ok(id);
-    }
-    content_of(project, &digest)?.ok_or_else(Error::not_found)
-}
-
-fn content_of(project: Id, digest: &str) -> Result<Option<Id>> {
-    let found: Option<(Id,)> =
-        statement("SELECT id FROM content WHERE project = $1 AND digest = $2")
-            .bind(project)
-            .bind(digest.to_owned())
-            .one()?;
-    Ok(found.map(|(id,)| id))
-}
-
 fn kept(project: Id) -> Result<Vec<Kept>> {
-    let keep = |entry: Item| {
-        let content = match entry.kind.as_str() {
-            "text" => Some(content(project, &entry.body()?)?),
-            _ => None,
-        };
-        Ok(Kept {
-            path: entry.path,
-            kind: entry.kind,
-            content,
-            blob: entry.blob,
-            linked: entry.linked,
-            media_type: entry.media_type,
-            size: entry.size,
-        })
+    let contents = contents::of(project)?;
+    let keep = |entry: Item| Kept {
+        content: contents.get(&entry.id).map(|(content, _)| *content),
+        path: entry.path,
+        kind: entry.kind,
+        blob: entry.blob,
+        linked: entry.linked,
+        media_type: entry.media_type,
+        size: entry.size,
     };
-    entries::of(project)?.into_iter().map(keep).collect()
+    Ok(entries::of(project)?.into_iter().map(keep).collect())
 }
 
 pub fn keep(project: &Project, reason: &str) -> Result<Id> {
@@ -157,7 +115,7 @@ pub fn left(held: &Held, input: &Late) -> Result<Option<Id>> {
     let made = Kept {
         path: input.path.clone(),
         kind: "text".to_owned(),
-        content: Some(content(project, &input.text)?),
+        content: Some(contents::add(project, &input.text)?),
         blob: None,
         linked: None,
         media_type: "text/plain".to_owned(),
@@ -194,7 +152,7 @@ fn more_left(held: &Held, id: Id, input: &Late) -> Result<Id> {
     let before = one.content.map(|id| body(project, id)).transpose()?;
     let whole = before.unwrap_or_default() + &input.text;
     one.size = i64::try_from(whole.len())?;
-    one.content = Some(content(project, &whole)?);
+    one.content = Some(contents::add(project, &whole)?);
     statement("UPDATE version SET kept = $2 WHERE id = $1")
         .bind(id)
         .bind(Json(kept))
