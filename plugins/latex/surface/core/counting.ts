@@ -1,4 +1,5 @@
-import type { Text } from '@codemirror/state'
+import { Text } from '@codemirror/state'
+import { factsOf, uncommented } from '../editor/scan.ts'
 import { read, type Part } from '../rich/reading.ts'
 
 export type Count = { text: number; headings: number; captions: number; notes: number; formulas: number; signs: number }
@@ -7,6 +8,8 @@ const WORD = /[\p{L}\p{N}]+(?:['’\-.][\p{L}\p{N}]+)*/gu
 const EMPTY: Count = { text: 0, headings: 0, captions: 0, notes: 0, formulas: 0, signs: 0 }
 
 const wordsIn = (words: string): number => words.match(WORD)?.length ?? 0
+
+export const wordsOf = ({ text, headings, captions, notes }: Count): number => text + headings + captions + notes
 
 export function sum(counts: readonly Count[]): Count {
   return counts.reduce((all, one) => ({ text: all.text + one.text, headings: all.headings + one.headings, captions: all.captions + one.captions, notes: all.notes + one.notes, formulas: all.formulas + one.formulas, signs: all.signs + one.signs }), EMPTY)
@@ -47,16 +50,37 @@ export function count(source: string): Count {
   return { text: wordsIn(all), headings: inner('heading'), captions: inner('caption'), notes: inner('note'), formulas: parts.filter(({ kind }) => kind === 'formula').length, signs: all.replace(/\s+/g, ' ').trim().length }
 }
 
-type Inputs = { name: string }[]
+const INPUT = /\\(?:input|include|subfile)\{([^}]{1,500})\}/g
+const OFF = /^\s*%\s*TC:ignore\b/i
+const ON = /^\s*%\s*TC:endignore\b/i
 
-export function reached(main: string, at: (path: string) => { doc: Text; inputs: Inputs } | undefined): Text[] {
-  const seen = new Map<string, Text>()
-  const go = (path: string): void => {
-    const found = seen.has(path) ? undefined : at(path)
-    if (!found) return
-    seen.set(path, found.doc)
-    for (const { name } of found.inputs) go(/\.\w+$/.test(name) ? name : `${name}.tex`)
+export function flow(main: string, at: (path: string) => Text | undefined): string {
+  const seen = new Set<string>()
+  const go = (path: string): string => {
+    const doc = seen.has(path) ? undefined : at(path)
+    if (!doc) return ''
+    seen.add(path)
+    const lines: string[] = []
+    let isOff = false
+    for (const line of doc.iterLines()) {
+      if (OFF.test(line)) isOff = true
+      if (!isOff) lines.push(line.includes('\\') ? uncommented(line).replace(INPUT, (_, name: string) => go(/\.\w+$/.test(name) ? name : `${name}.tex`)) : line)
+      if (ON.test(line)) isOff = false
+    }
+    return lines.join('\n')
   }
-  go(main)
-  return [...seen.values()]
+  return go(main)
+}
+
+export type Section = { title: string; count: Count }
+
+export function sections(source: string): Section[] {
+  const lines = source.split('\n')
+  const { headings } = factsOf('all.tex', Text.of(lines))
+  const least = headings.reduce((level, one) => Math.min(level, one.level), Infinity)
+  const tops = headings.filter(({ level }) => level === least)
+  const part = (title: string, from: number, to?: number): Section => ({ title, count: count(lines.slice(from, to).join('\n')) })
+  const first = part('', 0, tops[0] && tops[0].line - 1)
+  const rest = tops.map(({ title, line }, at) => part(title || '…', line - 1, tops[at + 1] && (tops[at + 1]?.line ?? 1) - 1))
+  return first.count.signs > 0 || rest.length === 0 ? [first, ...rest] : rest
 }

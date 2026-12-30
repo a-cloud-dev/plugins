@@ -1,15 +1,15 @@
 import { fact, select, text as field } from '@a-cloud/ui/surface'
 import type { EditorView } from '@codemirror/view'
-import { count, reached, sum } from '../core/counting.ts'
+import { count, flow, sections, sum, wordsOf } from '../core/counting.ts'
 import { said, type Words } from '../core/words.ts'
 import { hereIn, inLine, list, mark, onOwnLine, pictureWords, setHeading, tableWords } from '../editor/inserting.ts'
-import { factsOf } from '../editor/scan.ts'
 import { intoFirst } from '../rich/gridded.ts'
 import type { Around } from './around.ts'
 import { needs } from './needing.ts'
 
 const PICTURES = /\.(png|jpe?g|pdf|eps)$/i
 const REST_MS = 120
+const MOST_PARTS = 40
 const WIDE = { '0.4': ['Small', 'Klein'], '0.7': ['Medium', 'Mittel'], '1': ['As wide as the text', 'So breit wie der Text'] } as const
 
 export class Tools {
@@ -113,12 +113,13 @@ export class Tools {
 
   private async count(): Promise<void> {
     const { work } = this.around
-    const docs = reached(work.seen.get().main, (path) => {
-      const entry = work.at(path)
-      const doc = entry && work.text(entry.id)
-      return doc && { doc, inputs: factsOf(path, doc).inputs }
-    })
-    const all = sum(docs.map((doc) => count(doc.toString())))
+    const parts = sections(
+      flow(work.seen.get().main, (path) => {
+        const entry = work.at(path)
+        return entry && work.text(entry.id)
+      }),
+    )
+    const all = sum(parts.map((part) => part.count))
     const number = (value: number) => value.toLocaleString(work.surface.theme.locale)
     const { state } = work.editor ?? {}
     const chosen = state && !state.selection.main.empty ? count(state.sliceDoc(state.selection.main.from, state.selection.main.to)) : null
@@ -132,7 +133,8 @@ export class Tools {
         notes: fact(this.say(['In footnotes', 'In Fußnoten']), number(all.notes)),
         formulas: fact(this.say(['Formulas', 'Formeln']), number(all.formulas)),
         signs: fact(this.say(['Characters in the text, with spaces', 'Zeichen im Text, mit Leerzeichen']), number(all.signs)),
-        ...(chosen ? { chosen: fact(this.say(['Words in the selection', 'Wörter in der Auswahl']), number(chosen.text + chosen.headings + chosen.captions + chosen.notes)) } : {}),
+        ...(chosen ? { chosen: fact(this.say(['Words in the selection', 'Wörter in der Auswahl']), number(wordsOf(chosen))) } : {}),
+        ...Object.fromEntries((parts.length > 1 ? parts.slice(0, MOST_PARTS) : []).map((part, at) => [`part${at}`, fact(part.title || this.say(['Before the first heading', 'Vor der ersten Überschrift']), number(wordsOf(part.count)))])),
       },
     })
   }

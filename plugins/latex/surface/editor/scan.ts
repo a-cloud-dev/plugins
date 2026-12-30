@@ -18,7 +18,7 @@ const INPUT = /\\(?:input|include|subfile)\{([^}]{1,500})\}/g
 const MOST_TITLE = 1000
 const held = new WeakMap<Text, Facts>()
 
-const uncommented = (line: string): string => line.replace(/(^|[^\\])((?:\\\\)*)%.*$/, '$1$2')
+export const uncommented = (line: string): string => line.replace(/(^|[^\\])((?:\\\\)*)%.*$/, '$1$2')
 
 function braced(line: string, from: number): string {
   let depth = 1
