@@ -291,15 +291,8 @@ dependencies = [
  "base64 0.22.1",
  "blake3",
  "documents-engine",
- "hayro-interpret",
- "image-webp",
- "miniz_oxide 0.8.9",
- "quick-xml",
- "rawzip",
+ "documents-reader",
  "serde",
- "tiff",
- "unicode-normalization",
- "zune-jpeg",
 ]
 
 [[package]]
@@ -307,6 +300,22 @@ name = "documents-engine"
 version = "0.0.0"
 dependencies = [
  "miniz_oxide 0.8.9",
+]
+
+[[package]]
+name = "documents-reader"
+version = "0.0.0"
+dependencies = [
+ "acloud",
+ "documents-engine",
+ "hayro-interpret",
+ "image-webp",
+ "miniz_oxide 0.8.9",
+ "quick-xml",
+ "rawzip",
+ "tiff",
+ "unicode-normalization",
+ "zune-jpeg",
 ]
 
 [[package]]

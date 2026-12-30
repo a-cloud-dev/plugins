@@ -42,8 +42,8 @@ fn scanned(bytes: &[u8]) -> Picture {
 #[test]
 fn a_scanned_letter_is_read_with_umlauts_and_amounts() {
     for bytes in [
-        &include_bytes!("../../tests/sheets/fax.pdf")[..],
-        include_bytes!("../../tests/sheets/colour.pdf"),
+        &include_bytes!("../../../tests/sheets/fax.pdf")[..],
+        include_bytes!("../../../tests/sheets/colour.pdf"),
     ] {
         let text = read(scanned(bytes));
         for words in [
@@ -69,7 +69,7 @@ fn a_page_without_writing_has_no_pieces() {
 
 #[test]
 fn a_framed_table_with_a_dark_head_on_grey_paper_is_read() {
-    let text = read(scanned(include_bytes!("../../tests/sheets/framed.pdf")));
+    let text = read(scanned(include_bytes!("../../../tests/sheets/framed.pdf")));
     for words in [
         "Leistung",
         "Menge",

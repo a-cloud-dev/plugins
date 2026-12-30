@@ -1,0 +1,35 @@
+[package]
+name = "documents-reader"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+acloud = { path = "../../../.sdk/crates/acloud" }
+documents-engine = { path = "../engine" }
+hayro-interpret = { version = "0.10.0", default-features = false, features = ["embed-fonts"] }
+image-webp = { version = "0.2", default-features = false }
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
+quick-xml = { version = "0.41", default-features = false }
+rawzip = "0.5"
+tiff = { version = "0.11", default-features = false, features = ["deflate", "fax", "lzw"] }
+unicode-normalization = { version = "0.1", default-features = false }
+zune-jpeg = { version = "0.5", default-features = false, features = ["std"] }
+
+[lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+await_holding_lock = "deny"
+allow_attributes = "deny"
+too_many_lines = "deny"
+cognitive_complexity = "deny"

@@ -1,27 +1,21 @@
 mod address;
 #[cfg(feature = "assistants")]
 mod assistant;
-pub mod facts;
 mod filing;
-mod folded;
-mod format;
 mod inbox;
 mod model;
-mod office;
-mod opened;
 mod order;
 mod own;
 mod parts;
-pub mod pdf;
-mod pictures;
 mod programs;
 mod queue;
-pub mod reading;
 mod recital;
 mod rules;
 mod shelf;
 mod source;
 mod words;
+
+pub use documents_reader::{facts, folded, format, opened, pdf, reading};
 
 pub use model::{
     Desk, Document, Filing, Followed, Label, Link, Listener, Marks, Paper, Place, Rule, Sheet,

@@ -6,13 +6,15 @@ Finds every document of a person by the words in it: PDF, pictures and Office fi
 
 - `src/source/` is where the files come from: folders a person picked, walked by the permanent part `walking` and kept up to date by the events of Files. Another source, such as "all my PDFs", takes its place here only.
 - `src/queue/` reads one document after the other in the permanent part `reading`. It counts a try before it begins, goes on at the page where it stopped, and sets aside what fails three times, with the reason.
-- `src/pdf/` takes text and pictures out of a PDF, `src/reading/` finds the lines of a scanned page and hands them to the engine one by one.
-- `src/format.rs` says what kinds are read, `src/opened.rs` opens any of them the same way. `src/pictures/` reads JPEG, PNG, TIFF and WebP, `src/office/` the words of Word, Excel, PowerPoint and OpenDocument files. Large pictures are unpacked in pieces with pauses.
-- `src/facts/` finds sender, kind, day, amount and number in the text.
+- `reader/src/pdf/` takes text and pictures out of a PDF, `reader/src/reading/` finds the lines of a scanned page and hands them to the engine one by one.
+- `reader/src/format.rs` says what kinds are read, `reader/src/opened.rs` opens any of them the same way. `reader/src/pictures/` reads JPEG, PNG, TIFF and WebP, `reader/src/office/` the words of Word, Excel, PowerPoint and OpenDocument files. Large pictures are unpacked in pieces with pauses.
+- `reader/src/facts/` finds sender, kind, day, amount and number in the text.
 - `engine/` builds Tesseract from pinned sources with checksums. It is part of the server component, so nothing leaves the server.
+- `reader/` is a package of its own because it calculates a lot: it is compiled for speed, the rest for size. A profile for the package `documents` itself must not be added: Cargo then forgets to strip the names, and the component grows by 1.6 MB.
 - `src/shelf/` is what the page shows: words, filters, passages, tags and views. Every row is checked against the rights of the person before it is shown.
 - `src/inbox/` is what happens to new documents: the inbox folder with its folders as tags, taking files in, setting aside, taking a confirmation back.
 - `src/rules/` is when - if - then: `keep.rs` saves a rule, `fit.rs` finds what fits, `follow.rs` sets or proposes, `days.rs` watches the days, `tell.rs` sends the notices from their own queue. A rule works once for a document, for "changed" once for each version.
+- `src/own/` is the fields of one's own: what they are, their values in one plain form, how they are asked for, and links between documents.
 - `src/filing/` says where a document would lie in Files and what it would be called, by the pattern of the person. It moves nothing.
 - `src/programs/` answers programs made for paperless-ngx under `/documents/api`, by the public description of that API. It has no rules of its own: it calls what the page calls. Numbers are counted per person.
 - `src/assistant.rs` holds the tools for assistants. They are built only with the feature `assistants`, which is off; their tests run with `cargo test --features assistants`.

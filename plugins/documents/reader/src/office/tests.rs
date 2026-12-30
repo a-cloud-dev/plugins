@@ -4,7 +4,7 @@ use crate::pdf::Trouble;
 
 macro_rules! file {
     ($name:literal) => {
-        include_bytes!(concat!("../../tests/sheets/files/", $name)).to_vec()
+        include_bytes!(concat!("../../../tests/sheets/files/", $name)).to_vec()
     };
 }
 

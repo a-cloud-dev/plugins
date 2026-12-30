@@ -24,7 +24,7 @@ fn difference(one: &Picture, two: &Picture) -> u64 {
 
 #[test]
 fn a_written_page_gives_its_lines_as_they_stand() {
-    let letter = opened(include_bytes!("../../tests/sheets/letter.pdf"));
+    let letter = opened(include_bytes!("../../../tests/sheets/letter.pdf"));
 
     let first = letter.look(0);
     let second = letter.look(1);
@@ -45,8 +45,8 @@ fn a_written_page_gives_its_lines_as_they_stand() {
 
 #[test]
 fn a_page_that_is_a_picture_is_told_from_written_and_empty_ones() {
-    let mixed = opened(include_bytes!("../../tests/sheets/mixed.pdf"));
-    let empty = opened(include_bytes!("../../tests/sheets/empty.pdf"));
+    let mixed = opened(include_bytes!("../../../tests/sheets/mixed.pdf"));
+    let empty = opened(include_bytes!("../../../tests/sheets/empty.pdf"));
 
     assert!(matches!(mixed.look(0), Some(Sight::Text(_))));
     assert!(matches!(
@@ -58,9 +58,9 @@ fn a_page_that_is_a_picture_is_told_from_written_and_empty_ones() {
 
 #[test]
 fn a_scan_has_the_same_picture_in_every_kind_and_turn() {
-    let fax = pictured(include_bytes!("../../tests/sheets/fax.pdf"));
-    let turned = pictured(include_bytes!("../../tests/sheets/turned.pdf"));
-    let colour = pictured(include_bytes!("../../tests/sheets/colour.pdf"));
+    let fax = pictured(include_bytes!("../../../tests/sheets/fax.pdf"));
+    let turned = pictured(include_bytes!("../../../tests/sheets/turned.pdf"));
+    let colour = pictured(include_bytes!("../../../tests/sheets/colour.pdf"));
 
     assert_eq!((fax.width, fax.height), (1654, 2339));
     assert!(difference(&fax, &turned) < 2);
@@ -78,8 +78,8 @@ fn unfolded(bytes: &[u8]) -> Option<Picture> {
 #[test]
 fn a_photo_unfolded_row_by_row_is_the_same_picture() {
     for sheet in [
-        &include_bytes!("../../tests/sheets/colour.pdf")[..],
-        &include_bytes!("../../tests/sheets/lying.pdf")[..],
+        &include_bytes!("../../../tests/sheets/colour.pdf")[..],
+        &include_bytes!("../../../tests/sheets/lying.pdf")[..],
     ] {
         let whole = pictured(sheet);
 
@@ -89,7 +89,7 @@ fn a_photo_unfolded_row_by_row_is_the_same_picture() {
 
         assert_eq!(difference(&whole, &unfolded), 0);
     }
-    assert!(unfolded(include_bytes!("../../tests/sheets/fax.pdf")).is_none());
+    assert!(unfolded(include_bytes!("../../../tests/sheets/fax.pdf")).is_none());
 }
 
 struct Kind {
@@ -154,7 +154,7 @@ fn foretold(lines: &[Vec<u8>], step: usize, predictor: usize) -> Vec<u8> {
 }
 
 fn sheet(kind: &Kind, short: usize) -> Vec<u8> {
-    let fax = pictured(include_bytes!("../../tests/sheets/fax.pdf"));
+    let fax = pictured(include_bytes!("../../../tests/sheets/fax.pdf"));
     let (lines, colours) = lines(kind, &fax);
     let Kind {
         space,
@@ -230,8 +230,8 @@ fn a_scan_that_breaks_off_is_no_picture() {
 
 #[test]
 fn what_cannot_be_opened_says_why() {
-    let locked = include_bytes!("../../tests/sheets/locked.pdf");
-    let letter = include_bytes!("../../tests/sheets/letter.pdf");
+    let locked = include_bytes!("../../../tests/sheets/locked.pdf");
+    let letter = include_bytes!("../../../tests/sheets/letter.pdf");
     let trouble = |bytes: &[u8]| Document::open(bytes.to_vec()).err();
 
     assert_eq!(trouble(locked), Some(Trouble::Locked));

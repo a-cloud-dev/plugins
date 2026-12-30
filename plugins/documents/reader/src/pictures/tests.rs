@@ -39,7 +39,7 @@ macro_rules! file {
     ($name:literal) => {
         (
             $name,
-            &include_bytes!(concat!("../../tests/sheets/files/", $name))[..],
+            &include_bytes!(concat!("../../../tests/sheets/files/", $name))[..],
         )
     };
 }
