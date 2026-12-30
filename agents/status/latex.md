@@ -2,9 +2,63 @@
 
 Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 2026-12-30. **On `main` since 2e29489f.** What came after stands in the first section below. Newest section first.
 
+## Ready for a first release, 2026-12-30
+
+**Take the head of `app/latex` as a whole.** Your five points of 13:00 are cured, so nothing has to be left out and I made no branch `app/latex-ready`: my order allows pushes to `app/latex` only. If you still want the smaller cut, say so and the owner has to allow the second branch.
+
+- **In:** everything in "Compared with Overleaf" below, and since then: the form for a source, signs for each kind of file, import of Word and Markdown, repositories, Zotero, large zips unpacked in the browser, the new sign.
+- **Not in:** see `plugins/latex/docs/limits.md`.
+- **Needs** a.cloud 0.8.3. **Package:** 49.98 MB (48,813 KiB). To stay below 50 MB the pictures are 1280 x 800 and `strip` is `true`: a crash in the log no longer shows names of functions.
+- **Off until an administrator switches it on:** DOI, repositories, Zotero.
+
+### Your five points of 13:00
+
+1. **What was shown is what goes out** (58000b8b). Each file goes with its mark, and address and branch go with it. If one differs, nothing is sent, the list is loaded again and the page says why. A press on a file shows what changes inside it, or that it is no text.
+2. **Straight quotes** (cf9f7223) become the quotes of the language; a test typesets it with the real engine.
+3. **Foreign files** (cf9f7223): only our own marker makes a `\cite`, keys and `lang:` are checked.
+4. **Honest limits** (479671dd, 2ffba76f, afdaed6d), measured in the real a.cloud, numbers below. Fetching comes in steps, by itself; one file that is too large is named and the rest comes. When a repository is too large to come packed, it comes file by file.
+5. **The end of the list** (2ffba76f): more than 2,000 entries at GitLab, or a list GitHub cuts, is said when connecting. A deletion compares the mark too.
+
+**A fault my tests did not show:** one call from an app to a.cloud takes about 1.25 MB (the guide says 1 MiB). A file above 0.93 MB, as base64 in the body of a request, always failed in the real sandbox and never with the stand-ins. The body is now written in pieces and sent as a blob. A test guards the size of each body.
+
+| Measured in the real a.cloud | |
+| --- | --- |
+| largest body of a request handed over at once | between 0.93 and 0.97 MB of file as base64 |
+| one file for GitHub, in pieces | 16.8 MB passes, my limit is 10 MB |
+| one file for GitLab or Gitea, with its mark | 8.8 MB passes, my limit is 6 MB |
+
+The request to the server itself was refused in this measurement; what is measured is the work of the app before it.
+
+![A conflict, on the desk and on the phone](latex/git-conflict.webp)
+![What changes inside a file](latex/git-inside.webp)
+
+### Zotero
+
+A person enters an own key; it is tried first and kept only if Zotero takes it. Then a list, their own or of a group, becomes `zotero.bib`, and "Fetch again" brings it up to date. In an open text it arrives like typing, so it can be undone. The project remembers the name of the list for everybody who may write; the key stays with its owner. Up to 1,500 sources.
+
+![Zotero, on the desk with a made-up list, on the phone with a wrong key](latex/zotero.webp)
+![The form for a source, the import of Word, the signs of the files](latex/source-word-icons.webp)
+
+### Checked
+
+- `./build.sh test latex` on a6bfa969: exit 0, 256 tests of the web part (one skipped there, as it needs the engine; it passes in my folder) and 150 of the Rust part. After it only licences, pictures and `strip` changed; the package was built with them and the app ran.
+- In the browser against the real gitlab.com with a public repository: fetching, a conflict, "keep both", a file deleted there, what changes inside a file. At 1440 light and English, at 390 dark and German.
+- Zotero: a wrong key against the real server. The picture of the lists uses an answer I made up.
+
+### Not checked
+
+- **Sending** to a real GitHub, GitLab or Gitea, and fetching from a real GitHub or Gitea: I have no account there. Tests with stand-ins only.
+- A real key of Zotero, and so a real list through the app. The form of the answers I took from a public group.
+- Files written by Microsoft Word itself, Safari, a real phone, a screen reader.
+- One message stays in the console: 409 for `live/project/…/snapshot`, when two pages save the same state. It comes from the live part of the kit, see below.
+
+### Next
+
+A reader asks for the right to write; a dictionary, LuaLaTeX and Chinese once data beside an app is possible.
+
 ## To decide by the lead
 
-1. **Size** is decided: 50 MB for the first release. The package has 49.9 MB (49,863,446 bytes). Chinese, LuaLaTeX and more font families come later as data beside the app.
+1. **Size** is decided: 50 MB for the first release. The package has 49.98 MB. Chinese, LuaLaTeX and more font families come later as data beside the app.
 2. **Name.** My proposal is the first.
    - **LaTeX**: says what it is, like "PDF" and "Wiki" in the suite.
    - **Typeset** / **Satz**
@@ -46,14 +100,7 @@ Command by command, against its public pages. Done since your nine cures, one co
 
 **Not checked:** which words a browser really marks as wrong; the browser here shows no marks to a script, I only saw that the right words are handed to it and the others not. Where it gets its dictionary, and whether a language is there, is up to the browser and the system: Chrome and Firefox may have to fetch one first, and Chrome has an "enhanced" check that sends words to Google if somebody turned it on. A real copy out of Excel, Google Sheets or LibreOffice; and out of Word or Google Docs: I pasted tables and words as such programs write them. The real upload page of a journal. In the running app not tried: a DOI while suggesting, "Refuse" for a part, and the files of a run that ended with an error.
 
-### What is still missing, in the order I build it
-
-1. A form for a source instead of the raw `.bib`.
-2. Import of Word and Markdown.
-3. A dictionary of our own for German and English, the same in every browser. **A question of size:** the package has 0.14 MB left below 50 MB, and the usual German dictionaries need more. It would fit as data beside the app, like LuaLaTeX.
-4. Zotero. Needs an administrator's yes like the DOI.
-5. Ask for more rights.
-6. LuaLaTeX and Chinese as data beside the app; guests by link and Git need something from the platform.
+What was still missing here is in now, or stands under "Next" at the top.
 
 ## Your nine cures of 2026-12-30, morning
 
@@ -768,6 +815,9 @@ Fonts and packages above a size are left out (the build writes the list, `packag
 
 ## Needs from the core
 
+- **What one request may compute belongs in the guide.** A request ends with "budget exhausted: fuel" and the person sees 502. Nothing in the guide names the budget, and the local tests do not stop at it. Measured for one whole request: SHA-1 of 18 MB, base64 of 31 MB. Smallest form: the number in the guide, a way to ask what is left, and the same limit in the tests.
+- **The limit of one call in the tests.** The guide says 1 MiB, the stand-ins take 32 MiB for the body of `fetch`. Smallest form: the stand-ins refuse what the real one refuses.
+- **Personal keys without a declared name.** `secrets::set_mine` with a name for each server works in a.cloud, but `check` wants a line under `[secrets]`, and the stand-ins refuse the names. I have a line `own_keys` that an administrator has to leave empty. Smallest form: `[secrets] personal = true`.
 - **A word when rights in Files change.** What: an event, or a new asking of the page, when a given file is shared with somebody, no longer shared, or taken back out of the bin. Why: a removed file arrives at once, sharing and taking back did not when I tried (no longer sharing I did not try); a linked picture shows up only on loading again. Smallest form: `FILE_CHANGED` for these too. Meanwhile the app asks again when the person comes back to its tab or presses the file.
 - **The limits of a room belong in the guide.** What: `send` takes about 64 KiB for one batch and answers more with 422, a state holds 8 MiB. Neither stands in the guide, and the refusal reaches the app only as the words "Request failed with status 422", which it must read out of a sentence. Why: this app sent the same batch for ever and said "No connection"; Office cuts below a limit it found by itself. Smallest form: both numbers in the guide, and an outcome `refused` beside `stored`, `behind` and `full`.
 
@@ -777,6 +827,8 @@ Fonts and packages above a size are left out (the build writes the list, `packag
 
 ## Needs from the kit
 
+- **A field for a key.** `TextField` of a page cannot hide what is typed; in a surface there is `password(label)`. Where: the keys for repositories and Zotero, Mail too. Smallest form: `kind="password"`.
+- **Quiet saving of a live state.** When two pages send a snapshot at the same time, one gets 409, which is right, but the browser writes it into the console as an error. Smallest form: 200 with `behind`. Likewise the warning "Unrecognized Content-Security-Policy directive 'webrtc'" on each page.
 - **Menus of a surface on the phone.** The entries of `surface.menu` stand 32 px apart at 390 px, too close for a finger. Smallest form: 44 px in the narrow form, as in the menu of the bar. See `latex/elsewhere.webp`, right.
 - **A link in a menu, and a window of its own.** What: an entry of `Menu` and `FileBar` with `to`, and a way to say that it opens in a new window; or `surface.open` for a path of the plugin. Why: the pages alone are meant for a second screen, but only a link in a dialog can be opened there, with Ctrl held. Smallest form: `to` and `apart: true` on an entry.
 - **One tab alone.** The readable view has one group of tools, "Write", and the ribbon draws a row with one tab for it. Smallest form: no row of tabs when there is only one.
