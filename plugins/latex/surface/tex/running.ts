@@ -5,6 +5,7 @@ import { Store } from '../core/store.ts'
 import type { Workspace } from '../core/workspace.ts'
 import { troublesIn, troublesOf, type Trouble } from './log.ts'
 import { isQuiet, plainly } from './plain.ts'
+import { lineNow, placeOfNear } from './places.ts'
 import { oldLetters } from './letters.ts'
 import { areSame } from './same.ts'
 import { Typesetter, wasShort, wasStopped, type Loading, type Order, type Outcome, type Source, type Spot, type Told } from './typesetter.ts'
@@ -121,12 +122,17 @@ export class Runner {
     const old = this.work.seen.get().program === 'xetex' ? oldLetters(this.last, log) : []
     const found = [...old, ...troublesIn(log), ...helpers.flatMap(({ helper, said }) => troublesOf(helper, said))].filter((one) => !isQuiet(one))
     const troubles = found
-      .map((one) => ({ ...one, path: known.has(one.path) ? one.path : '' }))
+      .map((one) => ({ ...one, path: known.has(one.path) ? one.path : '', line: this.lineOf(one) }))
       .sort((one, other) => ORDER[one.level] - ORDER[other.level])
     const said = helpers.map(({ helper, said }) => `\n\n${helper}\n${said}`).join('')
     const before = this.state.get()
     this.state.change({ isBusy: false, log: log + said, troubles, took, isOld: !pdf, pdf: pdf ?? before.pdf, spots: [], turn: before.turn + 1 })
     this.mark()
+  }
+
+  private lineOf({ path, line }: Trouble): number {
+    const rows = (sources: readonly Source[]): string[] => sources.flatMap((one) => (one.path === path && 'text' in one ? one.text.toJSON() : []))
+    return line > 0 ? lineNow(rows(this.last), rows(this.work.sources()), line) : line
   }
 
   mark(): void {
@@ -140,7 +146,7 @@ export class Runner {
       if (one.path !== path || shown < 1 || shown > doc.lines) return []
       const line = doc.line(shown)
       const near = one.near.trim().split(/\s+/).at(-1) ?? ''
-      const at = near ? line.text.lastIndexOf(near) : -1
+      const at = placeOfNear(line.text, one.near, near)
       const from = at < 0 ? line.from + (/^\s*/.exec(line.text)?.[0].length ?? 0) : line.from + at
       const words = plainly(one)
       return [{ from, to: at < 0 ? line.to : from + near.length, severity: one.level === 'hint' ? 'info' : one.level, message: words ? said(words, locale) : one.message }]
