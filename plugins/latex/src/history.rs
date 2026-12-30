@@ -216,14 +216,16 @@ pub fn before_change(project: &Project) -> Result<()> {
     Ok(())
 }
 
-pub fn list(project: Id, before: Option<i32>) -> Result<Vec<Moment>> {
+pub fn list(project: Id, before: Option<i32>, named: bool) -> Result<Vec<Moment>> {
     let rows: Vec<Row> = statement(
         "SELECT id, number, label, reason, people, made_at FROM version
-         WHERE project = $1 AND number < $2 ORDER BY number DESC LIMIT $3",
+         WHERE project = $1 AND number < $2 AND (label <> '' OR NOT $4)
+         ORDER BY number DESC LIMIT $3",
     )
     .bind(project)
     .bind(before.unwrap_or(i32::MAX))
     .bind(AT_ONCE)
+    .bind(named)
     .rows()?;
     let names = Names::of(rows.iter().flat_map(|row| row.4.0.iter()))?;
     let shown = rows

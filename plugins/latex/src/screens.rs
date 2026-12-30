@@ -316,7 +316,7 @@ mod handlers {
     fn versions(id: Id, asked: Query<Before>) -> Result<Answer> {
         any(id, Role::View)?;
         data(&Past {
-            versions: history::list(id, asked.before)?,
+            versions: history::list(id, asked.before, asked.named)?,
         })
     }
 

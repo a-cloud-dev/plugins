@@ -74,15 +74,15 @@ function Changed({ moment, past, looked, onLook, onOpen, onBack }: { moment: Mom
   )
 }
 
-function useMoments(past: Past) {
+function useMoments(past: Past, isNamed: boolean) {
   const [moments, setMoments] = useState<Moment[] | null>(null)
   const [hasMore, setMore] = useState(false)
   const load = async (before: number | null) => {
-    const next = await past.list(before).catch(() => [])
+    const next = await past.list(before, isNamed).catch(() => [])
     setMore(next.length === PAGE)
     setMoments((held) => (before === null ? next : [...(held ?? []), ...next]))
   }
-  useEffect(() => void load(null), [past])
+  useEffect(() => void load(null), [past, isNamed])
   return { moments, hasMore, load }
 }
 
@@ -91,7 +91,8 @@ export function History({ looked, onLook, onOpen, onClose }: Props) {
   const say = useWords()
   const { role } = useStore(work.seen)
   const past = useMemo(() => new Past(work.asking), [work])
-  const { moments, hasMore, load } = useMoments(past)
+  const [isNamed, setNamed] = useState(false)
+  const { moments, hasMore, load } = useMoments(past, isNamed)
   const [chosen, setChosen] = useState<string | null>(null)
   const [label, setLabel] = useState('')
   const locale = work.surface.theme.locale
@@ -112,6 +113,7 @@ export function History({ looked, onLook, onOpen, onClose }: Props) {
       <header className="strip">
         <h2>{say(['History', 'Verlauf'])}</h2>
         <span className="room" />
+        <button type="button" className="ac-chip" aria-pressed={isNamed} onClick={() => setNamed(!isNamed)}>{say(['Named', 'Benannt'])}</button>
         <Key icon="close" words={['Close', 'Schließen']} onPress={onClose} />
       </header>
       {mayWrite({ role }) ? (
@@ -131,7 +133,7 @@ export function History({ looked, onLook, onOpen, onClose }: Props) {
             {chosen === moment.id ? <Changed moment={moment} past={past} looked={looked} onLook={onLook} onOpen={onOpen} onBack={(path) => void back(path)} /> : null}
           </li>
         ))}
-        {moments?.length === 0 ? <li className="quiet">{say(['Versions stand here as soon as somebody writes.', 'Hier stehen Fassungen, sobald jemand schreibt.'])}</li> : null}
+        {moments?.length === 0 ? <li className="quiet">{isNamed ? say(['No version has a name yet.', 'Noch hat keine Fassung einen Namen.']) : say(['Versions stand here as soon as somebody writes.', 'Hier stehen Fassungen, sobald jemand schreibt.'])}</li> : null}
         {hasMore ? <li><button type="button" className="ac-button" onClick={() => void load(moments?.at(-1)?.number ?? null)}>{say(['Older versions', 'Ältere Fassungen'])}</button></li> : null}
       </ul>
     </section>

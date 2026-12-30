@@ -99,7 +99,7 @@ mark { color: inherit; background: color-mix(in oklab, var(--signal-amber) 40%, 
   .desk .side { visibility: visible; }
   .desk:is([data-pane='files'], [data-pane='remarks']) :is(.writing, .view), .desk[data-pane='text'] :is(.side, .view), .desk[data-pane='page'] :is(.side, .writing) { visibility: hidden; }
   .ac-icon-button, .ac-button { min-width: 44px; min-height: 44px; }
-  :is(.options, .remarks .strip) .ac-chip { min-height: 44px; padding-inline: calc(var(--spacing) * 3); }
+  :is(.options, .remarks .strip, .past .strip) .ac-chip { min-height: 44px; padding-inline: calc(var(--spacing) * 3); }
   .name, .hit, .problem { min-height: 44px; align-items: center; }
   .symbols div { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
   .symbols button { min-height: 44px; }

@@ -286,3 +286,21 @@ fn a_version_opens_its_pictures_also_after_they_are_deleted() {
     let strange = desk.get(&format!("/projects/{other}?past={version}"));
     assert_eq!(strange, Answer::NotFound);
 }
+
+#[test]
+fn only_the_named_versions_are_listed_when_asked_for() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let main = desk.entry(project, "main.tex").to_string();
+    let path = format!("/projects/{project}");
+    desk.post(&format!("{path}/versions"), json!({"label": "Sent"}));
+    time_passes(&mut desk, project);
+    desk.typed(project, "1", json!({main.clone(): "Second"}));
+    time_passes(&mut desk, project);
+    desk.typed(project, "1", json!({main: "Third"}));
+    let all = desk.data(&format!("{path}/versions"));
+    assert_eq!(all["versions"].as_array().map(Vec::len), Some(2));
+    let named = desk.data(&format!("{path}/versions?named=true"));
+    assert_eq!(named["versions"].as_array().map(Vec::len), Some(1));
+    assert_eq!(named["versions"][0]["label"], "Sent");
+}

@@ -27,13 +27,13 @@ export function useTalk(id: string, tell: (wrong: string) => void, surface: Surf
     if (act === 'delete') answer(key, await visit('delete', remove(`${at}/${one}`), {}, more))
   }
   const past = async (data: unknown) => {
-    const { key, act, version, path, before, own, label, text, after, more, anyway } = pastIn(data)
+    const { key, act, version, path, before, own, label, text, after, more, anyway, named } = pastIn(data)
     const at = `/projects/${id}/versions` as const
     const read = async (address: Address, query: Record<string, string>) => {
       const found = await call('get', get(address), query)
       answer(key, found.errors, found.data)
     }
-    if (act === 'list') await read(at, before > 0 ? { before: String(before) } : {})
+    if (act === 'list') await read(at, { named: String(named), ...(before > 0 ? { before: String(before) } : {}) })
     if (act === 'files') {
       const wrong = await visit('get', get(`/projects/${id}`), { past: version }, { only: ['past'], background: true })
       if (Object.keys(wrong).length > 0) answer(key, wrong)

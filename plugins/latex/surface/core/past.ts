@@ -50,8 +50,8 @@ export class Past {
     return data
   }
 
-  async list(before: number | null): Promise<Moment[]> {
-    return momentsIn(await this.get({ do: 'list', before }))
+  async list(before: number | null, isNamed = false): Promise<Moment[]> {
+    return momentsIn(await this.get({ do: 'list', before, named: isNamed }))
   }
 
   async changes(version: string, isOwn: boolean): Promise<Changes> {

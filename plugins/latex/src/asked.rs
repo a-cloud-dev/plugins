@@ -94,6 +94,8 @@ pub struct KeepInput {
 pub struct Before {
     #[serde(default)]
     pub before: Option<i32>,
+    #[serde(default)]
+    pub named: bool,
 }
 
 #[data]
