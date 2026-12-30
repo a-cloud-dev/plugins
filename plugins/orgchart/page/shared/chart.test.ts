@@ -42,3 +42,10 @@ test.each([
   expect(places.length).toBe(preorder(chart.tops, (seat) => open.has(seat.id)).length)
   expect(places.every((one) => one.x >= 0 && one.x + CARD.width <= width + 1 && one.y + CARD.height <= height)).toBe(true)
 })
+
+test('the cards stand in the order in which they are read', () => {
+  const { tops } = chartOf(company(300))
+  const open = new Set(chartOf(company(300)).seats.filter(({ team }) => team.length > 0).map(({ id }) => id))
+  const order = preorder(tops)
+  expect(layout(order, open).places.map(({ seat }) => seat.id)).toEqual(order.map(({ id }) => id))
+})

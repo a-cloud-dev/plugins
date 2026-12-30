@@ -126,5 +126,6 @@ export function layout(order: readonly Seat[], openSeats: ReadonlySet<number>): 
   drawing.width = whole.right.reduce((most, x) => Math.max(most, x), 0) - least
   drawing.height = whole.left.length * UNIT
   for (const one of drawing.places) drawing.at.set(one.seat.id, one)
+  drawing.places = order.flatMap(({ id }) => drawing.at.get(id) ?? [])
   return drawing
 }

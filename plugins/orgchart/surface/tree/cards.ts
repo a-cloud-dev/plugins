@@ -54,8 +54,8 @@ function drawn(seat: Seat, isOpen: boolean, texts: Record<string, string>): HTML
   return card
 }
 
-function tell(card: HTMLElement, { seat, isOpen }: Placed, texts: Record<string, string>): void {
-  const beside = seat.lead?.team ?? []
+function tell(card: HTMLElement, { seat, isOpen }: Placed, tops: Seat[], texts: Record<string, string>): void {
+  const beside = seat.lead?.team ?? tops
   const place = beside.indexOf(seat)
   const parts = [seat.label, seat.people.length === 0 ? texts.open : seat.title, seat.department, seat.below > 0 ? fill(texts.below, { n: seat.below }) : '']
   card.setAttribute('role', 'treeitem')
@@ -68,39 +68,47 @@ function tell(card: HTMLElement, { seat, isOpen }: Placed, texts: Record<string,
 
 export function cardsIn(world: HTMLElement): Cards {
   const held = new Map<number, Card>()
+  let hadFocus = false
+  const isFocused = () => world.contains(document.activeElement)
   const draw: Cards['draw'] = (board, camera, texts) => {
     const box = seen(camera, 200)
     const isFar = camera.scale < FAR
-    const wanted = new Set<number>()
-    for (const one of board.drawing.places) {
+    const isWanted = (one: Placed) => one.seat.id === board.focus || one.seat.id === board.chosen || (!isFar && isSeen(one, box))
+    const wanted = board.drawing.places.filter(isWanted)
+    const ids = new Set(wanted.map(({ seat }) => seat.id))
+    hadFocus ||= isFocused()
+    for (const [id, card] of held) {
+      if (ids.has(id)) continue
+      card.element.remove()
+      held.delete(id)
+    }
+    let last: HTMLElement | null = null
+    for (const one of wanted) {
       const { seat, isOpen } = one
-      const isKept = seat.id === board.focus || seat.id === board.chosen
-      if (!isKept && (isFar || !isSeen(one, box))) continue
-      wanted.add(seat.id)
-      const told = `${seat.label}|${seat.title}|${seat.department}|${isOpen}|${seat.below}|${seat.depth}|${seat.lead?.team.length}`
+      const told = `${seat.label}|${seat.title}|${seat.department}|${isOpen}|${seat.below}|${seat.depth}|${seat.lead?.team.indexOf(seat)}|${seat.lead?.team.length}`
       let card = held.get(seat.id)
       if (card?.told !== told) {
         const element = drawn(seat, isOpen, texts)
-        tell(element, one, texts)
-        const isFocused = card !== undefined && card.element === document.activeElement
-        if (card) card.element.replaceWith(element)
-        else world.append(element)
-        if (isFocused) element.focus({ preventScroll: true })
+        tell(element, one, board.tops, texts)
+        card?.element.replaceWith(element)
         card = { element, told }
         held.set(seat.id, card)
       }
+      if (last === null ? world.firstElementChild !== card.element : last.nextElementSibling !== card.element) {
+        if (last === null) world.prepend(card.element)
+        else last.after(card.element)
+      }
+      last = card.element
       card.element.style.left = `${one.x}px`
       card.element.style.top = `${one.y}px`
       card.element.tabIndex = seat.id === board.focus ? 0 : -1
       card.element.setAttribute('aria-selected', String(seat.id === board.chosen))
     }
-    for (const [id, card] of held) {
-      if (wanted.has(id)) continue
-      card.element.remove()
-      held.delete(id)
-    }
+    if (hadFocus && !isFocused() && board.focus !== null) held.get(board.focus)?.element.focus({ preventScroll: true })
+    hadFocus = false
   }
   const clear = () => {
+    hadFocus = isFocused()
     for (const card of held.values()) card.element.remove()
     held.clear()
   }

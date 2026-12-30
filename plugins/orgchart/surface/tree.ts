@@ -60,9 +60,15 @@ export default function draw(surface: Area): void {
   const camera = cameraOf(view, () => board.drawing, soon)
   const cards = cardsIn(world)
 
+  let openBefore = board.open
+  const leaveAround = () => {
+    if (board.around === null) return
+    board.around = null
+    board.open = openBefore
+  }
   const arrange = (anchor: Placed | undefined) => {
     const person = board.around === null ? undefined : board.chart.byId.get(board.around)
-    if (!person) board.around = null
+    if (!person) leaveAround()
     board.tops = person ? around(person) : board.chart.tops
     board.drawing = layout(board.tops.flatMap((top) => preorder([top], (seat) => board.open.has(seat.id))), board.open)
     if (board.focus === null || !board.drawing.at.has(board.focus)) board.focus = board.tops[0]?.id ?? null
@@ -86,7 +92,7 @@ export default function draw(surface: Area): void {
   const reveal = (id: number, mode: Mode = 'near') => {
     const seat = board.chart.byId.get(id)
     if (!seat) return
-    if (board.around !== null && !board.drawing.at.has(id)) board.around = null
+    if (board.around !== null && !board.drawing.at.has(id)) leaveAround()
     for (const lead of above(seat)) board.open.add(lead.id)
     arrange(placeOf(board.focus))
     board.focus = id
@@ -101,13 +107,19 @@ export default function draw(surface: Area): void {
     surface.send('open', id)
   }
   const lookAround = (id: number | null) => {
-    board.around = id
-    if (id !== null) for (const seat of [...above(board.chart.byId.get(id) ?? board.chart.seats[0]!), { id }]) board.open.add(seat.id)
+    const seat = id === null ? undefined : board.chart.byId.get(id)
+    if (seat) {
+      if (board.around === null) openBefore = board.open
+      board.around = seat.id
+      board.open = new Set([...above(seat), seat].map((one) => one.id))
+    } else leaveAround()
     arrange(undefined)
+    if (seat) camera.fit()
     const place = placeOf(id ?? board.chosen ?? board.focus)
-    if (place) camera.show(place, 'middle')
+    if (place && (!seat || camera.scale < READABLE)) camera.show(place, 'middle')
   }
   const whole = (isOpen: boolean) => {
+    leaveAround()
     board.open = isOpen ? new Set(board.chart.seats.filter((seat) => seat.team.length > 0).map((seat) => seat.id)) : new Set(board.chart.tops.map((seat) => seat.id))
     arrange(undefined)
     camera.fit()
@@ -151,6 +163,13 @@ export default function draw(surface: Area): void {
   }
   listen(surface, view, board, camera, { press, toggle, menu: (id, event) => void menu(id, event), mark, move: (seat, lead) => surface.send('move', { seat: seat.id, lead: lead.id }) })
   listenKeys(view, board, { focus, toggle, press, openBeside, send: (type, id) => surface.send(type, id), zoom: camera.zoom, fit: camera.fit })
+
+  world.addEventListener('focusin', ({ target }) => {
+    const id = target instanceof HTMLElement ? Number(target.dataset.seat) : NaN
+    if (!board.drawing.at.has(id) || board.focus === id) return
+    board.focus = id
+    soon()
+  })
 
   const take = (columns: Columns) => {
     const isFirst = board.chart.seats.length === 0
