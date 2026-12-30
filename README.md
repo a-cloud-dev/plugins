@@ -10,12 +10,15 @@ The apps of [a.cloud](https://github.com/a-cloud-dev/a.cloud). They are installe
 | [Chat](plugins/chat/README.md) | `plugins/chat` | Messages, teams, meetings and calls |
 | [Contacts](plugins/contacts/README.md) | `plugins/contacts` | People and address books |
 | [Documents](plugins/documents/README.md) | `plugins/documents` | Every document found by the words in it, scans, pictures and Office files too |
+| [Forms](plugins/forms/README.md) | `plugins/forms` | Forms, registrations, requests and quizzes |
 | [LaTeX](plugins/latex/README.md) | `plugins/latex` | Writing LaTeX together, with the finished page beside it |
 | [Mail](plugins/mail/README.md) | `plugins/mail` | Your own mail server and mailbox |
 | [Office](plugins/office/README.md) | `plugins/office` | Documents, spreadsheets and presentations |
 | [Org chart](plugins/orgchart/README.md) | `plugins/orgchart` | Who does what, and who leads whom |
 | [PDF](plugins/pdf/README.md) | `plugins/pdf` | Reading and changing PDF files |
+| [Photos](plugins/photos/README.md) | `plugins/photos` | All your photos and videos on one timeline, with albums, a map and people |
 | [Projects](plugins/projects/README.md) | `plugins/projects` | Issues, boards and releases |
+| [Whiteboard](plugins/whiteboard/README.md) | `plugins/whiteboard` | Drawing and thinking together on one board |
 | [Wiki](plugins/wiki/README.md) | `plugins/wiki` | Pages written together |
 
 `kit/shared` holds what Office and PDF share. `kit/office` and `kit/pdf` hold the engines of Office and PDF. Their built files are kept in the app folders, so building an app does not build them. After a change to an engine, run `kit/office/build.sh` or `kit/pdf/build.sh`.

@@ -1,0 +1,69 @@
+export type Answer = { id: number; form: number; code: string; person: string | null; sent_at: string | null; changed_at: string | null; given: unknown; by_hand: unknown; state: string; rev: number; shown: boolean }
+export type NewAnswer = { form: number; code: string; person?: string | null; sent_at?: string | null; changed_at?: string | null; given: unknown; by_hand: unknown; state: string; rev: number; shown?: boolean }
+export type AnswerFile = { id: number; answer: number; code: string; item: string; name: string; blob: string }
+export type NewAnswerFile = { answer: number; code: string; item: string; name: string; blob: string }
+export type Approver = { id: number; form: number; person: string }
+export type NewApprover = { form: number; person: string }
+export type Brand = { id: number; owner: string; name: string; colour: string; logo: string | null; picture: string | null; closing: string; standard: boolean }
+export type NewBrand = { owner: string; name: string; colour: string; logo?: string | null; picture?: string | null; closing: string; standard?: boolean }
+export type Copied = { id: number; follower: number; file: number; failed: boolean }
+export type NewCopied = { follower: number; file: number; failed?: boolean }
+export type Crowd = { id: number; form: number; people: unknown }
+export type NewCrowd = { form: number; people: unknown }
+export type Decider = { id: number; answer: number; person: string; agreed: boolean }
+export type NewDecider = { answer: number; person: string; agreed?: boolean }
+export type Follower = { id: number; form: number; person: string; tell: string; told: number; folder: string | null; file: string | null; files: boolean; news: number; rev: number }
+export type NewFollower = { form: number; person: string; tell: string; told: number; folder?: string | null; file?: string | null; files?: boolean; news: number; rev: number }
+export type Form = { id: number; owner: string; title: string; head: unknown; paper: unknown; retired: unknown; rules: unknown; brand: number | null; state: string; wide: boolean; rev: number; news: number; reminded_at: string | null; created_at: string; edited_at: string; deleted_at: string | null }
+export type NewForm = { owner: string; title: string; head: unknown; paper: unknown; retired: unknown; rules: unknown; brand?: number | null; state: string; wide?: boolean; rev: number; news: number; reminded_at?: string | null; created_at: string; edited_at: string; deleted_at?: string | null }
+export type Picture = { id: number; form: number; blob: string; idle_since: string | null }
+export type NewPicture = { form: number; blob: string; idle_since?: string | null }
+export type Step = { id: number; answer: number; person: string; word: string; words: string; at: string }
+export type NewStep = { answer: number; person: string; word: string; words: string; at: string }
+export type Answers = { frame: Frame; part: string; names: boolean; total: number; hidden: number; from: number; item: string; is: string; items: Array<Item>; linked: Linked | null; tell: string; summary: Array<Summed>; rows: Array<AnswerRow> }
+export type Brands = { brands: Array<BrandRow>; administrator: boolean }
+export type Edit = { frame: Frame; sheets: Sheets; rules: Rules; brand: Dress | null; brands: Array<Named>; answered: boolean }
+export type Fill = { id: number; head: Head; brand: Dress | null; items: Array<Item>; full: Array<string>; door: Door; from: string | null; closed: string; names: boolean; once: boolean; progress: boolean; answered: boolean; own: Own | null; start: unknown; given: Record<string, string>; code: string | null }
+export type ForMe = { fill: Array<ToFill>; decide: Array<ToDecide>; sent: Array<unknown> }
+export type Home = { part: string; q: string; from: number; total: number; forms: Array<FormRow> }
+export type Look = { frame: Frame; head: Head; brand: Dress | null; items: Array<Item>; rules: Rules; full: Array<string> }
+export type Reply = { code: string; form: number; title: string; name: string | null; person: string | null; sent_at: string | null; changed_at: string | null; said: Array<Said>; marks: Marks | null; state: string; rev: number; steps: Array<StepRow>; maker: boolean; decides: boolean; own: boolean; changes: boolean; earlier: string | null; later: string | null }
+export type Settings = { frame: Frame; rules: Rules; answered: boolean; approvers: Array<Who>; undecided: boolean; turnout: Turnout | null }
+export type Frame = { id: number; title: string; state: string; edit: boolean; share: boolean; answers: boolean; owner: boolean }
+export type Item = { id: string; kind: unknown; title: string; hint: string; needed: boolean; options: Array<Choice>; other: boolean; mixed: boolean; rows: Array<Line>; many: boolean; low: number; high: number; low_words: string; high_words: string; check: Check; when: When; next: string; points: number; right: Array<string>; praise: string; correction: string; picture: number | null }
+export type Linked = { node: string; name: string; stale: boolean; missing: number }
+export type Summed = { id: string; kind: unknown; title: string; answered: number; average: number | null; bars: Array<Bar>; lanes: Array<Lane>; words: Array<Bar> }
+export type AnswerRow = { code: string; name: string | null; sent_at: string | null; said: Array<Said>; state: string; points: number | null; of: number | null }
+export type BrandRow = { id: number; name: string; colour: string; closing: string; logo: boolean; picture: boolean; edit: boolean; share: boolean; mine: boolean; standard: boolean }
+export type Sheets = { rev: number; head: Head; items: Array<Item> }
+export type Rules = { names: boolean; once: boolean; change: boolean; from: string | null; until: string | null; most: number | null; closed: string; thanks: string; progress: boolean; quiz: boolean; marks_now: boolean; approval: boolean }
+export type Dress = { id: number; colour: string; logo: boolean; picture: boolean; closing: string }
+export type Named = { id: number; name: string }
+export type Head = { title: string; intro: string; colour: string; picture: number | null; position: number; logo: number | null }
+export type Door = "open" | "early" | "closed" | "full" | "nobody"
+export type Own = { code: string; changes: boolean }
+export type ToFill = { id: number; title: string; until: string | null }
+export type ToDecide = { code: string; title: string; name: string; sent_at: string | null }
+export type FormRow = { id: number; title: string; state: string; edited_at: string; mine: boolean }
+export type Said = { item: string; kind: unknown; title: string; words: string; files: Array<unknown> }
+export type Marks = { got: number; of: number; waiting: number; marks: Array<Mark> }
+export type StepRow = { name: string; word: string; words: string; at: string }
+export type Who = { id: string; name: string; group: boolean }
+export type Turnout = { answered: number | null; asked: number | null; unread: Array<string> }
+export type Choice = { id: string; text: string; places: number | null; goto: string }
+export type Line = { id: string; text: string }
+export type Check = { low: string; high: string; whole: boolean; like: string; mask: string; words: string }
+export type When = { item: string; any: Array<string> }
+export type Bar = { label: string; count: number }
+export type Lane = { label: string; counts: Array<number> }
+export type Mark = { item: string; title: string; said: string; points: number | null; of: number; rights: Array<string>; words: string }
+
+export type GetPath = '/' | `/a/${string}` | '/brands' | `/brands/${string}/people` | `/f/${string}` | '/for-me' | `/forms/${string}` | `/forms/${string}/answers` | `/forms/${string}/export` | `/forms/${string}/export/fits` | `/forms/${string}/look` | `/forms/${string}/people` | `/forms/${string}/people/find` | `/forms/${string}/settings` | '/people'
+export type PostPath = `/a/${string}/say` | '/brands' | `/brands/${string}/logo/taken` | `/brands/${string}/picture/taken` | `/f/${string}` | '/forms' | `/forms/${string}/back` | `/forms/${string}/copy` | `/forms/${string}/design` | `/forms/${string}/pictures` | `/forms/${string}/pictures/taken` | `/forms/${string}/remind` | `/forms/${string}/save` | `/forms/${string}/table`
+export type PutPath = `/a/${string}/points` | `/brands/${string}` | `/brands/${string}/logo` | `/brands/${string}/people` | `/brands/${string}/picture` | `/brands/${string}/standard` | `/brands/${string}/wide` | `/forms/${string}/approvers` | `/forms/${string}/brand` | `/forms/${string}/paper` | `/forms/${string}/people` | `/forms/${string}/rules` | `/forms/${string}/state` | `/forms/${string}/table` | `/forms/${string}/tell` | `/forms/${string}/wide`
+export type DeletePath = `/bin/${string}` | `/brands/${string}` | `/forms/${string}` | `/forms/${string}/answers/${string}` | `/forms/${string}/table`
+
+export const get = (path: GetPath): GetPath => path
+export const post = (path: PostPath): PostPath => path
+export const put = (path: PutPath): PutPath => path
+export const remove = (path: DeletePath): DeletePath => path

@@ -237,7 +237,7 @@ mod handlers {
 
     #[put("/c/{id}/import/{row}/same")]
     fn same_person(id: Id, row: Id, input: Json<import::SameInput>) -> Result<Answer> {
-        import::same(&access::open(id)?, row, &input.0)?;
+        import::same(&access::locked(id)?, row, &input.0)?;
         Ok(redirect(format!("/c/{id}/import/{row}")))
     }
 
