@@ -25,8 +25,8 @@ fn unreadable() -> Error {
 
 fn too_long() -> Error {
     refuse(
-        "A file may have at most 10,000 rows",
-        "Eine Datei darf höchstens 10.000 Zeilen haben",
+        "A file may have at most 6,000 rows",
+        "Eine Datei darf höchstens 6.000 Zeilen haben",
     )
 }
 

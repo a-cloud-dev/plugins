@@ -242,7 +242,8 @@ impl Kit {
     #[track_caller]
     pub fn import(&mut self, name: &str, content: &[u8]) -> String {
         let path = self.bring(name, content);
-        let done = value(self.post(&path, json!({})));
+        self.post(&path, json!({}));
+        let done = self.preview(&path);
         done["step"].as_str().expect("a step").to_owned()
     }
 }

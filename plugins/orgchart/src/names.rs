@@ -16,7 +16,7 @@ const RENAME: &str = r#"UPDATE "holder" SET "name" = n."name"
 const NAMED: &str = r#"UPDATE "chart" SET "named_on" = $2 WHERE "id" = $1"#;
 
 #[data]
-struct Named {
+struct Renamed {
     person: String,
     name: String,
 }
@@ -69,9 +69,9 @@ pub fn refresh(chart: &Chart, today: &str) -> Result<()> {
         let known = of(&asked)?;
         let changed = rows.into_iter().filter_map(|(person, name)| {
             let now = known.get(&person).filter(|now| **now != name)?.clone();
-            Some(Named { person, name: now })
+            Some(Renamed { person, name: now })
         });
-        let changed: Vec<Named> = changed.collect();
+        let changed: Vec<Renamed> = changed.collect();
         if !changed.is_empty() {
             db::statement(RENAME)
                 .bind(chart.id)

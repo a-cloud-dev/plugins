@@ -233,6 +233,7 @@ fn rows_of(chart: Id, step: &str) -> Result<Vec<UndoRow>> {
 }
 
 pub fn undo(reach: &Reach, step: &str) -> Result<Deed> {
+    write::lock(reach.chart.id)?;
     let rows = rows_of(reach.chart.id, step)?;
     if rows.is_empty() {
         return Err(Error::not_found());
@@ -267,7 +268,7 @@ pub fn undo(reach: &Reach, step: &str) -> Result<Deed> {
         wanted.push(Wanted { seat, look });
     }
     let deed = Deed::mine("undone")?;
-    write::apply(&reach.chart, &deed, wanted)?;
+    write::put(&reach.chart, &deed, now, wanted)?;
     db::statement(UNDONE)
         .bind(reach.chart.id)
         .bind(step.to_owned())

@@ -299,6 +299,22 @@
           "references": null
         },
         {
+          "name": "step",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "taken",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
           "name": "made_at",
           "type": "timestamp",
           "nullable": false,

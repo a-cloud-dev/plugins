@@ -42,6 +42,8 @@ CREATE TABLE "import" (
     "person" text NOT NULL,
     "name" text NOT NULL,
     "blob" text NOT NULL,
+    "step" text NOT NULL,
+    "taken" bigint NOT NULL,
     "made_at" timestamptz NOT NULL,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "import_chart_fkey" FOREIGN KEY ("tenant", "chart") REFERENCES "chart" ("tenant", "id") ON DELETE CASCADE

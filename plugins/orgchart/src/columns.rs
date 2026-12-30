@@ -12,7 +12,7 @@ pub const TOP: i32 = -1;
 pub struct Columns {
     pub ids: Vec<i64>,
     pub leads: Vec<i32>,
-    pub seconds: Vec<(i32, i32)>,
+    pub seconds: Vec<i32>,
     pub names: Vec<String>,
     pub titles: Vec<i32>,
     pub departments: Vec<i32>,
@@ -66,9 +66,7 @@ pub fn of(reach: &Reach, looks: &Looks) -> Columns {
         let names: Vec<&str> = look.holders.iter().map(|one| one.name.as_str()).collect();
         found.ids.push(*id);
         found.leads.push(find(look.lead).unwrap_or(TOP));
-        found
-            .seconds
-            .extend(find(look.second).map(|second| (here, second)));
+        found.seconds.push(find(look.second).unwrap_or(TOP));
         found.names.push(names.join("\n"));
         found.titles.push(words.at(&look.title));
         found.departments.push(words.at(&look.department));

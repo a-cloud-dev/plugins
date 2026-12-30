@@ -57,6 +57,7 @@ pub fn of_chart(chart: Id) -> Result<Vec<Planned>> {
 
 fn begin(chart: &Chart, row: &Planned) -> Result<()> {
     let seat = row.seat.get();
+    write::lock(chart.id)?;
     let before = state::one(chart.id, seat)?;
     let look = row.patch.on(&before)?;
     let deed = Deed::of("planned", row.by.clone(), row.by_name.clone());

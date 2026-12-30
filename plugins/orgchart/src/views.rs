@@ -64,7 +64,7 @@ pub struct Start {
 }
 
 #[acloud::view]
-pub struct Chart {
+pub struct Board {
     pub frame: Frame,
     pub show: String,
     pub at: Option<i64>,

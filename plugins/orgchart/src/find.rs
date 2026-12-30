@@ -6,6 +6,7 @@ use crate::columns;
 use crate::hooks::work;
 use crate::state::{self, Look, Looks};
 use crate::tables::{Chart, Seat};
+use crate::write::Wanted;
 
 const AT_ONCE: usize = 100;
 const MOST_NOW: usize = 300;
@@ -41,15 +42,19 @@ fn entry(chart: &Chart, seat: i64, look: &Look) -> Entry {
     }
 }
 
-pub fn changed(chart: &Chart, after: &Looks) -> Result<()> {
+pub fn changed(chart: &Chart, after: &[Wanted]) -> Result<()> {
     if after.len() > MOST_NOW {
         return again(chart);
     }
-    write(chart, after)
+    write(chart, after.iter().map(|one| (&one.seat, &one.look)))
 }
 
-fn write(chart: &Chart, after: &Looks) -> Result<()> {
-    let (gone, kept): (Vec<_>, Vec<_>) = after.iter().partition(|(_, look)| look.gone);
+pub fn renew(chart: &Chart, looks: &Looks) -> Result<()> {
+    write(chart, looks.iter())
+}
+
+fn write<'a>(chart: &Chart, after: impl Iterator<Item = (&'a i64, &'a Look)>) -> Result<()> {
+    let (gone, kept): (Vec<_>, Vec<_>) = after.partition(|(_, look)| look.gone);
     let entries: Vec<Entry> = kept
         .into_iter()
         .map(|(seat, look)| entry(chart, *seat, look))
@@ -112,6 +117,6 @@ pub fn walk(from: &Walk) -> Result<()> {
     let Some(last) = ids.last() else {
         return Ok(());
     };
-    write(&chart, &state::some(chart.id, &ids)?)?;
+    renew(&chart, &state::some(chart.id, &ids)?)?;
     walk_from(from.chart, *last)
 }

@@ -45,7 +45,7 @@ fn vacate(person: &str) -> Result<()> {
             .bind(look.department)
             .execute()?;
         Holder::delete(holder.id)?;
-        find::changed(&chart, &state::some(chart.id, &[seat])?)?;
+        find::renew(&chart, &state::some(chart.id, &[seat])?)?;
         live::changed(&chart)?;
     }
     Ok(())

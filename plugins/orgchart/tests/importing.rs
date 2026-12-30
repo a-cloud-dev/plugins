@@ -14,7 +14,7 @@ fn a_company_of_sixty_is_shown_first_and_then_taken() {
     );
     assert_eq!(preview["problems"], json!([]));
     assert_eq!(kit.places().len(), 0);
-    assert!(matches!(kit.post(&path, json!({})), Answer::Data(_)));
+    assert_eq!(kit.post(&path, json!({})), Answer::Redirect(path.clone()));
     let all = kit.places();
     assert_eq!(all.len(), 60);
     assert_eq!(
@@ -27,7 +27,10 @@ fn a_company_of_sixty_is_shown_first_and_then_taken() {
         kit.lead_of("Omar Haddad").as_deref(),
         Some("Jonas Barkholt")
     );
-    assert_eq!(kit.get(&path), Answer::NotFound);
+    let done = kit.preview(&path);
+    assert_eq!((&done["taken"], &done["rows"]), (&json!(60), &json!(0)));
+    kit.post(&path, json!({}));
+    assert_eq!(kit.preview(&path), done);
 }
 
 #[test]
@@ -107,7 +110,7 @@ fn problems_are_named_with_their_row_and_the_rest_is_taken() {
             (9, "several")
         ]
     );
-    assert!(matches!(kit.post(&path, json!({})), Answer::Data(_)));
+    assert_eq!(kit.post(&path, json!({})), Answer::Redirect(path.clone()));
     assert_eq!(kit.places().len(), 7);
 }
 
@@ -146,7 +149,7 @@ fn what_is_no_list_is_refused_in_words() {
     assert!(why("a.xlsx", b"PK\x03\x04 broken").contains("neither a CSV nor an Excel"));
     assert!(why("empty.csv", b"").contains("has to be the name"));
     let long = format!("name\n{}", "a\n".repeat(10_001));
-    assert!(why("long.csv", long.as_bytes()).contains("10,000 rows"));
+    assert!(why("long.csv", long.as_bytes()).contains("6,000 rows"));
 }
 
 #[test]

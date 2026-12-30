@@ -22,7 +22,7 @@ const MOST_SHOWN: usize = 200;
 const KEPT_HOURS: u64 = 24;
 
 #[data]
-pub struct Line {
+pub struct ImportLine {
     pub line: i32,
     pub label: String,
     pub title: String,
@@ -30,13 +30,16 @@ pub struct Line {
 }
 
 #[data]
+#[derive(Default)]
 pub struct Preview {
     pub id: i64,
     pub name: String,
+    pub step: String,
+    pub taken: i64,
     pub rows: i64,
-    pub added: Vec<Line>,
+    pub added: Vec<ImportLine>,
     pub added_count: i64,
-    pub changed: Vec<Line>,
+    pub changed: Vec<ImportLine>,
     pub changed_count: i64,
     pub same_count: i64,
     pub problems: Vec<Problem>,
@@ -60,6 +63,8 @@ pub fn take(reach: &Reach) -> Result<Import> {
         person: reach.me.id.clone(),
         name: text::cut(&file.name, 200),
         blob: file.id.clone(),
+        step: String::new(),
+        taken: 0,
         made_at: Timestamp::now(),
     })
 }
@@ -99,6 +104,15 @@ fn planned(reach: &Reach, import: &Import) -> Result<(usize, Looks, Plan)> {
 
 pub fn preview(reach: &Reach, id: Id) -> Result<Preview> {
     let import = mine(reach, id)?;
+    if !import.step.is_empty() {
+        return Ok(Preview {
+            id: import.id.get(),
+            name: import.name,
+            step: import.step,
+            taken: import.taken,
+            ..Preview::default()
+        });
+    }
     let (rows, current, plan) = planned(reach, &import)?;
     let mut everyone = current.clone();
     everyone.extend(plan.looks.iter().map(|(id, look)| (*id, look.clone())));
@@ -111,7 +125,7 @@ pub fn preview(reach: &Reach, id: Id) -> Result<Preview> {
             same_count += 1;
             continue;
         }
-        let line = Line {
+        let line = ImportLine {
             line: plan.lines.get(seat).copied().unwrap_or(0),
             label: look.label(),
             title: look.title.clone(),
@@ -145,18 +159,30 @@ pub fn preview(reach: &Reach, id: Id) -> Result<Preview> {
         same_count,
         problems,
         problem_count,
+        ..Preview::default()
     })
 }
 
 pub fn take_over(reach: &Reach, id: Id) -> Result<String> {
-    let import = mine(reach, id)?;
     write::lock(reach.chart.id)?;
-    let (_, _, plan) = planned(reach, &import)?;
+    let mut import = mine(reach, id)?;
+    if !import.step.is_empty() {
+        return Ok(import.step);
+    }
+    let (_, current, plan) = planned(reach, &import)?;
     let wanted = plan.looks.into_iter();
-    let wanted = wanted.map(|(seat, look)| Wanted { seat, look }).collect();
+    let wanted: Vec<Wanted> = wanted
+        .filter(|(seat, look)| current.get(seat) != Some(look))
+        .map(|(seat, look)| Wanted { seat, look })
+        .collect();
+    let taken = number(wanted.len());
     let deed = Deed::mine("imported")?;
-    write::apply(&reach.chart, &deed, wanted)?;
-    drop_import(&import)?;
+    write::put(&reach.chart, &deed, current, wanted)?;
+    blobs::release(&import.blob)?;
+    import.blob = String::new();
+    import.step.clone_from(&deed.step);
+    import.taken = taken;
+    import.update()?;
     Ok(deed.step)
 }
 
@@ -166,6 +192,9 @@ pub fn drop_mine(reach: &Reach, id: Id) -> Result<()> {
 
 fn drop_import(import: &Import) -> Result<()> {
     Import::delete(import.id)?;
+    if import.blob.is_empty() {
+        return Ok(());
+    }
     blobs::release(&import.blob)
 }
 

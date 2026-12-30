@@ -64,7 +64,7 @@ mod handlers {
             "people" => "people",
             _ => "chart",
         };
-        let answer = show(&views::Chart {
+        let answer = show(&views::Board {
             frame: Frame::of(&reach)?,
             show: shown.to_owned(),
             at: query.at,
@@ -125,14 +125,19 @@ mod handlers {
     }
 
     #[get("/c/{id}/changes")]
-    fn changes(id: Id, query: Query<HistoryQuery>) -> Result<Answer> {
+    fn changes(id: Id) -> Result<Answer> {
         let reach = access::open(id)?;
         let answer = show(&views::Changes {
-            steps: history::read(&reach, query.before)?,
+            steps: history::read(&reach, None)?,
             ahead: planned::ahead(&reach)?,
             frame: Frame::of(&reach)?,
         })?;
         Ok(answer.watch(&reach.chart, &["frame", "steps", "ahead"]))
+    }
+
+    #[get("/c/{id}/changes/earlier")]
+    fn earlier(id: Id, query: Query<HistoryQuery>) -> Result<Answer> {
+        data(&history::read(&access::open(id)?, query.before)?)
     }
 
     #[delete("/c/{id}/planned/{row}")]
@@ -168,8 +173,8 @@ mod handlers {
 
     #[post("/c/{id}/import/{row}")]
     fn take_over(id: Id, row: Id) -> Result<Answer> {
-        let step = import::take_over(&access::open(id)?, row)?;
-        data(&StepInput { step })
+        import::take_over(&access::open(id)?, row)?;
+        Ok(redirect(format!("/c/{id}/import/{row}")))
     }
 
     #[delete("/c/{id}/import/{row}")]

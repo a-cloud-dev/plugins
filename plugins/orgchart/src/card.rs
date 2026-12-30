@@ -32,6 +32,7 @@ pub struct Card {
     pub stands_in: Vec<Named>,
     pub may_change: bool,
     pub is_own: bool,
+    pub mine: Option<i32>,
     pub may_own: bool,
     pub waiting: Vec<Waiting>,
 }
@@ -107,6 +108,8 @@ pub fn of(reach: &Reach, seat: i64) -> Result<Card> {
     let others = state::some(reach.chart.id, &asked)?;
     let is_own = reach.own == Some(seat);
     let known = deputies.into_iter();
+    let is_me = |one: &Sitting| one.person.as_ref() == Some(&reach.me.id);
+    let mine = look.holders.iter().position(is_me);
     Ok(Card {
         seat,
         lead: named(&others, look.lead),
@@ -116,6 +119,7 @@ pub fn of(reach: &Reach, seat: i64) -> Result<Card> {
         title: look.title,
         department: look.department,
         place: look.place,
+        mine: mine.and_then(|at| i32::try_from(at).ok()),
         holders: look.holders,
         may_change: reach.may_change(seat),
         is_own,

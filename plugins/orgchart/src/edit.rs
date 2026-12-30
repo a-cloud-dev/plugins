@@ -155,6 +155,7 @@ pub fn create(reach: &Reach, input: &Input) -> Result<Done> {
 }
 
 pub fn change(reach: &Reach, seat: i64, input: &Input) -> Result<Done> {
+    write::lock(reach.chart.id)?;
     let before = state::one(reach.chart.id, seat)?;
     let mut look = input.patch.on(&before)?;
     check_reach(reach, seat, &before, &look)?;
@@ -192,6 +193,7 @@ fn team(chart: Id, seat: i64) -> Result<Vec<i64>> {
 }
 
 pub fn remove(reach: &Reach, seat: i64) -> Result<Done> {
+    write::lock(reach.chart.id)?;
     let before = state::one(reach.chart.id, seat)?;
     reach.require_change(seat)?;
     let left = state::some(reach.chart.id, &team(reach.chart.id, seat)?)?;
@@ -223,6 +225,7 @@ pub fn own_details(reach: &Reach, input: &OwnInput) -> Result<Done> {
     if !reach.chart.own_details && !reach.may_change(own) {
         return Err(Error::denied());
     }
+    write::lock(reach.chart.id)?;
     let before = state::one(reach.chart.id, own)?;
     let mut look = before.clone();
     for one in &mut look.holders {

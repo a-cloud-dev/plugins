@@ -8,6 +8,7 @@ mod find;
 pub mod history;
 mod hooks;
 pub mod import;
+mod keep;
 mod language;
 mod leaving;
 pub mod names;

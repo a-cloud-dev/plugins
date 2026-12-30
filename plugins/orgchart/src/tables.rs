@@ -107,6 +107,8 @@ pub struct Import {
     pub person: String,
     pub name: String,
     pub blob: String,
+    pub step: String,
+    pub taken: i64,
     #[index]
     pub made_at: Timestamp,
 }
