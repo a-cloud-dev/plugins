@@ -4,7 +4,7 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 202
 
 ## To decide by the lead
 
-1. **Size** is decided: 50 MB for the first release. The package has 49.7 MB (49,745,494 bytes). Chinese, LuaLaTeX and more font families come later as data beside the app.
+1. **Size** is decided: 50 MB for the first release. The package has 49797827 bytes. Chinese, LuaLaTeX and more font families come later as data beside the app.
 2. **Name.** My proposal is the first.
    - **LaTeX**: says what it is, like "PDF" and "Wiki" in the suite.
    - **Typeset** / **Satz**
@@ -13,13 +13,65 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 202
 4. `.release-please-manifest.json` has no line for `latex`. It is outside what I may change.
 5. **Where the engine lies for a release**, see the next section.
 
+## Compared with Overleaf once more, 2026-12-30
+
+Command by command, against its public pages. Done since your nine cures, one commit each:
+
+1. **Words for each section**, the parts between `%TC:ignore` and `%TC:endignore` left out.
+2. **Accept all, refuse all** above the suggestions, with undo. Cured on the way: accepting one could close it twice and show an error.
+3. **History with only the named versions.**
+4. **Templates from one's own projects.** The owner switches it on in Settings; the project then stands under "Begin with" for everybody who may open it, and pressing it makes a copy. Nobody gets to see more than before (tests in `roles.rs`, `shelf.rs`).
+5. **A zip for a journal**, with the finished list of sources (`.bbl`), index and glossary. Only while the pages are fresh and without errors, else it says so.
+6. **A source by its DOI.** Type or paste a DOI into `\cite{…}` and choose it: the entry goes to the end of the first `.bib`, tidied, and its key into the text. A DOI that is there already is not fetched again; while suggesting, both are suggestions. **It is off until an administrator switches it on** ("Sources by DOI"); without that, the server asks nobody. Then only the DOI goes out, from the server and not from the browser, to `doi.org`, `api.crossref.org` or `data.crosscite.org`. The administrator also sees these three hosts among the permissions of the app.
+7. **Spelling in the source view** by the browser, only on the words of the text: no commands, names, formulas, code or comments. It is told the language of the document. A switch in Settings, kept on the device. No dictionary comes with the app, see below.
+8. **A table from a spreadsheet or a web page** is pasted as LaTeX, columns of numbers on the right; inside a table only the rows. Words together with a table stay plain words.
+
+![Suggestions all at once, and words for each section](latex/review.webp)
+![A project as a template](latex/template.webp)
+![The switch of the administrator, and a DOI in the text](latex/doi.webp)
+![A pasted table](latex/table-pasted.webp)
+![Settings, a DOI and the words on the phone](latex/compared-phone.webp)
+
+**Checked:** `./build.sh test latex` on `main` (b866e1c2) with this branch up to the pasted table: exit 0, with 182 tests of the web part and 94 of the Rust part. In the running app at 1440 px: all eight, the DOI against the real `doi.org`; the journal zip has `main.bbl`, text, sources and picture in it. At 390 px: the words, the template, the DOI and the switch for spelling, but not accepting all, the named versions, the journal zip and the pasted table. Cured there: the entries of the completion list were too low for a finger, they have 44 px now.
+
+**Not checked:** which words a browser really marks as wrong; the browser here shows no marks to a script, I only saw that the right words are handed to it and the others not. Where it gets its dictionary, and whether a language is there, is up to the browser and the system: Chrome and Firefox may have to fetch one first, and Chrome has an "enhanced" check that sends words to Google if somebody turned it on. A real copy out of Excel, Google Sheets or LibreOffice; I pasted a table as such programs write it. The real upload page of a journal.
+
+### What is still missing, in the order I build it
+
+1. Pages: keys for the next page and for the size, and a presentation over the whole screen.
+2. Sources from one's other projects while typing `\cite`.
+3. The files a run has made, one by one (`.bbl`, `.log`, `.aux`).
+4. Accept or refuse only what is selected.
+5. Vim keys.
+6. Paste words from Word or a web page with their headings, lists and bold.
+7. A form for a source instead of the raw `.bib`.
+8. Import of Word and Markdown.
+9. A dictionary of our own for German and English, the same in every browser. **A question of size:** the package has about 0.2 MB left below 50 MB, and the usual German dictionaries need more. It would fit as data beside the app, like LuaLaTeX.
+10. Zotero. Needs an administrator's yes like the DOI.
+11. Ask for more rights.
+12. LuaLaTeX and Chinese as data beside the app; guests by link and Git need something from the platform.
+
+## Your nine cures of 2026-12-30, morning
+
+I stay on `app/latex`. Each is in, with a test where one could be written.
+
+1. **Packages.** `editor/preamble.ts` reads the head as commands, up to `\begin{document}`: options over several lines, comments, a date behind the name, `filecontents`, verbatim, `\if … \fi` and definitions. A package goes behind the last whole command. New by trying it with the engine: `amsmath` and `hyperref` go before `cleveref`, which refuses the other order.
+2. **Rights.** Whoever suggests gets the package as a suggestion too, and is told in which file it stands. Also cured: "Replace all" while suggesting changed the text itself, now it suggests. In general, a change goes into the text only with the right to write, whatever asks for it (`tests/rights.test.ts` runs the whole workspace as reader, commenter and writer).
+3. **Who brings the symbols**, each tried with the engine, 34 classes and 60 packages: `acmart`, `beamer`, `cas-sc`, `cas-dc`, `newtx`, `newtxmath`, `newpx`, `newpxmath`, `txfonts`, `unicode-math`, `fontsetup`. `amssymb` after `newtx`, `newpx`, `acmart` or `unicode-math` was an error, so it is no longer added. Known gap: `unicode-math` has no `\square` and `\lozenge`; the picker still offers them.
+4. **Zip of an old version**: a file of today only while the entry is still a linked one, and it says "The zip has the linked files as they are today".
+5. **The check** ends after 200 findings, a group after 20,000 signs. With a million signs of each of 24 kinds I found that the outline, the head of the document, the word count, the rich view and the macros hung as well. All cured: every kind is read to its end by all of them (`tests/million.test.ts`).
+6. **The window with only the pages** says "Connected" or "No connection", and "The text has errors" at the foot; a press leads the other window to the first one. Tried with the network off and on again.
+7. **Small ones.** The jump counts a window as yours only if the person is the same and nobody else sits on your seat. `isFine` stands at both places. Pictures get their name from the server under a lock (`/projects/{id}/pictures`), so two at the same moment both stay; a picture that fails holds up nobody; the figure lands where it was dropped, also when somebody writes above it meanwhile. Tried with two people dropping the same file at once. Giving a project no longer depends on the notice; **no test for that one**, I found no way to make a notice fail. `take.sh` stops at 50 MB without a stated length, tried with an endless answer.
+8. **The menu.** On the phone seven entries of the app: undo, redo, share, suggestions, history, symbols, settings. Typesetting choices, the size of the letters and "Typeset from scratch" are in Settings. Saving the PDF and the own window stand above the pages, the search in all files and the word count above files and outline.
+9. **"Make owner"** stands in the menu beside the person's right, and asks once. Nobody gets a right before the answer.
+
+![Menu, settings, pages and files on the phone](latex/menu-phone.webp)
+![Make owner beside the right, and the window with only the pages](latex/owner-window.webp)
+![A symbol and its package as suggestions](latex/suggested.webp)
+
+**Checked:** `./build.sh test latex` on `main` of then with this branch: exit 0. In the running app: all of the above with two people, 1440 and 390 px.
+
 ## After the merge: your four points of 2026-12-30
-
-**The branch.** You asked for `app/latex-next` from `main`. The owner's rule for me is to push to `app/latex` only, so I did not push another branch and asked the owner. Until then: the commits after `4a5554c5` that touch `plugins/latex` go onto `main` by cherry-pick without a conflict, tried here, and the folder is then the same as on `app/latex`:
-
-```
-git cherry-pick $(git log --reverse --format=%H 4a5554c5..origin/app/latex -- plugins/latex)
-```
 
 ### 1. The engine
 
@@ -285,19 +337,19 @@ From its public documentation, read on 2026-12-29 (docs.overleaf.com: premium fe
 | LuaLaTeX, LaTeX with DVI | no | later: LuaLaTeX as data beside the app. DVI: left out, hardly needed |
 | Errors at the line, raw log | yes, in plain words | |
 | Jump between text and page, both ways | yes | |
-| Completion of commands, `\cite`, `\ref`, files | yes; sources also by author, title and year (paid) | |
+| Completion of commands, `\cite`, `\ref`, files | yes; sources also by author, title and year (paid), and by DOI if the administrator allows it | |
 | Find and replace, over the whole project | yes | |
 | Fold, comment out, go to line, upper and lower case | yes | |
 | Checking while typing (braces, begin and end) | yes, also references and sources that do not exist | |
-| Stop at the first error | no | next, small |
+| Stop at the first error | yes | |
 | Draft without pictures, from scratch | yes | |
 | Only the current page (paid) | no | later; a second run is short here |
 | Upload, drag and drop, folders, main file | yes | |
-| Picture from the clipboard | no | next |
+| Picture from the clipboard | yes, a table too | |
 | Zip in and out | yes | |
 | Copy, rename, trash | yes | |
 | Tags, archive | yes | |
-| Templates | partly: six of our own | later: own templates of a house. A public gallery: left out |
+| Templates | yes: six of our own, and every project one makes a template | a public gallery: left out |
 | Several at once, with cursors | yes, as many as are invited (paid beyond one) | |
 | Share by invitation: read, review, write | yes, also with groups and everybody here | |
 | Share by a link for strangers | no | later, needs a way of the platform for guests |
@@ -305,15 +357,15 @@ From its public documentation, read on 2026-12-29 (docs.overleaf.com: premium fe
 | Ask for more rights | no | later |
 | Comments, answers, resolve, open again, mention | yes | |
 | Choose what one is told of | through the platform | |
-| Suggest changes, accept, refuse (paid) | yes | |
+| Suggest changes, accept, refuse, all at once (paid) | yes | only what is selected: next |
 | Chat in the project | no | later through the Chat app; comments do most of it |
 | History, compare, name, bring back one file or all (paid beyond 24 h) | yes | |
-| A version as zip | no | next, small |
+| A version as zip | yes | |
 | Visual editor: headings, lists, tables, pictures, formulas | yes | |
 | Table and picture helpers | yes | |
 | Symbols to choose from (paid) | yes | |
-| Word count, outline | yes | |
-| Spell check | partly: that of the browser, in the rich view | later: a free dictionary in the source view too |
+| Word count, for each section too, outline | yes | |
+| Spell check | partly: that of the browser, in both views | later: a dictionary of our own, as data beside the app |
 | Vim and Emacs keys | no | later: Vim has a free library for this editor |
 | Themes and fonts of the editor | light and dark, seven sizes of the letters, kept on the device | many themes: left out |
 | Command list | the one of the platform | |
@@ -322,7 +374,7 @@ From its public documentation, read on 2026-12-29 (docs.overleaf.com: premium fe
 | Dropbox (paid), Google Drive | through Files | see the section above |
 | Working offline for minutes | yes, while the page stays open | |
 | Page as a presentation, in a window of its own | in a window of its own: yes. As a presentation: no | later |
-| Send to journals | left out: contracts of that company. The zip and the PDF do it | |
+| Send to journals | a zip with the finished list of sources | sending itself: left out, contracts of that company |
 | Writing help by AI | left out: belongs to an assistant of the platform, not to one app | |
 | Years of TeX Live to choose from | no | later, see above |
 | Limits: 2,000 files, 7 MB of text, 2 MB for each text, 50 MB for each upload | 2,000 entries, 800 of them texts, 6 MiB, 2 MiB, 64 MiB | text in all: to 7 MB later; a room of the platform holds 8 MiB |
