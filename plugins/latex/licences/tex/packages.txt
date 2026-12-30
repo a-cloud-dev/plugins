@@ -1,7 +1,12 @@
-Packages and fonts of TeX Live 2026 that come with this app, unchanged.
+Packages and fonts of TeX Live 2026 that come with this app.
+No file of theirs is changed inside, but it is a selection: documentation, sources, large packages and
+some fonts are left out, files are packed together, and for some fonts that are left out a similar one
+answers under their name. What is left out and which font answers: plugins/latex/engine/shelves.
 Each file keeps the notices of its authors. The licence is named as in the catalogue of CTAN;
-"other-free" and "collection" mean that the files of the package state their own free terms.
-The sources of all of them: https://ctan.org and https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2026/
+"other-free", "collection" and "stated in its files" mean that the files state their own free terms.
+All of these were read on 2026-12-30: plugins/latex/licences/read.md says what they state.
+The sources lie beside the release of this app as latex-engine-sources.tar.xz, and at https://ctan.org and
+https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2026/
 
 12many: lppl. https://ctan.org/pkg/12many
 2up: lppl. https://ctan.org/pkg/2up
@@ -77,7 +82,6 @@ amstex: lppl. https://ctan.org/pkg/amstex
 anima: lppl1.3c. https://ctan.org/pkg/anima
 animate: lppl. https://ctan.org/pkg/animate
 annee-scolaire: lppl1.3c. https://ctan.org/pkg/annee-scolaire
-annotate: other-free. https://ctan.org/pkg/annotate
 annotate-equations: mit. https://ctan.org/pkg/annotate-equations
 anonchap: lppl. https://ctan.org/pkg/anonchap
 anonymous-acm: lppl1.3. https://ctan.org/pkg/anonymous-acm
@@ -260,7 +264,6 @@ beamertools: lppl1.3c. https://ctan.org/pkg/beamertools
 bearwear: lppl1.3c. https://ctan.org/pkg/bearwear
 beaulivre: lppl1.3c. https://ctan.org/pkg/beaulivre
 beautynote: lppl1.3c. https://ctan.org/pkg/beautynote
-begingreek: lppl1.3c. https://ctan.org/pkg/begingreek
 begriff: gpl. https://ctan.org/pkg/begriff
 beilstein: lppl1.3c. https://ctan.org/pkg/beilstein
 bera: other-free. https://ctan.org/pkg/bera
@@ -696,7 +699,6 @@ curves: lppl1.3. https://ctan.org/pkg/curves
 custom-bib: lppl. https://ctan.org/pkg/custom-bib
 cutwin: lppl1.3. https://ctan.org/pkg/cutwin
 cv: gpl. https://ctan.org/pkg/cv
-cv4tw: other-free. https://ctan.org/pkg/cv4tw
 cvss: lppl1.3c. https://ctan.org/pkg/cvss
 cyber: mit. https://ctan.org/pkg/cyber
 cybercic: mit. https://ctan.org/pkg/cybercic
@@ -1464,7 +1466,6 @@ ifthenx: lppl. https://ctan.org/pkg/ifthenx
 iitem: lppl. https://ctan.org/pkg/iitem
 ijmart: lppl. https://ctan.org/pkg/ijmart
 ijqc: lppl. https://ctan.org/pkg/ijqc
-imac: gpl. https://ctan.org/pkg/imac
 image-gallery: lppl. https://ctan.org/pkg/image-gallery
 imakeidx: lppl1.3. https://ctan.org/pkg/imakeidx
 impnattypo: lppl1.3. https://ctan.org/pkg/impnattypo
@@ -1564,7 +1565,6 @@ keyval2e: lppl1.3. https://ctan.org/pkg/keyval2e
 keyvaltable: lppl1.2. https://ctan.org/pkg/keyvaltable
 kfupm-math-exam: mit. https://ctan.org/pkg/kfupm-math-exam
 kix: lppl1. https://ctan.org/pkg/kix
-kixfont: other-free. https://ctan.org/pkg/kixfont
 knittingpattern: lppl1.3. https://ctan.org/pkg/knittingpattern
 knowledge: lppl1.2. https://ctan.org/pkg/knowledge
 knuth-lib: knuth. https://ctan.org/pkg/knuth-lib
@@ -2008,7 +2008,6 @@ nolbreaks: pd. https://ctan.org/pkg/nolbreaks
 nomencl: lppl. https://ctan.org/pkg/nomencl
 nomentbl: lppl. https://ctan.org/pkg/nomentbl
 non-decimal-units: cc-by-sa-4. https://ctan.org/pkg/non-decimal-units
-nonfloat: pd. https://ctan.org/pkg/nonfloat
 nonumonpart: lppl1.2. https://ctan.org/pkg/nonumonpart
 nopageno: lppl. https://ctan.org/pkg/nopageno
 normalcolor: lppl1.3. https://ctan.org/pkg/normalcolor
@@ -2158,7 +2157,6 @@ pegmatch: lppl1.3c. https://ctan.org/pkg/pegmatch
 perception: lppl. https://ctan.org/pkg/perception
 perfectcut: lppl1.3. https://ctan.org/pkg/perfectcut
 perltex: lppl. https://ctan.org/pkg/perltex
-permute: lppl. https://ctan.org/pkg/permute
 petiteannonce: lppl. https://ctan.org/pkg/petiteannonce
 petri-nets: gpl. https://ctan.org/pkg/petri-nets
 pgf: lppl1.3c gpl2 fdl. https://ctan.org/pkg/pgf
@@ -2290,8 +2288,6 @@ prtec: mit. https://ctan.org/pkg/prtec
 przechlewski-book: lppl. https://ctan.org/pkg/przechlewski-book
 pseudo: mit. https://ctan.org/pkg/pseudo
 pseudocode: lppl. https://ctan.org/pkg/pseudocode
-psfrag: other-free. https://ctan.org/pkg/psfrag
-psfragx: lppl. https://ctan.org/pkg/psfragx
 pslatex: lppl. https://ctan.org/pkg/pslatex
 psnfss: lppl. https://ctan.org/pkg/psnfss
 pspicture: lppl. https://ctan.org/pkg/pspicture
@@ -2620,7 +2616,6 @@ string-diagrams: lppl1.3c. https://ctan.org/pkg/string-diagrams
 stringenc: lppl1.3. https://ctan.org/pkg/stringenc
 stringstrings: lppl1.3. https://ctan.org/pkg/stringstrings
 structmech: gpl3+. https://ctan.org/pkg/structmech
-struktex: lppl1.3c. https://ctan.org/pkg/struktex
 sttools: lppl1.3. https://ctan.org/pkg/sttools
 stubs: gpl. https://ctan.org/pkg/stubs
 studenthandouts: lppl1.3. https://ctan.org/pkg/studenthandouts
@@ -2892,7 +2887,6 @@ translator: lppl gpl. https://ctan.org/pkg/translator
 transparent: lppl1.3c. https://ctan.org/pkg/transparent
 tree-dvips: lppl1. https://ctan.org/pkg/tree-dvips
 treesvr: lppl1.2. https://ctan.org/pkg/treesvr
-trfsigns: gpl. https://ctan.org/pkg/trfsigns
 trigonometry: knuth. https://ctan.org/pkg/trigonometry
 trimspaces: lppl. https://ctan.org/pkg/trimspaces
 trivfloat: lppl. https://ctan.org/pkg/trivfloat
