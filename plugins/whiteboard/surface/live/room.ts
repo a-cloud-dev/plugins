@@ -104,6 +104,7 @@ export class Room {
         this.members.again()
         void this.settle()
         this.soon()
+        this.keeper.again()
       },
       onOps: (ops) => ops.forEach((op) => this.take(entryOf(op))),
       onPresence: (members) => {

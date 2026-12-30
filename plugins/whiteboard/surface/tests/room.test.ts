@@ -63,6 +63,20 @@ describe('several people on one board', () => {
     await until(() => saved(drive, away))
   })
 
+  it('saves as soon as the connection is back, not only at the next try', async () => {
+    const [hall, drive] = [new Hall(), new Drive()]
+    const desk = await sit(hall, drive, '1', true, 600_000)
+    there = [desk]
+    await until(() => isEven(there))
+    drive.isAway = true
+    desk.change(adding([box('a')]))
+    await until(() => desk.room.store.get().saved === 'failed')
+    desk.cut()
+    drive.isAway = false
+    desk.back()
+    await until(() => saved(drive, desk) && desk.room.store.get().saved === 'saved')
+  })
+
   it('go on from the file when the room forgot what was missed', async () => {
     const hall = new Hall()
     hall.most = 12

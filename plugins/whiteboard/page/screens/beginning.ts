@@ -39,10 +39,12 @@ export function useBeginning() {
     if (!first.name.toLowerCase().endsWith('.excalidraw')) return setTold(t('bring.wrong'))
     void make({ path: '/bring', data: {}, files: [first.id] }, null)
   }
-  const choose = (chosen: string) => {
-    if (asking?.what === 'folder') return void make(asking.made, chosen)
+  const choose = async (chosen: string) => {
+    if (asking?.what === 'folder') return make(asking.made, chosen)
     setAsking(null)
-    void visit('post', post('/open'), { file: chosen })
+    setTold(null)
+    const errors = await visit('post', post('/open'), { file: chosen })
+    if (Object.keys(errors).length > 0) setTold(t('bring.wrong'))
   }
   return { asking, asked, told, begin, take, choose, leave: () => setAsking(null) }
 }

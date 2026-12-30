@@ -113,7 +113,7 @@ export function Board({ session }: { session: Session }) {
   return (
     <>
       <Writing session={session} measure={measure} />
-      {writes ? <Tools session={session} onPicture={() => picker.current?.click()} /> : <p className="tray only">{say(['Only looking', 'Nur ansehen'])}</p>}
+      {writes ? <Tools session={session} onPicture={() => picker.current?.click()} /> : null}
       <Chosen session={session} doing={doing} />
       <People session={session} />
       <Zoom session={session} />

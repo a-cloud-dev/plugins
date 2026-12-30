@@ -125,6 +125,7 @@ export class Hall {
 export class Drive {
   version = 1
   saves = 0
+  isAway = false
   private text = '[]'
   private meta: Plain = {}
 
@@ -151,6 +152,7 @@ export class Drive {
     store: async ({ things, meta }, version): Promise<Stored> => {
       const held = things.map((thing) => ({ ...thing }))
       await soon()
+      if (this.isAway) return { outcome: 'failed', version: null }
       if (version !== String(this.version)) return { outcome: 'conflict', version: null }
       this.put(held, meta)
       this.saves += 1
@@ -161,11 +163,11 @@ export class Drive {
 
 export type Desk = { board: Board; room: Room; change: (changes: Changes) => void; cut: () => void; back: () => void; signals: unknown[] }
 
-export async function sit(hall: Hall, drive: Drive, person: string, write = true): Promise<Desk> {
+export async function sit(hall: Hall, drive: Drive, person: string, write = true, longest = 80): Promise<Desk> {
   const board = new Board()
   const signals: unknown[] = []
   const { join, seat } = hall.join(person, write)
-  const times = { flush: 5, rest: 30, longest: 80, known: 60, retry: 10 }
+  const times = { flush: 5, rest: 30, longest, known: 60, retry: 10 }
   const room = new Room({ join, shelf: drive.shelf, board, onSignal: (_, data) => signals.push(data), times }, await drive.shelf.load())
   await room.start()
   const change = (changes: Changes): void => {

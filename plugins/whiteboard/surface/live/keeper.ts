@@ -9,6 +9,7 @@ export class Keeper {
   private due = 0
   private isSaving = false
   private isFull = false
+  private isAgain = false
   private mark: Mark | null = null
 
   constructor(
@@ -37,6 +38,11 @@ export class Keeper {
     this.timer = setTimeout(() => void this.keep(), Math.max(0, Math.min(times.rest, this.due - now) + late))
   }
 
+  again(): void {
+    this.isAgain = true
+    this.shared.bell.ring()
+  }
+
   stop(): void {
     if (this.timer) clearTimeout(this.timer)
   }
@@ -57,7 +63,8 @@ export class Keeper {
     if (outcome === 'conflict') await this.moved()
     if (outcome === 'refused' || outcome === 'failed') {
       store.set({ saved: outcome })
-      await bell.until(() => sender.isShut, times.longest)
+      this.isAgain = false
+      await bell.until(() => sender.isShut || this.isAgain, times.longest)
     }
     this.isSaving = false
     this.plan()

@@ -6,7 +6,7 @@ p, ul { margin: 0; padding: 0; }
 .board { position: relative; height: 100%; background: var(--background); user-select: none; -webkit-user-select: none; }
 .stage { position: absolute; inset: 0; overflow: hidden; outline: 0; touch-action: none; -webkit-touch-callout: none; }
 .stage > canvas { position: absolute; inset: 0; pointer-events: none; }
-.stage:focus-visible::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--ring); pointer-events: none; }
+.stage.keyed:focus::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--ring); pointer-events: none; }
 
 .tray { display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--popover, var(--background)); color: var(--foreground); box-shadow: var(--shadow-md); }
 .tools { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; z-index: 3; }
@@ -46,7 +46,6 @@ p, ul { margin: 0; padding: 0; }
 .notices > * { pointer-events: auto; }
 .notices > p { padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--popover, var(--background)); box-shadow: var(--shadow-md); text-align: center; }
 .hint { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 160px); color: var(--muted-foreground); text-align: center; pointer-events: none; }
-.only { position: absolute; left: 12px; bottom: 12px; padding: 8px 12px; color: var(--muted-foreground); }
 .landing { position: absolute; inset: 8px; border: 2px dashed var(--ring); border-radius: var(--radius-lg); pointer-events: none; }
 .stopped { display: grid; place-items: center; height: 100%; padding: 24px; text-align: center; }
 .stopped .ac-button { margin-top: 16px; }
@@ -74,5 +73,4 @@ p, ul { margin: 0; padding: 0; }
   .zoom > :not(:first-child) { display: none; }
   .people { right: 8px; top: 8px; }
   .notices { bottom: 76px; }
-  .only { bottom: 8px; left: 8px; }
 }

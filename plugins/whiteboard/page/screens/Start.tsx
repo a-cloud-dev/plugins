@@ -3,6 +3,7 @@ import { get, post, remove, type Recent, type Start as Props } from '../generate
 import { useBeginning, wayOf, WAYS } from './beginning.ts'
 
 const ENDING = '.excalidraw'
+const IN_FILES = 'application/octet-stream'
 const stemOf = (name: string): string => name.replace(/\.excalidraw$/i, '')
 
 function Boards({ recent, pinned, words }: { recent: readonly Recent[]; pinned: boolean; words: string }) {
@@ -35,8 +36,8 @@ function Asked({ beginning }: { beginning: ReturnType<typeof useBeginning> }) {
   const { asking, asked, told, choose, take, leave } = beginning
   return (
     <>
-      <FilePicker label={t('way.files')} kind="file" accept={[ENDING]} open={asking?.what === 'file'} onClose={leave} onChoose={({ id }) => choose(String(id))} />
-      <FilePicker key={asked} label={t('folder')} kind="folder" write="needed" open={asking?.what === 'folder'} onClose={leave} onChoose={({ id }) => choose(String(id))} />
+      <FilePicker label={t('way.files')} kind="file" accept={[IN_FILES]} open={asking?.what === 'file'} onClose={leave} onChoose={({ id }) => void choose(String(id))} />
+      <FilePicker key={asked} label={t('folder')} kind="folder" write="needed" open={asking?.what === 'folder'} onClose={leave} onChoose={({ id }) => void choose(String(id))} />
       <Dialog title={t('way.device')} open={asking?.what === 'device'} onClose={leave}>
         <FileField label={t('editor')} accept={ENDING} onChange={take} />
       </Dialog>

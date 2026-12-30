@@ -46,7 +46,7 @@ function Shown({ area }: { area: Area }) {
   if (isBroken) return <Stopped onAgain={() => area.send('again')} />
   return (
     <main className="board" aria-busy={session === null}>
-      <div ref={host} className="stage" tabIndex={0} role="application" aria-label={say(['Board. Tab goes from one thing to the next, the arrow keys move it, Enter writes in it.', 'Board. Mit Tab geht es von einem Ding zum nächsten, die Pfeiltasten verschieben es, mit Eingabe schreibst du hinein.'])} />
+      <div ref={host} className="stage" onPointerDown={({ currentTarget }) => currentTarget.classList.remove('keyed')} onKeyUp={({ currentTarget, key }) => key === 'Tab' && currentTarget.classList.add('keyed')} tabIndex={0} role="application" aria-label={say(['Board. Tab goes from one thing to the next, the arrow keys move it, Enter writes in it.', 'Board. Mit Tab geht es von einem Ding zum nächsten, die Pfeiltasten verschieben es, mit Eingabe schreibst du hinein.'])} />
       {session ? <Board session={session} /> : <p className="hint">{say(['The board is opening …', 'Das Board wird geöffnet …'])}</p>}
     </main>
   )
