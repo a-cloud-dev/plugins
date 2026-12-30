@@ -6,7 +6,7 @@ import { Filters } from './Filters.tsx'
 import { Inbox } from './Inbox.tsx'
 import { Rows } from './Rows.tsx'
 import { Side } from './Side.tsx'
-import { useFields, useKinds } from './said.ts'
+import { useKinds } from './said.ts'
 import { useQueue, type Queue } from './useQueue.ts'
 import { useShelf, type Browsing } from './useShelf.ts'
 import { PDFS, useUploads } from './useUploads.ts'
@@ -77,12 +77,11 @@ export function Shelf(given: Props) {
     seek(wanted.words)
   }
   const isInbox = wanted.show === 'open' && rows.length > 0
-  const { titleOf } = useFields(shelf)
   const row = isInbox && isNarrow ? rows.find(({ id }) => id === browsing.open) : undefined
-  const title = row ? titleOf(row) : wanted.show ? t(`show.${wanted.show}`) : t('all')
+  const title = wanted.show ? t(`show.${wanted.show}`) : t('all')
   return (
-    <Page title={title} fill={isInbox && !isNarrow} search={{ placeholder: t('search'), value: wanted.words }} onSearch={seek} onSearchChange={seek}>
-      <Side shelf={shelf} browsing={browsing} uploads={uploads} onAdd={() => setAdding(true)} />
+    <Page title={title} fill={isInbox && (!isNarrow || row !== undefined)} search={{ placeholder: t('search'), value: wanted.words }} onSearch={seek} onSearchChange={seek}>
+      <Side isChecking={row !== undefined} shelf={shelf} browsing={browsing} uploads={uploads} onAdd={() => setAdding(true)} />
       <DropArea label={t('upload.drop')} accept={PDFS} onDrop={uploads.take} />
       {folders.length === 0 ? (
         <Empty icon="folder" title={t('start')} body={t('start.text')}>

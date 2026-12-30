@@ -1,5 +1,6 @@
 import { DateField, Dialog, IconButton, Popover, Row, Select, Stack, TextField, useFormat, useNarrow, useState, useT } from '@a-cloud/ui'
 import { post, type Named, type Order, type Shelf } from '../generated.ts'
+import { useKinds } from './said.ts'
 import type { Browsing } from './useShelf.ts'
 import { isNarrowed, NOTHING, usedIn } from './wanted.ts'
 
@@ -48,10 +49,17 @@ function Choices({ shelf, browsing }: Shown) {
   const t = useT()
   const { wanted, senders, kinds, tags, folders } = shelf
   const { narrow } = browsing
+  const { offered } = useKinds()
+  const all = offered(kinds)
+  const chosen = wanted.class ? all.find(({ code }) => code === wanted.class)?.id : wanted.kind
+  const pick = (id: number | null) => {
+    const code = all.find((kind) => kind.id === id)?.code ?? null
+    narrow({ class: code, kind: code ? null : id })
+  }
   return (
     <>
       <One label={t('sender')} value={wanted.sender} options={senders} onChange={(sender) => narrow({ sender })} />
-      <One label={t('kind')} value={wanted.kind} options={kinds} onChange={(kind) => narrow({ kind })} />
+      <One label={t('kind')} value={chosen ?? null} options={all} onChange={pick} />
       <One label={t('tag')} value={wanted.tag} options={tags} onChange={(tag) => narrow({ tag })} />
       {folders.length > 1 ? <One label={t('folder')} value={wanted.place} options={folders} onChange={(place) => narrow({ place })} /> : null}
     </>

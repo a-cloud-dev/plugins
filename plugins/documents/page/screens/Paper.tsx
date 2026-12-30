@@ -3,7 +3,7 @@ import type { Row } from '../generated.ts'
 
 const fileOf = ({ id }: Row) => `paper-${id}`
 
-export function Paper({ row, next, surface, onKey, height }: { row: Row; next: Row | undefined; surface: ReturnType<typeof useSurface>; onKey: (keys: string) => void; height: 'fill' | number }) {
+export function Paper({ row, next, surface, onKey, height }: { row: Row; next: Row | undefined; surface: ReturnType<typeof useSurface>; onKey: (keys: string) => void; height: 'fill' }) {
   const t = useT()
   const words = useMemo(
     () => ({

@@ -8,7 +8,7 @@ export function Rows({ shelf, browsing, tiles }: { shelf: Shelf; browsing: Brows
   const { fill, when } = useFormat()
   const said = useSaid()
   const money = useMoney()
-  const { titleOf } = useFields(shelf)
+  const { linesOf } = useFields(shelf)
   const { rows, total, shown, wanted, tags } = shelf
   const { chosen, setChosen, setOpen, open } = browsing
   const part = wanted.part ?? 0
@@ -17,7 +17,7 @@ export function Rows({ shelf, browsing, tiles }: { shelf: Shelf; browsing: Brows
     const { passage } = row
     if (passage) return `${fill('page', { number: String(passage.page) })}: ${passage.before}${passage.word}${passage.after}`
     const isOpen = tiles && row.about.proposed.length > 0 && !isInbox
-    return [isInbox && row.about.dated ? when(row.date, 'date') : '', tiles ? said(row) : '', isOpen ? t('proposed') : '', money(row), titleOf(row) === row.name ? '' : row.name].filter(Boolean).join(' · ')
+    return [linesOf(row)[1], isInbox && row.about.dated ? when(row.date, 'date') : '', tiles ? said(row) : '', isOpen ? t('proposed') : '', money(row)].filter(Boolean).join(' · ')
   }
   const marks = (row: Row): TrailMark[] => {
     if (tiles) return []
@@ -45,7 +45,7 @@ export function Rows({ shelf, browsing, tiles }: { shelf: Shelf; browsing: Brows
         <ListItem
           key={row.id}
           id={String(row.id)}
-          title={titleOf(row)}
+          title={linesOf(row)[0]}
           description={about(row)}
           lines={tiles ? 2 : undefined}
           marked={row.passage ? [row.passage.word] : undefined}

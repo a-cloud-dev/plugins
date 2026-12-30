@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { DateField, IconButton, MultiSelectField, Properties, Property, Text, TextField, useT } from '@a-cloud/ui'
+import { DateField, Icon, MultiSelectField, Properties, Property, Row as Line, Text, TextField, ToggleChip, useT } from '@a-cloud/ui'
 import { post, type Field, type Named, type Row, type Shelf } from '../generated.ts'
 import { isProposed, useFields, useKinds, useMoney } from './said.ts'
 import type { Browsing } from './useShelf.ts'
@@ -22,13 +22,14 @@ export function OneOf({ label, value, proposed = '', options, onName }: One) {
   return <MultiSelectField label={label} values={chosen} options={all} onChange={change} onCreate={onName} />
 }
 
-function Proposed({ row, field, onConfirm, children }: { row: Row; field: Field; onConfirm: () => void; children: ReactNode }) {
+function Proposed({ row, field, filled, onConfirm, children }: { row: Row; field: Field; filled: boolean; onConfirm: () => void; children: ReactNode }) {
   const t = useT()
-  const label = t(field)
+  const isOpen = isProposed(row, field)
   return (
-    <Property label={label}>
-      {isProposed(row, field) ? <IconButton icon="check" label={`${label}: ${t('confirm')}`} onPress={onConfirm} /> : null}
+    <Property label={t(field)}>
       {children}
+      {isOpen ? <ToggleChip label={t('proposed')} pressed={false} onChange={onConfirm} /> : null}
+      {filled && !isOpen ? <Icon icon="check" label={t('confirmed')} signal="green" /> : null}
     </Property>
   )
 }
@@ -54,22 +55,22 @@ export function Fields({ row, shelf, browsing }: { row: Row; shelf: Shelf; brows
   const amount = money(row)
   return (
     <Properties>
-      <Proposed row={row} field="sender" onConfirm={() => set({ sender: senderOf(row) })}>
+      <Proposed row={row} field="sender" filled={row.sender !== null} onConfirm={() => set({ sender: senderOf(row) })}>
         <OneOf label={t('sender')} value={row.sender} proposed={about.named ?? ''} options={shelf.senders} onName={(sender) => set({ sender })} />
       </Proposed>
-      <Proposed row={row} field="kind" onConfirm={() => set({ kind: kindOf(row) })}>
+      <Proposed row={row} field="kind" filled={row.kind !== null} onConfirm={() => set({ kind: kindOf(row) })}>
         <OneOf label={t('kind')} value={row.kind} proposed={row.kind === null ? kindOf(row) : ''} options={offered(shelf.kinds)} onName={(kind) => set({ kind })} />
       </Proposed>
-      <Proposed row={row} field="date" onConfirm={() => set({ date: row.date })}>
-        <DateField label={t('date')} value={about.dated ? row.date : ''} onChange={(date) => set({ date })} />
+      <Proposed row={row} field="date" filled={about.dated} onConfirm={() => set({ date: row.date })}>
+        <Line gap={1}><DateField label={t('date')} value={about.dated ? row.date : ''} onChange={(date) => set({ date })} /></Line>
       </Proposed>
-      <Proposed row={row} field="amount" onConfirm={() => set({ amount })}>
+      <Proposed row={row} field="amount" filled={amount !== ''} onConfirm={() => set({ amount })}>
         <TextField label={t('amount')} value={amount} onCommit={(next) => (next === amount ? undefined : set({ amount: next }))} />
       </Proposed>
-      <Proposed row={row} field="number" onConfirm={() => set({ number: about.number ?? '' })}>
+      <Proposed row={row} field="number" filled={Boolean(about.number)} onConfirm={() => set({ number: about.number ?? '' })}>
         <TextField label={t('number')} value={about.number ?? ''} onCommit={(number) => (number === (about.number ?? '') ? undefined : set({ number }))} />
       </Proposed>
-      <Proposed row={row} field="tags" onConfirm={() => maybe.forEach(({ name }) => tag(name, true))}>
+      <Proposed row={row} field="tags" filled={false} onConfirm={() => maybe.forEach(({ name }) => tag(name, true))}>
         <MultiSelectField label={t('tags')} values={values} options={optionsOf(shelf.tags)} onChange={change} onCreate={(name) => tag(name, true)} />
       </Proposed>
       <Property label={t('pages')}><Text>{String(row.pages)}</Text></Property>

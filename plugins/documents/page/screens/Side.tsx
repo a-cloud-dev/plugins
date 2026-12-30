@@ -8,7 +8,7 @@ import { addressOf, isSame, NOTHING } from './wanted.ts'
 
 type Asking = { path: `/folders/${string}` | `/views/${string}` | `/rules/${string}`; title: string; text: string; label: string }
 
-export function Side({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsing: Browsing; uploads: Uploads; onAdd: () => void }) {
+export function Side({ shelf, browsing, uploads, isChecking, onAdd }: { shelf: Shelf; browsing: Browsing; uploads: Uploads; isChecking: boolean; onAdd: () => void }) {
   const t = useT()
   const { fill } = useFormat()
   const { wanted, state, folders, views } = shelf
@@ -23,7 +23,7 @@ export function Side({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsi
   }
   return (
     <>
-      <NavAction
+      {isChecking ? null : <NavAction
         label={t('add')}
         icon="plus"
         items={[
@@ -33,7 +33,7 @@ export function Side({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsi
         ]}
         onChoose={(id) => (id === 'folder' ? onAdd() : uploads.ask())}
         onFile={({ files }) => uploads.take(files)}
-      />
+      />}
       <NavSection>
         <NavItem label={t('all')} icon="folder" count={state.all} {...entry(NOTHING)} />
         {state.open > 0 ? <NavItem label={t('open.proposals')} icon="check" count={state.open} {...entry({ ...NOTHING, show: 'open' })} /> : null}

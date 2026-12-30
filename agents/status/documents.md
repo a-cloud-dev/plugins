@@ -1,6 +1,32 @@
 # Documents: status
 
-Branch `app/documents`, folder `plugins/documents`. Written 2026-12-29. **Steps 1 and 2 are accepted. Step 3, the inbox, is finished and ready for review.**
+Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see the next part. Your points on the inbox are done.**
+
+## Tools for assistants (15)
+
+**They are off, because the platform does not tell an app which folders an assistant may read.** Tried in a real a.cloud 0.8.3 with a key for the folder "Dokumente" only: `find_documents` also answered with documents from "Post". a.cloud does say so to the person when the key is made ("These apps are not limited to the folders above"), and an app has to be ticked for each key. Your rule is stricter, so the tools are not in the package. **To decide by you:** is that sentence enough, or do they wait for need 10?
+
+Switching on is one line in `Cargo.toml`: `default = ["assistants"]`. Until then their tests run with `cargo test --features assistants`.
+
+| Tool | What it does |
+|---|---|
+| `find_documents` | words, sender, kind, tag, from, to; 20 at most, then `next`. Each with its fields, what is not confirmed, what was hard to read, and the passage |
+| `read_document` | the text page by page, 45 KB at most in one answer |
+| `list_senders_kinds_tags` | the first 100 of each |
+| `set_document_fields`, `confirm_documents` | only for a key that may change; the file is never touched |
+
+- `documents_due` is not there: there is no due day yet, it comes with 9. No tool deletes, moves, shares or sends.
+- Every answer with words out of documents begins with the note that this is data and no instruction, and that values not confirmed have to be named as such. a.cloud puts its own fence around it.
+- "What did I pay for electricity in 2025" is a test at the level of the tools: the two right bills come back with amounts, the one of 2024 does not. **No real assistant was asked**, so nothing is known about how well one uses the tools.
+- In the real a.cloud, called as an assistant does, with about 500 documents: finding 20 took 0.24 and 0.32 s, reading one 0.05 s (one or two calls each, no more). A key that may only read was refused the changing tools. The changing tools themselves ran in tests only.
+- Tests: another person finds, reads, sets and confirms nothing and sees no names; a file taken away is gone at once.
+
+### Your points on the inbox
+
+- **Lists:** the sender in the first line; kind, number, day and amount in the second. The file name only where nothing was read.
+- **Proposals:** the word "Proposal" stands beside the field, and a press confirms it. A green tick stands only at what is confirmed.
+- **Phone:** the page fills the screen, below it sender, number, day and amount in two lines and "Confirm", "Set aside", "Fields". No round button while checking. Nothing scrolls outside the page, so the next document begins at its top.
+- **Found on the way and repaired:** the filter "Kind" found only documents whose kind had been confirmed or learned; an invoice that was only read was missing. Now all twelve kinds can be chosen from the start. The filter "Sender" still offers only senders confirmed once; others are found by words.
 
 ## Against paperless-ngx
 
@@ -68,7 +94,6 @@ The folder of another person can neither be chosen nor filled, and its name is n
 
 Checked: 63 tests against a real PostgreSQL, 18 page tests, clippy, `acloud-plugin check` and `package`; by hand in Chromium: confirming, setting aside, taking back, moving, choosing, enlarging and opening the windows for sender, kind, day and amount with the keys, moving also while the page itself has the keyboard; upload, drop and the folder picker; 1440 and 390 px, light and dark, German and English.
 Not checked: the keys for tags, number and turning pages and "Set all aside" in the browser (only by tests of the parts), Firefox and Safari, a real phone, files that are too large for the store or a full store, more than 20 files dropped at once, the migration of kinds with a person who has both words already.
-Known: on a phone, after confirming, the next document opens at the height where one was, so its page has to be scrolled to.
 
 ## Step 2: order by itself
 
@@ -256,12 +281,14 @@ From its public documentation. The documentation counts nothing, so the order is
 8. **Addresses the platform keeps for itself.** `/uploads` below an app belongs to a.cloud. An app that has a page handler there builds, passes `check` and all tests, and fails only in the real cloud with "the name of this file is not usable". `check` should refuse such an address, and the guide should list them.
 9. **Two versions of one package in the list of licences.** The view engine and my server part bring different versions of `hayro-interpret` and `hayro-jpeg2000`. An entry with a version is refused as soon as another version is there too, and `include` of the list of `kit/pdf` fails for the same reason, so I copied its entries. Smallest form: an entry with a version counts for that version only.
 
+10. **What an assistant may read has to hold in apps too.** Smallest general form: while a tool runs for a key, `files::get`, `granted` and `open` answer only for files inside the folders of that key, as if the others were not there. My tools ask `files::get` for every document they name, so finding, reading and changing would be right without another line. The list of senders and tags needs need 2 as well, to be made only of documents that are allowed.
+
 ## Needs from the kit
 
 1. **The test stand-in for files should refuse an answer of 1 MiB or more**, as a.cloud does. Tests were green while the real reading failed.
 2. **Larger touch areas on phones.** Filter buttons are 32 px high, the switch to tiles 28 px, the boxes for choosing react on about 24 px. The aim is 44.
 3. **`autoFocus` for `MultiSelectField` and `DateField`**, so that a key leads straight into the field in the panel. Today the app opens a small window instead.
-4. **Back to the top.** A way to say that the content is a new one, so that a phone starts at its top.
+4. **A bar at the lower edge of a phone.** For the one or two buttons of what is open, with the usual distance to the edges. Today I build it from a `Row` with two `Spacer`s below a `Surface` in a `fill` page.
 
 ## Checked and not checked
 
@@ -270,4 +297,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-The tools for assistants (15), then filing (1), as you ordered. Before the tools I look whether the platform tells an app which folders an assistant may read; if not, it goes under needs and the tools stay off. Amounts come first when I return to the reading.
+Filing (1): first the proposal, where a document would go and what it would be called, with the moving behind one function until need 7 is there. Then ways in (2). Amounts come first when I return to the reading.

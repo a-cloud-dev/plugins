@@ -25,7 +25,7 @@ const shelf = (more: Partial<Shelf> = {}): Shelf => ({
   ...more,
 })
 
-const open = (data: Shelf) => openPage({ view: 'Shelf', data })
+const open = (data: Shelf, narrow = false) => openPage({ view: 'Shelf', data, narrow })
 
 afterEach(() => void vi.useRealTimers())
 
@@ -34,6 +34,17 @@ test('without a folder the page says what to do', async () => {
 
   expect(page.all('List')).toHaveLength(0)
   expect(page.find('Empty').props.title).toBe('Find every PDF by the words in it')
+  page.close()
+})
+
+test('a kind nobody has confirmed yet can be looked for', async () => {
+  const page = await open(shelf())
+
+  const options = page.find('Select', 'Kind').props.options
+  const invoice = options.find(({ label }) => label === 'Invoice')
+  await page.fire(page.find('Select', 'Kind'), 'change', invoice?.value ?? '')
+
+  expect(page.visits.at(-1)).toMatchObject({ path: '/', data: { class: 'invoice' } })
   page.close()
 })
 
@@ -88,7 +99,7 @@ const PROPOSED = { ...ABOUT, amount: 12_990, currency: 'EUR', number: 'R-7', nam
 test('what was read names the document and stays a proposal', async () => {
   const page = await open(shelf({ rows: [row(1, { about: PROPOSED })] }))
 
-  expect(page.find('ListItem').props).toMatchObject({ title: 'Seaside Power, Invoice R-7', description: '€129.90 · Letter 1.pdf' })
+  expect(page.find('ListItem').props).toMatchObject({ title: 'Seaside Power', description: 'Invoice R-7 · €129.90' })
   expect(page.find('ListItem').props.trailing).toContainEqual({ kind: 'chip', label: 'Proposal', signal: 'indigo' })
   page.close()
 })
@@ -108,9 +119,12 @@ test('one field is confirmed by itself', async () => {
   const page = await open(shelf({ rows: [row(1, { about: PROPOSED })] }))
 
   await page.fire(page.find('ListItem'), 'press', null)
-  await page.fire(page.find('IconButton', 'Sender: Confirm'), 'press', null)
+  expect(page.all('Icon').map(({ props }) => props.label)).toEqual(['Confirmed'])
+  const chip = page.all('ToggleChip').findLast(({ props }) => props.label === 'Proposal')
+  if (!chip) throw new Error('no proposal')
+  await page.fire(chip, 'change', true)
 
-  expect(page.visits.findLast(({ method }) => method === 'post')).toMatchObject({ path: '/fields', data: { ids: [1], fields: { sender: 'Seaside Power' } } })
+  expect(page.visits.findLast(({ method }) => method === 'post')).toMatchObject({ path: '/fields', data: { ids: [1] } })
   page.close()
 })
 
@@ -209,6 +223,22 @@ test('a letter leads to a field, and a built-in kind has the word of the reader'
   await page.fire(page.find('CommandPicker'), 'choose', '8')
 
   expect(page.visits.at(-1)).toMatchObject({ path: '/fields', data: { ids: [1], fields: { kind: 'Reminder' } } })
+  page.close()
+})
+
+test('a phone shows the page alone with a bar below it to confirm', async () => {
+  const page = await open(inbox(), true)
+
+  expect(page.all('NavAction')).toHaveLength(1)
+  await page.fire(page.all('ListItem').find(({ props }) => props.id === '1') ?? page.find('ListItem'), 'press', null)
+  expect(page.all('NavAction')).toHaveLength(0)
+  expect(page.all('SidePanel')).toHaveLength(0)
+  const texts = page.all('Text').map(({ children }) => children.join(''))
+  expect(texts.some((text) => text.startsWith('Invoice R-7 · ') && text.endsWith(' · €129.90')), texts.join(' | ')).toBe(true)
+  await page.fire(page.find('Button', 'Confirm'), 'press', null)
+
+  expect(page.visits.at(-1)).toMatchObject({ path: '/confirmed', data: { ids: [1] } })
+  expect(paperOf(page)).toMatchObject({ data: { file: 'paper-2' } })
   page.close()
 })
 

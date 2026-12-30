@@ -44,13 +44,19 @@ export function useFields({ senders, kinds }: Pick<Shelf, 'senders' | 'kinds'>) 
   const { fill } = useFormat()
   const senderOf = ({ sender, about }: Row) => nameOf(senders, sender) || (about.named ?? '')
   const kindOf = ({ kind, about }: Row) => nameOf(kinds, kind) || (about.class ? t(`class.${about.class}`) : '')
+  const thingOf = (row: Row) => [kindOf(row), row.about.number ?? ''].filter(Boolean).join(' ')
   const titleOf = (row: Row): string => {
-    const thing = [kindOf(row), row.about.number ?? ''].filter(Boolean).join(' ')
+    const thing = thingOf(row)
     const sender = senderOf(row)
     if (sender && thing) return fill('title', { sender, thing })
     return sender || (kindOf(row) ? thing : '') || row.name
   }
-  return { senderOf, kindOf, titleOf }
+  const linesOf = (row: Row): [string, string] => {
+    const sender = senderOf(row)
+    const thing = kindOf(row) || sender ? thingOf(row) : ''
+    return sender ? [sender, thing] : [thing || row.name, '']
+  }
+  return { senderOf, kindOf, titleOf, linesOf }
 }
 
 export const isProposed = ({ about }: Row, field: Field): boolean => about.proposed.includes(field)
