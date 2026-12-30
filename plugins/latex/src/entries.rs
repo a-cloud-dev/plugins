@@ -246,8 +246,8 @@ fn still_fits(project: Id) -> Result<()> {
     may_hold(count.try_into()?, texts.try_into()?, names.try_into()?)
 }
 
-pub fn fits(blob: &Blob) -> Result<()> {
-    if blob.size <= MOST_FILE {
+pub fn fits(size: u64) -> Result<()> {
+    if size <= MOST_FILE {
         return Ok(());
     }
     Err(refuse(
@@ -257,7 +257,7 @@ pub fn fits(blob: &Blob) -> Result<()> {
 }
 
 pub fn holding(name: &str, blob: Blob, room: &mut i64) -> Result<Holds> {
-    fits(&blob)?;
+    fits(blob.size)?;
     let size = i64::try_from(blob.size)?;
     let is_small = blob.size <= MOST_TEXT as u64 && size <= *room;
     if is_small

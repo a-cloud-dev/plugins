@@ -35,6 +35,7 @@ pub fn link(project: &Project, folder: &str, file: &str) -> Result<bool> {
     let Some(entry) = found(file)?.filter(|entry| is_for(&entry.name)) else {
         return Ok(false);
     };
+    entries::fits(entry.size)?;
     let path = paths::clean(&paths::inside(folder, &entry.name))?;
     let held = entries::of(project.id)?;
     let count = held.iter().filter(|item| item.kind == KIND).count();

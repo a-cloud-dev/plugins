@@ -42,7 +42,7 @@ pub fn name_of(file: &str) -> Result<String> {
 
 pub fn copied(file: &str) -> Result<Blob> {
     let blob = opened(file)?;
-    entries::fits(&blob)?;
+    entries::fits(blob.size)?;
     let mut copy = blobs::create(&blob.name, &blob.media_type)?;
     let mut at = 0;
     while at < blob.size {
