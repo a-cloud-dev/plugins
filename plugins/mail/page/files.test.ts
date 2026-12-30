@@ -7,7 +7,7 @@ const holding = (files: object[]) => ({ open: { ...open, with_files: true, messa
 const saved = (visit: Visit): Reply => {
   if (visit.path !== '/keep') return {}
   const { files } = visit.data as { files: number[] }
-  return { value: { count: Math.max(files.length, 1), name: 'Boat keys.eml', folder: 'Trips', way: 'https://cloud.example.org/files/folders/8' } }
+  return { value: { count: Math.max(files.length, 1), failed: [], name: 'Boat keys.eml', folder: 'Trips', way: 'https://cloud.example.org/files/folders/8' } }
 }
 type Opened = Awaited<ReturnType<typeof mail>>
 const kept = (page: Opened) => found(page.visits, '/keep').map((visit) => visit.data)
@@ -42,6 +42,13 @@ test('what could not be saved is said', async () => {
   const page = await mail(holding(Array.from({ length: 30 }, (_, at) => file(at))), answer, 'en', { keptIn: '8' })
   await page.press(page.find('Button', 'Save all to Files'))
   expect(page.find('Notice').props.text).toContain('Only 20 of 30 files')
+})
+
+test('a file that could not be saved is named', async () => {
+  const answer = (visit: Visit): Reply => (visit.path === '/keep' ? { value: { count: 1, failed: ['0.txt'], name: '1.txt', folder: 'Trips', way: '' } } : {})
+  const page = await mail(holding([file(0), file(1)]), answer, 'en', { keptIn: '8' })
+  await page.press(page.find('Button', 'Save all to Files'))
+  expect(page.find('Notice').props.text).toBe('Only 1 of 2 files could be saved. They are in “Trips”. Missing: 0.txt')
 })
 
 test('a folder that is gone is asked for anew', async () => {

@@ -147,3 +147,85 @@ fn an_address_without_a_lock_is_not_linked() {
         .add_file(Some(&folder), "plan.txt", b"May");
     assert_eq!(post.ask("/files/chosen", json!({"id": file}))["way"], "");
 }
+
+#[test]
+fn long_and_refused_names_are_made_to_fit_and_one_name_can_come_often() {
+    let mut post = Post::start();
+    let folder = folder(&mut post);
+    let long = format!("{}.pdf", "\u{8239}".repeat(100));
+    let files: [super::kit::File<'_>; 4] = [
+        ("one.txt", "text/plain", b"1"),
+        ("a.part", "text/plain", b"2"),
+        (&long, "application/pdf", b"3"),
+        ("\u{200e}two\u{200f}.txt", "text/plain", b"4"),
+    ];
+    let id = post.arrive_with("lena@example.com", "Boat", "See", &files);
+    for _ in 0..2 {
+        let input = json!({"message": id, "files": [0, 1, 2, 3], "folder": folder});
+        let kept = post.ask("/keep", input);
+        assert_eq!((&kept["count"], &kept["failed"]), (&json!(4), &json!([])));
+    }
+    let names: Vec<String> = inside(&mut post, &folder)
+        .into_iter()
+        .map(|one| one.0)
+        .collect();
+    assert!(names.iter().all(|name| name.len() <= 250));
+    for name in [
+        "a.part_",
+        "a (2).part_",
+        "one (2).txt",
+        "two.txt",
+        "two (2).txt",
+    ] {
+        assert!(names.contains(&name.to_owned()), "{name} in {names:?}");
+    }
+    let long = names.iter().filter(|name| name.starts_with('\u{8239}'));
+    assert!(long.clone().all(|name| name.ends_with(".pdf")));
+    assert_eq!(long.filter(|name| name.ends_with(" (2).pdf")).count(), 1);
+
+    let same: Vec<super::kit::File<'_>> = vec![("map.txt", "text/plain", b"5"); 25];
+    let id = post.arrive_with("lena@example.com", "Maps", "See", &same);
+    for some in [(0..20).collect::<Vec<u32>>(), (20..25).collect()] {
+        let count = some.len();
+        let input = json!({"message": id, "files": some, "folder": folder});
+        assert_eq!(post.ask("/keep", input)["count"], count);
+    }
+    let maps = inside(&mut post, &folder);
+    let maps = maps.iter().filter(|(name, _)| name.starts_with("map"));
+    assert_eq!(maps.filter(|(name, _)| name.ends_with(").txt")).count(), 24);
+}
+
+#[test]
+fn a_file_that_cannot_be_saved_is_named_and_the_others_are_there() {
+    let mut post = Post::start();
+    let folder = folder(&mut post);
+    let id = post.arrive_with("lena@example.com", "Boat", "See", &FILES);
+    let input = json!({"message": id, "files": [0, 9, 2], "folder": folder});
+    let kept = post.ask("/keep", input);
+    assert_eq!(
+        (&kept["count"], &kept["failed"]),
+        (&json!(2), &json!(["10"]))
+    );
+    assert_eq!(inside(&mut post, &folder).len(), 2);
+}
+
+#[test]
+fn a_sent_mail_is_saved_without_its_hidden_receivers() {
+    let mut post = Post::start();
+    let folder = folder(&mut post);
+    let mut mail = letter("k", "lena@example.com", "Boat", "In the shed");
+    mail["bcc"] = json!([{"name": "", "address": "mia@example.net"}]);
+    post.ask("/send", mail);
+    post.deliver_all();
+    let id = newest(&mut post);
+    post.ask("/keep", whole(&id, &folder));
+    let found = inside(&mut post, &folder);
+    assert!(found[0].1.contains("In the shed"));
+    assert!(!found[0].1.contains("mia@"), "{}", found[0].1);
+}
+
+fn newest(post: &mut Post) -> String {
+    let newest = || acloud::db::statement("SELECT max(id) FROM letter").one::<(i64,)>();
+    let (id,) = post.app.run(newest).unwrap().unwrap();
+    id.to_string()
+}

@@ -1,20 +1,24 @@
-use std::io::BufRead;
-
 use acloud::ErrorKind;
-use acloud::blobs::{self, Blob};
+use acloud::blobs::Blob;
 use acloud::files::{self, Entry};
 use acloud::prelude::*;
 
 use crate::language::refuse;
 use crate::mailbox;
+use crate::mime;
+use crate::office;
 
 const AT_ONCE: usize = 20;
 const NAMES_TRIED: u32 = 20;
 const LONGEST_NAME: usize = 120;
+const MOST_BYTES: usize = 250;
+const ROOM_FOR_A_NUMBER: usize = 12;
+const REFUSED: [&str; 2] = [".part", ".filepart"];
 
 #[data]
 pub struct KeptFiles {
     pub count: usize,
+    pub failed: Vec<String>,
     pub name: String,
     pub folder: String,
     pub way: String,
@@ -74,40 +78,42 @@ fn title(subject: &str) -> String {
     }
 }
 
-fn whole(message: &str) -> Result<Blob> {
+fn whole(message: &str) -> Result<(String, Blob)> {
     let subject = mailbox::letter(message)?.head.subject;
-    let source = mailbox::source(message)?;
-    let mut reader = source.reader();
-    let mut copy = blobs::create(&title(&subject), "message/rfc822")?;
-    loop {
-        let part = reader.fill_buf()?;
-        let length = part.len();
-        if length == 0 {
-            return copy.finish();
-        }
-        copy.write(part)?;
-        reader.consume(length);
-    }
+    let open = match office::shared(mailbox::source(message)?) {
+        Err(error) if error.kind() == ErrorKind::Invalid => mailbox::source(message)?,
+        open => open?,
+    };
+    Ok((title(&subject), open))
 }
 
-fn numbered(name: &str, number: u32) -> String {
-    match name.rsplit_once('.') {
-        Some((stem, end)) if !stem.is_empty() => format!("{stem} ({number}).{end}"),
-        _ => format!("{name} ({number})"),
-    }
+fn parts(name: &str) -> (String, String) {
+    let lower = name.to_lowercase();
+    let name = match REFUSED.iter().any(|end| lower.ends_with(end)) {
+        true => format!("{name}_"),
+        false => name.to_owned(),
+    };
+    let (stem, end) = mime::fitting(&name, MOST_BYTES - ROOM_FOR_A_NUMBER);
+    (stem.to_owned(), end.to_owned())
 }
 
-fn put(folder: &Entry, file: &Blob) -> Result<Entry> {
-    let mut free = file.name.clone();
+fn put(folder: &Entry, name: &str, file: &Blob) -> Result<Entry> {
+    let (stem, end) = parts(name);
+    let mut free = format!("{stem}{end}");
     for number in 2..=NAMES_TRIED {
         match files::create(&folder.id, &free, file) {
             Err(error) if error.kind() == ErrorKind::Conflict => {
-                free = numbered(&file.name, number);
+                free = format!("{stem} ({number}){end}");
             }
             made => return made,
         }
     }
-    files::create(&folder.id, &free, file)
+    let chance = Uuid::random().to_string();
+    files::create(
+        &folder.id,
+        &format!("{stem} ({}){end}", mime::cut(&chance, 8)),
+        file,
+    )
 }
 
 fn no_folder() -> Error {
@@ -125,22 +131,26 @@ fn usable(folder: &str) -> Result<Entry> {
     }
 }
 
-fn all(message: &str, wanted: &[u32], into: &Entry) -> Result<Vec<Entry>> {
-    if wanted.is_empty() {
-        return Ok(vec![put(into, &whole(message)?)?]);
-    }
-    let mut made = Vec::new();
+fn each(message: &str, wanted: &[u32], into: &Entry) -> Result<(Vec<Entry>, Vec<String>)> {
+    let known = mailbox::letter(message)?.parts;
+    let (mut made, mut failed, mut first) = (Vec::new(), Vec::new(), None);
     for index in wanted {
-        match mailbox::part(message, *index).and_then(|file| put(into, &file)) {
+        let file = mailbox::part(message, *index);
+        match file.and_then(|file| put(into, &file.name, &file)) {
             Ok(entry) => made.push(entry),
-            Err(error) if made.is_empty() => return Err(error),
             Err(error) => {
-                acloud::log::warn!("only {} files were saved: {error}", made.len());
-                break;
+                acloud::log::warn!("a file of a mail was not saved: {error}");
+                let name = known.iter().find(|part| part.index == *index);
+                let name = name.map(|part| part.name.clone());
+                failed.push(name.unwrap_or_else(|| (index + 1).to_string()));
+                first.get_or_insert(error);
             }
         }
     }
-    Ok(made)
+    match first {
+        Some(error) if made.is_empty() => Err(error),
+        _ => Ok((made, failed)),
+    }
 }
 
 pub fn keep(message: &str, wanted: &[u32], folder: &str) -> Result<KeptFiles> {
@@ -148,10 +158,17 @@ pub fn keep(message: &str, wanted: &[u32], folder: &str) -> Result<KeptFiles> {
         return Err(Error::invalid("too many files at once"));
     }
     let into = usable(folder)?;
-    let made = all(message, wanted, &into)?;
+    let (made, failed) = match wanted {
+        [] => {
+            let (name, mail) = whole(message)?;
+            (vec![put(&into, &name, &mail)?], Vec::new())
+        }
+        _ => each(message, wanted, &into)?,
+    };
     let first = made.first().ok_or_else(Error::not_found)?;
     Ok(KeptFiles {
         count: made.len(),
+        failed,
         name: first.name.clone(),
         way: way(if made.len() == 1 { first } else { &into })?,
         folder: into.name,
