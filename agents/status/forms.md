@@ -4,7 +4,7 @@ Branch `app/forms`, folder `plugins/forms`. Order: `agents/forms.md` on `lead/br
 
 ## State
 
-Design written, building step 1.
+All seven steps of the order are built and can be read and tested. The rest is named under "Left open" and "Not checked".
 
 ## What people do most, in order
 
@@ -103,7 +103,7 @@ The person who ordered the app asks for three things. They are part of the plan 
 | What | Where it comes | How |
 |---|---|---|
 | The form looks like a web page of its own | step 2 | the page for answering has no side list: picture on top, logo, colour, words of welcome, page of thanks |
-| Make it beautiful | step 1 | ready designs to choose from, each a colour and a layout, seen in the preview at once |
+| Make it beautiful | done | eight ready pictures drawn for this app, one press puts one on the form, undo takes it back; own picture, logo and colour |
 | A brand for everybody | done | a brand is a thing of its own: name, logo, colour, picture, closing line. It is shared with platform rights, can be the standard for new forms, and a change reaches every form that uses it |
 | Forms inside and outside | step 2 inside, outside with the public pages of the core | "who answers" is one choice, kept in `src/visitor.rs`. Nothing for outside is shown before it works |
 
@@ -121,16 +121,66 @@ The person who ordered the app asks for three things. They are part of the plan 
 
 **Proposal where nothing was decided:** everybody may make a brand and share it; only administrators make one the standard for the whole cloud.
 
-## State on 30 December, evening
+- What: the list "one choice" as round buttons, a grid question, and stars or a scale to press. Where: page for answering, built from lists and choices until then. Other app: contacts, projects (surveys in a meeting).
+- What: buttons, fields and rows of at least 44 px on a phone. Where: every page at 390 px, measured heights are 28 to 36 px. If a larger area takes the finger already, this falls away. Other app: all.
+
+**Two more needs from the core**
+
+- Pictures on tiles without a drawing area. `{ kind: 'picture', asset }` in a list needs files in `surface/assets/`, but they are only packed when the app also has a surface script; without one the picture answers 404. Smallest form: pack `surface/assets/` whenever it is there. Also for: every app with templates. Until then the designs and templates show a coloured sign.
+- An entry in the search that one of two things opens. A form has an entry for its makers and one for those who fill it in, so a maker finds an open form twice.
+
+## State on 30 December, night
 
 | Step | State |
-|---|---|
-| 1 Make a form | all 16 kinds of parts, checks, moving, copying, undo and redo, saving by itself, six templates, colour, picture and logo on top, preview. Missing: README, listing, pictures, the commit that registers the app |
-| 2 Answer it | a page of its own with picture and logo, progress, draft, sending, page of thanks, names or no names, one answer each, open from and until, closed after N, places per choice, files, link, people and groups. Missing: changing one's own answer, the list "To fill in" |
-| 3 Answers | done but for two points: live summary with charts, one by one, filter by an answer, delete one, Excel and CSV as a download or into a folder of Files (the place is remembered), a table in Files that stays the same file, files people sent beside it, notices each time or once a day. Missing: the filter does not reach the saved table; the table is brought up to date when the answers are opened, not at the moment of the answer (needs the core, below) |
-| 4 to 7, brands | branches, conditions, texts from earlier answers and places work already. Quiz marks, values from the link, reminders, approval, search and assistants are not begun |
-| Brands | a page of their own: name, logo, colour, picture, last line. Shared with people, groups or everybody. An administrator can make one the start of all new forms. A change reaches every form that uses it. What a form sets itself wins over the brand. Missing: ready designs, picture taken from Files |
+| --- | --- |
+| 1 Make a form | done: 16 kinds of parts, checks, moving, copying, undo and redo, saving by itself, five templates and the empty form, eight designs, preview, a word to the maker when there are answers already. README, sources, page in the store. The commit that names the app is `63f54c55` |
+| 2 Answer it | done: page of its own, progress, draft, names or not, one answer each, open from and until, closed after N, change one's own answer while the form is open, page "For me" with forms to fill in, requests to decide and own answers |
+| 3 Answers | done: charts, one by one, filter, delete, Excel and CSV, table in Files, files beside it, notices |
+| 4 Branches and more | done: sections by answer, show only if, answers in later texts, places per choice, quiz with points, right answers, words for right and wrong, points by hand, values from the link (the preview makes such a link) |
+| 5 Together | done: rights to view, edit and see answers apart, people and groups, reminder once a day, "x of y have answered" |
+| 6 Approval | done: up to ten named people, all must agree, one no ends it, asking back and replying, the asker sees state and course |
+| 7 Suite | done: forms in the search, four tools for assistants that only read, handing over when a person leaves |
 
-Checked: 40 tests of the server on real PostgreSQL, four answers at the same moment for one place among them, 78 tests of the page, looked at in a running a.cloud at 1440 px light and 390 px light and dark, in English. A registration with 12 questions and 200 made-up answers is added up and exported in a test, and LibreOffice reads the Excel file with all 200 rows. The summary reads every answer in steps of 200, up to 20,000. **Not checked:** the time this takes with many answers, German on the screen, dragging with the mouse, a screen reader, the full `./build.sh test forms`.
+**Without names, each with a test:** no person and no time at an answer, order mixed, file names and senders not kept, table in mixed order, "x of y" only from five answers on and only with one answer each, no reminder, notice once a day from five new answers on. The maker is told how many were reminded, never who.
 
-Found and mended: opening, closing and the rules in the settings were saved but answered in a way the page took for an error. The tests of the server now ask for the right answer.
+### Decided by me, please look
+
+- Nobody decides on their own request while others are named.
+- If somebody who decides leaves the cloud, the others go on; if nobody is left, the owner of the form decides.
+- Changing an answer clears points given by hand and starts the approval again. A decided answer cannot be changed.
+- Without names nobody can change an answer: finding it again would need a trace of the person.
+- Forms of a person who leaves go to whom the administrator chose. With nobody chosen, what others may fill in stays and waits for the administrators.
+- `.github/release.py` and `.github/workflows/plugins.yml` also list the apps. They are outside my folders, so I left them: Forms is missing there.
+
+### Left open
+
+- Forms for people without an account: wait for the public pages of the core. `src/visitor.rs` is the one place.
+- The table in Files is brought up to date when somebody opens the answers, not at the moment of an answer (needs the core, above). A filter does not reach the saved table.
+- A picture on top can be uploaded but not yet taken from Files.
+- The list "For me" shows the newest 100 of each kind.
+- Logs of the server outside this app may still show who called the address of a form without names. The app cannot change that.
+
+### Checked
+
+- `./build.sh test forms` from beginning to end, without a fault: 61 tests of the server on real PostgreSQL, four answers at the same moment for one place among them, 80 tests of the page, Clippy, `acloud-plugin check`. The package is 1.0 MB.
+- In a running a.cloud: a registration with 12 questions, 200 made-up answers sent eight at a time (about 4 seconds for all, on the machine of this session), read as a summary and one by one.
+- Looked at: start, editor, filling in, answers, one by one, settings, "For me" at 1440 px light in German and dark in English, at 390 px light in English and dark in German. Nothing wider than the screen.
+- By hand: moving a question with the mouse and loading again, a design, quiz with points, approval up to the page to decide, filling in by a link, changing one's own answer.
+
+### Not checked
+
+- A screen reader, and the whole way with the keyboard alone.
+- Real phones; 390 px is a browser window with touch.
+- Several real people at the same time in the browser: the running cloud had one account. Rights, approval by others and reminders are checked by the tests of the server only.
+- A filled brand at 390 px.
+- Time with thousands of answers. The summary reads them in steps of 200, so 20,000 answers (the most it adds up) are 100 queries for the answers.
+- How long a person needs to make the form with 12 questions; mine was made by a script.
+- Assistants with a real assistant; the tools are called by tests.
+
+### Pictures, made-up content
+
+![Editor, German, light, 1440](../../plugins/forms/assets/make.webp)
+![Form, English, dark, 1440](../../plugins/forms/assets/fill.webp)
+![Answers, English, dark, 1440](../../plugins/forms/assets/answers.webp)
+![Start, German, light, 1440](../../plugins/forms/assets/start.webp)
+![Four pages at 390, both languages, light and dark](../../plugins/forms/assets/phone.webp)
