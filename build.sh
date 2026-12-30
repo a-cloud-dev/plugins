@@ -2,7 +2,7 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")" && pwd)
-apps=(calendar chat contacts mail office pdf projects wiki)
+apps=(calendar chat contacts forms mail office pdf projects wiki)
 coming=(latex)
 sdk=$root/.sdk
 source_of_sdk=https://github.com/a-cloud-dev/sdk.git

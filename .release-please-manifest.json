@@ -2,6 +2,7 @@
   "plugins/calendar": "3.10.0",
   "plugins/chat": "0.3.8",
   "plugins/contacts": "0.3.8",
+  "plugins/forms": "0.1.0",
   "plugins/mail": "0.8.12",
   "plugins/office": "0.5.6",
   "plugins/pdf": "0.3.3",

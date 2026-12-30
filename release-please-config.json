@@ -37,6 +37,12 @@
       "changelog-path": "CHANGELOG.md",
       "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
     },
+    "plugins/forms": {
+      "release-type": "simple",
+      "component": "forms",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
     "plugins/mail": {
       "release-type": "simple",
       "component": "mail",
