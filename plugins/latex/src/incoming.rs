@@ -135,8 +135,8 @@ fn listed(archive: &ZipArchive<Disk>) -> Result<(Vec<Packed>, usize)> {
         size += entry.uncompressed_size_hint();
         if found.len() >= MOST_ENTRIES || size > MOST_UNPACKED {
             return Err(refuse(
-                "This zip file is too large: at most 4,000 files and 512 MB unpacked",
-                "Diese Zip-Datei ist zu groß: höchstens 4.000 Dateien und 512 MB entpackt",
+                "This zip file is too large: at most 2,000 files and 512 MB unpacked",
+                "Diese Zip-Datei ist zu groß: höchstens 2.000 Dateien und 512 MB entpackt",
             ));
         }
         found.push(Packed {

@@ -9,7 +9,8 @@ use crate::long::{self, Place};
 use crate::tables::{Entry, Kept, NewEntry, Project};
 use crate::{history, paths, remarks, tidying};
 
-pub const MOST_ENTRIES: usize = 4000;
+pub const MOST_ENTRIES: usize = 2000;
+const MOST_NAMES: usize = 200_000;
 pub const MOST_TEXT: usize = 2 * 1024 * 1024;
 pub const MOST_TEXTS: i64 = 6 * 1024 * 1024;
 const MOST_FILE: u64 = 64 * 1024 * 1024;
@@ -154,7 +155,8 @@ pub fn put_all(project: Id, wanted: Vec<(String, Holds)>) -> Result<()> {
             rows.push(row);
         }
     }
-    if rows.len() > MOST_ENTRIES {
+    let names: usize = rows.iter().map(|row| row.path.len()).sum();
+    if rows.len() > MOST_ENTRIES || names > MOST_NAMES {
         return Err(too_many());
     }
     while !rows.is_empty() {
@@ -170,8 +172,8 @@ pub fn put_all(project: Id, wanted: Vec<(String, Holds)>) -> Result<()> {
 
 fn too_many() -> Error {
     refuse(
-        "A project holds at most 4,000 files",
-        "Ein Projekt fasst höchstens 4.000 Dateien",
+        "A project holds at most 2,000 files",
+        "Ein Projekt fasst höchstens 2.000 Dateien",
     )
 }
 
@@ -200,22 +202,26 @@ pub fn add(project: &Project, path: &str, holds: Holds) -> Result<Item> {
     if at(project.id, &path)?.is_some() {
         return Err(taken());
     }
-    if of_count(project.id)? >= MOST_ENTRIES {
-        return Err(too_many());
-    }
     above(project.id, &path)?;
     let mut row = new(project.id, path, holds)?;
     let rest = long::split(&mut row.body);
     let made = Entry::insert(row)?;
     long::append(Place::Entry, made.id, &rest)?;
+    still_fits(project.id)?;
     get(project.id, made.id)
 }
 
-fn of_count(project: Id) -> Result<usize> {
-    let count: Option<(i64,)> = statement("SELECT count(*) FROM entry WHERE project = $1")
-        .bind(project)
-        .one()?;
-    Ok(usize::try_from(count.map_or(0, |(count,)| count))?)
+fn still_fits(project: Id) -> Result<()> {
+    let held: Option<(i64, i64)> = statement(
+        "SELECT count(*), coalesce(sum(octet_length(path)), 0)::bigint FROM entry WHERE project = $1",
+    )
+    .bind(project)
+    .one()?;
+    let (count, names) = held.unwrap_or_default();
+    if usize::try_from(count)? > MOST_ENTRIES || usize::try_from(names)? > MOST_NAMES {
+        return Err(too_many());
+    }
+    Ok(())
 }
 
 pub fn fits(blob: &Blob) -> Result<()> {
@@ -282,6 +288,7 @@ pub fn rename(project: &Project, id: Id, to: &str) -> Result<()> {
     .bind(to.clone())
     .bind(Timestamp::now())
     .execute()?;
+    still_fits(project.id)?;
     follow(project, &entry.path, &to)
 }
 
