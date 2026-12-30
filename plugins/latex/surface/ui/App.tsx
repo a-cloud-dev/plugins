@@ -12,6 +12,7 @@ import { Divider } from './Divider.tsx'
 import { Filing } from './filing.ts'
 import { Finder } from './Finder.tsx'
 import { History, type Looked } from './History.tsx'
+import { Pasting } from './pasting.ts'
 import { Outline } from './Outline.tsx'
 import { Problems, type Shown } from './Problems.tsx'
 import { Remarks } from './Remarks.tsx'
@@ -67,6 +68,7 @@ export function App() {
   const around = useAround()
   const { work, runner } = around
   const filing = useMemo(() => new Filing(around), [around])
+  const pasting = useMemo(() => new Pasting(around, filing), [around, filing])
   const tools = useMemo(() => new Tools(around), [around])
   const [side, setSide] = useState<Side>('files')
   const [pane, setPane] = useState<Pane>('text')
@@ -141,7 +143,7 @@ export function App() {
       <Divider name="--side" words={['Width of the files', 'Breite der Dateien']} start={240} least={160} />
       <div className="writing">
         {looked && side === 'past' ? <Compared looked={looked} /> : null}
-        <Editor isHidden={looked !== null && side === 'past'} />
+        <Editor isHidden={looked !== null && side === 'past'} pasting={pasting} />
         <Problems shown={shown} onShow={setShown} onOpen={toText} />
       </div>
       <Divider name="--view" words={['Width of the pages', 'Breite der Seiten']} start={0} least={240} isBehind />

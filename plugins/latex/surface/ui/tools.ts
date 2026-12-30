@@ -1,12 +1,12 @@
 import { fact, select, text as field } from '@a-cloud/ui/surface'
 import type { EditorView } from '@codemirror/view'
-import { ChangeSet } from '@codemirror/state'
 import { count, reached, sum } from '../core/counting.ts'
 import { said, type Words } from '../core/words.ts'
-import { hereIn, inLine, list, mark, onOwnLine, packageChange, pictureWords, setHeading, tableWords } from '../editor/inserting.ts'
+import { hereIn, inLine, list, mark, onOwnLine, pictureWords, setHeading, tableWords } from '../editor/inserting.ts'
 import { factsOf } from '../editor/scan.ts'
 import { intoFirst } from '../rich/gridded.ts'
 import type { Around } from './around.ts'
+import { needs } from './needing.ts'
 
 const PICTURES = /\.(png|jpe?g|pdf|eps)$/i
 const REST_MS = 120
@@ -51,16 +51,6 @@ export class Tools {
     if (id !== 'table') view.focus()
   }
 
-  private needs(name: string): void {
-    const { work } = this.around
-    const main = work.at(work.seen.get().main)
-    const doc = main && work.text(main.id)
-    if (!main || !doc) return
-    const hasIt = work.sources().some((one) => 'text' in one && /\.(tex|sty|cls)$/i.test(one.path) && packageChange(one.text.toString(), name) === null)
-    const change = hasIt ? null : packageChange(doc.toString(), name)
-    if (change) work.write(main.id, ChangeSet.of({ from: change.at, insert: change.words }, doc.length))
-  }
-
   private table(view: EditorView, value: string): void {
     const [columns = 3, rows = 3] = value.split('x').map(Number)
     const words = `${tableWords(columns || 3, rows || 3)}\n`
@@ -69,7 +59,7 @@ export class Tools {
 
   private async picture(view: EditorView): Promise<void> {
     const { work, tell } = this.around
-    const paths = work.seen.get().entries.flatMap(({ path, kind }) => (kind === 'file' && PICTURES.test(path) ? [path] : []))
+    const paths = work.seen.get().entries.flatMap(({ path, blob }) => (blob && PICTURES.test(path) ? [path] : []))
     if (paths.length === 0) return tell(this.say(['There is no picture in this project yet. Bring one into the files first.', 'In diesem Projekt liegt noch kein Bild. Hol zuerst eines in die Dateien.']))
     const answer = await work.surface.dialog({
       title: this.say(['Insert a picture', 'Bild einfügen']),
@@ -83,7 +73,7 @@ export class Tools {
     if (!answer) return
     const { path, wide, caption } = answer.values
     onOwnLine(view, `${pictureWords(path, wide, caption.trim())}\n`)
-    this.needs('graphicx')
+    needs(work, 'graphicx')
   }
 
   private async choose(title: Words, label: Words, choices: Record<string, string>): Promise<string | null> {
@@ -118,7 +108,7 @@ export class Tools {
     const address = answer.values.address.trim().replace(/[%#]/g, '\\$&')
     const insert = answer.values.words.trim() ? `\\href{${address}}{${answer.values.words.trim()}}` : `\\url{${address}}`
     view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, userEvent: 'input' })
-    this.needs('hyperref')
+    needs(this.around.work, 'hyperref')
   }
 
   private async count(): Promise<void> {
