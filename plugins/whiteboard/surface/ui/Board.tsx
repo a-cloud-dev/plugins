@@ -7,14 +7,19 @@ import { measurer } from '../draw/measure.ts'
 import { linkOf } from '../model/check.ts'
 import { listen } from '../tools/keys.ts'
 import { more } from '../tools/menus.ts'
+import { built, isTemplate, type Template } from '../tools/templates.ts'
 import type { Session } from '../tools/session.ts'
 import { Chosen } from './Chosen.tsx'
 import { Cheers } from './Cheers.tsx'
+import { MeetingBar } from './Meeting.tsx'
 import { Notices } from './Notices.tsx'
 import { Outline } from './Outline.tsx'
 import { People } from './People.tsx'
 import { Pins } from './Pins.tsx'
+import { Search } from './Search.tsx'
+import { Showing } from './Showing.tsx'
 import { Tools } from './Tools.tsx'
+import { Votes } from './Votes.tsx'
 import { Writing } from './Writing.tsx'
 import { Zoom } from './Zoom.tsx'
 
@@ -68,6 +73,7 @@ export function Board({ session }: { session: Session }) {
   const picker = useRef<HTMLInputElement>(null)
   const writes = useStore(editor.store, (state) => state.writes)
   const isEmpty = useStore(editor.store, () => session.board.size === 0)
+  const [mode, setMode] = useState<'search' | 'show' | null>(null)
   const [isOver, setOver] = useState(false)
   const measure = useMemo(measurer, [])
   const link = useLinking(session)
@@ -77,14 +83,29 @@ export function Board({ session }: { session: Session }) {
     const file = await session.page.picked()
     if (file) await clip.files([file], at)
   }
+  const template = (name: Template): void => clip.lay(built(name, say))
   useBar(session)
+  useEffect(() => {
+    const name = area.data.template
+    if (isTemplate(name) && session.board.size === 0 && editor.state.writes) template(name)
+  }, [session])
+  useEffect(
+    () =>
+      area.onMessage(({ type, data }) => {
+        if (type !== 'run') return
+        if (data === 'search') setMode('search')
+        if (data === 'show' && session.board.all().some(({ kind }) => kind === 'frame')) setMode('show')
+        else if (data === 'show') session.tell('frames')
+      }),
+    [session],
+  )
   useEffect(() => {
     session.menu.open = (event) => {
       if (editor.state.chosen.size > 0 && editor.state.writes) void choose({ menu: area.menu, say, at: event, words: ['More', 'Mehr'] }, more(editor, doing))
     }
   })
   useEffect(() => {
-    const stop = listen(editor, pointer, {})
+    const stop = listen(editor, pointer, { find: () => setMode('search') })
     const isWriting = (event: Event): boolean => event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement
     const copy = (event: ClipboardEvent): void => void (!isWriting(event) && clip.copy(event, false))
     const cut = (event: ClipboardEvent): void => void (!isWriting(event) && clip.copy(event, true))
@@ -117,14 +138,29 @@ export function Board({ session }: { session: Session }) {
     names.forEach((name) => addEventListener(name, over))
     return () => names.forEach((name) => removeEventListener(name, over))
   }, [session])
+  const leave = (): void => {
+    setMode(null)
+    document.querySelector<HTMLElement>('.stage')?.focus()
+  }
+  if (mode === 'show')
+    return (
+      <>
+        <Showing session={session} onClose={leave} />
+        <Cheers session={session} />
+        <Notices session={session} />
+      </>
+    )
   return (
     <>
       <Writing session={session} measure={measure} />
+      <Votes session={session} />
       <Pins session={session} />
-      <Tools session={session} pictures={writes ? { files: () => void fromFiles(), device: () => picker.current?.click() } : null} />
+      <Tools session={session} pictures={writes ? { files: () => void fromFiles(), device: () => picker.current?.click(), template } : null} />
       <Chosen session={session} doing={doing} />
       <People session={session} />
       <Cheers session={session} />
+      <MeetingBar session={session} />
+      {mode === 'search' ? <Search session={session} onClose={leave} /> : null}
       <Zoom session={session} />
       <Notices session={session} />
       {isEmpty && writes ? <p className="hint">{say(['This board is empty. Take a tool, or press twice to write.', 'Dieses Board ist leer. Nimm ein Werkzeug oder drücke zweimal, um zu schreiben.'])}</p> : null}

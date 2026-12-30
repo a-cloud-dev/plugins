@@ -70,7 +70,34 @@ p, ul { margin: 0; padding: 0; }
 @keyframes cheer-still { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .cheer { animation-name: cheer-still; } }
 
+.votes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.votes > div { position: absolute; left: 0; top: 0; }
+.votes > div[hidden] { display: none; }
+.vote { position: absolute; right: -10px; top: -14px; display: flex; align-items: center; min-height: 28px; border: 1px solid var(--border); border-radius: 14px; background: var(--popover, var(--background)); color: var(--foreground); box-shadow: var(--shadow-md); font: 600 13px/1 var(--font-sans); overflow: hidden; pointer-events: auto; }
+.vote:empty { display: none; }
+.vote > button { width: 28px; height: 28px; padding: 0; border: 0; background: none; color: inherit; font: 600 16px/1 var(--font-sans); cursor: pointer; }
+.vote > button:hover { background: var(--muted); }
+.vote > button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.vote > b { min-width: 12px; text-align: center; }
+.vote.result { justify-content: center; min-width: 32px; padding: 0 8px; border-color: transparent; background: var(--primary); color: var(--primary-foreground); }
+.meeting { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(100% - 420px); z-index: 4; }
+.meeting .clock { padding-left: 12px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.meeting .clock > [role=timer] { min-width: 44px; padding: 8px 4px; }
+.meeting .clock.over { background: var(--primary); color: var(--primary-foreground); }
+.meeting .clock.over button { color: inherit; }
+.meeting .ballot { gap: 12px; padding-left: 14px; }
+.meeting .ballot p { display: grid; gap: 2px; max-width: 320px; overflow-wrap: anywhere; }
+.meeting .ballot span { color: var(--muted-foreground); font-size: 13px; }
+.search { position: absolute; right: 12px; top: 56px; z-index: 5; padding-left: 8px; }
+.search > input { width: 220px; }
+.search > span, .showing > span { min-width: 44px; padding: 0 6px; text-align: center; color: var(--muted-foreground); font-size: 13px; }
+.showing { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); max-width: calc(100% - 16px); z-index: 5; }
+.showing > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popup .heading { padding: 10px 12px 4px; color: var(--muted-foreground); font-size: 13px; }
+
 @media (max-width: 759px), (pointer: coarse) {
+  .vote { min-height: 44px; border-radius: 22px; }
+  .vote > button { width: 44px; height: 44px; }
   .pin { width: 44px; height: 44px; }
   .board :is(.ac-icon-button, .face) { width: 44px; height: 44px; }
   .popup .entry { min-height: 44px; }
@@ -89,4 +116,7 @@ p, ul { margin: 0; padding: 0; }
   .zoom > :not(:first-child) { display: none; }
   .people { right: 8px; top: 8px; }
   .notices { bottom: 76px; }
+  .meeting { top: 64px; max-width: calc(100% - 16px); }
+  .search { left: 8px; right: 8px; top: 8px; }
+  .search > input { flex: 1; min-width: 0; width: auto; }
 }

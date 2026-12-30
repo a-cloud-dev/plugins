@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest'
+import type { Words } from '../core/words.ts'
+import { bounds, contains } from '../model/geometry.ts'
+import { asNotes, linesOf } from '../tools/lines.ts'
+import { clockOf, leftOf, spent, votable, votingOf } from '../tools/meeting.ts'
+import { found } from '../tools/search.ts'
+import { TEMPLATES, built } from '../tools/templates.ts'
+import { box } from './stand.ts'
+
+const say = ([en]: Words): string => en
+
+describe('a template', () => {
+  it.each(TEMPLATES)('%s hangs together', (name) => {
+    const things = built(name, say)
+    const known = new Map(things.map((thing) => [thing.id, thing]))
+
+    expect(known.size).toBe(things.length)
+    expect(things.length).toBeGreaterThan(6)
+    for (const { frame, start, end } of things) for (const id of [frame, start?.id, end?.id]) expect(id == null || known.has(id)).toBe(true)
+    for (const thing of things) {
+      const frame = thing.frame === null ? undefined : known.get(thing.frame)
+      if (frame) expect(contains(frame, bounds(thing, (id) => known.get(id)))).toBe(true)
+    }
+  })
+
+  it('has words in both languages', () => {
+    const texts = (at: 0 | 1) => TEMPLATES.map((name) => built(name, (words) => words[at]).map(({ text }) => text).join(' '))
+    texts(0).forEach((text, at) => expect(text).not.toBe(texts(1)[at]))
+  })
+})
+
+describe('lines', () => {
+  it('become notes without their marks', () => expect(linesOf('- one\n\n 2. two \n• three\n1984 was good')).toEqual(['one', 'two', 'three', '1984 was good']))
+
+  it('lie beside each other', () => {
+    const notes = asNotes(Array.from({ length: 30 }, (_, at) => `line ${at}`), { x: 0, y: 0 }, 'Mara')
+    expect(new Set(notes.map(({ x, y }) => `${x}/${y}`)).size).toBe(30)
+    expect(notes[7]).toMatchObject({ kind: 'note', text: 'line 7', by: 'Mara' })
+  })
+})
+
+describe('a voting', () => {
+  const [note, title] = [box('n', { kind: 'note' }), box('t', { kind: 'text', text: 'Ideas' })]
+
+  it('is about notes, about words only where there are none', () => {
+    expect(votable([title, note], [])).toEqual(['n'])
+    expect(votable([title], [])).toEqual(['t'])
+    expect(votable([title, note], [title])).toEqual(['t'])
+  })
+
+  it('counts what I gave', () => {
+    const voting = votingOf({ id: 1, question: 'x', each: 3, things: ['a', 4], mine: [{ thing: 'a', count: 2 }], ended: null, results: [], people: 0 })
+    expect(voting && [voting.isOpen, voting.things, spent(voting)]).toEqual([true, ['a'], 2])
+  })
+})
+
+describe('the clock', () => {
+  it('runs from what the server says and never below nothing', () => {
+    const clock = clockOf({ left: 60, runs: true }, 5000)
+    expect(clock && [leftOf(clock, 5000), leftOf(clock, 35_000), leftOf(clock, 99_000)]).toEqual([60, 30, 0])
+    const still = clockOf({ left: 60, runs: false }, 5000)
+    expect(still && leftOf(still, 99_000)).toBe(60)
+  })
+})
+
+describe('searching', () => {
+  const things = [box('b', { y: 500, text: 'Größe der Bühne' }), box('a', { text: 'Bühne und Licht' }), box('c', { text: '' })]
+
+  it('finds every word in any order, from the top', () => {
+    expect(found(things, 'BUHNE').map(({ id }) => id)).toEqual(['a', 'b'])
+    expect(found(things, 'bühne grö').map(({ id }) => id)).toEqual(['b'])
+  })
+
+  it('finds nothing for nothing', () => expect([...found(things, ' '), ...found(things, 'ton')]).toEqual([]))
+})
+

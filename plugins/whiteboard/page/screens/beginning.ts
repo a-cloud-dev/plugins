@@ -7,9 +7,11 @@ export const WAYS = [
   { id: 'device', icon: 'upload' },
 ] as const
 
+export const TEMPLATES = ['retro', 'plan', 'kanban', 'week', 'mind', 'flow'] as const
+export type Template = (typeof TEMPLATES)[number]
 export type Way = (typeof WAYS)[number]['id']
 export type Upload = { id: string; name: string }
-type Made = { path: '/bring' | '/new'; data: Record<string, string>; files: string[] }
+type Made = { path: '/bring' | '/new'; data: Record<string, string>; files: string[]; template?: Template }
 type Asking = { what: 'file' } | { what: 'device' } | { what: 'folder'; made: Made } | null
 
 export const wayOf = (id: string): Way => WAYS.find((way) => way.id === id)?.id ?? 'blank'
@@ -25,7 +27,7 @@ export function useBeginning() {
     setAsking(null)
     setTold(null)
     const { data } = await call('post', post(made.path), { ...made.data, folder }, made.files.length > 0 ? { files: made.files } : {})
-    if (typeof data === 'string') return void visit('get', get(`/edit/${data}`))
+    if (typeof data === 'string') return void visit('get', get(made.template ? `/edit/${data}/as/${made.template}` : `/edit/${data}`))
     if (folder !== null) setTold(t('folder.refused'))
     setAsked((before) => before + 1)
     setAsking({ what: 'folder', made })
@@ -34,6 +36,7 @@ export function useBeginning() {
     if (way === 'blank') return void make({ path: '/new', data: { name: t('new.name') }, files: [] }, null)
     setAsking({ what: way === 'device' ? 'device' : 'file' })
   }
+  const fill = (template: Template) => void make({ path: '/new', data: { name: t(`template.${template}`) }, files: [], template }, null)
   const take = ([first]: readonly Upload[]) => {
     if (!first) return
     if (!first.name.toLowerCase().endsWith('.excalidraw')) return setTold(t('bring.wrong'))
@@ -46,5 +49,5 @@ export function useBeginning() {
     const errors = await visit('post', post('/open'), { file: chosen })
     if (Object.keys(errors).length > 0) setTold(t('bring.wrong'))
   }
-  return { asking, asked, told, begin, take, choose, leave: () => setAsking(null) }
+  return { asking, asked, told, begin, fill, take, choose, leave: () => setAsking(null) }
 }

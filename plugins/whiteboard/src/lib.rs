@@ -1,3 +1,5 @@
+mod ballots;
+mod clocks;
 mod model;
 mod names;
 mod remarks;
@@ -7,6 +9,8 @@ mod talk;
 mod work;
 
 pub use model::{Opened, Picture, Place};
+pub use ballots::{Asked, Ballot, Counted, Vote, Voting};
+pub use clocks::{Clock, Left};
 pub use remarks::{Given, Reaction, Remark, Shown, Spot};
 pub use start::{Recent, Start};
 pub use talk::{Hit, Made, New};
@@ -19,7 +23,7 @@ mod screens {
 
     use acloud::serde_json::Value;
 
-    use crate::{model, start, talk, work};
+    use crate::{ballots, clocks, model, start, talk, work};
 
     #[data]
     struct Wanted {
@@ -66,6 +70,18 @@ mod screens {
     #[data]
     struct Done {
         done: bool,
+    }
+
+    #[data]
+    struct Votes {
+        thing: String,
+        count: i64,
+    }
+
+    #[data]
+    struct Time {
+        left: i64,
+        runs: bool,
     }
 
     #[data]
@@ -123,6 +139,51 @@ mod screens {
             ..Default::default()
         };
         work::screen(&file, look)
+    }
+
+    #[get("/edit/{file}/as/{template}", read_only)]
+    fn edit_as(file: String, template: String) -> Result<Answer> {
+        let look = work::Look {
+            template: Some(&template),
+            ..Default::default()
+        };
+        work::screen(&file, look)
+    }
+
+    #[post("/edit/{file}/votings")]
+    fn begin_voting(file: String, asked: Json<ballots::Asked>) -> Result<Answer> {
+        ballots::begin(&file, asked.0)?;
+        Ok(done())
+    }
+
+    #[put("/votings/{id}/vote")]
+    fn vote(id: Id, given: Json<Votes>) -> Result<Answer> {
+        ballots::vote(id, &given.thing, given.count)?;
+        Ok(done())
+    }
+
+    #[post("/votings/{id}/end")]
+    fn end_voting(id: Id) -> Result<Answer> {
+        ballots::end(id)?;
+        Ok(done())
+    }
+
+    #[delete("/votings/{id}")]
+    fn delete_voting(id: Id) -> Result<Answer> {
+        ballots::delete(id)?;
+        Ok(done())
+    }
+
+    #[put("/edit/{file}/clock")]
+    fn set_clock(file: String, time: Json<Time>) -> Result<Answer> {
+        clocks::set(&file, time.left, time.runs)?;
+        Ok(done())
+    }
+
+    #[delete("/edit/{file}/clock")]
+    fn drop_clock(file: String) -> Result<Answer> {
+        clocks::drop_from(&file)?;
+        Ok(done())
     }
 
     #[post("/edit/{file}/remarks")]
@@ -214,17 +275,20 @@ mod heard {
     use acloud::files::Node;
     use acloud::prelude::*;
 
-    use crate::{model, remarks};
+    use crate::{ballots, clocks, model, remarks};
 
     #[on(platform::FILE_REMOVED)]
     fn removed(node: Node) -> Result<()> {
         remarks::file_gone(node.id())?;
+        ballots::file_gone(node.id())?;
+        clocks::file_gone(node.id())?;
         model::file_gone(node.id())
     }
 
     #[on(platform::PERSON_REMOVED)]
     fn person_removed(person: String) -> Result<()> {
         remarks::person_gone(&person)?;
+        ballots::person_gone(&person)?;
         model::person_gone(&person)
     }
 }

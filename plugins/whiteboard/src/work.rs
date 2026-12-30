@@ -7,6 +7,8 @@ use acloud::pages::{self, Answer, Presentation, show};
 use acloud::prelude::*;
 
 use crate::remarks::{self, Shown};
+use crate::ballots::{self, Voting};
+use crate::clocks::{self, Left};
 use crate::{model, names, start, talk};
 
 pub const EXTENSION: &str = "excalidraw";
@@ -28,11 +30,15 @@ pub struct Editor {
     pub added: Option<Added>,
     pub remarks: Vec<Shown>,
     pub thread: Option<Id>,
+    pub votings: Vec<Voting>,
+    pub clock: Option<Left>,
+    pub template: Option<String>,
 }
 
 #[derive(Default)]
 pub struct Look<'a> {
     pub other: Option<&'a str>,
+    pub template: Option<&'a str>,
     pub thread: Option<Id>,
 }
 
@@ -88,7 +94,7 @@ pub fn openable(file: &str) -> Result<Entry> {
     Ok(entry)
 }
 
-fn writable(file: &str) -> Result<Entry> {
+pub fn writable(file: &str) -> Result<Entry> {
     let entry = openable(file)?;
     if entry.writable {
         Ok(entry)
@@ -117,6 +123,12 @@ pub fn screen(file: &str, look: Look) -> Result<Answer> {
     } else {
         Vec::new()
     };
+    let votings = if pages::wants("votings") {
+        ballots::shown(&entry.id, &person.id)?
+    } else {
+        Vec::new()
+    };
+    let clock = clocks::shown(&entry.id)?;
     let answer = show(&Editor {
         file: entry.id.clone(),
         name: entry.name,
@@ -128,9 +140,12 @@ pub fn screen(file: &str, look: Look) -> Result<Answer> {
         added: added.clone(),
         remarks,
         thread: look.thread,
+        votings,
+        clock,
+        template: look.template.map(str::to_owned),
     })?;
     let answer = answer
-        .watch(talk::subject(&entry.id), &["remarks"])
+        .watch(talk::subject(&entry.id), &["remarks", "votings", "clock"])
         .drive_file("content", &entry.id, Presentation::Download);
     let answer = match &added {
         Some(added) => answer.drive_file("added", &added.file, Presentation::Download),

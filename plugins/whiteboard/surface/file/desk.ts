@@ -2,7 +2,7 @@ import type { Json } from '@a-cloud/ui/protocol'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { isRecord } from '../model/check.ts'
 
-export type Opened = { file: string; name: string; version: string; writable: boolean; person: string; me: string; pictures: string[] }
+export type Opened = { file: string; name: string; version: string; writable: boolean; person: string; me: string; pictures: string[]; template: string | null }
 export type Area = SurfaceArea<Opened>
 type Waiting = { readonly id: string; readonly done: (answer: Record<string, unknown> | null) => void }
 

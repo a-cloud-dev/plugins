@@ -142,9 +142,11 @@ function place(session: Session, bar: RefObject<HTMLDivElement | null>): { left:
   const { stage, editor } = session
   const rect = rectToScreen(editor.rectOf(editor.chosen), stage.view)
   const [wide, high] = [bar.current?.offsetWidth ?? 280, 44]
+  const { voting, clock } = session.meeting.store.get()
+  const free = voting || clock ? 72 : 8
   const above = rect.y - high - 62
   const below = rect.y + rect.h + 34
-  const top = above > 8 ? above : below + high < stage.h - 8 ? below : 12
+  const top = above > free ? above : below + high < stage.h - 8 ? below : free + 4
   return { left: Math.max(64, Math.min(stage.w - wide - 12, rect.x + rect.w / 2 - wide / 2)), top }
 }
 

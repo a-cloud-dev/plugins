@@ -1,4 +1,4 @@
-import { FileBar, useT, type useSurface } from '@a-cloud/ui'
+import { FileBar, useFormat, useT, type useSurface } from '@a-cloud/ui'
 
 export type Told = { undo: boolean; redo: boolean; writes: boolean; state: string; saved: string; losing: boolean }
 type Look = { icon: 'accept' | 'refresh' | 'timer' | 'offline' | 'lock' | 'eye' | 'warning'; signal?: 'red' }
@@ -14,6 +14,8 @@ const STATES = {
   opening: { icon: 'timer' },
 } satisfies Record<string, Look>
 
+const MINUTES = [1, 3, 5, 10, 15, 30]
+
 type State = keyof typeof STATES
 const isState = (state: string): state is State => state in STATES
 
@@ -23,12 +25,19 @@ export function stateOf({ state, saved, writes }: Told): State {
   return isState(saved) ? saved : 'waiting'
 }
 
-type Props = { file: string; name: string; told: Told | null; surface: ReturnType<typeof useSurface>; talking: { count: number; isOpen: boolean; toggle: () => void }; onBack: () => void }
+type Props = { file: string; name: string; told: Told | null; surface: ReturnType<typeof useSurface>; talking: { count: number; isOpen: boolean; toggle: () => void }; onWork: (what: string) => void; onBack: () => void }
 
-export function Bar({ file, name, told, surface, talking, onBack }: Props) {
+export function Bar({ file, name, told, surface, talking, onWork, onBack }: Props) {
   const t = useT()
+  const { fill } = useFormat()
   const state = told ? stateOf(told) : 'opening'
   const isStill = state === 'saved' || state === 'looking'
+  const timers = MINUTES.map((minutes) => ({ id: `time ${minutes}`, label: fill('work.time', { n: minutes }), icon: 'timer' as const }))
+  const work = [
+    { id: 'search', label: t('work.search'), icon: 'search' as const, keys: 'mod+f' },
+    { id: 'show', label: t('work.show'), icon: 'play' as const },
+    ...(told?.writes ? [{ id: 'voting', label: t('work.voting'), icon: 'accept' as const, separator: true }, ...timers] : []),
+  ]
   return (
     <FileBar
       title={name}
@@ -42,6 +51,7 @@ export function Bar({ file, name, told, surface, talking, onBack }: Props) {
       ]}
       end={[
         { id: 'talk', label: t('talk'), icon: 'comment', count: talking.count, pressed: talking.isOpen },
+        { id: 'work', label: t('work'), icon: 'timer', items: work },
         {
           id: 'more',
           label: t('more'),
@@ -54,7 +64,7 @@ export function Bar({ file, name, told, surface, talking, onBack }: Props) {
         },
         { id: 'share', label: t('share'), icon: 'share', cloud: 'share', main: true },
       ]}
-      onAction={(action) => (action === 'talk' ? talking.toggle() : surface.send('run', action))}
+      onAction={(action) => (action === 'talk' ? talking.toggle() : action === 'voting' || action.startsWith('time ') ? onWork(action) : surface.send('run', action))}
       onBack={onBack}
     />
   )

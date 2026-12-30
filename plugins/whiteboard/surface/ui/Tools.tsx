@@ -5,6 +5,7 @@ import { useWords, type Words } from '../core/words.ts'
 import type { Form, Route } from '../model/thing.ts'
 import type { Session } from '../tools/session.ts'
 import { MARKERS, PENS, type Look, type Tool } from '../tools/style.ts'
+import { NAMES, TEMPLATES, type Template } from '../tools/templates.ts'
 import { SignButton } from './Button.tsx'
 import { Popup } from './Popup.tsx'
 import { Sign, type Mark } from './Sign.tsx'
@@ -77,7 +78,7 @@ function Choices({ tool, look, onLook }: { tool: Tool; look: Look; onLook: (look
 
 const HAS_CHOICES: readonly Tool[] = ['note', 'text', 'pen', 'marker', 'shape', 'line']
 
-type Pictures = { readonly files: () => void; readonly device: () => void }
+type Pictures = { readonly template: (name: Template) => void; readonly files: () => void; readonly device: () => void }
 type More = { rest: readonly One[]; pictures: Pictures | null; onCheer: (at: HTMLElement) => void; onPick: (tool: Tool) => void; onClose: () => void }
 
 function Entry({ words, sign, onPress }: { words: Words; sign: Mark; onPress: (at: HTMLElement) => void }) {
@@ -91,6 +92,7 @@ function Entry({ words, sign, onPress }: { words: Words; sign: Mark; onPress: (a
 }
 
 function Rest({ rest, pictures, onCheer, onPick, onClose }: More) {
+  const say = useWords()
   const isNarrow = useNarrow()
   const then = (run: (at: HTMLElement) => void) => (at: HTMLElement): void => {
     run(at)
@@ -101,13 +103,17 @@ function Rest({ rest, pictures, onCheer, onPick, onClose }: More) {
       {rest.map(({ tool, words, sign }) => (
         <Entry key={tool} words={words} sign={sign} onPress={then(() => onPick(tool))} />
       ))}
+      {isNarrow ? <Entry words={CHEER} sign="smile" onPress={then(onCheer)} /> : null}
       {pictures ? (
         <>
           <Entry words={['Picture from Files', 'Bild aus Dateien']} sign="picture" onPress={then(pictures.files)} />
           <Entry words={['Picture from this device', 'Bild von diesem Gerät']} sign="upload" onPress={then(pictures.device)} />
+          <p className="heading">{say(['Templates', 'Vorlagen'])}</p>
+          {TEMPLATES.map((name) => (
+            <Entry key={name} words={NAMES[name]} sign="layout" onPress={then(() => pictures.template(name))} />
+          ))}
         </>
       ) : null}
-      {isNarrow ? <Entry words={CHEER} sign="smile" onPress={then(onCheer)} /> : null}
     </>
   )
 }
@@ -133,14 +139,14 @@ export function Tools({ session, pictures }: { session: Session; pictures: Pictu
   const all = pictures ? TOOLS : TOOLS.filter((one) => TO_LOOK.includes(one.tool))
   const shown = isNarrow && pictures ? all.filter((one) => ON_PHONE.includes(one.tool)) : all
   const rest = all.filter((one) => !shown.includes(one))
-  const words: Words = isNarrow ? ['More tools', 'Weitere Werkzeuge'] : ['Picture', 'Bild']
+  const words: Words = isNarrow ? ['More tools', 'Weitere Werkzeuge'] : ['Pictures and templates', 'Bilder und Vorlagen']
   return (
     <div className="tools" hidden={isNarrow && hasChosen}>
       <div className="tray" role="toolbar" aria-label={say(['Tools', 'Werkzeuge'])} aria-orientation={isNarrow ? 'horizontal' : 'vertical'}>
         {shown.map(({ tool: one, words: name, sign, keys }) => (
           <SignButton key={one} words={name} sign={sign} keys={keys} pressed={tool === one} onPress={() => pick(one)} className={tool === one && isKept && !isStroke(one) ? 'kept' : ''} />
         ))}
-        {pictures ? <SignButton ref={more} words={words} sign={isNarrow ? 'plus' : 'picture'} expanded={isOpen} pressed={rest.some((one) => one.tool === tool)} onPress={() => setOpen(!isOpen)} /> : null}
+        {pictures ? <SignButton ref={more} words={words} sign="plus" expanded={isOpen} pressed={rest.some((one) => one.tool === tool)} onPress={() => setOpen(!isOpen)} /> : null}
         {isNarrow && pictures ? null : <SignButton words={CHEER} sign="smile" onPress={({ currentTarget }) => void cheer(currentTarget)} />}
       </div>
       {HAS_CHOICES.includes(tool) && !hasChosen ? (

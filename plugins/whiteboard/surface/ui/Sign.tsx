@@ -1,12 +1,12 @@
 import { Icon, type IconName } from '@a-cloud/ui/surface-react'
-import { ArrowUpRight, Circle, CornerDownRight, Diamond, Eraser, Frame, Hand, Hexagon, LayoutGrid, Maximize, Minus, MousePointer2, MoveRight, PenLine, Spline, Square, SquareRoundCorner, Star, Triangle, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Circle, CornerDownRight, Diamond, Eraser, Frame, Hand, Hexagon, LayoutGrid, Maximize, Minus, MousePointer2, MoveRight, Pause, PenLine, Spline, Square, SquareRoundCorner, Star, Triangle, type LucideIcon } from 'lucide-react'
 import type { ReactElement } from 'react'
 
 function Slant(): ReactElement {
   return <path d="M7 5h14l-4 14H3z" />
 }
 
-const DRAWN = { pointer: MousePointer2, hand: Hand, pen: PenLine, eraser: Eraser, frame: Frame, arrow: ArrowUpRight, line: Minus, rect: Square, round: SquareRoundCorner, oval: Circle, diamond: Diamond, triangle: Triangle, hexagon: Hexagon, star: Star, curved: Spline, elbow: CornerDownRight, straight: MoveRight, whole: Maximize, tiles: LayoutGrid } satisfies Record<string, LucideIcon>
+const DRAWN = { pointer: MousePointer2, hand: Hand, pen: PenLine, eraser: Eraser, frame: Frame, arrow: ArrowUpRight, line: Minus, rect: Square, round: SquareRoundCorner, oval: Circle, diamond: Diamond, triangle: Triangle, hexagon: Hexagon, star: Star, curved: Spline, elbow: CornerDownRight, straight: MoveRight, whole: Maximize, pause: Pause, tiles: LayoutGrid } satisfies Record<string, LucideIcon>
 export type Mark = keyof typeof DRAWN | 'slant' | IconName
 
 const isDrawn = (name: Mark): name is keyof typeof DRAWN => name in DRAWN

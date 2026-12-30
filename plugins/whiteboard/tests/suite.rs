@@ -7,3 +7,6 @@ mod rights;
 #[cfg(test)]
 #[path = "suite/talk.rs"]
 mod talk;
+#[cfg(test)]
+#[path = "suite/meeting.rs"]
+mod meeting;

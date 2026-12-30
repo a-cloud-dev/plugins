@@ -71,6 +71,12 @@ export class Clip {
     return urls.reduce((sum, [, { dataURL }]) => sum + dataURL.length, 0) > MOST_CARRIED ? {} : Object.fromEntries(urls)
   }
 
+  lay(held: readonly Thing[]): void {
+    this.put(held.map((thing) => ({ ...thing, by: this.editor.me })), this.editor.middle())
+    this.editor.show(this.editor.chosen)
+    this.editor.choose([])
+  }
+
   private put(held: readonly Thing[], at: Point | null = this.at): void {
     if (held.length > MOST_PASTED) return this.told.refused('much')
     const box = united(held.map((thing) => this.editor.stage.bounds(thing)))

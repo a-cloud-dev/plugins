@@ -11,12 +11,13 @@ import { Cheers, isSign } from './cheers.ts'
 import { Clip } from './clip.ts'
 import { noMarks, type Desk } from './desk.ts'
 import { Editor } from './editor.ts'
+import { Meeting } from './meeting.ts'
 import { overlay } from './over.ts'
 import { Peers } from './peers.ts'
 import { Pointer } from './pointer.ts'
 import { Talk } from './talk.ts'
 
-export type Notice = 'kind' | 'size' | 'full' | 'sent' | 'much' | 'taken' | 'part'
+export type Notice = 'kind' | 'size' | 'full' | 'sent' | 'much' | 'taken' | 'part' | 'frames'
 export type Extra = { readonly notice: { readonly what: Notice; readonly nth: number; readonly name: string } | null; readonly following: string | null}
 
 export type Session = {
@@ -32,6 +33,7 @@ export type Session = {
   readonly pictures: Pictures
   readonly extra: Store<Extra>
   readonly talk: Talk
+  readonly meeting: Meeting
   readonly cheers: Cheers
   readonly drawn: Set<() => void>
   readonly cheer: (sign: string) => void
@@ -83,6 +85,7 @@ export async function begin(area: Area, host: HTMLElement, label: (thing: Thing)
   }
   peers.onFollowed = () => extra.set({ following: null })
   const talk = new Talk(area, editor)
+  const meeting = new Meeting(area, editor)
   const cheers = new Cheers(stage)
   peers.onCheer = (name, sign, at) => cheers.show(name, sign, at)
   const cheer = (sign: string): void => {
@@ -126,7 +129,7 @@ export async function begin(area: Area, host: HTMLElement, label: (thing: Thing)
   })
   watching({ editor, room, tell, peers })
   editor.store.set({ writes: area.data.writable })
-  return { area, page, board, stage, editor, room, peers, pointer, clip, pictures, extra, talk, cheers, drawn, cheer, tell, follow, menu }
+  return { area, page, board, stage, editor, room, peers, pointer, clip, pictures, extra, talk, meeting, cheers, drawn, cheer, tell, follow, menu }
 }
 
 function watching({ editor, room, tell, peers }: Pick<Session, 'editor' | 'room' | 'tell' | 'peers'>): void {

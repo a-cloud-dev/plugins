@@ -13,6 +13,7 @@ const wordsOf = (what: Notice, name: string): Words =>
     sent: ['The picture did not arrive. Try again.', 'Das Bild ist nicht angekommen. Versuche es noch einmal.'] as const,
     much: ['That is too much at once. Up to 5,000 things are possible.', 'Das ist zu viel auf einmal. Möglich sind bis zu 5.000 Dinge.'] as const,
     taken: [`${name} is writing here right now.`, `${name} schreibt hier gerade.`] as const,
+    frames: ['Draw a frame first. Every frame is then shown on its own.', 'Zeichne zuerst einen Rahmen. Jeder Rahmen wird dann einzeln gezeigt.'] as const,
     part: ['One of your changes was not accepted and was taken back.', 'Eine deiner Änderungen wurde nicht angenommen und zurückgenommen.'] as const,
   })[what]
 

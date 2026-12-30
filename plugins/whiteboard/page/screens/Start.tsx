@@ -1,6 +1,6 @@
-import { Dialog, DropArea, FileField, FilePicker, List, ListItem, NavAction, NavItem, NavSection, Page, Section, Text, Toast, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Dialog, DropArea, FileField, FilePicker, List, ListItem, NavAction, NavItem, NavSection, Page, Row, Section, Text, Toast, useState, useT, useVisit } from '@a-cloud/ui'
 import { get, post, remove, type Recent, type Start as Props } from '../generated.ts'
-import { useBeginning, wayOf, WAYS } from './beginning.ts'
+import { TEMPLATES, useBeginning, wayOf, WAYS } from './beginning.ts'
 
 const ENDING = '.excalidraw'
 const IN_FILES = 'application/octet-stream'
@@ -63,6 +63,17 @@ export function Start({ recent = [], words: given = '', pinned = false }: Partia
         <NavItem label={t('all')} icon="folder" to="/" active={!pinned} />
         <NavItem label={t('pinned')} icon="bookmark" to="/pinned" active={pinned} />
       </NavSection>
+      {pinned || words !== '' ? null : (
+        <Section title={t('templates')}>
+          <Row gap={2} wrap>
+            {TEMPLATES.map((template) => (
+              <Button key={template} onPress={() => beginning.fill(template)}>
+                {t(`template.${template}`)}
+              </Button>
+            ))}
+          </Row>
+        </Section>
+      )}
       <Section title={t(pinned ? 'pinned' : 'recent')}>
         <Boards recent={recent} pinned={pinned} words={words.trim()} />
       </Section>
