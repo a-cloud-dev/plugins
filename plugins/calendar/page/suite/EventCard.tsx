@@ -7,7 +7,8 @@ import { mayChange } from '@/state/forward'
 import { reminderText } from '@/state/reminders'
 import { ruleText } from '@/state/repeatText'
 import { htmlOfPlain, richOf } from '@/text/rich'
-import { canOpen, fileKey, filesOf, piecesOf } from '@/ui/links'
+import { canOpen, fileKey, piecesOf } from '@/ui/links'
+import { FileRows } from './FileRows.tsx'
 import { meetingOf } from '@/ui/meeting'
 import type { Signal } from '@/theme/signal'
 import { Answers } from './Answers.tsx'
@@ -35,14 +36,12 @@ function elsewhere({ zone, startMs, endMs, allDay, fields }: Occurrence, { t, fm
   return `${said(startMs, zone)} – ${said(endMs, endZone)}`
 }
 
-function Places({ fields, onFile }: Pick<Occurrence, 'fields'> & { onFile: (link: Link) => void }) {
+function Places({ fields }: Pick<Occurrence, 'fields'>) {
   const { t } = useEnv()
   const links = Object.values(fields.links).filter(({ href }) => fileKey(href) === null && canOpen(href))
-  const files = filesOf(Object.values(fields.links))
   return (
     <>
       {fields.location ? <Property label={t('cal.location')} {...(canOpen(fields.location) ? { to: fields.location } : {})}><Text>{fields.location}</Text></Property> : null}
-      {files.length > 0 ? <Property label={t('cal.files')}><Stack gap={1}>{files.map((link) => <Button key={link.href} variant="text" onPress={() => onFile(link)}>{link.title || t('cal.files')}</Button>)}</Stack></Property> : null}
       {links.length > 0 ? <Property label={t('cal.links')}><Stack gap={1}>{links.map((link) => <Button key={link.href} variant="text" to={link.href}>{link.title || link.href}</Button>)}</Stack></Property> : null}
     </>
   )
@@ -58,7 +57,7 @@ function Details({ meeting, calendars, signals, actions }: Props) {
   const home = signals.get(occurrence.calendarId) ?? 'blue'
   return (
     <Properties>
-      <Places fields={fields} onFile={actions.file} />
+      <Places fields={fields} />
       {fields.alerts.length > 0 ? <Property label={t('cal.notification')}><Text>{fields.alerts.map(({ minutesBefore }) => reminderText(minutesBefore, occurrence.allDay, env)).join(', ')}</Text></Property> : null}
       {fields.freeBusyStatus === 'free' ? <Property label={t('cal.status')}><Text>{t('cal.free')}</Text></Property> : null}
       {fields.privacy === 'public' ? null : <Property label={t('cal.visibility')}><Text>{t(`cal.visibility.${fields.privacy}`)}</Text></Property>}
@@ -113,6 +112,7 @@ export function EventCard(props: Props) {
       {address ? <Button variant="filled" to={address}>{t('cal.join')}</Button> : null}
       {fields.description ? <Description fields={fields} /> : null}
       {guests.length > 0 ? <Guests occurrence={occurrence} onAccept={canEdit && mayChange(occurrence) ? actions.accept : null} /> : null}
+      <FileRows links={Object.values(fields.links)} event={occurrence.id.split('#')[0] ?? null} onOpen={actions.file} />
       <Details {...props} />
       {isCalledOff && canEdit ? <Row align="end"><Button onPress={actions.remove}>{t('cal.cancelled.remove')}</Button></Row> : null}
     </Stack>

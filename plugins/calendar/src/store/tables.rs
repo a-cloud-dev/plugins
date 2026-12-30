@@ -5,6 +5,7 @@ use acloud::prelude::*;
 #[table(unique(owner, name))]
 pub struct Calendar {
     pub id: Id,
+    #[person(stays)]
     pub owner: String,
     pub name: String,
     pub title: String,
@@ -16,6 +17,24 @@ pub struct Calendar {
     pub forgotten: i64,
     pub offered: bool,
     pub fed: bool,
+}
+
+#[acloud::resource("view", "share")]
+pub struct CalendarDetails;
+
+#[acloud::resource("view")]
+pub struct CalendarOwn;
+
+#[derive(Table)]
+pub struct Searched {
+    pub id: Id,
+    #[references(Calendar, on_delete = cascade)]
+    #[unique]
+    pub calendar: Id,
+    pub seq: i64,
+    pub event: i64,
+    pub gone: i64,
+    pub gone_name: String,
 }
 
 #[derive(Table, Clone)]
@@ -35,9 +54,20 @@ pub struct Feed {
 }
 
 #[derive(Table)]
+#[table(unique(calendar, grantee))]
+pub struct Orphan {
+    pub id: Id,
+    #[references(Calendar, on_delete = cascade)]
+    pub calendar: Id,
+    #[index]
+    pub grantee: String,
+}
+
+#[derive(Table)]
 #[table(unique(person, calendar))]
 pub struct Listed {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     #[references(Calendar, on_delete = cascade)]
     pub calendar: Id,
@@ -47,6 +77,7 @@ pub struct Listed {
 #[table(unique(person, calendar))]
 pub struct Watch {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     #[references(Calendar, on_delete = cascade)]
     #[index]
@@ -118,6 +149,7 @@ pub struct Trash {
 #[table(unique(person, name))]
 pub struct Message {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub name: String,
     pub method: String,
@@ -131,6 +163,7 @@ pub struct Attached {
     pub id: Id,
     #[unique]
     pub key: String,
+    #[person(stays)]
     pub person: String,
     pub blob: String,
     pub name: String,

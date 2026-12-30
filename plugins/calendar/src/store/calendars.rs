@@ -5,6 +5,7 @@ use acloud::sharing;
 
 use super::fault::{Fault, Outcome};
 use super::roles::{Role, Sight};
+use super::searching::{close_for_search, open_for_search};
 use super::tables::{Calendar, NewCalendar};
 use super::{DEFAULT, MOST_CALENDARS, check_name, listed, split_shared, who};
 use crate::words::Words;
@@ -49,6 +50,13 @@ impl Patch {
 impl Calendar {
     pub fn is_default(&self) -> bool {
         self.name == DEFAULT
+    }
+}
+
+impl Calendar {
+    pub fn takes(&self, kind: &str) -> bool {
+        let held = &self.components.0;
+        kind != "VEVENT" || held.is_empty() || held.iter().any(|one| one == kind)
     }
 }
 
@@ -111,6 +119,7 @@ fn add(owner: &str, name: &str, details: Details, components: Vec<String>) -> Re
     if me()?.id != owner {
         calendar.resource().transfer(owner)?;
     }
+    open_for_search(&calendar)?;
     Ok(calendar)
 }
 
@@ -222,12 +231,13 @@ pub(super) fn reachable() -> Result<Vec<Access>> {
     let found = calendars.into_iter().zip(accounts);
     Ok(found
         .filter_map(|(calendar, account)| {
+            let account = account.unwrap_or_else(|| calendar.owner.clone());
             let id = calendar.id.to_string();
             let role = Role::of(&held.iter().find(|one| one.id == id)?.actions)?;
             Some(Access {
                 calendar,
                 role,
-                owner_account: Some(account?),
+                owner_account: Some(account),
             })
         })
         .collect())
@@ -316,6 +326,7 @@ pub fn delete(calendar: &Calendar) -> Outcome<()> {
     if calendar.is_default() {
         return Err(Fault::Denied("The first calendar cannot be deleted"));
     }
+    close_for_search(calendar.id)?;
     Calendar::delete(calendar.id)?;
     calendar.resource().unregister()?;
     Ok(())

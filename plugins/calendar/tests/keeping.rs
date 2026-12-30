@@ -1,5 +1,5 @@
 use acloud::db;
-use acloud::events::platform::PERSON_REMOVED;
+use acloud::farewell::GivenTo;
 use acloud::http::Method;
 use acloud::prelude::Result;
 use acloud::serde_json::{Value, json};
@@ -95,11 +95,11 @@ fn nothing_stays_of_a_person_who_was_removed() {
     w.act(BEN);
     w.own();
 
-    w.app.deliver(PERSON_REMOVED, ANNA.0).unwrap();
+    w.gone(ANNA.0, GivenTo::Nobody);
     let left = LEFT.map(|statement| w.app.run(|| row_count(statement)).unwrap());
     assert_eq!(left, [0, 1, 1, 0, 1]);
 
-    w.app.deliver(PERSON_REMOVED, BEN.0).unwrap();
+    w.gone(BEN.0, GivenTo::Nobody);
     let left = LEFT.map(|statement| w.app.run(|| row_count(statement)).unwrap());
     assert_eq!(left, [0; 5]);
 }

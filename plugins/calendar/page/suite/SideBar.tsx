@@ -22,6 +22,9 @@ type Props = {
   onExport: (id: string) => void
   onReread: (id: string) => void
   onDo: (command: string) => void
+  onTasks: () => void
+  isTasks: boolean
+  onBack: () => void
   isAdding: boolean
   onAdding: (isAdding: boolean) => void
 }
@@ -54,7 +57,7 @@ function Clocks({ onPress }: { onPress: () => void }) {
   return <NavSection title={t('cal.clocks')}>{prefs.clocks.map((zone) => <NavItem key={zone} label={`${cityOf(zone)} ${timeIn(zone)}`} icon="clock" onPress={onPress} />)}</NavSection>
 }
 
-export function SideBar({ calendars, signals, day, onDay, onCreate, onShow, onPaint, onManage, onExport, onReread, onDo, isAdding, onAdding: setAdding }: Props) {
+export function SideBar({ calendars, signals, day, onDay, onCreate, onShow, onPaint, onManage, onExport, onReread, onDo, onTasks, isTasks, onBack, isAdding, onAdding: setAdding }: Props) {
   const { t, weekStart, prefs } = useEnv()
   const choose = (calendar: CalendarInfo) => (id: string) => {
     const isAlone = calendar.isVisible && calendars.every((other) => other.id === calendar.id || !other.isVisible)
@@ -74,6 +77,13 @@ export function SideBar({ calendars, signals, day, onDay, onCreate, onShow, onPa
     setAdding(false)
     onManage(what, null)
   }
+  if (isTasks) {
+    return (
+      <NavSection>
+        <NavItem label={t('cal.tasks.calendar')} icon="calendar" onPress={onBack} />
+      </NavSection>
+    )
+  }
   return (
     <>
       <NavAction label={t('cal.create')} icon="plus" onPress={onCreate} />
@@ -82,7 +92,7 @@ export function SideBar({ calendars, signals, day, onDay, onCreate, onShow, onPa
       </NavSection>
       <NavSection>
         <NavItem label={t('cal.ft.title')} icon="people" onPress={() => onDo('findTime')} />
-        <NavItem label={t('cal.tasks')} icon="checklist" onPress={() => onDo('tasks')} />
+        <NavItem label={t('cal.tasks')} icon="checklist" onPress={onTasks} />
       </NavSection>
       <NavSection title={t('cal.myCalendars')} action={t('cal.manage.create')} onAction={() => onManage('create', null)}>{items(calendars.filter(isOwn))}</NavSection>
       <NavSection title={t('cal.otherCalendars')} action={t('cal.sub.more')} onAction={() => setAdding(true)}>{items(calendars.filter((calendar) => !isOwn(calendar)))}</NavSection>

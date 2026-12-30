@@ -30,6 +30,7 @@ pub struct CalendarView {
     pub rights: Rights,
     pub is_default: bool,
     pub is_visible: bool,
+    pub holds_events: bool,
     pub owner: Option<String>,
     pub leavable: bool,
     pub time_zone: Option<String>,
@@ -89,6 +90,7 @@ fn view(found: Calendar, hidden: &[String]) -> CalendarView {
         rights: rights(&found),
         is_default: is_mine && found.is_default,
         is_visible: !hidden.contains(&found.id),
+        holds_events: found.holds_events,
         owner: (!is_mine).then_some(found.owner),
         leavable: !is_mine,
         feed: None,
@@ -102,18 +104,41 @@ pub fn held() -> Result<Vec<Calendar>> {
 }
 
 pub fn one(id: &str) -> Result<Calendar> {
-    held()?
+    provider::everything()?
         .into_iter()
         .find(|found| found.id == id)
         .ok_or_else(Error::not_found)
 }
 
-pub fn list() -> Result<Vec<CalendarView>> {
-    let hidden = settings::mine()?.hidden;
-    let shown = held()?.into_iter().map(|found| view(found, &hidden));
-    let mut shown: Vec<CalendarView> = shown.collect();
+fn views(found: Vec<Calendar>, hidden: &[String]) -> Result<Vec<CalendarView>> {
+    let mut shown: Vec<CalendarView> = found.into_iter().map(|found| view(found, hidden)).collect();
     colours::keep(&mut shown)?;
+    Ok(shown)
+}
+
+pub fn list() -> Result<Vec<CalendarView>> {
+    listed(held()?)
+}
+
+pub fn listed(held: Vec<Calendar>) -> Result<Vec<CalendarView>> {
+    let mut shown = views(held, &settings::mine()?.hidden)?;
     add_feeds(&mut shown)?;
+    Ok(shown)
+}
+
+pub fn lists() -> Result<Vec<CalendarView>> {
+    lists_in(provider::everything()?)
+}
+
+pub fn lists_in(every: Vec<Calendar>) -> Result<Vec<CalendarView>> {
+    let mine = settings::mine()?;
+    let held = every.into_iter();
+    let mut shown = views(held.filter(|one| !one.holds_events).collect(), &mine.hidden)?;
+    let order = &mine.settings.task_lists;
+    shown.sort_by_key(|list| {
+        let at = order.iter().position(|id| *id == list.id);
+        (at.unwrap_or(order.len()), list.id.parse::<Id>().ok())
+    });
     Ok(shown)
 }
 
@@ -172,15 +197,22 @@ pub fn check_color(color: &str) -> Result<()> {
     Err(Error::invalid("unknown colour"))
 }
 
-pub fn create(wanted: &Wanted) -> Result<CalendarView> {
+fn details(wanted: &Wanted) -> Result<Details> {
     check(wanted)?;
-    let made = provider::create(Details {
+    Ok(Details {
         name: wanted.name.trim().to_owned(),
         description: String::new(),
         color: wanted.color.clone(),
         timezone: me()?.time_zone.unwrap_or_default(),
-    })?;
-    Ok(view(made, &[]))
+    })
+}
+
+pub fn create(wanted: &Wanted) -> Result<CalendarView> {
+    Ok(view(provider::create(details(wanted)?)?, &[]))
+}
+
+pub fn create_list(wanted: &Wanted) -> Result<CalendarView> {
+    Ok(view(provider::create_list(details(wanted)?)?, &[]))
 }
 
 pub fn update(id: &str, wanted: &Wanted) -> Result<CalendarView> {
@@ -216,7 +248,8 @@ pub fn update(id: &str, wanted: &Wanted) -> Result<CalendarView> {
 }
 
 fn shown(id: &str) -> Result<CalendarView> {
-    let found = list()?.into_iter().find(|shown| shown.id == id);
+    let all = list()?.into_iter().chain(lists()?);
+    let found = all.into_iter().find(|shown| shown.id == id);
     found.ok_or_else(Error::not_found)
 }
 

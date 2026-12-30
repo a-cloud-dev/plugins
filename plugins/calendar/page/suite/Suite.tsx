@@ -1,7 +1,11 @@
+import type { ReactNode } from 'react'
 import { Page, useNarrow, useState, useT } from '@a-cloud/ui'
 import { calendarsApi } from '@/data/calendars'
+import { listsApi } from '@/data/tasks'
+import { parseQuick } from '@/nlp/parse'
+import { homeFor } from '@/state/editorDraft'
 import { dayNumberOf, dayOfIso, formatLocalDate, zoneTable } from '@/engine/time'
-import { CalendarEnvContext, useStoreState } from '@/state/env'
+import { CalendarEnvContext, useEnv, useStoreState } from '@/state/env'
 import { createTaskActions } from '@/state/taskActions'
 import { createActions } from '@/views/pageActions'
 import { hasWords } from '@/views/quickFacts'
@@ -21,6 +25,8 @@ import { Notes } from './Notes.tsx'
 import { createOpening } from './opening.ts'
 import { Questions } from './Questions.tsx'
 import { SideBar } from './SideBar.tsx'
+import { ListDialog, type Listing } from './TaskLists.tsx'
+import { canAdd, currentOf, TaskNav, TaskPageBody } from './TaskPage.tsx'
 import { useAsked } from './useAsked.ts'
 import { useBeside } from './useBeside.tsx'
 import { useEditor } from './useEditor.ts'
@@ -45,6 +51,7 @@ function useData({ page, suite: { env, tell }, place }: Props) {
   const model = useModel(env, range)
   const { loading, retry } = useKeptEvents(store, page.drawn, spanOf(range, displayZone), page.seen, () => {
     void env.tasks.load()
+    void listsApi.list().then((lists) => env.tasks.setLists(lists), () => undefined)
     void calendarsApi.list().then((calendars) => store.setCalendars(calendars), () => undefined)
   })
   return { list, range, model, loading, retry, calendars: createCalendarActions({ env, tell, retry }) }
@@ -90,13 +97,18 @@ function useSuite(props: Props) {
 
 type Held = ReturnType<typeof useSuite>
 
-function Side({ held: { model, calendars, creating, windows, files, goto, loading, retry }, isNew, day }: { held: Held; isNew: boolean; day: number }) {
+type SideProps = { held: Held; isNew: boolean; day: number; isTasks: boolean; onTasks: () => void; onBack: () => void }
+
+function Side({ held: { model, calendars, creating, windows, files, goto, loading, retry }, isNew, day, isTasks, onTasks, onBack }: SideProps) {
   const [isAdding, setAdding] = useState(false)
   const [isGreeted, setGreeted] = useState(false)
   const isEmpty = isNew && !isGreeted && loading === 'ready' && model.meetings.length === 0
   return (
     <>
       <SideBar
+        onTasks={onTasks}
+        isTasks={isTasks}
+        onBack={onBack}
         calendars={model.calendars}
         signals={model.signals}
         day={formatLocalDate(day)}
@@ -112,6 +124,40 @@ function Side({ held: { model, calendars, creating, windows, files, goto, loadin
         onAdding={setAdding}
       />
       <Notes isEmpty={isEmpty} isFailed={loading === 'failed'} onCreate={() => creating.create()} onAdd={() => setAdding(true)} onClose={() => setGreeted(true)} onRetry={retry} />
+    </>
+  )
+}
+
+type TasksProps = { held: Held; isStarredOnly: boolean; onFilter: (isStarredOnly: boolean) => void; side: ReactNode }
+
+function TasksView({ held: { model, taskActions, beside, isNarrow }, isStarredOnly, onFilter, side }: TasksProps) {
+  const [listing, setListing] = useState<Listing | null>(null)
+  const [adding, setAdding] = useState<string | null>(null)
+  const [current, setCurrent] = useState<string | null>(null)
+  const list = currentOf(model.lists.filter((one) => one.isVisible), current)
+  const env = useEnv()
+  const reload = async () => env.tasks.setLists(await listsApi.list())
+  const parse = (text: string) => parseQuick(text, zoneTable(env.displayZone).instantToLocal(env.now), env.locale, true)
+  return (
+    <>
+      {side}
+      <TaskNav lists={model.lists} signals={model.signals} isStarredOnly={isStarredOnly} onFilter={onFilter} onShow={(id, isShown) => void calendarsApi.show(id, isShown).then(reload)} onPaint={(list, color) => void calendarsApi.update(list.id, { name: list.name, color }).then(reload)} onList={setListing} onAddTask={isNarrow && list && canAdd(list) ? () => setAdding(list.id) : null} />
+      <TaskPageBody
+        chosen={beside.tasks.chosen}
+        onChoose={beside.tasks.onChoose}
+        onDraft={beside.tasks.onDraft}
+        line={{ typed: beside.tasks.typed, onType: beside.tasks.onType, parse }}
+        lists={model.lists}
+        signals={model.signals}
+        actions={taskActions}
+        isStarredOnly={isStarredOnly}
+        isNarrow={isNarrow}
+        adding={adding}
+        onAdd={setAdding}
+        current={current}
+        onCurrent={setCurrent}
+      />
+      <ListDialog listing={listing} lists={model.lists} onClose={() => setListing(null)} />
     </>
   )
 }
@@ -132,6 +178,32 @@ export function Suite(props: Props) {
   const entries = shownPlace.view === 'year' ? [] : beside.isBySide ? besideEachOther(model.entries, model.byKey, model.calendars) : model.entries
   const shown = { label: t('cal.title'), ...kitView(shownPlace.view, weekStart, prefs.showWeekends, list.days), date: formatLocalDate(place.day), entries, counts, timeZone: displayZone, clock: prefs.clock }
   const { written } = editor
+  const [starredOnly, setStarredOnly] = useState<boolean | null>(page.asked.view === 'tasks' ? false : null)
+  const leaveTasks = () => setStarredOnly(null)
+  const side = (
+    <Side
+      held={{ ...held, goto: (day) => { leaveTasks(); goto(day) } }}
+      isNew={starredOnly === null && page.me.isNew && undoStack.length === 0}
+      day={place.day}
+      isTasks={starredOnly !== null}
+      onTasks={() => {
+        beside.close()
+        setStarredOnly(false)
+      }}
+      onBack={leaveTasks}
+    />
+  )
+  if (starredOnly !== null) {
+    return (
+      <CalendarEnvContext.Provider value={env}>
+        <Page title={env.t('cal.tasks')} width="full" tabTitle={due.title ?? env.t('cal.tasks')} unsaved={suite.isUnsaved || beside.isUnsaved}>
+          <TasksView held={held} side={side} isStarredOnly={starredOnly} onFilter={setStarredOnly} />
+          <DueNotices state={due} onOpen={({ occurrence }) => { leaveTasks(); held.wish(occurrence.source.uid, occurrence.startMs) }} />
+          <Telling told={suite.told} />
+        </Page>
+      </CalendarEnvContext.Provider>
+    )
+  }
   return (
     <CalendarEnvContext.Provider value={env}>
       <Page
@@ -146,9 +218,9 @@ export function Suite(props: Props) {
         onSearchChange={beside.typed}
         onCommand={held.command}
       >
-        <Head title={title} view={shownPlace.view} isNarrow={isNarrow} canUndo={undoStack.length > 0} canRedo={redoStack.length > 0} commands={moving} sizes={isList || shownPlace.view === 'month' ? null : { larger: hours.grow, smaller: hours.shrink }} />
+        <Head title={title} view={shownPlace.view} isNarrow={isNarrow} isTasksOpen={beside.isTasksOpen} onTasks={() => windows.run('tasks')} canUndo={undoStack.length > 0} canRedo={redoStack.length > 0} commands={moving} sizes={isList || shownPlace.view === 'month' ? null : { larger: hours.grow, smaller: hours.shrink }} />
         <Keys commands={{ ...moving, edit: opening.editSelected }} onCreate={() => creating.create()} onDo={windows.run} />
-        <Side held={held} isNew={page.me.isNew && undoStack.length === 0} day={place.day} />
+        {side}
         <Grid key={isList ? list.visit : 'grid'} {...held} shown={shown} hours={hours} isLinked={page.asked.event !== undefined} onEnd={isList ? () => list.longer(model.entries.length) : null} onPlace={onPlace} onDay={goto} />
         {written && !beside.isFinding ? <Editor key={editor.round} written={written} editor={editor} help={beside.help} calendars={model.calendars} signals={model.signals} onFile={(link) => held.files.giveLink(link, written.base?.occurrenceId?.split('#')[0] ?? null)} onCopy={opening.copy} onRemove={opening.removeEdited} /> : beside.panel}
         <Questions view={view.state} dispatch={view.dispatch} occurrences={model.occurrences} actions={held.actions} words={editor.words} onRemoved={opening.closeEdited} />

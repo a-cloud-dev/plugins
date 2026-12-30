@@ -19,8 +19,12 @@ export function allReachable(people: readonly string[]): boolean {
   return people.length > 0 && people.every((person) => /^[^\s:/@]+@[^\s:/@]+$/.test(person))
 }
 
+export function fileId(address: string): string | null {
+  return /^\/f\/(\d{1,15})$/.exec(address)?.[1] ?? null
+}
+
 export function filesOf(links: readonly Link[]): Link[] {
-  return links.filter(({ href }) => fileKey(href) !== null).sort((one, other) => one.title.localeCompare(other.title))
+  return links.filter(({ href }) => fileKey(href) !== null || fileId(href) !== null).sort((one, other) => one.title.localeCompare(other.title))
 }
 
 export function fileKey(address: string): string | null {

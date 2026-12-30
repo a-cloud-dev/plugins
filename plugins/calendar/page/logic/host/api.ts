@@ -17,6 +17,9 @@ export type CalendarSettings = {
   reminders: Record<string, { timed: number[]; allDay: number[] }>
   eventMinutes: number
   quickMeetings: boolean
+  taskLists?: string[]
+  taskByDate?: string[]
+  fileFolder?: string
   hourHeight: number
   defaultView: ViewKind
   phoneView: 'day' | '3days' | 'week' | 'month' | 'agenda'
@@ -35,14 +38,15 @@ export type FeedRequest = { name: string; color: string; address?: string; count
 export type FeedMade = { calendar: CalendarView | null; trouble: FeedTrouble | null }
 export type Region = { code: string; name: string }
 export type TaskDue = { at: string; timeZone: string | null }
-export type Task = { calendarId: string; uid: string; title: string; text: string; due: TaskDue | null; rules: RecurrenceRule[]; doneAt: number | null }
-export type TaskWish = { title?: string; text?: string; due?: TaskDue | null; rules?: RecurrenceRule[]; isDone?: boolean }
+export type Task = { calendarId: string; uid: string; title: string; text: string; due: TaskDue | null; rules: RecurrenceRule[]; doneAt: number | null; isStarred: boolean; order: number; parent: string | null; etag?: string; followed?: { uid: string; etag: string }[] }
+export type TaskSpot = { list: string; parent: string | null; before: string | null }
+export type TaskWish = { title?: string; text?: string; due?: TaskDue | null; rules?: RecurrenceRule[]; isDone?: boolean; isStarred?: boolean }
 export type Thrown = { id: number; at: string; event: CalendarEvent | null; task: Task | null }
 export type TrashPage = { thrown: Thrown[]; next: number | null }
 export type CreateEventRequest = { calendarId: string; fields: EventFields; recurrenceRules: RecurrenceRule[] }
 export type UpdateEventRequest = { calendarId: string; uid: string; scope: Scope; recurrenceId: string | null; patch: EventPatch; recurrenceRules: RecurrenceRule[] | null; moveTo: string | null; expectedSequence: number }
 export type CalendarRequest = { name: string; color: string }
-export type ImportWhy = { broken: number; nameless: number; large: number; full: number; hidden: number }
+export type ImportWhy = { broken: number; nameless: number; large: number; full: number; hidden: number; other: number }
 export type ImportResult = { added: number; updated: number; skipped: number; why: ImportWhy }
 export type FileRange = [from: number, to: number]
 export type ImportPlan = { isCalendar: boolean; done: ImportResult; zones: FileRange[]; parts: FileRange[][] }
