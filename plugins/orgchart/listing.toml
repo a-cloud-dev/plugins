@@ -25,6 +25,27 @@ Zieh eine Person zu einer anderen Leitung und nimm es mit einer Taste zurück. E
 Bring deine Leute aus Excel oder CSV mit. Die App zeigt vorher, was sich ändert, und dieselbe Datei lässt sich jederzeit noch einmal einlesen.
 """
 
+[[screenshots]]
+file = "assets/chart.webp"
+
+[screenshots.alt]
+en = "A company from the top down, beside it the card of one person with their team"
+de = "Eine Firma von oben nach unten, daneben die Karte einer Person mit ihrem Team"
+
+[[screenshots]]
+file = "assets/moved.webp"
+
+[screenshots.alt]
+en = "A person is dragged to another lead"
+de = "Eine Person wird zu einer anderen Leitung gezogen"
+
+[[screenshots]]
+file = "assets/preview.webp"
+
+[screenshots.alt]
+en = "Before a list is taken over, the app shows who is new and what changes"
+de = "Bevor eine Liste übernommen wird, zeigt die App, wer neu ist und was sich ändert"
+
 [[changelog]]
 version = "0.1.0"
 date = "2026-12-30"

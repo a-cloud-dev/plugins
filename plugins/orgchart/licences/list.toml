@@ -1,0 +1,5 @@
+[[package]]
+name = "atoi_simd"
+kind = "rust"
+texts = ["atoi-simd-mit.txt", "atoi-simd-apache.txt"]
+why = "The package carries none; from LICENSE-MIT and LICENSE-APACHE of its repository, https://github.com/RoDmitry/atoi_simd"
