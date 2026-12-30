@@ -1,0 +1,69 @@
+import type { LiveRoom } from '@a-cloud/ui/surface'
+import type { Bell } from '../core/bell.ts'
+import { entryOf, type Entry, type Log } from './log.ts'
+
+export type Sending = 'stored' | 'refused' | 'closed'
+type Desk = {
+  readonly room: () => LiveRoom | null
+  readonly log: Log
+  readonly bell: Bell
+  readonly answers: () => Promise<boolean>
+  readonly onEntry: (entry: Entry) => void
+  readonly onFull: () => void
+  readonly onCut: (isCut: boolean) => void
+  readonly retry: number
+}
+
+const SLOWEST = 15
+const LATE = 8
+const TRIES = 3
+
+export class Sender {
+  isShut = false
+  private isCut = false
+
+  constructor(private desk: Desk) {}
+
+  async send(text: string, batch: string): Promise<Sending> {
+    let missed = 0
+    let behind = 0
+    while (!this.isShut) {
+      const room = this.desk.room()
+      if (!room) return 'closed'
+      if (this.desk.log.has(batch)) return 'stored'
+      try {
+        const { outcome, version } = await room.send([text], { after: this.desk.log.end, batch })
+        missed = 0
+        this.cut(false)
+        if (outcome === 'stored') return this.stored(text, batch, version)
+        if (outcome === 'full') this.desk.onFull()
+        const isThere = () => this.isShut || this.desk.log.end >= version
+        await this.desk.bell.until(outcome === 'full' ? () => this.isShut : isThere, outcome === 'full' ? this.desk.retry * 2 : this.desk.retry * LATE)
+        behind += 1
+        if (behind > 1) await this.rest(Math.random() * Math.min(behind, 8) * 30)
+      } catch {
+        missed += 1
+        if (missed >= TRIES && (await this.desk.answers())) return 'refused'
+        if (missed > 1) this.cut(true)
+        await this.rest(this.desk.retry * Math.min(SLOWEST, 2 ** (missed - 1)) * (0.75 + Math.random() / 2))
+      }
+    }
+    return 'closed'
+  }
+
+  private async stored(text: string, batch: string, version: number): Promise<Sending> {
+    const { log, bell, onEntry, retry } = this.desk
+    if (version === log.end + 1) onEntry(entryOf({ seq: version, batch, data: text }))
+    else await bell.until(() => this.isShut || log.end >= version, retry * LATE)
+    return log.has(batch) ? 'stored' : this.send(text, batch)
+  }
+
+  private rest(time: number): Promise<boolean> {
+    return this.desk.bell.until(() => this.isShut, time)
+  }
+
+  private cut(isCut: boolean): void {
+    if (this.isCut !== isCut) this.desk.onCut(isCut)
+    this.isCut = isCut
+  }
+}
