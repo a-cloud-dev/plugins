@@ -120,3 +120,17 @@ fn nothing_is_asked_that_is_no_list_or_not_allowed() {
     let shown = desk.props(&format!("/projects/{project}"));
     assert_eq!(shown["has_zotero"], false);
 }
+
+#[test]
+fn a_group_the_key_may_not_read_does_not_hide_the_other_lists() {
+    let mut desk = on();
+    let project = desk.project("blank");
+    let path = format!("/projects/{project}/zotero");
+    desk.put(&path, json!({"key": "abc"}));
+    let closed = format!("{API}/groups/4/collections");
+    desk.app.stand_ins().answer(&closed, 403, "Forbidden");
+    let shown = desk.data(&path);
+    assert_eq!(shown["is_refused"], false);
+    let sources = shown["shelves"].as_array().map(Vec::len);
+    assert_eq!(sources, Some(2), "{shown}");
+}

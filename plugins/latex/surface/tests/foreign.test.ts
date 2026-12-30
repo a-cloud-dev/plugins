@@ -95,3 +95,18 @@ test('a foreign file cannot pass its own signs off as ours', () => {
   expect(body).toContain('[@a\\%b]')
   for (const language of ['constructor', '__proto__', 'x]{y}\\input{z', 'de]{x}']) expect(wholeWords({ title: '', author: '', date: '', body, needs: [] }, language)).not.toMatch(/babel|\\input/)
 })
+
+test('a quote knows what stands before it: code, a formula, a source, a line break, a cell', () => {
+  const said = (words: string) => markdown(`---\nlang: de\n---\n${words}`).body.trim()
+  expect(said('"nimm `x`" und "nimm $x$" und "nach [@a]"')).toMatch(/^„nimm \\texttt\{x\}“ und „nimm \$x\$“ und „nach \\cite\{a\}“$/)
+  expect(said('eins  \n"zwei"')).toContain('„zwei“')
+  const table = said('| a | b |\n| - | - |\n| eins | "zwei" |\n| "drei" | vier |')
+  expect(table).toContain('„zwei“')
+  expect(table).toContain('„drei“')
+})
+
+test('a straight quote in a formula goes, whatever letter follows, but a number of TeX stays', () => {
+  const said = (words: string) => markdown(`---\nlang: de\n---\n${words}`).body.trim()
+  expect(said('$\\text{"Aber" "x"}$')).toBe("$\\text{''Aber'' ''x''}$")
+  for (const kept of ['\\mathchar"2A', '\\delimiter"026A30C', '\\mathcode`\\*="8000', '\\mathchardef\\a="0141']) expect(said(`$${kept}$`)).toBe(`$${kept}$`)
+})

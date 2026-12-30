@@ -176,7 +176,12 @@ fn listed(asking: &mut Asking, told: &mut Shelves) -> Result<()> {
             told.is_cut = true;
             break;
         }
-        let inside = asking.all(&format!("{root}/collections"), &mut told.is_cut)?;
+        let asked = asking.all(&format!("{root}/collections"), &mut told.is_cut);
+        if asking.is_refused && root.starts_with("groups/") {
+            asking.is_refused = false;
+            continue;
+        }
+        let inside = asked?;
         told.shelves.push(Shelf {
             source: root.clone(),
             name,

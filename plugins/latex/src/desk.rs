@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use acloud::pages::{Answer, Presentation, show, wants};
 use acloud::prelude::*;
 
@@ -6,8 +8,16 @@ use crate::asked::At;
 use crate::views::Desk;
 use crate::{changes, doi, drive, entries, links, people, remarks, shelf};
 
+const JUST_MADE: Duration = Duration::from_secs(10 * 60);
+
+fn has_just_made(held: &Held) -> bool {
+    let since = Timestamp::now().minus(JUST_MADE);
+    held.project.owner == held.me && held.project.created_at >= since
+}
+
 pub fn shown(held: Held, asked: At) -> Result<Answer> {
     let id = held.project.id;
+    let is_new = has_just_made(&held);
     let mut entries = entries::list(id)?;
     let mut linked = Vec::new();
     links::show(&mut entries, |key, file| {
@@ -38,8 +48,8 @@ pub fn shown(held: Held, asked: At) -> Result<Answer> {
         saved: held.project.saved,
         left_out: asked.left,
         shares: asked.shares && held.role == Role::Owner,
-        unpack: asked.unpack,
-        fetches: asked.fetches,
+        unpack: asked.unpack.filter(|_| is_new),
+        fetches: asked.fetches && is_new,
         has_doi: doi::is_on()?,
         has_code: held.role >= Role::Edit && doi::has_code()?,
         has_zotero: held.role >= Role::Edit && doi::has_zotero()?,

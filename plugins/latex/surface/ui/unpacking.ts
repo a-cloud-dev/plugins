@@ -22,6 +22,16 @@ function taken(packed: Uint8Array, wanted: number): Uint8Array<ArrayBuffer> | nu
   return found ? new Uint8Array(found) : null
 }
 
+async function isPut(work: Desk['work'], packed: Uint8Array, order: number, path: string): Promise<boolean> {
+  try {
+    const bytes = taken(packed, order)
+    if (bytes) await put(work, path, new Blob([bytes]))
+    return bytes !== null
+  } catch {
+    return false
+  }
+}
+
 const counted = (count: number): Words => (count === 1 ? ['One file', 'Eine Datei'] : [`${count} files`, `${count} Dateien`])
 
 function saidAfter(name: string, came: number, failed: string[]): Words {
@@ -46,9 +56,7 @@ export async function unpack({ work, tell, runner }: Desk, given: Entry, isAsked
     const packed = waiting.length > 0 ? await read(work, given.blob) : new Uint8Array()
     const failed: string[] = []
     for (const { order, path } of waiting) {
-      const bytes = taken(packed, order)
-      const isPut = bytes !== null && (await put(work, path, new Blob([bytes])).then(() => true, () => false))
-      if (!isPut) failed.push(path)
+      if (!(await isPut(work, packed, order, path))) failed.push(path)
     }
     await work.asking.ask('unpacked', { id: given.id, away: !isAsked && failed.length === 0 })
     if (waiting.length > 0) say(saidAfter(name, waiting.length - failed.length, failed))

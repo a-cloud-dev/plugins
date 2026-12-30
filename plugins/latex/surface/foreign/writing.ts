@@ -15,7 +15,7 @@ const OURS = /[\ue000\ue001]|&#(?:x0*e00[01]|0*5734[45]);?/gi
 const TOKEN = new RegExp(`${OPEN}(\\d+)${CLOSE}`)
 const LEVELS = ['section', 'subsection', 'subsubsection', 'paragraph', 'subparagraph']
 const MARKS = new Map([['strong', 'textbf'], ['b', 'textbf'], ['em', 'emph'], ['i', 'emph'], ['code', 'texttt'], ['kbd', 'texttt'], ['sup', 'textsuperscript'], ['sub', 'textsubscript'], ['u', 'underline'], ['s', 'sout'], ['del', 'sout']])
-const QUOTE_IN_FORMULA = /"(?![0-9A-F])/g
+const QUOTE_IN_FORMULA = /\\(?:mathchar|delimiter|mathaccent|radical|char|number|(?:math|del)code\s*(?:\d+|`?\\?.)|(?:math)?chardef\s*\\[a-zA-Z]+)\s*=?\s*"(?=[0-9A-F])|"/g
 const BLOCKS = new Set(['p', 'div', 'section', 'article', 'blockquote', 'figure', 'figcaption', 'ul', 'ol', 'table', 'pre', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'dl', 'dt', 'dd'])
 const NUMBERED = /^(?:Figure|Fig\.|Abbildung|Abb\.|Table|Tabelle|Tab\.)[\s~]*\d+(?:[.:–-]\d+)*\s*[.:–-]?\s*/i
 const MOST_DEEP = 200
@@ -63,16 +63,19 @@ export class Writing {
         if (at % 2 === 0) return this.signs(decodeHTML(part))
         const formula = this.held.formulas[Number(part)]
         if (!formula) return ''
+        this.quotes.afterWord()
         if (formula.isPlain) return formula.words
         this.needed.add('amsmath').add('amssymb')
-        const words = formula.words.replace(QUOTE_IN_FORMULA, "''")
+        const words = formula.words.replace(QUOTE_IN_FORMULA, (found) => (found === '"' ? "''" : found))
         return formula.isOwn ? `\\[${words}\\]` : `$${words}$`
       })
       .join('')
   }
 
   private signs(words: string): string {
-    return this.isCode ? written(words).replaceAll('"', '{\\char34}') : written(this.quotes.turned(words))
+    if (!this.isCode) return written(this.quotes.turned(words))
+    if (words !== '') this.quotes.afterWord()
+    return written(words).replaceAll('"', '{\\char34}')
   }
 
   line(inner: Inner): string {
@@ -81,7 +84,7 @@ export class Writing {
 
   private mark(node: TNode): string {
     const { tagName: tag, attributes, children } = node
-    if (tag === 'br') return '\\newline '
+    if (tag === 'br') return (this.quotes.afterBreak(), '\\newline ')
     if (tag === 'img') return this.picture(node)
     if (tag === 'hr') return classOf(node) === 'page' ? '\n\n\\newpage\n\n' : ''
     if (tag === 'input') return (this.needed.add('amssymb'), 'checked' in attributes ? '$\\boxtimes$ ' : '$\\square$ ')
@@ -111,6 +114,10 @@ export class Writing {
     return this.quotes.apart(() => this.signs(decodeHTML(raw)))
   }
 
+  private apart(inner: Inner): string {
+    return this.quotes.apart(() => this.line(inner))
+  }
+
   private link(address: string, words: string): string {
     if (!/^(?:https?:\/\/|mailto:)[^\s{}\\]+$/i.test(address)) return words
     this.needed.add('hyperref')
@@ -120,7 +127,7 @@ export class Writing {
   private note({ children, attributes: { id = '' } }: TNode): string {
     this.notes.delete(id ?? '')
     const parts = children.filter(isNode).flatMap((one) => (one.tagName === 'p' ? [one.children] : [[one]]))
-    const words = parts.map((part) => this.quotes.apart(() => this.line(part.filter((one) => !isNode(one) || !/^#(?:foot|end)note-ref/.test(one.attributes.href ?? '')))).trim())
+    const words = parts.map((part) => this.apart(part.filter((one) => !isNode(one) || !/^#(?:foot|end)note-ref/.test(one.attributes.href ?? ''))).trim())
     return `\\footnote{${words.filter(Boolean).join(' \\par ')}}`
   }
 
@@ -173,7 +180,7 @@ export class Writing {
   }
 
   private paragraph(inner: Inner): string {
-    return this.quotes.apart(() => this.line(inner)).replace(/[ \t]+/g, ' ').replace(/(?:\\newline\s*)+$/, '').replace(/^(?:\s*\\newline)+/, '').replace(/ ?(\\\[.*?\\\]) ?/gs, '\n$1\n').trim()
+    return this.apart(inner).replace(/[ \t]+/g, ' ').replace(/(?:\\newline\s*)+$/, '').replace(/^(?:\s*\\newline)+/, '').replace(/ ?(\\\[.*?\\\]) ?/gs, '\n$1\n').trim()
   }
 
   private block(node: TNode): string {
@@ -241,7 +248,7 @@ export class Writing {
 
   private cell({ tagName, children, attributes: { colspan, rowspan } }: TNode, isHead: boolean): Cell {
     const span = (given: string | null | undefined) => Math.min(100, Math.max(1, Number(given) || 1))
-    const parts = children.some((one) => isNode(one) && BLOCKS.has(one.tagName)) ? children.filter(isNode).map((one) => this.line(/^(?:ul|ol|table|tbody)$/.test(one.tagName) ? [...allOf([one], 'li'), ...allOf([one], 'td')].flatMap((item) => [...item.children, ', ']) : one.children)) : [this.line(children)]
+    const parts = children.some((one) => isNode(one) && BLOCKS.has(one.tagName)) ? children.filter(isNode).map((one) => this.apart(/^(?:ul|ol|table|tbody)$/.test(one.tagName) ? [...allOf([one], 'li'), ...allOf([one], 'td')].flatMap((item) => [...item.children, ', ']) : one.children)) : [this.apart(children)]
     const words = parts.map((one) => one.replace(/\\newline/g, ' ').replace(/\s+/g, ' ').trim().replace(/,$/, '')).filter(Boolean).join(' ')
     return { words: words.replace(/\\\[(.*?)\\\]/gs, '$$$1$$'), across: span(colspan), down: span(rowspan), isHead: isHead || tagName === 'th' }
   }

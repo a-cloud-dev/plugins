@@ -4,7 +4,7 @@ use acloud::prelude::*;
 
 use crate::entries::{self, Item};
 use crate::tables::Project;
-use crate::{incoming, index, paths, projects};
+use crate::{history, incoming, index, paths, projects};
 
 #[data]
 pub struct Waiting {
@@ -34,6 +34,7 @@ pub fn list(project: Id, entry: Id) -> Result<Vec<Waiting>> {
 pub fn finish(project: &Project, entry: Id, is_away: bool) -> Result<()> {
     let entry = entries::get(project.id, entry)?;
     if is_away && waiting(project.id, &entry)?.is_empty() {
+        history::keep(project, history::BEFORE)?;
         entries::take_out(&entry)?;
     }
     projects::with_main(project)?;

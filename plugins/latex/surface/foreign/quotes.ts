@@ -23,6 +23,14 @@ export class Quotes {
     return made
   }
 
+  afterWord(): void {
+    this.last = 'a'
+  }
+
+  afterBreak(): void {
+    this.last = ''
+  }
+
   turned(words: string): string {
     let made = ''
     for (const sign of words) {

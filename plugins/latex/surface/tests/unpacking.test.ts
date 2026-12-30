@@ -10,8 +10,8 @@ const packed = zipSync({ 'a/': new Uint8Array(), 'a/main.tex': strToU8('one'), '
 const waiting = [{ order: 2, path: 'one.pdf' }, { order: 3, path: 'b/two.pdf' }]
 const answer = (list: { order: number; path: string }[]) => (type: string) => (type === 'unpack' ? list : 'x')
 
-async function desk(role: string, list = waiting, refuses = '') {
-  const held = await deskOf({ role, files: { 'main.tex': '' }, more: [entry], blobs: { z: new Uint8Array(packed) }, answer: answer(list), refuses })
+async function desk(role: string, list = waiting, refuses = '', zip = packed) {
+  const held = await deskOf({ role, files: { 'main.tex': '' }, more: [entry], blobs: { z: new Uint8Array(zip) }, answer: answer(list), refuses })
   return { ...held, of: (type: string) => held.sent.filter((one) => one.type === type).map(({ data }) => data) }
 }
 
@@ -43,4 +43,15 @@ test('who only reads unpacks nothing', async () => {
   const { around, sent } = await desk('view')
   await unpackFirst(around, '9')
   expect(sent.some(({ type }) => type === 'unpack')).toBe(false)
+})
+
+test('one damaged file in the zip does not stop the others', async () => {
+  const broken = zipSync({ 'one.pdf': strToU8('one '.repeat(200)), 'two.pdf': strToU8('two') })
+  const from = 30 + 'one.pdf'.length
+  broken.fill(0xff, from, from + 8)
+  const { around, brought, of, told } = await desk('edit', [{ order: 0, path: 'one.pdf' }, { order: 1, path: 'two.pdf' }], '', broken)
+  await unpackFirst(around, '9')
+  expect(brought.map(([name]) => name)).toEqual(['two.pdf'])
+  expect(of('unpacked')).toMatchObject([{ away: false }])
+  expect(told.at(-1)).toMatch(/^One file came .* Not taken: one\.pdf\./)
 })

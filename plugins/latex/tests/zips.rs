@@ -1,5 +1,5 @@
 use acloud::pages::Answer;
-use acloud::serde_json::json;
+use acloud::serde_json::{Value, json};
 
 use crate::kit::{Desk, zipped};
 
@@ -173,4 +173,24 @@ fn what_is_too_much_for_one_request_is_unpacked_later() {
         desk.paths(project),
         ["main.tex", "one.pdf", "pictures", "pictures/two.pdf"]
     );
+    let versions = desk.data(&format!("/projects/{project}/versions"));
+    let last = versions["versions"][0]["id"].as_i64().expect("a version");
+    let kept = desk.data(&format!("/projects/{project}/versions/{last}"));
+    assert!(kept.to_string().contains("Thesis.zip"), "{kept}");
+}
+
+#[test]
+fn an_address_starts_work_only_for_who_has_just_made_the_project() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let at = format!("/projects/{project}?unpack=7&fetches=true");
+    let started = |props: Value| (props["unpack"].clone(), props["fetches"].clone());
+    assert_eq!(started(desk.props(&at)), (json!(7), json!(true)));
+    let input = json!({"id": "user:2", "role": "edit"});
+    desk.put(&format!("/projects/{project}/sharing"), input);
+    let none = (Value::Null, json!(false));
+    assert_eq!(started(desk.ben().props(&at)), none);
+    desk.ada();
+    desk.count("UPDATE project SET created_at = now() - interval '11 minutes' RETURNING id");
+    assert_eq!(started(desk.props(&at)), none);
 }
