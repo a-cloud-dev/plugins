@@ -19,3 +19,12 @@ Step 1 and 2 are done when three browsers work on one board of 1,000 objects at 
 ## Two limits that others ran into
 
 One batch of shared steps holds at most 64 KiB and one answer of the database 512 KiB. Split below them from the start and test with large content (a pasted picture, 5,000 objects), and never let one refused batch hold back later ones silently.
+
+## 2026-12-30, noon: the design is accepted (7b558721)
+
+- **Losing nothing** is the most important test: the window that saves is closed in the middle of saving, two windows both think it is their turn, the line is gone for ten minutes, the file is replaced in Files meanwhile. After each: every confirmed step is in the file, once.
+- **A read-only person** may never be the one who saves, and their steps are refused by the server, not only hidden. Comments and votes of people who may only read are kept by the app, never written into the file.
+- **Things from a file** (`.excalidraw` from anywhere, pasted things) are foreign data: links only http, https and mail, no foreign addresses for pictures, numbers within limits, sizes and counts capped, nothing drawn as HTML. A test with a hostile file.
+- **Code taken from Excalidraw** (MIT) needs its licence text in the package and the place noted in the status file.
+- **Quick with 5,000 things** on a board: say how it was measured. Zooming and drawing come before everything else.
+- The search about a file is noted for the core.

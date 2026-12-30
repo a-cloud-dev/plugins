@@ -17,3 +17,12 @@ Step 1 and 2 are done when a company of 60 made-up people is imported, changed b
 
 A title must stand in the profile of a person and be the same everywhere: account page, people picker, Contacts, Chat, org chart. So there is ONE place for it: **title and department of people with an account live in the profile, in the core**; this app shows them and, where an administrator has allowed it, changes them there. Lead, deputy, positions and the tree stay in this app.
 The core does not have this yet; the lead builds it (read with the names of people; write only for apps an administrator allowed; settable by administrators, by import and by single sign-on). Put reading and writing of both behind one part in the app and keep them in a table of your own until the core has it, with one step that moves them over. People without an account and open positions keep theirs in the app.
+
+## 2026-12-30, noon: the design is accepted (c841f70b)
+
+- **Who is an administrator:** no app is told yet. Use the way of Mail (`plugins/mail` on main, the one function around `directory::members`), in ONE function, checked by every route on the server.
+- **"Visible to everyone" means people of the cloud, not guests.** Guests see a chart only when it is shared with them. A test with a guest.
+- **One position per person:** keep it, but say it in words when an import or a dragging would give somebody a second one, and offer "second lead" there.
+- **Undo** must never overwrite what somebody else changed since: then say so and offer the newest state.
+- **Pictures of people** are noted for the core. Initials until then.
+- "Forms", "Whiteboard" and you are built at the same time. A missing part of the kit goes into your status file, not into the app.

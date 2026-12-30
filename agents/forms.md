@@ -12,3 +12,11 @@ Read `agents/new-app.md` first. Folder `plugins/forms`, branch `app/forms`, work
 
 **People without an account:** wanted most by everybody, and the platform has no public pages yet. Do not build a way around it. Write in your status what a public form needs (address, limits, protection against machines without an outside service, files, data protection, language), and keep "who answers" as one part so that it comes in later without other changes.
 Step 1 to 3 are done when a registration with 12 questions is made in a few minutes, answered by 200 made-up people, read as a summary and opened as a table, on 1440 and 390 px.
+
+## 2026-12-30, noon: the design is accepted (0f3f3cf3)
+
+- **Without names:** with few answers the day, the order, the number of an answer or a file can still give a person away. Numbers of such answers must not follow the order of arrival, names of uploaded files and who uploaded them must not be kept, the table in Files is written in a mixed order, and "3 of 5 have answered" beside a list of names is shown only from five answers on. A test for each. Reminders go to those who have not answered without telling the maker who that is.
+- **Results as a table that stays up to date:** a cell beginning with `=`, `+`, `-` or `@` must stay text in Excel and CSV.
+- **Changing a form that already has answers:** a question that is gone or changes its kind keeps its old answers, and the maker is told before.
+- **People without an account** come with the public pages of the core; `src/visitor.rs` is the right place. Build nothing of your own for it.
+- **Limits per choice and "closed after N":** counted in the same transaction as the answer; a test with two answers at the same moment.
