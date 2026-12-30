@@ -47,6 +47,24 @@ en = "Activity in the dark look, with the place opened beside the list"
 de = "Die Aktivität in der dunklen Ansicht, daneben die geöffnete Stelle"
 
 [[changelog]]
+version = "next"
+date = "2026-12-30"
+
+[changelog.entries]
+en = [
+  "Chats between two people can be encrypted. The keys stay on your devices.",
+  "Files from Files are linked. Only people with access can open them.",
+  "The search of your cloud finds messages.",
+  "Files of a chat can be saved to Files.",
+]
+de = [
+  "Chats zu zweit können verschlüsselt werden. Die Schlüssel bleiben auf deinen Geräten.",
+  "Dateien aus „Dateien“ werden verlinkt. Nur wer Zugriff hat, kann sie öffnen.",
+  "Die Suche deiner Cloud findet Nachrichten.",
+  "Dateien aus einem Chat lassen sich in „Dateien“ speichern.",
+]
+
+[[changelog]]
 version = "0.3.8"
 date = "2026-12-28"
 
