@@ -61,6 +61,12 @@
       "changelog-path": "CHANGELOG.md",
       "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
     },
+    "plugins/whiteboard": {
+      "release-type": "simple",
+      "component": "whiteboard",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
     "plugins/wiki": {
       "release-type": "simple",
       "component": "wiki",

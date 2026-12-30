@@ -14,6 +14,7 @@ The apps of [a.cloud](https://github.com/a-cloud-dev/a.cloud). They are installe
 | [Office](plugins/office/README.md) | `plugins/office` | Documents, spreadsheets and presentations |
 | [PDF](plugins/pdf/README.md) | `plugins/pdf` | Reading and changing PDF files |
 | [Projects](plugins/projects/README.md) | `plugins/projects` | Issues, boards and releases |
+| [Whiteboard](plugins/whiteboard/README.md) | `plugins/whiteboard` | Drawing and thinking together on one board |
 | [Wiki](plugins/wiki/README.md) | `plugins/wiki` | Pages written together |
 
 `kit/shared` holds what Office and PDF share. `kit/office` and `kit/pdf` hold the engines of Office and PDF. Their built files are kept in the app folders, so building an app does not build them. After a change to an engine, run `kit/office/build.sh` or `kit/pdf/build.sh`.
