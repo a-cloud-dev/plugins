@@ -5,6 +5,7 @@ import type { Act } from '../shared/act.ts'
 import { isPicture } from '../shared/carried.ts'
 import { Inset } from '../shared/Inset.tsx'
 import { pathOf } from '../shared/rooms.ts'
+import { Linking } from './Linking.tsx'
 import { columnsOf, foldersOf, pageOf, rowsOf, turned } from './rows.ts'
 import { useFiles } from './useFiles.ts'
 
@@ -43,6 +44,7 @@ export function Files({ data, files, act, onWish, onKey }: Props) {
     if (action === 'move') return move(row)
     if (action === 'edit') return onKey('folder', `${row.slice(7)}:${folders.find((one) => `folder:${one.id}` === row)?.name ?? ''}`)
     const message = files.messages.find((one) => one.id === row)
+    if (message && action === 'keep') return onWish({ wish: 'keep', message, more: [] })
     if (message) act.go(pathOf(room.id, { at: message.thread ?? message.id, thread: message.thread }))
   }
   const add = (picked: Parameters<typeof does.add>[0]) => {
@@ -50,7 +52,7 @@ export function Files({ data, files, act, onWish, onKey }: Props) {
     void does.add(picked)
   }
   const inside = isUntold ? <Row gap={2} wrap><Text tone="muted">{t('files.inside')}</Text><Button onPress={() => act.go(pathOf(room.id))}>{t('files.toChat')}</Button></Row> : null
-  const field = canAdd ? <FileField key={round} label="" multiple onChange={add} /> : inside
+  const field = canAdd ? <Row gap={2} wrap><FileField key={round} label="" multiple onChange={add} />{room.encrypted ? null : <Linking act={act} onAdd={does.link} />}</Row> : inside
   return (
     <>
       <Inset>
@@ -63,7 +65,7 @@ export function Files({ data, files, act, onWish, onKey }: Props) {
             {mayAdd ? <Row gap={2} wrap>{field}{shelf ? null : <Button onPress={() => onKey('folder', '')}>{t('folder.new')}</Button>}</Row> : null}
             <Table
               label={t('tabs.files')}
-              columns={columnsOf(t)}
+              columns={columnsOf(t, isNarrow)}
               rows={rowsOf(files, mayAdd, t)}
               sort={{ column: files.sort, descending: files.down }}
               page={pageOf(files)}

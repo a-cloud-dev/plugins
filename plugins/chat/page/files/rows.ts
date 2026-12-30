@@ -17,10 +17,10 @@ const cut = (text: string): string => {
   return letters.length > MOST_LETTERS / 2 ? `${letters.slice(0, 80).join('')}…${letters.slice(-16).join('')}` : text
 }
 
-export const columnsOf = (t: Say): Look['columns'] => [
+export const columnsOf = (t: Say, isNarrow = false): Look['columns'] => [
   { key: 'name', title: t('files.name'), grow: true, sortable: true },
   { key: 'by', title: t('files.by'), sortable: true, hideOnNarrow: true },
-  { key: 'when', title: t('files.when'), sortable: true, hideOnNarrow: true },
+  { key: 'when', title: t('files.when'), sortable: !isNarrow },
   { key: 'size', title: t('files.size'), align: 'end', sortable: true, hideOnNarrow: true },
 ]
 
@@ -38,7 +38,7 @@ const fileRow = ({ id, name, at, file }: MessageView, canMove: boolean, t: Say):
     whenOf(at, t('locale')),
     file && file.size > 0 ? sizeOf(file.size, t('locale')) : '',
   ],
-  actions: [{ id: 'show', icon: 'comment', label: t('files.show') }, ...(canMove ? [{ id: 'move', icon: 'folder' as const, label: t('folder.move') }] : [])],
+  actions: [{ id: 'show', icon: 'comment', label: t('files.show') }, ...(file && file.node === null ? [{ id: 'keep', icon: 'download' as const, label: t('keep.do') }] : []), ...(canMove ? [{ id: 'move', icon: 'folder' as const, label: t('folder.move') }] : [])],
 })
 
 export const foldersOf = ({ folder, folders, skip }: FilesView): FolderLine[] => (folder === null && skip === 0 ? folders : [])

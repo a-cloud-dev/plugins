@@ -1,7 +1,7 @@
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import { linkedIn, type Chosen } from '../surface/talk/useWriting.ts'
-import { writingEntries } from '../surface/talk/entries.ts'
+import { messageEntries, writingEntries } from '../surface/talk/entries.ts'
 import './index.tsx'
 import type { FileView, Frame, MessageView, RoomLine } from './generated.ts'
 import { nameOf, wordsOf } from './shared/carried.ts'
@@ -49,6 +49,43 @@ test('a file chosen in Files goes to the box that asked for it', async () => {
   expect(page.surfaced).toContainEqual(expect.objectContaining({ type: 'chosen', data: { into: 'root', file: { id: '41', name: 'Tides.pdf', size: 900 } } }))
   await page.fire(surface, 'message', { type: 'share', data: [{ id: '41', name: 'Tides.pdf', size: 900 }] })
   expect(page.find('FileActions').props).toMatchObject({ node: '41', actions: ['share'] })
+})
+
+const saved = { id: '77', name: 'plan.txt', folder: 'Papers', way: 'https://cloud.example.com/files/search?q=plan.txt&open=77' }
+const own = message('own', { ...file, address: 'b1', name: 'plan.txt', node: null, way: '' })
+
+test('a file of the chat is saved to a folder that is asked for once', async () => {
+  const files = { folder: null, folders: [], messages: [own], sort: 'when', down: true, skip: 0, total: 1 }
+  const page = await open({ files, messages: [], panel: 'files' }, (asked) => (asked.path === '/files/keep' ? { value: saved } : {}))
+  const keep = () => page.fire(page.find('Table'), 'action', { row: 'own', action: 'keep' })
+  const kept = () => page.visits.filter((visit) => visit.path === '/files/keep').map((visit) => visit.data)
+  await keep()
+  await page.fire(page.all('FilePicker').find((one) => one.props.kind === 'folder' && one.props.open) ?? page.find('FilePicker'), 'choose', { id: 9, write: true })
+  expect(kept()).toEqual([{ event: 'own', folder: '9' }])
+  expect(page.find('Notice').props).toMatchObject({ text: '“plan.txt” is in “Papers”.', actions: [{ id: 'open', to: saved.way }, { id: 'elsewhere' }] })
+  await page.fire(page.find('Notice'), 'close', null)
+  await keep()
+  expect(kept()).toHaveLength(2)
+})
+
+test('only what lies in the chat can be saved to Files', () => {
+  const ids = (one: MessageView) => messageEntries(one, { canSend: true, canBegin: true, canManage: false, inChannel: false, inThread: false }, say).map((entry) => entry.id)
+  expect(ids(own)).toContain('keep')
+  expect(ids(message('seen', file))).not.toContain('keep')
+  expect(ids({ ...own, sealed: '{}' })).not.toContain('keep')
+})
+
+test('the list of files links a file only after it has said who can open it', async () => {
+  const files = { folder: null, folders: [], messages: [own], sort: 'when', down: true, skip: 0, total: 1 }
+  const page = await open({ files, messages: [], panel: 'files' }, (asked) => (asked.path === '/files/chosen' ? { value: { id: '41', name: 'Tides.pdf', size: 900 } } : {}))
+  await page.press(page.find('Button', 'Choose from Files'))
+  const picker = page.all('FilePicker').find((one) => one.props.open)
+  if (!picker) throw new Error('no picker')
+  await page.fire(picker, 'choose', { id: 41, write: false })
+  expect(page.all('Text').flatMap((one) => one.children)).toContain('Only people with access can open it.')
+  expect(page.visits.some((visit) => visit.path === '/c/r/say')).toBe(false)
+  await page.press(page.find('Button', 'Add'))
+  expect(page.visits.find((visit) => visit.path === '/c/r/say')?.data).toMatchObject({ nodes: ['41'], copies: [] })
 })
 
 test('the list of files opens a linked file in Files and never names an unseen one', async () => {

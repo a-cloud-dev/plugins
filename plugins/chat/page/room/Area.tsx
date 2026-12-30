@@ -173,7 +173,7 @@ function useTalk({ data, act, onWish, onKey, onRelay }: Props): Heard {
       if (found?.file && !found.file.ready && (found.file.node === null || isPicture(found))) open({ thread: thread?.root, panel, file: found.file.address })
     },
     wish: (said) => {
-      const { wish: what, messages: ids } = said as { wish: 'remind' | 'forward'; messages: string[] }
+      const { wish: what, messages: ids } = said as { wish: 'remind' | 'forward' | 'keep'; messages: string[] }
       wish(what, ids)
     },
   }

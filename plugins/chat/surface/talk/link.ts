@@ -7,7 +7,7 @@ import type { Current, Part } from '../../page/room/Area.tsx'
 import type { Sealed } from '../sealed/useSealed.ts'
 import type { Rail } from '../../page/shared/rail.ts'
 
-type SharedWish = 'remind' | 'forward'
+type SharedWish = 'remind' | 'forward' | 'keep'
 export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'thread' | 'seen' | 'typing' | 'panel' | 'meeting' | 'list'> & {
   room: string
   title: string

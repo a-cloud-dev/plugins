@@ -5,11 +5,12 @@ import { whenOf } from '../shared/clock.ts'
 import { isPicture, nameOf, wordsOf } from '../shared/carried.ts'
 import { remindersIn } from '../shared/remind.ts'
 import { Jump } from '../shared/Frame.tsx'
+import { Keeping } from '../files/Keeping.tsx'
 import { useOpen } from '../shared/closed.ts'
 import { newest, titleOf } from '../shared/rooms.ts'
 import { MOST_BYTES, sizeOf } from '../shared/sizes.ts'
 
-export type Wished = { wish: 'remind' | 'forward' | 'file'; message: MessageView; more: MessageView[] } | null
+export type Wished = { wish: 'remind' | 'forward' | 'file' | 'keep'; message: MessageView; more: MessageView[] } | null
 
 export function Reminding({ onChoose, onClose }: { onChoose: (at: string) => void; onClose: () => void }) {
   const t = useT()
@@ -48,17 +49,22 @@ function Forwarding({ frame, message, more, act, onClose }: { frame: Frame; mess
   )
 }
 
-function Opened({ message, onClose }: { message: MessageView; onClose: () => void }) {
+function Opened({ message, act, onClose }: { message: MessageView; act: Act; onClose: () => void }) {
   const t = useT()
   const { file } = message
+  const [isKeeping, setKeeping] = useState(false)
   if (file === null) return null
+  if (isKeeping) return <Keeping message={message} act={act} onClose={onClose} />
   return (
     <Dialog title={nameOf(file, t)} description={`${message.name} · ${whenOf(message.at, t('locale'))}`} open onClose={onClose}>
       {file.ready || file.node !== null ? null : <Text tone="muted">{t(file.size > MOST_BYTES ? 'write.tooLarge' : 'file.waits')}</Text>}
       {isPicture(message) && file.ready ? <Image file={`i:${file.address}`} alt={file.name} /> : null}
       {file.hidden ? <Text tone="muted">{t('file.hiddenAbout')}</Text> : null}
       {file.node !== null && !file.hidden ? <Row gap={2} wrap><FileLink label={t('file.open')} node={Number(file.node)} name={file.name} variant="filled" /><FileActions node={file.node} actions={['share', 'download']} /></Row> : null}
-      {file.ready && file.node === null ? <FileLink label={file.size > 0 ? `${t('file.load')} · ${sizeOf(file.size, t('locale'))}` : t('file.load')} file={`d:${file.address}`} /> : null}
+      <Row gap={2} wrap>
+        {file.ready && file.node === null ? <FileLink label={file.size > 0 ? `${t('file.load')} · ${sizeOf(file.size, t('locale'))}` : t('file.load')} file={`d:${file.address}`} /> : null}
+        {file.node === null && message.sealed === null ? <Button onPress={() => setKeeping(true)}>{t('keep.do')}</Button> : null}
+      </Row>
     </Dialog>
   )
 }
@@ -80,5 +86,6 @@ export function Wishes({ wished, frame, act, onClose }: { wished: Wished; frame:
       />
     )
   }
-  return <Opened message={message} onClose={onClose} />
+  if (wish === 'keep') return <Keeping key={message.id} message={message} act={act} onClose={onClose} />
+  return <Opened message={message} act={act} onClose={onClose} />
 }

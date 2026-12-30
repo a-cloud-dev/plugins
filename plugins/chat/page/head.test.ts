@@ -33,7 +33,7 @@ test('the head of a talk is the same on Chat and on Files', async () => {
   for (const narrow of [false, true]) {
     const [chat, shared] = [headOf(await open(null, narrow)), headOf(await open('files', narrow))]
     expect(shared).toEqual({ ...chat, buttons: shared.buttons })
-    expect(shared.buttons.slice(0, chat.buttons.length)).toEqual(chat.buttons)
+    expect(shared.buttons).toEqual(expect.arrayContaining(chat.buttons))
     expect(chat.tabs.map((tab) => tab.id)).toEqual(['chat', 'files'])
     expect(chat.title.title).toBe('Festival')
   }

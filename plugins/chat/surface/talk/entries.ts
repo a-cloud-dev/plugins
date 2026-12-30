@@ -45,6 +45,7 @@ function entriesOf(message: MessageView, may: May, t: Say): SurfaceEntry[] {
     { id: 'unread', label: t('unread.do'), icon: 'inbox', keys: 'u' },
     ...(may.canBegin ? [{ id: 'pin', label: t(message.pinned ? 'pin.undo' : 'pin.do'), icon: 'pin', keys: 'p', separator: true } as const] : []),
     { id: 'link', label: t('message.link'), icon: 'link', keys: 'l', separator: !may.canBegin },
+    ...(message.file !== null && message.file.node === null && message.sealed === null ? [{ id: 'keep', label: t('keep.do'), icon: 'download' } as const] : []),
     ...(message.text.trim() === '' ? [] : [{ id: 'copy', label: t('message.copy'), icon: 'copy', keys: 'c' } as const]),
     ...(isOwnText && may.canSend ? [{ id: 'edit', label: t('message.edit'), icon: 'edit', keys: 'e', separator: true } as const] : []),
     ...(canDelete ? [{ id: 'delete', label: t('message.delete'), icon: 'trash', keys: 'delete', danger: true, separator: !(isOwnText && may.canSend) } as const] : []),

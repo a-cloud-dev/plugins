@@ -43,7 +43,7 @@ function useDoings(message: MessageView, around: Around) {
     else if (id === 'link') copy(addressOf(linkOf(message)))
     else if (id === 'copy') copy(readableOf(message.text))
     else if (id === 'delete') around.onRemove(message)
-    else if (id === 'remind' || id === 'forward') wish(id, [message])
+    else if (id === 'remind' || id === 'forward' || id === 'keep') wish(id, [message])
     else if (id === 'choose') around.onPick(message.id)
   }
   const menuItems = () => carrying(items, message)

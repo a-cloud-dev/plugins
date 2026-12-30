@@ -158,7 +158,7 @@ pub fn opened(
     Ok(with_room(answer, &caller.id, &room))
 }
 
-#[acloud::pages(with = [crate::actions::said, crate::rooms::kept, crate::folders::sorted, crate::linked::filed, crate::closing::closed, crate::areas::shown, crate::calls::answering::answered])]
+#[acloud::pages(with = [crate::actions::said, crate::rooms::kept, crate::folders::sorted, crate::linked::filed, crate::keeping::kept_files, crate::closing::closed, crate::areas::shown, crate::calls::answering::answered])]
 mod pages {
     use acloud::ErrorKind;
     use acloud::pages::{Answer, show};

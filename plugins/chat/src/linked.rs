@@ -51,7 +51,7 @@ pub fn known<'a>(nodes: impl Iterator<Item = &'a String>) -> Result<Known> {
     Ok(Known { files, cloud })
 }
 
-fn way(cloud: &str, entry: &Entry) -> String {
+pub fn way(cloud: &str, entry: &Entry) -> String {
     if !cloud.starts_with("https://") {
         return String::new();
     }
@@ -130,7 +130,7 @@ pub fn choose(id: &str) -> Result<ChosenFile> {
     readable(id)?.map(chosen).ok_or_else(Error::not_found)
 }
 
-fn copied(file: &Blob) -> Result<Blob> {
+pub fn copied(file: &Blob) -> Result<Blob> {
     let mut source = file.reader();
     let mut copy = blobs::create(&file.name, &file.media_type)?;
     loop {

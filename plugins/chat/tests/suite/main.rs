@@ -59,6 +59,8 @@ mod removing;
 #[cfg(test)]
 mod rooms;
 #[cfg(test)]
+mod saving;
+#[cfg(test)]
 mod sealed;
 #[cfg(test)]
 mod search;
