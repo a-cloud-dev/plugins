@@ -16,7 +16,10 @@ pub fn calendars(gone: &Farewell) -> Result<()> {
         let id = calendar.id.to_string();
         let of_it = |thing: &&Thing| thing.id == id;
         let held = things.iter().filter(of_it).find(|one| one.kind == CALENDAR);
-        let others = things.iter().filter(of_it).filter(|one| one.kind != CALENDAR);
+        let others = things
+            .iter()
+            .filter(of_it)
+            .filter(|one| one.kind != CALENDAR);
         match (&given_to, held) {
             (GivenTo::Person(to), held) => {
                 if held.map_or(Ok(true), |held| handed(gone, held, to))? {
@@ -56,10 +59,14 @@ fn keep(held: Option<&Thing>, calendar: Id) -> Result<()> {
 }
 
 fn told(person: &str, calendar: &str) -> Result<()> {
-    Notification::new("received", Subject::new(CALENDAR, calendar.parse::<i64>()?), "/")
-        .key(format!("received-{person}"))
-        .send(&[person.to_owned()])
-        .map(drop)
+    Notification::new(
+        "received",
+        Subject::new(CALENDAR, calendar.parse::<i64>()?),
+        "/",
+    )
+    .key(format!("received-{person}"))
+    .send(&[person.to_owned()])
+    .map(drop)
 }
 
 fn handed(gone: &Farewell, thing: &Thing, person: &str) -> Result<bool> {

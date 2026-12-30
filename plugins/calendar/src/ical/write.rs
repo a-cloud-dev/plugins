@@ -3,8 +3,7 @@ use std::collections::BTreeMap;
 use super::address::{full, plain};
 use super::model::{
     EventFields, EventKind, EventPatch, EventStatus, FreeBusyStatus, Link, Participant,
-    ParticipantKind,
-    ParticipantRole, ParticipationStatus, Privacy,
+    ParticipantKind, ParticipantRole, ParticipationStatus, Privacy,
 };
 use super::note;
 use super::read::{

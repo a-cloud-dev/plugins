@@ -32,7 +32,11 @@ fn may_read(id: &str) -> bool {
 
 fn veil_links(links: &mut BTreeMap<String, Link>) {
     for link in links.values_mut() {
-        if link.href.strip_prefix(LINKED).is_some_and(|id| !may_read(id)) {
+        if link
+            .href
+            .strip_prefix(LINKED)
+            .is_some_and(|id| !may_read(id))
+        {
             link.title.clear();
         }
     }

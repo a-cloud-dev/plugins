@@ -98,11 +98,19 @@ fn the_calendar_of_a_gone_person_goes_with_its_last_share() {
     let shared = kept_for(&mut w, &[BEN, MIA]);
     w.gone(ANNA.0, GivenTo::Nobody);
     w.act(BEN);
-    w.call(Method::Post, &format!("/calendars/{shared}/leave"), &json!({}));
+    w.call(
+        Method::Post,
+        &format!("/calendars/{shared}/leave"),
+        &json!({}),
+    );
     assert_eq!(rows(&mut w), 1);
 
     w.act(MIA);
-    w.call(Method::Post, &format!("/calendars/{shared}/leave"), &json!({}));
+    w.call(
+        Method::Post,
+        &format!("/calendars/{shared}/leave"),
+        &json!({}),
+    );
 
     assert_eq!(rows(&mut w), 0);
 }
@@ -125,7 +133,11 @@ fn guests_of_a_gone_organizer_hear_nothing_of_a_cancellation() {
     w.act(BEN);
     let bens = w.own();
     w.act(ANNA);
-    let meeting = with_guests(&mut w, "Planning", &["mia@example.org", "cara@outside.example"]);
+    let meeting = with_guests(
+        &mut w,
+        "Planning",
+        &["mia@example.org", "cara@outside.example"],
+    );
     w.app.stand_ins().confirm_address(MIA.0, "mia@example.org");
     let own = w.own();
     w.create(&own, meeting, json!([]));
@@ -133,7 +145,10 @@ fn guests_of_a_gone_organizer_hear_nothing_of_a_cancellation() {
     w.gone(ANNA.0, GivenTo::Person(BEN.0.to_owned()));
     w.act(BEN);
     let events = w.events(1_803_800_000, 1_804_200_000);
-    let found = events.iter().find(|one| one["title"] == "Planning").unwrap();
+    let found = events
+        .iter()
+        .find(|one| one["title"] == "Planning")
+        .unwrap();
     w.app.stand_ins().notifications.clear();
     let gone = json!({"calendarId": found["calendarId"], "uid": found["uid"], "scope": "all", "recurrenceId": null, "expectedSequence": found["sequence"]});
 
@@ -152,7 +167,11 @@ fn a_share_somebody_left_no_longer_shows_titles_in_their_search() {
     assert!(finds(&mut w, BEN, "Harbour review"));
     w.app.stand_ins().add_group("team", "Team", &[BEN.0]);
     w.act(BEN);
-    w.call(Method::Post, &format!("/calendars/{shared}/leave"), &json!({}));
+    w.call(
+        Method::Post,
+        &format!("/calendars/{shared}/leave"),
+        &json!({}),
+    );
 
     w.act(ANNA);
     let wanted = json!({"id": "team", "kind": "group", "role": "busy"});

@@ -43,7 +43,7 @@ pub fn list(asked: &Asked) -> Result<Page> {
         event: ical::view(&one.data, &one.calendar)
             .ok()
             .map(files::veiled)
-                .map(EventView::shortened),
+            .map(EventView::shortened),
         task: Shown::of(one.calendar, one.uid, &one.data),
     });
     let thrown = thrown.filter(|one| one.event.is_some() || one.task.is_some());

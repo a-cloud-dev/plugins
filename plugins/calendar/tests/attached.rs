@@ -265,7 +265,12 @@ fn the_name_of_a_file_one_may_not_read_stays_on_the_server_and_in_the_event() {
     assert!(!told.contains("Salaries"), "{told}");
     assert_eq!(seen["links"][&href]["title"], "");
 
-    w.change(&seen, "all", None, json!({"title": "Regatta", "links": seen["links"]}));
+    w.change(
+        &seen,
+        "all",
+        None,
+        json!({"title": "Regatta", "links": seen["links"]}),
+    );
 
     w.act(ANNA);
     assert_eq!(only(&mut w)["links"][&href]["title"], "Salaries.xlsx");

@@ -36,9 +36,8 @@ pub struct Back {
 }
 
 fn open_below<'a>(held: &'a [Shown], parent: &str) -> impl Iterator<Item = &'a Shown> {
-    held.iter().filter(move |one| {
-        one.task.done_at.is_none() && one.task.parent.as_deref() == Some(parent)
-    })
+    held.iter()
+        .filter(move |one| one.task.done_at.is_none() && one.task.parent.as_deref() == Some(parent))
 }
 
 fn planned(held: &[Shown]) -> Cleared {
