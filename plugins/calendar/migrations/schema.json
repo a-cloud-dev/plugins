@@ -1,5 +1,5 @@
 {
-  "migration": 18,
+  "migration": 19,
   "floor": 6,
   "tables": [
     {
@@ -629,6 +629,34 @@
         [
           "person",
           "name"
+        ]
+      ]
+    },
+    {
+      "name": "orphan",
+      "columns": [
+        {
+          "name": "calendar",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "calendar",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "grantee",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "calendar",
+          "grantee"
         ]
       ]
     },

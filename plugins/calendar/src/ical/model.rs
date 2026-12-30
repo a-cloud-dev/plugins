@@ -105,6 +105,8 @@ pub struct Participant {
     pub kind: ParticipantKind,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub note: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub member_of: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proposed: Option<Proposed>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

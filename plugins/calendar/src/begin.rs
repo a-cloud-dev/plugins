@@ -160,6 +160,7 @@ pub fn task(wanted: &BegunTask) -> Result<String> {
         },
     });
     tasks::create(&tasks::Asked {
+        etag: None,
         calendar_id: wanted.calendar_id.clone(),
         uid: wanted.uid.clone(),
         move_to: None,

@@ -38,6 +38,10 @@ de = "{who} hat {title} in {calendar} eingetragen"
 en = "{who} changed {title} in {calendar}"
 de = "{who} hat {title} in {calendar} geändert"
 
+[notifications.received]
+en = "Calendars of a removed person are yours now, also their private events. Guests are not told when you change or cancel a meeting they had invited to."
+de = "Die Kalender einer entfernten Person gehören jetzt dir, auch private Termine. Gäste erfahren nicht, wenn du eine Besprechung änderst oder absagst, zu der sie eingeladen hatte."
+
 [notifications.removed]
 en = "{who} removed {title} from {calendar}"
 de = "{who} hat {title} aus {calendar} gelöscht"

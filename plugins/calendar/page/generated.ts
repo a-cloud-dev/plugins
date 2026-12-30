@@ -18,6 +18,8 @@ export type Listed = { id: number; person: string; calendar: number }
 export type NewListed = { person: string; calendar: number }
 export type Message = { id: number; person: string; name: string; method: string; uid: string; data: string; at: number }
 export type NewMessage = { person: string; name: string; method: string; uid: string; data: string; at: number }
+export type Orphan = { id: number; calendar: number; grantee: string }
+export type NewOrphan = { calendar: number; grantee: string }
 export type Preference = { id: number; person: string; settings: unknown; hidden: unknown }
 export type NewPreference = { person: string; settings: unknown; hidden: unknown }
 export type Reached = { id: number; person: string; addresses: unknown }
@@ -37,8 +39,8 @@ export type NewWatch = { person: string; calendar: number; added?: boolean; chan
 export type BeginEvent = { me: unknown; calendars: Array<unknown>; settings: unknown }
 export type BeginTask = { lists: Array<unknown>; settings: unknown }
 
-export type GetPath = '/' | '/begin/event' | '/begin/names' | '/begin/task' | '/busy' | '/calendars' | `/calendars/${string}/shares` | `/calendars/${string}/watched` | '/days' | '/events' | `/exports/${string}` | '/feeds/regions' | `/files/${string}` | '/guests' | '/offers' | '/people' | '/search' | '/tasks' | '/tasks/lists' | '/trash'
-export type PostPath = '/begin/event' | '/begin/task' | '/calendars' | `/calendars/${string}/import` | `/calendars/${string}/import/part` | `/calendars/${string}/import/plan` | `/calendars/${string}/leave` | '/events' | '/events/answer' | '/events/delete' | '/events/forward' | '/events/message' | '/events/undo' | '/exports' | `/exports/${string}` | '/feeds' | `/feeds/${string}/read` | '/files' | '/files/chosen' | '/files/rows' | '/files/save' | '/import/text' | '/tasks' | '/tasks/delete' | '/tasks/lists' | `/trash/${string}/restore`
+export type GetPath = '/' | '/begin/event' | '/begin/names' | '/begin/task' | '/busy' | '/calendars' | `/calendars/${string}/shares` | `/calendars/${string}/watched` | '/days' | '/events' | `/exports/${string}` | '/feeds/regions' | `/files/${string}` | '/guests' | '/members' | '/offers' | '/people' | '/search' | '/tasks' | '/tasks/lists' | '/trash'
+export type PostPath = '/begin/event' | '/begin/task' | '/calendars' | `/calendars/${string}/import` | `/calendars/${string}/import/part` | `/calendars/${string}/import/plan` | `/calendars/${string}/leave` | '/events' | '/events/answer' | '/events/delete' | '/events/forward' | '/events/message' | '/events/undo' | '/exports' | `/exports/${string}` | '/feeds' | `/feeds/${string}/read` | '/files' | '/files/chosen' | '/files/rows' | '/files/save' | '/import/text' | '/tasks' | '/tasks/clear' | '/tasks/delete' | '/tasks/lists' | '/tasks/unclear' | `/trash/${string}/restore`
 export type PutPath = `/calendars/${string}` | `/calendars/${string}/listed` | `/calendars/${string}/shares` | `/calendars/${string}/shown` | `/calendars/${string}/watched` | '/events' | '/settings' | '/tasks' | '/tasks/place'
 export type DeletePath = `/calendars/${string}` | `/calendars/${string}/shares/${string}` | '/trash' | `/trash/${string}`
 

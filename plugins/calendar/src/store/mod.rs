@@ -11,6 +11,7 @@ mod letters;
 mod listed;
 mod many;
 mod mask;
+mod orphans;
 mod reach;
 mod ringing;
 mod roles;
@@ -47,16 +48,17 @@ pub use found::{read_again, worded};
 pub use letters::{Received, drop_letter, leave_letter, letter, letter_text, letters};
 pub use listed::{list, offers};
 pub use many::take_in;
+pub use orphans::{appointed, is_orphan, orphan, taken, was_appointed, without};
 pub use reach::{Held, first, free_name, held, unused};
 pub use roles::{Role, Sight};
 pub use searching::{Page, Stored, cursor, keep_cursor, page, searched_after};
 pub use shares::{Share, grant, leave, revoke, shares};
 pub use spans::between;
 pub use tables::{Calendar, CalendarDetails, CalendarOwn};
-pub use tasks::tasks;
+pub use tasks::{tasks, tasks_of};
 pub use transfer::{Transfer, transfer};
-pub use trash::{drop_old_trash, drop_thrown, one_thrown, thrown};
-pub use upkeep::{drop_calendar, due, forget_old_changes, forget_person, give_calendar};
+pub use trash::{drop_old_trash, drop_thrown, one_thrown, thrown, thrown_of};
+pub use upkeep::{drop_calendar, due, forget_old_changes, forget_person, give_calendar, owned_by};
 pub use watched::{News, Watched, watch, watched, watched_by, watchers};
 pub use who::{accounts, my_account};
 pub use write::{Condition, Kept, is_over, put, remove, uid_of, whole};
@@ -94,10 +96,23 @@ fn check_name(name: &str) -> Outcome<()> {
     Ok(())
 }
 
+fn open_and_queue(calendar: &Calendar) -> acloud::Result<()> {
+    if searching::open_for_search(calendar)? {
+        crate::find::queue(calendar.id)?;
+    }
+    Ok(())
+}
+
 pub fn open_all_for_search() -> acloud::Result<()> {
     for calendar in calendars::own()? {
-        if searching::open_for_search(&calendar)? {
-            crate::find::queue(calendar.id)?;
+        acloud::db::attempt(|| open_and_queue(&calendar)).unwrap_or_else(|why| {
+            acloud::log::warn!("{} is not in the search: {}", calendar.id, why.message())
+        });
+    }
+    let managed = calendars::shared()?.into_iter();
+    for access in managed.filter(|access| access.role.can_manage()) {
+        if is_orphan(access.calendar.id)? {
+            crate::orphaned::queue(access.calendar.id)?;
         }
     }
     Ok(())

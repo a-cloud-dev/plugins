@@ -1,5 +1,5 @@
 use crate::common::*;
-use crate::dav::PERSONAL;
+use crate::dav::{PERSONAL, event};
 use acloud::http::Method;
 use acloud::search::Entry;
 use acloud::serde_json::{Value, json};
@@ -153,4 +153,47 @@ fn a_full_calendar_gets_into_the_search_part_by_part() {
         .map(|entry| entry.id)
         .collect::<Vec<_>>();
     assert!(ids.iter().all(|id| w.app.stand_ins().finds(ANNA.0, id)));
+}
+
+#[test]
+fn a_calendar_from_before_the_search_gets_in_when_only_a_phone_asks() {
+    let mut w = World::new();
+    w.put("rowing.ics", &event("rowing", "20260401T090000Z", ""));
+    for kind in ["calendar_details", "calendar_own"] {
+        w.app
+            .run(|| acloud::sharing::Resource::new("calendar", kind, 1).unregister())
+            .unwrap();
+    }
+    w.sql(r#"DELETE FROM "searched""#);
+    assert!(w.entries().is_empty());
+
+    w.propfind(PERSONAL, "1", "");
+
+    assert_eq!(w.entries().len(), 1);
+}
+
+#[test]
+fn a_part_of_the_index_is_bounded_by_the_size_of_its_events() {
+    let mut w = World::new();
+    w.open();
+    let long = "x".repeat(300_000);
+    for number in 0..4 {
+        let uid = format!("long-{number}");
+        let data = event(&uid, "20260401T090000Z", &format!("DESCRIPTION:{long}\r\n"));
+        assert_eq!(w.put(&format!("{uid}.ics"), &data).status, 201);
+    }
+    let first = w.app.search_entries(None, 100).unwrap();
+    assert!(first.entries.len() < 4, "{}", first.entries.len());
+    assert_eq!(w.entries().len(), 4);
+}
+
+#[test]
+fn a_search_that_was_half_opened_is_opened_to_the_end() {
+    let mut w = World::new();
+    w.put("rowing.ics", &event("rowing", "20260401T090000Z", ""));
+    w.sql(r#"DELETE FROM "searched""#);
+
+    w.page("/");
+
+    assert_eq!(w.entries().len(), 1);
 }

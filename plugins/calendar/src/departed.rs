@@ -1,39 +1,65 @@
-use acloud::ErrorKind;
 use acloud::farewell::{Farewell, GivenTo, Thing};
+use acloud::notifications::Notification;
 use acloud::prelude::*;
+use acloud::{ErrorKind, Subject};
 
-use crate::store;
+use crate::{orphaned, store};
 
 const CALENDAR: &str = "calendar";
 
 pub fn calendars(gone: &Farewell) -> Result<()> {
     let given_to = gone.given_to()?;
     let things = gone.things()?;
-    for calendar in things.iter().filter(|thing| thing.kind == CALENDAR) {
-        let id: Id = calendar.id.parse()?;
-        let found = things
+    let mut given = None;
+    for calendar in store::owned_by(gone.person())? {
+        let id = calendar.id.to_string();
+        let of_it = |thing: &&Thing| thing.id == id;
+        let held = things.iter().filter(of_it).find(|one| one.kind == CALENDAR);
+        let others = things
             .iter()
-            .filter(|thing| thing.kind != CALENDAR && thing.id == calendar.id);
-        match &given_to {
-            GivenTo::Person(to) => {
-                if handed(gone, calendar, to)? {
-                    for thing in found {
+            .filter(of_it)
+            .filter(|one| one.kind != CALENDAR);
+        match (&given_to, held) {
+            (GivenTo::Person(to), held) => {
+                if held.is_none() && !orphaned::manages(&calendar, to)? {
+                    orphaned::keep(&calendar, None)?;
+                } else if held.map_or(Ok(true), |held| handed(gone, held, to))? {
+                    for thing in others {
                         handed(gone, thing, to)?;
                     }
-                    store::give_calendar(id, to)?;
+                    store::give_calendar(calendar.id, to)?;
+                    given = Some((to.clone(), id));
+                } else {
+                    orphaned::keep(&calendar, held)?;
                 }
             }
-            _ if calendar.shares.is_empty() => {
-                gone.unregister(calendar)?;
-                for thing in found {
+            (_, Some(held)) if !held.shares.is_empty() => {
+                for thing in others.filter(|one| one.shares.is_empty()) {
                     gone.unregister(thing)?;
                 }
-                store::drop_calendar(id)?;
+                orphaned::keep(&calendar, Some(held))?;
             }
-            _ => acloud::log::info!("calendar {id} stays with the others"),
+            (_, None) => orphaned::keep(&calendar, None)?,
+            (_, held) => {
+                store::drop_calendar(calendar.id)?;
+                for thing in held.into_iter().chain(others) {
+                    gone.unregister(thing)?;
+                }
+            }
         }
     }
-    Ok(())
+    given.map_or(Ok(()), |(to, calendar)| told(&to, &calendar))
+}
+
+fn told(person: &str, calendar: &str) -> Result<()> {
+    Notification::new(
+        "received",
+        Subject::new(CALENDAR, calendar.parse::<i64>()?),
+        "/",
+    )
+    .key(format!("received-{person}"))
+    .send(&[person.to_owned()])
+    .map(drop)
 }
 
 fn handed(gone: &Farewell, thing: &Thing, person: &str) -> Result<bool> {

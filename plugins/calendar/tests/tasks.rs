@@ -17,14 +17,20 @@ impl World {
         self.call(Method::Post, "/tasks", &wanted)
     }
 
-    fn wanting(&mut self, task: &Value, wish: Value) -> Value {
+    pub(crate) fn wanting(&mut self, task: &Value, wish: Value) -> Value {
         let wanted = json!({"calendarId": task["calendarId"], "uid": task["uid"], "wish": wish});
         self.call(Method::Put, "/tasks", &wanted)
     }
 
-    fn tasks(&mut self) -> Vec<Value> {
+    pub(crate) fn tasks(&mut self) -> Vec<Value> {
         self.read("/tasks").as_array().unwrap().clone()
     }
+}
+
+fn bare(task: &Value) -> Value {
+    let mut task = task.clone();
+    task.as_object_mut().unwrap().remove("etag");
+    task
 }
 
 #[test]
@@ -37,7 +43,7 @@ fn a_task_is_made_done_opened_changed_and_deleted() {
         (&made["due"], &made["doneAt"]),
         (&Value::Null, &Value::Null)
     );
-    assert_eq!(w.tasks(), vec![made.clone()]);
+    assert_eq!(w.tasks(), vec![bare(&made)]);
     assert!(w.events(1_803_859_200, 1_806_537_600).is_empty());
     let done = w.wanting(&made, json!({"isDone": true}));
     assert!(done["doneAt"].is_i64());
@@ -73,7 +79,7 @@ fn a_deleted_task_comes_back_out_of_the_trash() {
     assert_eq!(thrown["task"]["title"], "Water the plants");
     let back = format!("/trash/{}/restore", thrown["id"]);
     w.call(Method::Post, &back, &json!({}));
-    assert_eq!(w.tasks(), vec![made]);
+    assert_eq!(w.tasks(), vec![bare(&made)]);
     assert!(w.read("/trash")["thrown"].as_array().unwrap().is_empty());
 }
 
@@ -140,17 +146,17 @@ fn a_task_with_a_time_rings_and_a_done_one_does_not() {
     assert!(w.rung().is_empty());
 }
 
-fn uid(number: u32) -> String {
+pub(crate) fn uid(number: u32) -> String {
     format!("3f1c1a52-6c3e-4a57-9c0e-{number:012}")
 }
 
 impl World {
-    fn named(&mut self, calendar: &str, number: u32, title: &str) -> Value {
+    pub(crate) fn named(&mut self, calendar: &str, number: u32, title: &str) -> Value {
         let wanted = json!({"calendarId": calendar, "uid": uid(number), "wish": {"title": title}});
         self.call(Method::Post, "/tasks", &wanted)
     }
 
-    fn place(&mut self, task: &Value, wanted: Value) -> Answer {
+    pub(crate) fn place(&mut self, task: &Value, wanted: Value) -> Answer {
         let mut asked = json!({"calendarId": task["calendarId"], "uid": task["uid"]});
         for (key, value) in wanted.as_object().unwrap() {
             asked[key] = value.clone();
@@ -158,13 +164,13 @@ impl World {
         self.visit(Method::Put, "/tasks/place", &asked)
     }
 
-    fn list_of(&mut self, name: &str) -> String {
+    pub(crate) fn list_of(&mut self, name: &str) -> String {
         let wanted = json!({"name": name, "color": "#3a7bd5"});
         let made = self.call(Method::Post, "/tasks/lists", &wanted);
         made["id"].as_str().unwrap().to_owned()
     }
 
-    fn in_order(&mut self, calendar: &str, parent: &Value) -> Vec<String> {
+    pub(crate) fn in_order(&mut self, calendar: &str, parent: &Value) -> Vec<String> {
         let mut held = self.tasks();
         held.retain(|task| task["calendarId"] == calendar && task["parent"] == *parent);
         held.sort_by_key(|task| (task["order"].as_i64(), task["uid"].to_string()));
@@ -174,7 +180,7 @@ impl World {
     }
 }
 
-fn three(w: &mut World, list: &str) -> [Value; 3] {
+pub(crate) fn three(w: &mut World, list: &str) -> [Value; 3] {
     [
         w.named(list, 1, "One"),
         w.named(list, 2, "Two"),

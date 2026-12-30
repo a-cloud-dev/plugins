@@ -54,6 +54,16 @@ pub struct Feed {
 }
 
 #[derive(Table)]
+#[table(unique(calendar, grantee))]
+pub struct Orphan {
+    pub id: Id,
+    #[references(Calendar, on_delete = cascade)]
+    pub calendar: Id,
+    #[index]
+    pub grantee: String,
+}
+
+#[derive(Table)]
 #[table(unique(person, calendar))]
 pub struct Listed {
     pub id: Id,

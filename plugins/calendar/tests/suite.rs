@@ -10,9 +10,13 @@ mod around;
 mod attached;
 mod begun;
 #[cfg(test)]
+mod birthdays;
+#[cfg(test)]
 mod busy;
 #[cfg(test)]
 mod by_guest;
+#[cfg(test)]
+mod clearing;
 #[cfg(test)]
 mod common;
 #[cfg(test)]
@@ -26,12 +30,16 @@ mod drawn;
 #[cfg(test)]
 mod events;
 #[cfg(test)]
+mod farewells;
+#[cfg(test)]
 mod feeds;
 mod files;
 #[cfg(test)]
 mod following;
 #[cfg(test)]
 mod forward;
+#[cfg(test)]
+mod groups;
 #[cfg(test)]
 mod hours;
 #[cfg(test)]

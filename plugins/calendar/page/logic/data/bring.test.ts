@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest'
 import { bring, type Bringing } from './bring'
 import type { Ask } from './patient'
 
-const why = { broken: 0, nameless: 0, large: 0, full: 0, hidden: 0 }
+const why = { broken: 0, nameless: 0, large: 0, full: 0, hidden: 0, other: 0 }
 const zones = [[10, 20]]
 const parts = [[[20, 30]], [[30, 40], [60, 70]], [[40, 60]]]
 const plan = { isCalendar: true, done: { added: 0, updated: 0, skipped: 2, why: { ...why, large: 2 } }, zones, parts }

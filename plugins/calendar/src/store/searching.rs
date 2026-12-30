@@ -1,13 +1,15 @@
+use acloud::ErrorKind;
 use acloud::db;
 use acloud::prelude::*;
-use acloud::sharing::Grantee;
+use acloud::sharing::{Grantee, Resource};
 
 use super::events::texts;
 use super::roles::Role;
-use super::tables::{CalendarDetails, CalendarOwn, Event, NewSearched, Searched};
+use super::tables::{CalendarDetails, CalendarOwn, Event, Searched};
 use super::{Access, Calendar, Head};
 
 const AT_ONCE: u32 = 100;
+const MOST_BYTES: i64 = 500_000;
 
 pub struct Stored {
     pub name: String,
@@ -57,24 +59,48 @@ pub fn mirror(calendar: Id, grantee: &Grantee, role: Option<Role>) -> Result<()>
     Ok(())
 }
 
+pub fn unmirror_own(calendar: Id, myself: &Grantee) -> Result<()> {
+    if of(calendar)?.is_none() {
+        return Ok(());
+    }
+    match CalendarDetails::item(calendar).share(myself, &["view"]) {
+        Ok(own) => acloud::sharing::revoke(own.id),
+        Err(why) if why.kind() == ErrorKind::Denied => Ok(()),
+        Err(why) => Err(why),
+    }
+}
+
+fn claim(thing: &Resource) -> Result<()> {
+    thing.register().or_else(|why| match why.kind() {
+        ErrorKind::Conflict => Ok(()),
+        _ => Err(why),
+    })
+}
+
+fn hand_on(thing: &Resource, owner: &str) -> Result<()> {
+    thing.transfer(owner).or_else(|why| match why.kind() {
+        ErrorKind::Denied => Ok(()),
+        _ => Err(why),
+    })
+}
+
 pub fn open_for_search(calendar: &Calendar) -> Result<bool> {
     if of(calendar.id)?.is_some() {
         return Ok(false);
     }
     let details = CalendarDetails::item(calendar.id);
     let own = CalendarOwn::item(calendar.id);
-    details.register()?;
-    own.register()?;
-    Searched::insert(NewSearched {
-        calendar: calendar.id,
-        seq: 0,
-        event: 0,
-        gone: 0,
-        gone_name: String::new(),
-    })?;
+    claim(&details)?;
+    claim(&own)?;
+    db::statement(
+        r#"INSERT INTO "searched" ("calendar", "seq", "event", "gone", "gone_name")
+           VALUES ($1, 0, 0, 0, '') ON CONFLICT DO NOTHING"#,
+    )
+    .bind(calendar.id)
+    .execute()?;
     if me()?.id != calendar.owner {
-        details.transfer(&calendar.owner)?;
-        own.transfer(&calendar.owner)?;
+        hand_on(&details, &calendar.owner)?;
+        hand_on(&own, &calendar.owner)?;
         return Ok(true);
     }
     for share in calendar.resource().shares()? {
@@ -123,16 +149,22 @@ fn stored(calendar: Calendar, heads: Vec<Head>) -> Result<Vec<Stored>> {
         .collect())
 }
 
-fn later(calendar: Id, seq: i64, event: i64) -> Result<Vec<(i64, i64)>> {
-    db::statement(
-        r#"SELECT "seq", "id" FROM "event" WHERE "calendar" = $1
-             AND ("seq", "id") > ($2, $3) ORDER BY "seq", "id" LIMIT $4"#,
+fn later(calendar: Id, seq: i64, event: i64) -> Result<(Vec<(i64, i64)>, bool)> {
+    let mut found = db::statement(
+        r#"SELECT "seq", "id", (sum("size") OVER (ORDER BY "seq", "id"))::bigint FROM "event"
+             WHERE "calendar" = $1 AND ("seq", "id") > ($2, $3) ORDER BY "seq", "id" LIMIT $4"#,
     )
     .bind(calendar)
     .bind(seq)
     .bind(event)
     .bind(i64::from(AT_ONCE))
-    .rows::<(i64, i64)>()
+    .rows::<(i64, i64, i64)>()?;
+    let read = found.len();
+    let fits = found.iter().take_while(|one| one.2 <= MOST_BYTES).count();
+    found.truncate(fits.max(1));
+    let is_last = found.len() == read && read < AT_ONCE as usize;
+    let events = found.into_iter().map(|(seq, id, _)| (seq, id)).collect();
+    Ok((events, is_last))
 }
 
 fn removed(calendar: Id, seq: i64, name: &str) -> Result<Vec<(i64, String)>> {
@@ -152,9 +184,9 @@ pub fn page(calendar: Id, after: (i64, i64, i64, String)) -> Result<Option<Page>
         return Ok(None);
     };
     let (seq, event, gone, gone_name) = after;
-    let events = later(calendar, seq, event)?;
+    let (events, is_last) = later(calendar, seq, event)?;
     let dropped = removed(calendar, gone, &gone_name)?;
-    let is_done = events.len() < AT_ONCE as usize && dropped.len() < AT_ONCE as usize;
+    let is_done = is_last && dropped.len() < AT_ONCE as usize;
     let (seq, event) = events.last().copied().unwrap_or((seq, event));
     let last_gone = dropped.last().cloned().unwrap_or((gone, gone_name));
     let ids: Vec<Id> = events.iter().map(|(_, id)| Id::from(*id)).collect();

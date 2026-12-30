@@ -110,6 +110,9 @@ pub fn take_in(access: &Access, all: &[&str]) -> Outcome<TakenIn> {
 
 pub(super) fn put_all(access: &Access, all: &[&str]) -> Outcome<TakenIn> {
     let (mut wanted, mut skipped) = readable(all);
+    let read = wanted.len();
+    wanted.retain(|one| access.calendar.takes(one.facts.kind));
+    skipped.other = read - wanted.len();
     let calendar = access.calendar.id;
     whole(|| {
         let seq = advance(calendar)?;

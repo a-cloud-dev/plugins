@@ -65,6 +65,7 @@ fn person(name: &str, address: &str, role: ParticipantRole) -> (String, Particip
         participation_status: status,
         kind: ParticipantKind::Individual,
         note: String::new(),
+        member_of: String::new(),
         proposed: None,
         is_here: false,
     };

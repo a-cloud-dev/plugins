@@ -1,5 +1,6 @@
 use acloud::prelude::*;
 
+use crate::birthdays;
 use crate::provider::{self, Calendar, Details, Role};
 use crate::{colours, settings, sharing, store};
 
@@ -117,14 +118,24 @@ fn views(found: Vec<Calendar>, hidden: &[String]) -> Result<Vec<CalendarView>> {
 }
 
 pub fn list() -> Result<Vec<CalendarView>> {
-    let mut shown = views(held()?, &settings::mine()?.hidden)?;
+    listed(held()?)
+}
+
+pub fn listed(held: Vec<Calendar>) -> Result<Vec<CalendarView>> {
+    let hidden = settings::mine()?.hidden;
+    let mut shown = views(held, &hidden)?;
     add_feeds(&mut shown)?;
+    shown.extend(birthdays::calendar(&hidden)?);
     Ok(shown)
 }
 
 pub fn lists() -> Result<Vec<CalendarView>> {
+    lists_in(provider::everything()?)
+}
+
+pub fn lists_in(every: Vec<Calendar>) -> Result<Vec<CalendarView>> {
     let mine = settings::mine()?;
-    let held = provider::everything()?.into_iter();
+    let held = every.into_iter();
     let mut shown = views(held.filter(|one| !one.holds_events).collect(), &mine.hidden)?;
     let order = &mine.settings.task_lists;
     shown.sort_by_key(|list| {

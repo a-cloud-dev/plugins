@@ -10,6 +10,13 @@ pub mod jobs {
     }
 
     #[job]
+    pub fn settle(calendar: String) -> Result<()> {
+        calendar
+            .parse()
+            .map_or(Ok(()), |id: i64| crate::orphaned::settle(id.into()))
+    }
+
+    #[job]
     pub fn drop_export(file: String) -> Result<()> {
         acloud::blobs::release(&file)
     }

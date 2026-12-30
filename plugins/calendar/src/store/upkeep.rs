@@ -118,3 +118,10 @@ pub fn due() -> Result<Vec<Due>> {
     }
     Ok(found)
 }
+
+pub fn owned_by(person: &str) -> Result<Vec<Calendar>> {
+    Calendar::query()
+        .filter(Calendar::OWNER.eq(person.to_owned()))
+        .order_by(Calendar::ID)
+        .all()
+}

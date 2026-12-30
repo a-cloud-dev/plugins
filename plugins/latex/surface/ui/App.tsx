@@ -1,0 +1,151 @@
+import { useEffect, useMemo, useState } from 'react'
+import { redo, undo } from '@codemirror/commands'
+import { isRecord, text } from '../core/fields.ts'
+import { isHidden } from '../core/linked.ts'
+import { landed } from '../core/landing.ts'
+import { useStore } from '../core/store.ts'
+import { Editor } from '../editor/Editor.tsx'
+import { View } from '../pdf/View.tsx'
+import { useAround, type Pane, type Side } from './around.ts'
+import { Compared } from './Compared.tsx'
+import { Divider } from './Divider.tsx'
+import { Filing } from './filing.ts'
+import { Finder } from './Finder.tsx'
+import { History, type Looked } from './History.tsx'
+import { Outline } from './Outline.tsx'
+import { Problems, type Shown } from './Problems.tsx'
+import { Remarks } from './Remarks.tsx'
+import { Tools } from './tools.ts'
+import { Tree } from './Tree.tsx'
+
+const PANES: Pane[] = ['files', 'text', 'page', 'remarks']
+
+function useBar(): void {
+  const { work, runner } = useAround()
+  const { saving, isLosing, canUndo, canRedo, isSuggesting, isRich } = useStore(work.seen)
+  const { isBusy, isAuto, isDraft } = useStore(runner.state)
+  useEffect(() => work.surface.send('bar', { state: saving, losing: isLosing, undo: canUndo, redo: canRedo, busy: isBusy, auto: isAuto, draft: isDraft, suggesting: isSuggesting, rich: isRich }), [work, isRich, isSuggesting, saving, isLosing, canUndo, canRedo, isBusy, isAuto, isDraft])
+}
+
+function useLanding(): void {
+  const { work } = useAround()
+  const { goal, isReady } = useStore(work.seen)
+  useEffect(() => void (isReady && goal && landed(work, goal)), [work, goal, isReady])
+}
+
+function useReturn(): void {
+  const { work } = useAround()
+  const isWaiting = useStore(work.seen).entries.some(isHidden)
+  useEffect(() => {
+    if (!isWaiting) return undefined
+    const back = () => document.visibilityState === 'visible' && work.surface.send('linked', '')
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [work, isWaiting])
+}
+
+function useKeys(find: () => void): void {
+  const { runner } = useAround()
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+      const isTypeset = event.key === 'Enter' || (event.key === 's' && !event.shiftKey)
+      const isFind = event.shiftKey && event.key.toLowerCase() === 'f'
+      const isWriting = event.target instanceof Element && event.target.closest('.composer') !== null
+      if ((!isTypeset && !isFind) || (isTypeset && isWriting)) return
+      event.preventDefault()
+      event.stopPropagation()
+      if (isFind) find()
+      else void runner.run()
+    }
+    addEventListener('keydown', press, true)
+    return () => removeEventListener('keydown', press, true)
+  }, [runner, find])
+}
+
+export function App() {
+  const around = useAround()
+  const { work, runner } = around
+  const filing = useMemo(() => new Filing(around), [around])
+  const tools = useMemo(() => new Tools(around), [around])
+  const [side, setSide] = useState<Side>('files')
+  const [pane, setPane] = useState<Pane>('text')
+  const [shown, setShown] = useState<Shown>(null)
+  const [looked, setLooked] = useState<Looked | null>(null)
+  const [sought, setSought] = useState('')
+  const find = useMemo(
+    () => (words = '') => {
+      setSought(words)
+      setSide('find')
+      setPane('files')
+    },
+    [],
+  )
+  useBar()
+  useKeys(useMemo(() => () => find(), [find]))
+  useEffect(() => work.surface.send('pane', pane), [work, pane])
+  useEffect(() => {
+    const turnTo = (id: Pane) => {
+      if (id === 'text') setLooked(null)
+      if (id === 'page') void runner.show()
+      if (id === 'files' || id === 'remarks') setSide(id)
+      setPane(id)
+    }
+    const change = (command: typeof undo) => work.editor && command(work.editor)
+    const actions: Record<string, () => void> = {
+      typeset: () => void runner.run(),
+      fresh: () => void runner.run(true),
+      stop: () => runner.stop(),
+      undo: () => void change(undo),
+      redo: () => void change(redo),
+      files: () => setSide((before) => (before === 'files' ? null : 'files')),
+      find: () => find(),
+      past: () => (setSide('past'), setPane('files')),
+      remarks: () => (setSide((before) => (before === 'remarks' ? 'files' : 'remarks')), setPane('remarks')),
+      log: () => setShown((before) => (before === 'log' ? null : 'log')),
+      auto: () => runner.state.change({ isAuto: !runner.state.get().isAuto }),
+      rich: () => (work.turnRich(), work.focus(), tools.tellHere()),
+      keep: () => void filing.keep(),
+      count: () => void tools.run('count', ''),
+      suggest: () => void work.turnSuggesting(),
+      draft: () => (runner.state.change({ isDraft: !runner.state.get().isDraft }), void runner.run()),
+    }
+    return work.surface.onMessage(({ type, data }) => {
+      if (type === 'run') actions[String(data)]?.()
+      if (type === 'do' && isRecord(data)) void tools.run(text(data.id), text(data.value))
+      if (type === 'find') find(String(data))
+      if (type === 'pane') turnTo(PANES.find((one) => one === data) ?? 'text')
+    })
+  }, [work, runner, find, tools, filing])
+  useEffect(() => work.onMoved(tools.tellHere), [work, tools])
+  useEffect(() => work.talk.onWanted(() => (setSide('remarks'), setPane('remarks'))), [work])
+  useLanding()
+  useReturn()
+  const toText = () => setPane('text')
+  return (
+    <div className="desk" data-pane={pane} data-side={side ?? 'none'}>
+      <aside className="side">
+        {side === 'past' ? (
+          <History looked={looked} onLook={setLooked} onOpen={toText} onClose={() => (setLooked(null), setSide('files'), work.focus())} />
+        ) : side === 'remarks' ? (
+          <Remarks onClose={() => (setSide('files'), setPane('text'), work.focus())} onOpen={toText} />
+        ) : side === 'find' ? (
+          <Finder given={sought} onClose={() => (setSide('files'), work.focus())} onOpen={toText} />
+        ) : (
+          <>
+            <Tree filing={filing} onOpen={toText} />
+            <Outline onOpen={toText} />
+          </>
+        )}
+      </aside>
+      <Divider name="--side" words={['Width of the files', 'Breite der Dateien']} start={240} least={160} />
+      <div className="writing">
+        {looked && side === 'past' ? <Compared looked={looked} /> : null}
+        <Editor isHidden={looked !== null && side === 'past'} />
+        <Problems shown={shown} onShow={setShown} onOpen={toText} />
+      </div>
+      <Divider name="--view" words={['Width of the pages', 'Breite der Seiten']} start={0} least={240} isBehind />
+      <View onDownload={() => void filing.pdf()} />
+    </div>
+  )
+}

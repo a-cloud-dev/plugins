@@ -1,0 +1,36 @@
+\documentclass[12pt,a4paper,twoside,open=right]{scrreprt}
+\usepackage[T1]{fontenc}
+\usepackage[ngerman]{babel}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=authoryear]{biblatex}
+\usepackage{hyperref}
+\addbibresource{sources.bib}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  {\large Name der Hochschule\par}
+  \vspace{4cm}
+  {\Large Bachelorarbeit\par}
+  \vspace{1cm}
+  {\huge\bfseries Der Titel der Arbeit\par}
+  \vspace{2cm}
+  {\large Dein Name\par}
+  \vfill
+  Betreuung: Name\par
+  \today
+\end{titlepage}
+
+\tableofcontents
+
+\include{chapters/introduction}
+\include{chapters/method}
+
+\printbibliography
+
+\end{document}

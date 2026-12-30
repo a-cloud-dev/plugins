@@ -241,3 +241,37 @@ fn the_rows_of_files_are_asked_with_the_rights_of_who_looks() {
     let none = w.call(Method::Post, "/files/rows", &json!({"ids": [file]}));
     assert!(none["files"].as_array().unwrap().is_empty());
 }
+
+fn only(w: &mut World) -> Value {
+    w.events(1_803_800_000, 1_804_200_000)[0].clone()
+}
+
+#[test]
+fn the_name_of_a_file_one_may_not_read_stays_on_the_server_and_in_the_event() {
+    let mut w = World::new();
+    w.act(BEN);
+    w.own();
+    w.act(ANNA);
+    let (_, link) = chosen(&mut w, "Salaries.xlsx");
+    let shared = w.own();
+    w.create(&shared, with_file(&link), json!([]));
+    w.share_with(BEN.0, &shared, "edit");
+    let href = link["href"].as_str().unwrap().to_owned();
+
+    w.act(BEN);
+    let seen = only(&mut w);
+    let found = w.call(Method::Get, "/search?q=Rowing", &json!({}));
+    let told = format!("{seen}{found}");
+    assert!(!told.contains("Salaries"), "{told}");
+    assert_eq!(seen["links"][&href]["title"], "");
+
+    w.change(
+        &seen,
+        "all",
+        None,
+        json!({"title": "Regatta", "links": seen["links"]}),
+    );
+
+    w.act(ANNA);
+    assert_eq!(only(&mut w)["links"][&href]["title"], "Salaries.xlsx");
+}

@@ -55,7 +55,10 @@ fn told(root: &Node) -> (String, String) {
     (title, lines.join("\n"))
 }
 
-fn entry(calendar: Id, stored: &Stored) -> Option<Entry> {
+fn entry(calendar: Id, stored: &Stored, is_orphan: bool) -> Option<Entry> {
+    if is_orphan && !stored.is_open {
+        return None;
+    }
     let (title, text) = told(&parse(&stored.data).ok()?);
     let narrowed = match stored.is_open {
         true => CalendarDetails::item(calendar),
@@ -78,11 +81,12 @@ fn entry(calendar: Id, stored: &Stored) -> Option<Entry> {
     })
 }
 
-fn entries(page: &Page) -> Vec<Entry> {
+fn entries(page: &Page) -> Result<Vec<Entry>> {
+    let is_orphan = store::is_orphan(page.calendar)?;
     let found = page.found.iter();
-    found
-        .filter_map(|stored| entry(page.calendar, stored))
-        .collect()
+    Ok(found
+        .filter_map(|stored| entry(page.calendar, stored, is_orphan))
+        .collect())
 }
 
 pub fn index(calendar: Id) -> Result<()> {
@@ -100,7 +104,7 @@ pub fn index(calendar: Id) -> Result<()> {
     if !gone.is_empty() {
         search::remove(&gone)?;
     }
-    let found = entries(&page);
+    let found = entries(&page)?;
     if !found.is_empty() {
         search::put(&found)?;
     }
@@ -132,7 +136,7 @@ fn everything(after: Option<String>, _limit: u32) -> Result<Batch> {
     let Some(page) = store::page(calendar, (seq, event, i64::MAX, String::new()))? else {
         return Ok(Batch::default());
     };
-    let found = entries(&page);
+    let found = entries(&page)?;
     (seq, event) = (page.next.0, page.next.1);
     let next = match page.is_done {
         true => format!("{calendar} 0 0"),

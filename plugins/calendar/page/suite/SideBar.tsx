@@ -32,8 +32,10 @@ type Props = {
 function menuOf(calendar: CalendarInfo, all: readonly CalendarInfo[], t: ReturnType<typeof useEnv>['t']): Items {
   const isAlone = calendar.isVisible && all.every((other) => other.id === calendar.id || !other.isVisible)
   const { mayAdmin, mayWriteAll, mayReadItems, mayDelete } = calendar.rights
+  const only = all.length > 1 ? [{ id: 'only', label: t(isAlone ? 'cal.manage.all' : 'cal.manage.only'), icon: 'eye' as const }] : []
+  if (calendar.kind === 'birthdays') return only
   return [
-    ...(all.length > 1 ? [{ id: 'only', label: t(isAlone ? 'cal.manage.all' : 'cal.manage.only'), icon: 'eye' as const }] : []),
+    ...only,
     ...(mayAdmin ? [{ id: 'share', label: t('cal.share'), icon: 'share' as const }] : []),
     { id: 'colour', label: t('cal.manage.color'), icon: 'theme', items: CALENDAR_COLORS.map(({ signal }) => ({ id: `colour:${signal}`, label: t(`cal.color.${signal}`), signal, checked: signalFor(calendar.color) === signal })) },
     ...(mayAdmin ? [{ id: 'edit', label: t('cal.manage.edit'), icon: 'edit' as const }] : []),

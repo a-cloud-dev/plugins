@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 
 use super::address::{full, plain};
 use super::model::{
-    EventFields, EventKind, EventPatch, EventStatus, FreeBusyStatus, Participant, ParticipantKind,
-    ParticipantRole, ParticipationStatus, Privacy,
+    EventFields, EventKind, EventPatch, EventStatus, FreeBusyStatus, Link, Participant,
+    ParticipantKind, ParticipantRole, ParticipationStatus, Privacy,
 };
 use super::note;
 use super::read::{
@@ -142,6 +142,13 @@ fn person_prop(existing: Option<&Prop>, person: &Participant) -> Prop {
         };
         prop = note::without(prop.with_param("PARTSTAT", status));
     }
+    let was_of = before.as_ref().map_or("", |old| old.member_of.as_str());
+    if was_of != person.member_of {
+        prop = match person.member_of.as_str() {
+            "" => prop.without_param("MEMBER"),
+            group => prop.with_param("MEMBER", &quote(group)),
+        };
+    }
     if before.as_ref().is_none_or(|old| old.kind != person.kind) {
         match person.kind {
             ParticipantKind::Individual => prop = prop.without_param("CUTYPE"),
@@ -178,7 +185,8 @@ pub(super) fn apply_participants(node: &mut Node, wanted: &BTreeMap<String, Part
     }
 }
 
-fn apply_links(node: &mut Node, wanted: &BTreeMap<String, super::model::Link>) {
+fn apply_links(node: &mut Node, wanted: &BTreeMap<String, Link>) {
+    let wanted = &crate::files::renamed_back(links(node), wanted);
     if links(node) == *wanted {
         return;
     }

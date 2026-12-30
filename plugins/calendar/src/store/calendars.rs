@@ -53,6 +53,13 @@ impl Calendar {
     }
 }
 
+impl Calendar {
+    pub fn takes(&self, kind: &str) -> bool {
+        let held = &self.components.0;
+        kind != "VEVENT" || held.is_empty() || held.iter().any(|one| one == kind)
+    }
+}
+
 impl Access {
     pub fn own(calendar: Calendar) -> Self {
         Self {

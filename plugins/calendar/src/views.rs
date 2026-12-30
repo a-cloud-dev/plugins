@@ -6,6 +6,7 @@ use acloud::prelude::*;
 use crate::calendars::{self, CalendarView};
 use crate::events::range::{self, Drawn};
 use crate::people::{self, Me};
+use crate::provider::Loaded;
 use crate::settings::{self, Settings};
 use crate::tasks::{self, Shown as Task};
 
@@ -38,12 +39,16 @@ pub struct Asked {
 pub fn calendar(asked: &Asked) -> Result<Calendar> {
     let settings = settings::mine()?.settings;
     let now = Timestamp::now().unix_micros();
+    let loaded = Loaded::new()?;
+    let drawn = range::drawn_first(&settings.default_view, now / 1_000_000, loaded.open())?;
+    let tasks = tasks::listed(loaded.all())?;
+    let (open, every) = loaded.calendars()?;
     Ok(Calendar {
         me: people::myself()?,
-        calendars: calendars::list()?,
-        lists: calendars::lists()?,
-        drawn: range::drawn_first(&settings.default_view, now / 1_000_000)?,
-        tasks: tasks::list()?,
+        calendars: calendars::listed(open)?,
+        lists: calendars::lists_in(every)?,
+        drawn,
+        tasks,
         settings,
         asked: asked.clone(),
         exported: false,

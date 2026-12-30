@@ -115,6 +115,7 @@ pub fn participant(prop: &Prop, is_organizer: bool) -> Participant {
             _ => ParticipantKind::Individual,
         },
         note: word.note,
+        member_of: prop.param("MEMBER").unwrap_or_default().to_owned(),
         proposed: word.proposed,
         is_here: super::is_mail(&plain(&prop.value))
             && prop.param("SCHEDULE-STATUS") == Some(TOLD_HERE),

@@ -1,6 +1,7 @@
 export const enFiles = {
   'cal.files.save': 'Save to Files',
   'cal.files.saved': 'Saved to Files: {name}',
+  'cal.files.hidden': 'A file that is not shared with you',
   'cal.files.guests': 'Guests outside this cloud do not get the files. Guests here open them only if they are shared with them.',
   'cal.attach.folder': 'Folder for uploads',
   'cal.attach.folder.choose': 'Choose a folder for uploads',
