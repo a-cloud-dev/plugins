@@ -31,13 +31,13 @@ export function Guests({ occurrence, onAccept }: { occurrence: Occurrence; onAcc
           const role = guest.roles.includes('owner') ? t('cal.organizer') : guest.roles.includes('optional') ? t('cal.guests.optional') : ''
           const status = t(`cal.status.${guest.participationStatus}`)
           const told = [guest.note ?? '', proposed ? t('cal.propose.theirs', { when: proposedText(proposed, env, occurrence.allDay) }) : ''].filter(Boolean).join(' · ')
+          const isOne = isOnePerson(guest)
           return (
             <ListItem
               key={guest.email}
               title={guest.name || guest.email}
-              leading={[{ kind: 'avatar', name: (guest.name || guest.email).slice(0, 100), size: 'small' }]}
-              oneLine
-              trailing={[{ kind: 'text', text: isOnePerson(guest) ? [role, status].filter(Boolean).join(' · ') : t('cal.guests.group.invited', { n: invited(guest.email) }), tone: 'muted' }]}
+              leading={[isOne ? { kind: 'avatar', name: (guest.name || guest.email).slice(0, 100), size: 'small' } : { kind: 'sign', icon: 'people' }]}
+              {...(isOne ? { oneLine: true, trailing: [{ kind: 'text' as const, text: [role, status].filter(Boolean).join(' · '), tone: 'muted' as const }] } : { description: t('cal.guests.group.invited', { n: invited(guest.email) }) })}
               {...(told
                 ? {
                     below: (

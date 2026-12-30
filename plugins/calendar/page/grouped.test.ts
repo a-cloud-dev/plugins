@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
-import { home, nothing, open, press } from './opened.ts'
+import { makeEvent } from '@/engine/build'
+import type { CalendarEvent } from '@/engine/model'
+import { home, nothing, open, press, today } from './opened.ts'
 
 type Page = Awaited<ReturnType<typeof open>>
 const team = { kind: 'group', id: 'team', name: 'Team', address: 'principal:principals/groups/team', count: 2 }
@@ -47,6 +49,22 @@ test('removing the group removes the people it brought', async () => {
   await invite(page)
   await page.fire(page.find('ListItem', 'Team'), 'action', 'remove')
   expect(rows(page)).toEqual([])
+})
+
+test('the card names the group on two lines, so that nothing is cut off', async () => {
+  const at = `${today()}T12:00:00`
+  const participants: CalendarEvent['participants'] = {
+    a: { name: 'Mara', email: 'mara', roles: ['owner'], participationStatus: 'accepted', kind: 'individual' },
+    t: { name: 'Team', email: team.address, roles: ['attendee'], participationStatus: 'needs-action', kind: 'group' },
+    b: { name: 'Ben', email: 'ben', roles: ['attendee'], participationStatus: 'needs-action', kind: 'individual', memberOf: team.address },
+  }
+  const event = { ...makeEvent('crew', { title: 'Crew', start: at, duration: 'PT1H', timeZone: 'UTC' }), calendarId: 'work', participants: participants }
+  const page = await open(nothing, true, { events: [event] })
+  await page.fire(page.find('Calendar'), 'open', page.all('Calendar')[0]?.props.entries[0]?.id ?? '')
+  const row = page.find('ListItem', 'Team')
+  expect(row.props.description).toBe('1 invited · who joins later is not')
+  expect(row.props.oneLine).not.toBe(true)
+  expect(page.find('ListItem', 'Ben').props.description).toBeUndefined()
 })
 
 test('birthdays stand under other calendars and offer nothing but to show them alone', async () => {
