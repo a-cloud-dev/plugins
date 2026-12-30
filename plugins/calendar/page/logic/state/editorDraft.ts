@@ -6,7 +6,7 @@ import { plainOf, richOf } from '../text/rich'
 import type { Interval } from '@/schedule/types'
 import { choiceForRule, type RepeatChoice } from './repeat'
 
-export type Guest = { id: string; name: string; email: string; optional?: boolean; isHere?: boolean }
+export type Guest = { id: string; name: string; email: string; optional?: boolean; isHere?: boolean; isGroup?: boolean; memberOf?: string }
 
 export type EditorDraft = {
   occurrenceId: string | null
@@ -92,7 +92,7 @@ function intervalIn(occurrence: Occurrence, zone: string): Interval {
 function guestsAmong(participants: Record<string, Participant>, isGuest: (participant: Participant) => boolean): Guest[] {
   return Object.entries(participants)
     .filter(([, participant]) => isGuest(participant))
-    .map(([id, { name, email, roles, isHere }]) => ({ id, name, email, optional: roles.includes('optional'), isHere: isHere === true }))
+    .map(([id, { name, email, roles, isHere, kind, memberOf }]) => ({ id, name, email, optional: roles.includes('optional'), isHere: isHere === true, ...(kind === 'group' ? { isGroup: true } : {}), ...(memberOf ? { memberOf } : {}) }))
 }
 
 export function draftFromOccurrence(occurrence: Occurrence, displayZone: string): EditorDraft {
@@ -208,7 +208,7 @@ export function participantsFor(guests: readonly Guest[], previous: Record<strin
     const [key, known] = found(guest.email) ?? [guest.id, null]
     const roles: Participant['roles'] = [guest.optional ? 'optional' : 'attendee']
     if (key in result) continue
-    result[key] = known ? { ...known, roles } : { name: guest.name, email: guest.email, roles, participationStatus: 'needs-action', kind: 'individual' }
+    result[key] = known ? { ...known, roles } : { name: guest.name, email: guest.email, roles, participationStatus: 'needs-action', kind: guest.isGroup ? 'group' : 'individual', ...(guest.memberOf ? { memberOf: guest.memberOf } : {}) }
   }
   return result
 }

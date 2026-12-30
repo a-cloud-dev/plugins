@@ -33,6 +33,7 @@ export type Participant = {
   note?: string
   proposed?: Proposed | null
   isHere?: boolean
+  memberOf?: string
 }
 
 export type Said = { status: ParticipationStatus; note: string; proposed: Proposed | null }

@@ -7,7 +7,7 @@ use crate::guests::invited_before;
 use crate::invitations;
 use crate::provider::{self, Taken};
 use crate::schedule::{Except, People};
-use crate::{contacts, ical};
+use crate::{contacts, groups, ical};
 
 const FOUND: u32 = 20;
 const MOST_GUESTS: usize = 30;
@@ -20,6 +20,8 @@ pub struct PartyView {
     pub id: String,
     pub name: String,
     pub address: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count: Option<u32>,
 }
 
 #[acloud::data]
@@ -92,6 +94,7 @@ pub fn find(text: &str) -> Result<Vec<PartyView>> {
             } else {
                 String::new()
             },
+            count: None,
         })
         .collect())
 }
@@ -106,12 +109,15 @@ fn by_mail(address: String, name: String) -> PartyView {
             name
         },
         address,
+        count: None,
     }
 }
 
 pub fn guests(text: &str) -> Result<Vec<PartyView>> {
     let mut found = find(text)?;
     found.retain(|party| party.kind == "user");
+    let groups = directory::find(text, FOUND)?.into_iter();
+    found.extend(groups::offered(groups.filter(|party| !is_person(party)).collect())?);
     let typed = text.trim();
     let written = ical::is_mail(typed).then(|| (typed.to_owned(), String::new()));
     let mut others = in_contacts(typed);
@@ -159,6 +165,7 @@ fn known_here(found: Vec<(String, String)>) -> Result<Vec<PartyView>> {
                     address: ical::short(address),
                     id: party.id.clone(),
                     name: party.name.clone(),
+                    count: None,
                 },
             )),
             None => shown.push(by_mail(address, name)),

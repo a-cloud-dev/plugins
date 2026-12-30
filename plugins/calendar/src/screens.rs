@@ -80,10 +80,11 @@ mod pages {
     use crate::events::{search, undo};
     use crate::feeds::{self, Country, Wanted as Subscribe};
     use crate::files::{self, Chosen, Ids, Place, Saved};
+    use crate::groups;
     use crate::importing::{self, From, Part, Text};
     use crate::people;
     use crate::provider::{self, Watched};
-    use crate::queries::{BusyAsked, Shown, UndoAsked, Words};
+    use crate::queries::{BusyAsked, OfGroup, Shown, UndoAsked, Words};
     use crate::settings::{self, Settings};
     use crate::sharing::{self, Wanted as Share};
     use crate::tasks::{self, Asked as Task, Spot};
@@ -384,6 +385,11 @@ mod pages {
     #[get("/guests", read_only)]
     fn find_guests(words: Query<Words>) -> Result<Answer> {
         data(&people::guests(&words.q)?)
+    }
+
+    #[get("/members", read_only)]
+    fn group_members(asked: Query<OfGroup>) -> Result<Answer> {
+        data(&groups::members(&asked.group)?)
     }
 
     #[get("/busy", read_only)]

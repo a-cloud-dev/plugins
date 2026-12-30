@@ -14,6 +14,7 @@ mod events;
 mod feeds;
 mod files;
 mod find;
+pub mod groups;
 mod guests;
 mod ical;
 mod importing;

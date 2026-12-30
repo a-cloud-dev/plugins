@@ -22,3 +22,8 @@ pub struct Shown {
 pub struct UndoAsked {
     pub change_id: String,
 }
+
+#[acloud::data]
+pub struct OfGroup {
+    pub group: String,
+}

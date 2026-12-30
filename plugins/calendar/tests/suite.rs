@@ -36,6 +36,8 @@ mod following;
 #[cfg(test)]
 mod forward;
 #[cfg(test)]
+mod groups;
+#[cfg(test)]
 mod hours;
 #[cfg(test)]
 mod importing;
