@@ -113,7 +113,7 @@ pub fn save(held: &Held, has_written: bool) -> Result<Saved> {
     remarks::agree(id, &state.decided)?;
     let is_too_long = state.files.values().any(|body| body.len() > MOST_TEXT);
     if write(&project, state)? {
-        people::changed(id)?;
+        people::changed(id, has_written.then_some(held.me.as_str()))?;
     }
     if !is_too_long {
         statement("UPDATE project SET saved = $2 WHERE id = $1")

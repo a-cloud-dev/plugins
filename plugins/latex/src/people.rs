@@ -49,8 +49,9 @@ impl Names {
 }
 
 pub fn wrote(project: Id) -> Result<()> {
-    name_writer(project, &me()?.id)?;
-    changed(project)
+    let me = me()?.id;
+    name_writer(project, &me)?;
+    changed(project, Some(&me))
 }
 
 pub fn name_writer(project: Id, person: &str) -> Result<()> {
@@ -64,12 +65,14 @@ pub fn name_writer(project: Id, person: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn changed(project: Id) -> Result<()> {
-    statement("UPDATE project SET changed_at = $2, changed_by = $3 WHERE id = $1")
-        .bind(project)
-        .bind(Timestamp::now())
-        .bind(me()?.id)
-        .execute()?;
+pub fn changed(project: Id, by: Option<&str>) -> Result<()> {
+    statement(
+        "UPDATE project SET changed_at = $2, changed_by = coalesce($3, changed_by) WHERE id = $1",
+    )
+    .bind(project)
+    .bind(Timestamp::now())
+    .bind(by.map(str::to_owned))
+    .execute()?;
     crate::index::soon(project)?;
     acloud::live::changed(Subject::new("project", project))
 }

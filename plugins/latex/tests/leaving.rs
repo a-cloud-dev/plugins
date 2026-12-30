@@ -157,3 +157,25 @@ fn a_chosen_team_folder_deletes_nothing() {
     let shown = desk.ben().get(&format!("/projects/{project}"));
     assert!(!matches!(shown, Answer::Page(_)));
 }
+
+#[test]
+fn who_only_joined_is_not_the_one_who_wrote_last() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    desk.shared(project, "2", "edit");
+    desk.shared(project, "3", "edit");
+    let main = desk.ben().entry(project, "main.tex").to_string();
+    desk.typed(project, "2", json!({main.clone(): "By Ben"}));
+    desk.waiting(project, "2", json!({"files": {main: "More by Ben"}}));
+    let save = format!("/projects/{project}/save");
+    desk.app.sign_in("3", "Cleo Diaz");
+    desk.post(&save, json!({"wrote": false}));
+    let listed = desk.props("/")["projects"][0].clone();
+    assert_eq!(listed["changed_by"], "Ben Cole");
+    desk.post(
+        &format!("/projects/{project}/versions"),
+        json!({"label": ""}),
+    );
+    let past = desk.data(&format!("/projects/{project}/versions"));
+    assert_eq!(past["versions"][0]["people"], json!(["Ben Cole"]));
+}
