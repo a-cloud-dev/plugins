@@ -1,4 +1,5 @@
 import { Button, Chart, List, ListItem, Row, Section, Stack, Text, useFormat, useLocale, useState, useT } from '@a-cloud/ui'
+import { useWords } from '../shared/said.ts'
 import type { Kind } from '../shared/types.ts'
 
 export type Summed = { id: string; kind: Kind; title: string; answered: number; average: number | null; bars: { label: string; count: number }[]; lanes: { label: string; counts: number[] }[]; words: { label: string; count: number }[] }
@@ -10,6 +11,7 @@ const RING = new Set<Kind>(['one', 'drop'])
 function Picture({ asked }: { asked: Summed }) {
   const t = useT()
   const { fill, many } = useFormat()
+  const wordsOf = useWords()
   const { bars, lanes, kind, title, words, average } = asked
   const [isOpen, setOpen] = useState(false)
   const shown = isOpen ? words : words.slice(0, FIRST_WORDS)
@@ -19,7 +21,7 @@ function Picture({ asked }: { asked: Summed }) {
     <Stack gap={3}>
       {average === null ? null : <Text>{fill('results.average', { n: new Intl.NumberFormat(useLocale(), { maximumFractionDigits: 2 }).format(average) })}</Text>}
       {bars.length === 0 ? null : <Chart label={title || t('ask.untitled')} kind={RING.has(kind) && bars.length <= 6 ? 'ring' : 'bar'} x={{ kind: 'words', label: t('options'), values: labels }} series={series} />}
-      {words.length === 0 ? null : <List label={t('results.words')}>{shown.map(({ label, count }) => <ListItem key={label} title={label.slice(0, 500)} wrap {...(count > 1 ? { meta: many('results.times', count) } : {})} />)}</List>}
+      {words.length === 0 ? null : <List label={t('results.words')}>{shown.map(({ label, count }) => <ListItem key={label} title={wordsOf(kind, label)} wrap {...(count > 1 ? { meta: many('results.times', count) } : {})} />)}</List>}
       {shown.length === words.length ? null : <Row><Button variant="text" onPress={() => setOpen(true)}>{t('results.more')}</Button></Row>}
     </Stack>
   )

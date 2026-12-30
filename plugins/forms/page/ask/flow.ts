@@ -1,4 +1,4 @@
-import type { Item } from '../shared/types.ts'
+import type { Item, Kind } from '../shared/types.ts'
 import { OTHER, type Place, type Value, type Values } from './value.ts'
 
 export type Part = { section: Item | null; items: Item[] }
@@ -68,11 +68,11 @@ export function spoken(item: Item, value: Value = {}): string {
 
 export const HOLE = /\{\{([a-z0-9]{1,12})\}\}/g
 
-export function filledIn(text: string, items: Item[], values: Values): string {
+export function filledIn(text: string, items: Item[], values: Values, wordsOf = (_: Kind, words: string) => words): string {
   if (!text.includes('{{')) return text
   const seen = new Set(walk(items, values).flatMap((part) => part.items.map(({ id }) => id)))
   return text.replace(HOLE, (_, id: string) => {
     const item = items.find((one) => one.id === id)
-    return item && seen.has(id) ? spoken(item, values[id]) : ''
+    return item && seen.has(id) ? wordsOf(item.kind, spoken(item, values[id])) : ''
   })
 }

@@ -103,6 +103,8 @@ pub fn take_picture(id: Id, file: &str) -> Result<Added> {
     Ok(Added { picture })
 }
 
+const MOST_TITLE: usize = 80;
+
 pub fn set_state(id: Id, state: &str) -> Result<()> {
     rights::to_edit(id)?;
     let form = locked(id)?;
@@ -118,6 +120,20 @@ pub fn set_state(id: Id, state: &str) -> Result<()> {
         return Err(refuse(
             "Add a question first.",
             "Füge zuerst eine Frage hinzu.",
+        ));
+    }
+    let barren = form.paper.items.iter().find(|item| !item.has_choice());
+    if let Some(item) = barren.filter(|_| state == "open") {
+        if item.title.trim().is_empty() {
+            return Err(refuse(
+                "A question without words has no choices yet. Fill it in or delete it.",
+                "Eine Frage ohne Text hat noch keine Auswahl. Fülle sie aus oder lösche sie.",
+            ));
+        }
+        let title: String = item.title.chars().take(MOST_TITLE).collect();
+        return Err(refuse(
+            &format!("The question “{title}” has no choices yet. Add some first."),
+            &format!("Die Frage „{title}“ hat noch keine Auswahl. Füge zuerst welche hinzu."),
         ));
     }
     save(Form {

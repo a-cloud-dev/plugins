@@ -6,9 +6,9 @@ import { OTHER } from '../ask/value.ts'
 import { SIGNALS_OF, type Decision } from '../shared/decisions.ts'
 import { FormHeader } from '../shared/FormHeader.tsx'
 import { Frame } from '../shared/Frame.tsx'
+import { useWords, type Said } from '../shared/said.ts'
 import { hasOptions, type FrameData, type Item } from '../shared/types.ts'
 
-type Said = { item: string; title: string; words: string; files: [string, string][] }
 type AnswerRow = { code: string; name: string | null; sent_at: string | null; said: Said[]; state: Decision; points: number | null; of: number | null }
 export type AnswersData = { frame: FrameData; part: string; names: boolean; total: number; from: number; item: string; is: string; items: Item[]; linked: Linked | null; tell: string; summary: Summed[]; rows: AnswerRow[] }
 
@@ -26,6 +26,7 @@ export function Answers({ frame, part, names, total, from, item, is, items, link
   const t = useT()
   const { many, when, fill } = useFormat()
   const act = useAct()
+  const wordsOf = useWords()
   const visit = useVisit()
   const [doomed, setDoomed] = useState<string | null>(null)
   const path = get(`/forms/${frame.id}/answers`)
@@ -71,7 +72,7 @@ export function Answers({ frame, part, names, total, from, item, is, items, link
           {isList ? (
             <List label={t('tab.answers')}>
               {rows.map((row) => (
-                <ListItem key={row.code} title={titleOf(row)} description={row.said.map(({ words }) => words).filter((words) => words !== '').join(' · ').slice(0, 300)} meta={row.sent_at === null ? undefined : when(row.sent_at)} to={`/a/${row.code}`} trailing={factsOf(row)} actions={frame.edit ? [{ id: 'delete', icon: 'trash', label: t('delete'), danger: true }] : []} onAction={() => setDoomed(row.code)} />
+                <ListItem key={row.code} title={titleOf(row)} description={row.said.map(({ kind, words }) => wordsOf(kind, words)).filter((words) => words !== '').join(' · ').slice(0, 300)} meta={row.sent_at === null ? undefined : when(row.sent_at)} to={`/a/${row.code}`} trailing={factsOf(row)} actions={frame.edit ? [{ id: 'delete', icon: 'trash', label: t('delete'), danger: true }] : []} onAction={() => setDoomed(row.code)} />
               ))}
             </List>
           ) : <Summary summary={summary} />}

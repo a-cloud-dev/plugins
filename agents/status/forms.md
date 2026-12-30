@@ -129,6 +129,15 @@ The person who ordered the app asks for three things. They are part of the plan 
 - Pictures on tiles without a drawing area. `{ kind: 'picture', asset }` in a list needs files in `surface/assets/`, but they are only packed when the app also has a surface script; without one the picture answers 404. Smallest form: pack `surface/assets/` whenever it is there. Also for: every app with templates. Until then the designs and templates show a coloured sign.
 - An entry in the search that one of two things opens. A form has an entry for its makers and one for those who fill it in, so a maker finds an open form twice.
 
+## Ready for a first release
+
+Branch `app/forms`, the last commit that touches `plugins/forms`. It stands on the newest `main`. I made no branch `app/forms-ready`, because my order allows me to push to this branch only and nothing in it is half done.
+
+- In: all seven steps below. Not in: people without an account. Known limits: `plugins/forms/docs/limits.md`.
+- Needs a.cloud 0.8.3 or newer; tried with 0.8.3.
+- Fields of people: none.
+- Not tested: see "Not checked".
+
 ## State on 30 December, night
 
 | Step | State |
@@ -155,25 +164,30 @@ The person who ordered the app asks for three things. They are part of the plan 
 ### Left open
 
 - Forms for people without an account: wait for the public pages of the core. `src/visitor.rs` is the one place.
-- The table in Files is brought up to date when somebody opens the answers, not at the moment of an answer (needs the core, above). A filter does not reach the saved table.
-- A picture on top can be uploaded but not yet taken from Files.
+- The table in Files is brought up to date when somebody opens the answers, not at the moment of an answer (needs the core, above). What is saved or loaded by hand follows the filter; the table that stays up to date always holds all answers.
+- One file holds about 5,000 answers to 12 questions. A request may only compute so much; 7,000 still went through, 8,000 did not. The app says so before it begins.
+- A brand takes its pictures by upload only; the picture on top of a form can also come from Files.
 - The list "For me" shows the newest 100 of each kind.
 - Logs of the server outside this app may still show who called the address of a form without names. The app cannot change that.
 
 ### Checked
 
-- `./build.sh test forms` from beginning to end, without a fault: 61 tests of the server on real PostgreSQL, four answers at the same moment for one place among them, 80 tests of the page, Clippy, `acloud-plugin check`. The package is 1.0 MB.
+- `./build.sh test forms` from beginning to end, without a fault: 65 tests of the server on real PostgreSQL, four answers at the same moment for one place among them, 80 tests of the page, Clippy, `acloud-plugin check`. The package is 1.0 MB.
 - In a running a.cloud: a registration with 12 questions, 200 made-up answers sent eight at a time (about 4 seconds for all, on the machine of this session), read as a summary and one by one.
 - Looked at: start, editor, filling in, answers, one by one, settings, "For me" at 1440 px light in German and dark in English, at 390 px light in English and dark in German. Nothing wider than the screen.
-- By hand: moving a question with the mouse and loading again, a design, quiz with points, approval up to the page to decide, filling in by a link, changing one's own answer.
+- With 20,000 made-up answers in the running a.cloud: summary 2.2 s, filtered summary 0.7 s, list 0.1 s. Two or three queries for the summary, whatever the number. Before this check, summary and filter broke off above about 10,000 and files above about 5,000; now the database adds up. Files with 5,000 answers: 0.8 s.
+- Two accounts in the browser: a reminder, a request sent on 390 px, asking back, replying, agreeing. The second person gets "not found" for the editor, the answers and forms not meant for them.
+- With the keyboard alone: a new form, its name, two questions with choices, deleting one, opening it, filling in, sending.
+- A question without choices no longer lets a form open, and never blocks sending.
+- By hand: moving a question with the mouse and loading again, a design, quiz with points, filling in by a link, changing one's own answer.
 
 ### Not checked
 
-- A screen reader, and the whole way with the keyboard alone.
+- A screen reader. Moving questions, settings and approval with the keyboard alone.
 - Real phones; 390 px is a browser window with touch.
-- Several real people at the same time in the browser: the running cloud had one account. Rights, approval by others and reminders are checked by the tests of the server only.
+- More than two people at the same time in the browser.
 - A filled brand at 390 px.
-- Time with thousands of answers. The summary reads them in steps of 200, so 20,000 answers (the most it adds up) are 100 queries for the answers.
+- More than 20,000 answers. Many people sending at once beyond eight.
 - How long a person needs to make the form with 12 questions; mine was made by a script.
 - Assistants with a real assistant; the tools are called by tests.
 

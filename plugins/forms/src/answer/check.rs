@@ -146,10 +146,14 @@ fn wrong_place(value: &Value) -> Option<Wrong> {
 
 pub fn wrong_with(item: &Item, value: &Value) -> Option<Wrong> {
     if value.is_empty() {
-        return item.needed.then_some("needed");
+        return (item.needed && item.has_choice()).then_some("needed");
     }
     let is_open = |row: &str| value.lines.get(row).is_none_or(Vec::is_empty);
-    if item.kind == Kind::Grid && item.needed && item.rows.iter().any(|row| is_open(&row.id)) {
+    if item.kind == Kind::Grid
+        && item.needed
+        && item.has_choice()
+        && item.rows.iter().any(|row| is_open(&row.id))
+    {
         return Some("needed.rows");
     }
     let text = value.text.as_deref().unwrap_or_default().trim();

@@ -176,6 +176,14 @@ impl Paper {
 }
 
 impl Item {
+    pub fn has_choice(&self) -> bool {
+        match self.kind {
+            Kind::One | Kind::Many | Kind::Drop => self.other || !self.options.is_empty(),
+            Kind::Grid => !self.options.is_empty() && !self.rows.is_empty(),
+            _ => true,
+        }
+    }
+
     pub fn option_text(&self, id: &str) -> Option<&str> {
         let found = self.options.iter().find(|option| option.id == id)?;
         Some(&found.text)

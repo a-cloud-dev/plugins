@@ -1,6 +1,7 @@
 import { Banner, Button, Callout, Image, ProgressBar, Row, Stack, Text, TitleField, useFormat, useLocale, useState, useT } from '@a-cloud/ui'
 import type { Shown } from '../shared/node.ts'
 import type { Dress, Head, Item } from '../shared/types.ts'
+import { useWords } from '../shared/said.ts'
 import { filledIn, partsOf, walk } from './flow.ts'
 import { Question } from './Question.tsx'
 import type { Values } from './value.ts'
@@ -59,13 +60,14 @@ export function Filling({ head, brand, items, values, at, mixing, left, wrong, p
   const locale = useLocale()
   const check = useWrong()
   const [found, setFound] = useState<Record<string, string>>({})
+  const wordsOf = useWords()
   const spoken = canonicalAll(items, values, locale)
   const walked = walk(items, spoken)
   const now = Math.min(at, walked.length - 1)
   const part = walked[now] ?? { section: null, items: [] }
   const isLast = now === walked.length - 1
   const count = partsOf(items).length
-  const say = (text: string) => filledIn(text, items, spoken)
+  const say = (text: string) => filledIn(text, items, spoken, wordsOf)
   const shown = { ...wrong, ...found }
   const isWrong = part.items.some(({ id }) => shown[id] !== undefined)
   const change = (id: string, value: Values[string]) => {

@@ -3,8 +3,8 @@ import { MarksList, type Mark, type Marks } from '../ask/MarksList.tsx'
 import { post, put } from '../generated.ts'
 import { SIGNALS_OF, type Decision } from '../shared/decisions.ts'
 import { Frame } from '../shared/Frame.tsx'
+import { useWords, type Said } from '../shared/said.ts'
 
-type Said = { item: string; title: string; words: string; files: [string, string][] }
 type Step = { name: string; word: 'yes' | 'no' | 'ask' | 'reply'; words: string; at: string }
 export type ReplyData = {
   code: string
@@ -73,6 +73,7 @@ function Deciding({ data, act }: { data: ReplyData; act: Act }) {
 
 export function Reply(data: ReplyData) {
   const t = useT()
+  const wordsOf = useWords()
   const act = useAct()
   const { when, fill } = useFormat()
   const { code, form, title, name, sent_at, changed_at, said, marks, state, maker, changes, earlier, later } = data
@@ -92,10 +93,10 @@ export function Reply(data: ReplyData) {
         {state === '' ? null : <Deciding data={data} act={act} />}
         {said.length === 0 ? <Callout>{t('reply.empty')}</Callout> : (
           <Stack gap={4}>
-            {said.map(({ item, title: asked, words, files }) => (
+            {said.map(({ item, kind, title: asked, words, files }) => (
               <Stack key={item} gap={1}>
                 <Text tone="muted">{asked || t('ask.untitled')}</Text>
-                {files.length === 0 ? <Text>{words}</Text> : files.map(([key, own]) => <FileLink key={key} file={key} label={own} name={own} variant="text" />)}
+                {files.length === 0 ? <Text>{wordsOf(kind, words)}</Text> : files.map(([key, own]) => <FileLink key={key} file={key} label={own} name={own} variant="text" />)}
               </Stack>
             ))}
           </Stack>

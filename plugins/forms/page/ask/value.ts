@@ -1,4 +1,4 @@
-import type { Item } from '../shared/types.ts'
+import { hasOptions, type Item } from '../shared/types.ts'
 
 export type Place = { street: string; postcode: string; city: string; country: string }
 export type Sent = { id: string; name: string; size: number }
@@ -66,10 +66,12 @@ function wrongDay({ check }: Item, text: string): Wrong | null {
   return check.high !== '' && text > check.high ? 'day.high' : null
 }
 
-const isUnfinished = (item: Item, value: Value): boolean => item.needed && item.kind === 'grid' && item.rows.some(({ id }) => (value.lines?.[id] ?? []).length === 0)
+const hasChoice = ({ kind, options, rows, other }: Item): boolean => (kind === 'grid' ? options.length > 0 && rows.length > 0 : !hasOptions(kind) || other || options.length > 0)
+
+const isUnfinished = (item: Item, value: Value): boolean => item.needed && hasChoice(item) && item.kind === 'grid' && item.rows.some(({ id }) => (value.lines?.[id] ?? []).length === 0)
 
 export function wrongWith(item: Item, value: Value = {}): Wrong | null {
-  if (isEmpty(value)) return item.needed ? 'needed' : null
+  if (isEmpty(value)) return item.needed && hasChoice(item) ? 'needed' : null
   if (isUnfinished(item, value)) return 'needed.rows'
   const text = value.text?.trim() ?? ''
   switch (item.kind) {

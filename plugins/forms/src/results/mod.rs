@@ -11,7 +11,7 @@ use acloud::pages::{self, Presentation};
 use acloud::prelude::*;
 
 use crate::answer::{Value, spoken};
-use crate::paper::Item;
+use crate::paper::{Item, Kind};
 use crate::rights::{self, Held};
 use crate::tables::{Answer, AnswerFile, Form};
 use crate::views::{Frame, frame};
@@ -54,6 +54,7 @@ fn name_of(names: &[(String, String)], answer: &Answer) -> Option<String> {
 #[data]
 pub struct Said {
     pub item: String,
+    pub kind: Kind,
     pub title: String,
     pub words: String,
     pub files: Vec<(String, String)>,
@@ -113,6 +114,7 @@ pub fn said(items: &[Item], answer: &Answer, files: &[AnswerFile]) -> Vec<Said> 
         let here = files.iter().filter(is_here);
         Said {
             item: item.id.clone(),
+            kind: item.kind,
             title: item.title.clone(),
             files: here
                 .map(|one| (format!("file-{}", one.id), one.name.clone()))

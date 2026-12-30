@@ -261,3 +261,19 @@ fn a_ready_design_becomes_the_picture_on_top() {
         Answer::NotFound
     );
 }
+
+#[test]
+fn a_question_without_choices_neither_opens_nor_blocks_a_form() {
+    let mut forms = Forms::start();
+    let empty = json!({"id": "a", "kind": "one", "title": "Which?", "needed": true});
+    let form = forms.form_of(json!([empty, question("b", "Name?")]));
+    let state = format!("/forms/{form}/state");
+    assert!(is_refused(&forms.put(&state, json!({"state": "open"}))));
+    let paper = format!("/forms/{form}/paper");
+    let away = json!({"gone": ["a"], "order": ["b"]});
+    said(&forms.put(&paper, away));
+    finished(&forms.put(&state, json!({"state": "open"})));
+    said(&forms.put(&paper, json!({"put": [empty], "order": ["a", "b"]})));
+    let sent = json!({"names": true, "values": {"b": {"text": "Lea"}}});
+    said(&forms.post(&format!("/f/{form}"), sent));
+}
