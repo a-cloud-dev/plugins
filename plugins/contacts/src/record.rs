@@ -4,7 +4,7 @@ use crate::dates::Yearly;
 use crate::tables::NewCard;
 use crate::text::{MOST_INDEXED, digits, fold, letter, sort_key};
 use crate::vcard::{self, Fields, Node};
-use crate::{photos, text};
+use crate::{numbers, photos, text};
 
 const MOST_HAYSTACK: usize = 6_000;
 const SAME_DIGITS: usize = 7;
@@ -44,7 +44,7 @@ fn haystack(fields: &Fields) -> String {
         add(&entry.value);
     }
     for entry in &fields.phones {
-        add(&digits(&entry.value));
+        add(&numbers::plain(&entry.value));
     }
     for part in fields.addresses.iter().flat_map(|entry| entry.parts()) {
         add(part);

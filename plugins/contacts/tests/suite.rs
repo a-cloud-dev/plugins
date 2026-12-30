@@ -1,4 +1,7 @@
 #[cfg(test)]
+mod finding;
+
+#[cfg(test)]
 mod hidden;
 
 #[cfg(test)]

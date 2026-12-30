@@ -11,11 +11,10 @@ mod round;
 mod rows;
 mod sheets;
 mod texts;
+mod tie;
 mod turns;
 mod work;
 mod write;
-
-use crate::tables::AddressBook;
 
 pub use rights::{Party, Right, grant, leave, revoke, shares};
 pub use round::{Head, Round, changes, holding, named};
@@ -62,6 +61,8 @@ fn found(person: &str) -> Result<Vec<Shelf>> {
     .bind(person.to_owned())
     .bind(crate::text::id_list(&ids))
     .rows()?;
+    let own = rows.iter().filter(|row| row.1 == person).map(|row| row.0);
+    tie::mend(own, &held)?;
     let owners: Vec<String> = rows.iter().map(|row| row.1.clone()).collect();
     let names = names(owners)?;
     let shelves = rows.into_iter().map(|row| {
@@ -97,9 +98,7 @@ pub fn readable() -> Result<Vec<Shelf>> {
     if all.iter().any(|shelf| shelf.is_usual_of(&person)) {
         return Ok(all);
     }
-    if make(&person, USUAL, Face::from(USUAL_NAME), true)?.is_some() {
-        acloud::db::save()?;
-    }
+    make(&person, USUAL, Face::from(USUAL_NAME), true)?;
     found(&person)
 }
 
@@ -118,7 +117,7 @@ fn make(owner: &str, uri: &str, face: Face, usual: bool) -> Result<Option<Id>> {
     .bind(usual)
     .one()?;
     if let Some((id,)) = made {
-        AddressBook::item(id).register()?;
+        tie::made(id)?;
     }
     Ok(made.map(|(id,)| id))
 }
@@ -160,8 +159,7 @@ pub fn delete(shelf: &Shelf) -> Result<()> {
     if shelf.is_default {
         return Err(Error::denied());
     }
-    AddressBook::delete(shelf.key)?;
-    AddressBook::item(shelf.key).unregister()?;
+    tie::gone(shelf.key)?;
     live::changed(shelf.subject())
 }
 

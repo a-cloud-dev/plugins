@@ -2,6 +2,27 @@
 pub mod work {
     use acloud::prelude::*;
 
+    #[acloud::data]
+    pub struct Cards {
+        pub ids: Vec<Id>,
+    }
+
+    #[acloud::data]
+    pub struct BookFrom {
+        pub book: Id,
+        pub after: i64,
+    }
+
+    #[job]
+    fn index_book(from: BookFrom) -> Result<()> {
+        crate::finding::proceed(&from)
+    }
+
+    #[job]
+    fn index_cards(cards: Cards) -> Result<()> {
+        crate::finding::refresh(&cards.ids)
+    }
+
     #[job(daily = "03:10")]
     fn tidy() -> Result<()> {
         crate::journal::purge()?;

@@ -6,6 +6,7 @@ use super::put::{self, Wanted};
 use super::rows::{self, Spot};
 use super::sheets::{Fault, Outcome};
 use super::texts::{self, Held};
+use crate::finding;
 use crate::journal::{self, Event, Now, Step};
 use crate::tables::NewCard;
 use crate::tally;
@@ -135,6 +136,7 @@ impl Work {
         rows::index(&touched)?;
         tally::shift(&before, &tally::traits(&touched)?)?;
         journal::note(step, events, self.now)?;
+        finding::refresh(&touched)?;
         rows::advance(&self.turns)
     }
 }
