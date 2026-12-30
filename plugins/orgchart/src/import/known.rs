@@ -78,16 +78,17 @@ impl Known {
             let seats = self.open.get(&place)?;
             return of_number(seats, &row.number);
         }
-        let of_person = person.and_then(|person| self.people.get(person));
+        if let Some(seat) = person.and_then(|person| self.people.get(person)) {
+            return Some(*seat);
+        }
         if row.address.is_empty() {
             return only(self.names.get(&key(&row.name)), &row.number);
         }
         let by_address = self.addresses.get(&key(&row.address));
         let is_theirs = |held: &&Held| person.is_none() || held.person.as_deref() == person;
         let by_address = by_address.filter(|held| held.person.is_none() || is_theirs(held));
-        of_person
-            .copied()
-            .or(by_address.map(|held| held.seat))
+        by_address
+            .map(|held| held.seat)
             .or_else(|| only(self.nameless.get(&key(&row.name)), &row.number))
     }
 

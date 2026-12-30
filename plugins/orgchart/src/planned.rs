@@ -55,14 +55,14 @@ pub fn may_cancel(reach: &Reach, by: &str) -> bool {
     reach.may_edit() || reach.me.id == by
 }
 
-fn may_see(reach: &Reach, seat: Option<i64>, by: &str) -> bool {
-    may_cancel(reach, by) || seat.is_some_and(|seat| reach.may_change(seat))
+fn may_see(reach: &Reach, seat: Option<i64>) -> bool {
+    reach.may_edit() || seat.is_some_and(|seat| reach.may_change(seat))
 }
 
 pub fn cancel(reach: &Reach, id: Id) -> Result<()> {
     let row = Planned::get(id)?;
     let seat = row.seat.map(Id::get);
-    if row.chart != reach.chart.id || !may_see(reach, seat, &row.by) {
+    if row.chart != reach.chart.id || !may_see(reach, seat) {
         return Err(Error::not_found());
     }
     if !may_cancel(reach, &row.by) {
@@ -171,7 +171,7 @@ fn rows_of(reach: &Reach) -> Result<Vec<Row>> {
             .bind(id)
             .rows()?;
         if part.is_empty() {
-            rows.retain(|row| may_see(reach, row.2.map(Id::get), &row.4));
+            rows.retain(|row| may_see(reach, row.2.map(Id::get)));
             return Ok(rows);
         }
         rows.extend(part);

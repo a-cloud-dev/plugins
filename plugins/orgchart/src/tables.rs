@@ -101,6 +101,13 @@ pub struct Planned {
     pub problem: String,
 }
 
+#[data]
+#[derive(Clone, Debug, PartialEq)]
+pub struct Joined {
+    pub line: i32,
+    pub seat: i64,
+}
+
 #[derive(Table)]
 #[table(index(chart, person))]
 pub struct Import {
@@ -113,6 +120,7 @@ pub struct Import {
     pub blob: String,
     pub step: String,
     pub taken: i64,
+    pub joined: Json<Vec<Joined>>,
     #[index]
     pub made_at: Timestamp,
 }

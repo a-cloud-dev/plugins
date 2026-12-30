@@ -90,20 +90,22 @@ fn stands_in(reach: &Reach, seat: i64) -> Result<Vec<i64>> {
 }
 
 fn waiting(reach: &Reach, seat: i64) -> Result<Vec<Waiting>> {
+    if !reach.may_change(seat) {
+        return Ok(Vec::new());
+    }
     let rows: Vec<WaitingRow> = acloud::db::statement(WAITING)
         .bind(reach.chart.id)
         .bind(seat)
         .rows()?;
     let shown = rows
         .into_iter()
-        .filter(|row| reach.may_change(seat) || reach.me.id == row.2);
-    let shown = shown.map(|(id, day, by, by_name, problem)| Waiting {
-        id: id.get(),
-        day,
-        may_cancel: planned::may_cancel(reach, &by),
-        by: by_name,
-        problem,
-    });
+        .map(|(id, day, by, by_name, problem)| Waiting {
+            id: id.get(),
+            day,
+            may_cancel: planned::may_cancel(reach, &by),
+            by: by_name,
+            problem,
+        });
     Ok(shown.collect())
 }
 

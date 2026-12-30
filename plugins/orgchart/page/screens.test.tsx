@@ -154,7 +154,7 @@ test('the preview of a list tells what will change and what does not fit', async
     id: 9, name: 'company.csv', step: '', taken: 0, rows: 3,
     added: [{ line: 2, label: 'Nora Falk', title: 'Clerk', differences: [] }], added_count: 1,
     changed: [{ line: 3, label: 'Moritz Lohmann', title: 'Lead', differences: [{ field: 'title', before: 'Clerk', after: 'Lead' }] }], changed_count: 1,
-    same_count: 1, problems: [{ line: 4, kind: 'circle', value: 'Jonas Barkholt' }], problem_count: 1,
+    same_count: 1, problems: [{ line: 4, kind: 'circle', value: 'Jonas Barkholt' }], problem_count: 1, doubles: [], double_count: 0,
   }
   const page = await openPage({ view: 'Exchange', data: { frame, preview } })
   expect(titles(page).join('\n')).toContain('Nora Falk')
@@ -162,6 +162,20 @@ test('the preview of a list tells what will change and what does not fit', async
   expect(JSON.stringify(page.all('ListItem').map(({ props }) => props))).toContain('there would be a circle')
   await page.press(page.all('Button').filter(({ children }) => children.join('').startsWith('Take over'))[0] ?? page.find('Exchange' as never))
   expect(page.visits.findLast(({ method }) => method === 'post')?.path).toBe('/c/4/import/9')
+  page.close()
+})
+
+test('whoever is perhaps there already can be joined before the list is taken over', async () => {
+  const double = { line: 2, name: 'Ben Cole', address: 'b.cole@elsewhere.example', seat: 4, title: 'Store', held: '', joined: false }
+  const preview: Exchange['preview'] = { id: 9, name: 'list.csv', step: '', taken: 0, rows: 2, added: [], added_count: 2, changed: [], changed_count: 0, same_count: 0, problems: [], problem_count: 0, doubles: [double, { ...double, line: 3 }], double_count: 2 }
+  const page = await openPage({ view: 'Exchange', data: { frame, preview } })
+  const box = page.all('Checkbox').find(({ props }) => String(props['label']).startsWith('Row 2')) ?? page.find('Exchange' as never)
+  expect(box.props['label']).toBe('Row 2 is the same person as Ben Cole, Store')
+  await page.change(box, true)
+  const sent = () => page.visits.findLast(({ method }) => method === 'put')
+  expect(sent()).toMatchObject({ path: '/c/4/import/9/same', data: { line: 2, joined: true } })
+  await page.press(page.all('Button').filter(({ children }) => children.join('') === 'All are the same')[0] ?? box)
+  expect(sent()).toMatchObject({ data: { line: null, joined: true } })
   page.close()
 })
 

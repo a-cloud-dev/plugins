@@ -203,3 +203,39 @@ fn many_changes_of_one_day_are_done_in_portions() {
     kit.app.run_jobs().expect("the rest runs");
     assert_eq!(done(&mut kit), seats.len());
 }
+
+#[test]
+fn a_former_editor_sees_nothing_of_a_change_they_once_planned() {
+    let mut kit = Kit::start();
+    let top = kit.person("Mara Lindqvist", "Director", None);
+    let ben = kit.account("2", "Mechanics", Some(top));
+    kit.person("Omar Haddad", "Engineer", Some(ben));
+    let seat = kit.person("Jonas Barkholt", "Production", Some(top));
+    kit.settle(true, true, &["phone"]);
+    kit.let_in("user:2", Some("edit"));
+    let holders = |kit: &mut Kit, phone: &str| {
+        let mut held = kit.card(seat)["holders"].clone();
+        held[0]["phone"] = json!(phone);
+        json!({"holders": held})
+    };
+    let patch = holders(kit.ben(), "11 11");
+    let row = value(kit.plan(seat, "2199-01-01", patch))["planned"].clone();
+    let path = kit.at("/seats");
+    kit.post(
+        &path,
+        json!({"patch": {"title": "Driver", "lead": top}, "day": "2199-01-01"}),
+    );
+    let patch = holders(kit.ada(), "99 99");
+    kit.changed(seat, patch);
+    kit.let_in("user:2", Some("view"));
+    let changes = kit.at("/changes");
+    let shown = kit.ben().props(&changes);
+    assert_eq!(shown["ahead"], json!([]), "{shown}");
+    assert_eq!(kit.card(seat)["waiting"], json!([]));
+    let path = kit.at(&format!("/planned/{row}"));
+    assert_eq!(kit.delete(&path, json!({})), Answer::NotFound);
+    assert_eq!(
+        kit.ada().props(&changes)["ahead"].as_array().map(Vec::len),
+        Some(2)
+    );
+}

@@ -35,7 +35,7 @@ fn put(field: &mut String, wanted: &str, most: usize) {
     }
 }
 
-type Accounts = HashMap<String, (String, String)>;
+pub type Accounts = HashMap<i32, (String, String)>;
 
 struct Before<'a> {
     current: &'a Looks,
@@ -47,7 +47,7 @@ pub fn make(rows: &[Row], current: &Looks, accounts: &Accounts) -> Plan {
     let mut plan = Plan::default();
     let mut known = Known::of(current);
     let person = |row: &Row| {
-        let found = accounts.get(&text::key(&row.address));
+        let found = accounts.get(&row.line);
         found.map(|(person, _)| person.clone())
     };
     let before = Before {
@@ -95,7 +95,7 @@ fn place(
         return Err("empty");
     }
     let current = before.current;
-    let account = before.accounts.get(&text::key(&row.address));
+    let account = before.accounts.get(&row.line);
     let found = known.of_row(row, account.map(|(person, _)| person.as_str()));
     let beside = known.beside(row);
     let is_taken = |seat: &i64| plan.looks.contains_key(seat) && beside != Some(*seat);

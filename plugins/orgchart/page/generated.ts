@@ -6,8 +6,8 @@ export type Filed = { id: number; chart: number; person: string; kind: string; f
 export type NewFiled = { chart: number; person: string; kind: string; folder: string; file: string; name: string }
 export type Holder = { id: number; chart: number; seat: number; person: string | null; rank: number; name: string; address: string; phone: string; place: string; since: string }
 export type NewHolder = { chart: number; seat: number; person?: string | null; rank: number; name: string; address: string; phone: string; place: string; since: string }
-export type Import = { id: number; chart: number; person: string; name: string; blob: string; step: string; taken: number; made_at: string }
-export type NewImport = { chart: number; person: string; name: string; blob: string; step: string; taken: number; made_at: string }
+export type Import = { id: number; chart: number; person: string; name: string; blob: string; step: string; taken: number; joined: unknown; made_at: string }
+export type NewImport = { chart: number; person: string; name: string; blob: string; step: string; taken: number; joined: unknown; made_at: string }
 export type Offered = { id: number; chart: number; person: string; blob: string; made_at: string }
 export type NewOffered = { chart: number; person: string; blob: string; made_at: string }
 export type Planned = { id: number; chart: number; day: string; seat: number | null; patch: unknown; by: string; by_name: string; made_at: string; problem: string }
@@ -27,7 +27,7 @@ export type Columns = { ids: Array<number>; leads: Array<number>; seconds: Array
 export type Card = { seat: number; title: string; department: string; place: string; roles: Array<string>; holders: Array<Sitting>; lead: Named | null; second: Named | null; deputy: Named | null; stands_in: Array<Named>; may_change: boolean; is_own: boolean; mine: number | null; may_own: boolean; waiting: Array<Waiting> }
 export type Steps = { steps: Array<Step>; next: number | null }
 export type Ahead = { id: number; seat: number | null; day: string; label: string; by: string; problem: string; may_cancel: boolean; differences: Array<Difference> }
-export type Preview = { id: number; name: string; step: string; taken: number; rows: number; added: Array<ImportLine>; added_count: number; changed: Array<ImportLine>; changed_count: number; same_count: number; problems: Array<Problem>; problem_count: number }
+export type Preview = { id: number; name: string; step: string; taken: number; rows: number; added: Array<ImportLine>; added_count: number; changed: Array<ImportLine>; changed_count: number; same_count: number; doubles: Array<Double>; double_count: number; problems: Array<Problem>; problem_count: number }
 export type InFiles = { kind: string; file: string; name: string }
 export type Access = { owner: Entry | null; entries: Array<Entry> }
 export type ChartName = { id: number; name: string }
@@ -37,13 +37,14 @@ export type Waiting = { id: number; day: string; by: string; problem: string; ma
 export type Step = { step: string; last: number; action: string; by: string; at: string; count: number; undone: boolean; lines: Array<ChangeLine> }
 export type Difference = { field: string; before: string; after: string }
 export type ImportLine = { line: number; label: string; title: string; differences: Array<Difference> }
+export type Double = { line: number; name: string; address: string; seat: number; title: string; held: string; joined: boolean }
 export type Problem = { line: number; kind: string; value: string }
 export type Entry = { id: string; title: string; group: boolean; role: string }
 export type ChangeLine = { seat: number; label: string; kind: string; differences: Array<Difference> }
 
 export type GetPath = '/' | `/c/${string}` | `/c/${string}/access` | `/c/${string}/changes` | `/c/${string}/changes/earlier` | `/c/${string}/columns` | `/c/${string}/export` | `/c/${string}/import` | `/c/${string}/import/${string}` | `/c/${string}/people` | `/c/${string}/seats/${string}` | `/c/${string}/settings`
 export type PostPath = `/c/${string}/export` | `/c/${string}/export/files` | `/c/${string}/import` | `/c/${string}/import/${string}` | `/c/${string}/seats` | `/c/${string}/undo` | '/charts'
-export type PutPath = `/c/${string}/access` | `/c/${string}/me` | `/c/${string}/seats/${string}` | `/c/${string}/settings`
+export type PutPath = `/c/${string}/access` | `/c/${string}/import/${string}/same` | `/c/${string}/me` | `/c/${string}/seats/${string}` | `/c/${string}/settings`
 export type DeletePath = `/c/${string}` | `/c/${string}/import/${string}` | `/c/${string}/planned/${string}` | `/c/${string}/seats/${string}`
 
 export const get = (path: GetPath): GetPath => path

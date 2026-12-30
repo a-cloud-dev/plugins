@@ -27,7 +27,7 @@ impl Kit {
     }
 
     #[track_caller]
-    fn list(&mut self) -> String {
+    pub fn list(&mut self) -> String {
         let path = self.at("/export");
         let Answer::Page(screen) = self.post(&path, json!({"kind": "csv"})) else {
             panic!("the page with the file")

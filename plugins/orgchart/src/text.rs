@@ -64,8 +64,10 @@ pub fn clean(text: &str) -> String {
 }
 
 pub fn cut(text: &str, most: usize) -> String {
-    let text = clean(text);
-    within(&text, most).to_owned()
+    if is_clean(text) {
+        return within(text, most).to_owned();
+    }
+    within(&clean(text), most).to_owned()
 }
 
 pub fn within(text: &str, most: usize) -> &str {

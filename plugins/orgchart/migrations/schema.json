@@ -376,6 +376,14 @@
           "references": null
         },
         {
+          "name": "joined",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
           "name": "made_at",
           "type": "timestamp",
           "nullable": false,

@@ -4,6 +4,7 @@ use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
 use crate::kit::{Kit, holder, reason};
+use crate::reading::{cell, row, workbook};
 
 const MOST_OF_A_PAGE: usize = 1 << 20;
 const PEOPLE: usize = 5000;
@@ -26,6 +27,29 @@ fn list(count: usize) -> String {
         writeln!(text, "{line}").expect("written");
     }
     text
+}
+
+#[test]
+fn the_own_list_of_five_thousand_people_comes_back_from_excel() {
+    let mut kit = Kit::start();
+    kit.import("big.csv", list(PEOPLE).as_bytes());
+    let own = kit.list();
+    let book = workbook(|to| {
+        for (at, line) in (1..).zip(own.trim_start_matches('\u{feff}').lines()) {
+            let columns = (b'A'..).map(char::from).zip(line.split(','));
+            let cells: String = columns
+                .filter(|(_, words)| !words.is_empty())
+                .map(|(column, words)| cell(&format!("{column}{at}"), words))
+                .collect();
+            to.write_all(row(at, &cells).as_bytes()).expect("written");
+        }
+    });
+    let path = kit.bring("own.xlsx", &book);
+    let preview = kit.preview(&path);
+    assert_eq!(
+        (&preview["same_count"], &preview["problem_count"]),
+        (&json!(PEOPLE), &json!(0))
+    );
 }
 
 #[test]

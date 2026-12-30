@@ -243,3 +243,104 @@ fn somebody_who_left_does_not_come_back_beside_their_old_position() {
     assert_eq!(all.len(), 2);
     assert_eq!(all.iter().filter(|one| one.name == "Ben Cole").count(), 1);
 }
+
+const BEN: &[u8] =
+    b"name,email,title,phone\nBen Cole,b.cole@elsewhere.example,Head of Store,12 34\n";
+
+#[test]
+fn an_account_added_by_hand_is_named_before_it_is_doubled() {
+    let mut kit = Kit::start();
+    let seat = kit.account("2", "Store", None);
+    let path = kit.bring("list.csv", BEN);
+    let preview = kit.preview(&path);
+    assert_eq!(preview["added_count"], 1);
+    let double = &preview["doubles"][0];
+    assert_eq!(
+        (
+            &double["line"],
+            &double["name"],
+            &double["title"],
+            &double["joined"]
+        ),
+        (
+            &json!(2),
+            &json!("Ben Cole"),
+            &json!("Store"),
+            &json!(false)
+        )
+    );
+    let same = format!("{path}/same");
+    let joined = kit.put(&same, json!({"line": 2, "joined": true}));
+    assert_eq!(joined, Answer::Redirect(path.clone()));
+    let preview = kit.preview(&path);
+    assert_eq!(
+        (
+            &preview["added_count"],
+            &preview["changed_count"],
+            &preview["doubles"][0]["joined"]
+        ),
+        (&json!(0), &json!(1), &json!(true))
+    );
+    kit.post(&path, json!({}));
+    let card = kit.card(seat);
+    assert_eq!(
+        (kit.places().len(), &card["title"]),
+        (1, &json!("Head of Store"))
+    );
+    let held = card["holders"].as_array().expect("people");
+    assert_eq!(
+        (held.len(), &held[0]["person"], &held[0]["phone"]),
+        (1, &json!("2"), &json!("12 34"))
+    );
+    let again = kit.bring("list.csv", BEN);
+    let preview = kit.preview(&again);
+    assert_eq!(
+        (&preview["same_count"], &preview["doubles"]),
+        (&json!(1), &json!([]))
+    );
+}
+
+#[test]
+fn who_is_told_apart_stays_apart() {
+    let mut kit = Kit::start();
+    kit.account("2", "Store", None);
+    let path = kit.bring("list.csv", BEN);
+    let same = format!("{path}/same");
+    kit.put(&same, json!({"line": null, "joined": true}));
+    kit.put(&same, json!({"line": 2, "joined": false}));
+    assert_eq!(kit.preview(&path)["added_count"], 1);
+    kit.post(&path, json!({}));
+    assert_eq!(kit.places().len(), 2);
+}
+
+#[test]
+fn two_accounts_of_one_name_are_never_offered_as_one() {
+    let mut kit = Kit::start();
+    kit.app.stand_ins().add_person("5", "Ben Cole");
+    kit.app
+        .stand_ins()
+        .confirm_address("5", "other.ben@example.org");
+    kit.account("2", "Store", None);
+    let path = kit.bring("list.csv", b"name,email\nBen Cole,other.ben@example.org\n");
+    let preview = kit.preview(&path);
+    assert_eq!(
+        (&preview["added_count"], &preview["doubles"]),
+        (&json!(1), &json!([]))
+    );
+    let line = format!("{path}/same");
+    kit.put(&line, json!({"line": 2, "joined": true}));
+    assert_eq!(kit.preview(&path)["added_count"], 1);
+}
+
+#[test]
+fn a_joined_person_who_left_the_chart_meanwhile_is_new_again() {
+    let mut kit = Kit::start();
+    let seat = kit.account("2", "Store", None);
+    let path = kit.bring("list.csv", BEN);
+    let same = format!("{path}/same");
+    kit.put(&same, json!({"line": 2, "joined": true}));
+    kit.changed(seat, json!({"holders": [holder("Emil Strand")]}));
+    assert_eq!(kit.preview(&path)["added_count"], 1);
+    kit.post(&path, json!({}));
+    assert_eq!(kit.named("Emil Strand").title, "Store");
+}

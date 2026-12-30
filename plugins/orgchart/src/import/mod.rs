@@ -1,9 +1,10 @@
+pub mod doubles;
 pub mod heads;
 mod known;
 pub mod plan;
 pub mod read;
 
-use std::collections::HashMap;
+use std::collections::HashSet;
 
 use acloud::blobs::{self, Blob};
 use acloud::prelude::*;
@@ -13,10 +14,11 @@ use crate::access::Reach;
 use crate::history::{Difference, Room, brief, differences, links};
 use crate::language::refuse;
 use crate::state::{self, Looks};
-use crate::tables::{Import, NewImport};
+use crate::tables::{Import, Joined, NewImport};
 use crate::text;
 use crate::write::{self, Deed, Wanted};
-use plan::{Plan, Problem};
+use doubles::Double;
+use plan::{Accounts, Plan, Problem};
 
 const MOST_SHOWN: usize = 200;
 const KEPT_HOURS: u64 = 24;
@@ -42,6 +44,8 @@ pub struct Preview {
     pub changed: Vec<ImportLine>,
     pub changed_count: i64,
     pub same_count: i64,
+    pub doubles: Vec<Double>,
+    pub double_count: i64,
     pub problems: Vec<Problem>,
     pub problem_count: i64,
 }
@@ -66,6 +70,7 @@ pub fn take(reach: &Reach) -> Result<Import> {
         blob: kept.id,
         step: String::new(),
         taken: 0,
+        joined: Json(Vec::new()),
         made_at: Timestamp::now(),
     })
 }
@@ -79,28 +84,82 @@ fn mine(reach: &Reach, id: Id) -> Result<Import> {
     Ok(found)
 }
 
-fn accounts(rows: &[heads::Row]) -> Result<HashMap<String, (String, String)>> {
-    let asked: Vec<String> = rows
+fn accounts(rows: &[heads::Row]) -> Result<Accounts> {
+    let asked: Vec<(i32, String)> = rows
         .iter()
         .filter(|row| row.address.contains('@'))
-        .map(|row| text::key(&row.address))
+        .map(|row| (row.line, text::key(&row.address)))
         .collect();
-    let plain: Vec<&str> = asked.iter().map(String::as_str).collect();
+    let plain: Vec<&str> = asked.iter().map(|(_, address)| address.as_str()).collect();
     let found = directory::by_address(&plain)?.into_iter();
-    let known = asked.iter().cloned().zip(found);
+    let known = asked.iter().zip(found);
     Ok(known
-        .filter_map(|(address, party)| Some((address, party?)))
+        .filter_map(|((line, _), party)| Some((*line, party?)))
         .filter(|(_, party)| party.kind == directory::PartyKind::User)
-        .map(|(address, party)| (address, (party.id, party.name)))
+        .map(|(line, party)| (line, (party.id, party.name)))
         .collect())
 }
 
-fn planned(reach: &Reach, import: &Import) -> Result<(usize, Looks, Plan)> {
+struct Read {
+    rows: Vec<heads::Row>,
+    current: Looks,
+    accounts: Accounts,
+    plan: Plan,
+}
+
+impl Read {
+    fn doubles(&self, joined: &[Joined]) -> Vec<Double> {
+        doubles::of(
+            &self.rows,
+            &self.current,
+            &self.plan,
+            &self.accounts,
+            joined,
+        )
+    }
+}
+
+fn planned(reach: &Reach, import: &Import) -> Result<Read> {
     let file: Blob = blobs::get(&import.blob)?;
     let rows = heads::rows(read::cells(&file)?)?;
     let current = state::all(reach.chart.id)?;
-    let plan = plan::make(&rows, &current, &accounts(&rows)?);
-    Ok((rows.len(), current, plan))
+    let mut accounts = accounts(&rows)?;
+    doubles::join(&rows, &current, &import.joined.0, &mut accounts);
+    let plan = plan::make(&rows, &current, &accounts);
+    Ok(Read {
+        rows,
+        current,
+        accounts,
+        plan,
+    })
+}
+
+#[data]
+pub struct SameInput {
+    pub line: Option<i32>,
+    pub joined: bool,
+}
+
+pub fn same(reach: &Reach, id: Id, input: &SameInput) -> Result<()> {
+    let mut import = mine(reach, id)?;
+    if !import.step.is_empty() {
+        return Err(Error::not_found());
+    }
+    let is_meant = |line: i32| input.line.is_none_or(|wanted| wanted == line);
+    let read = planned(reach, &import)?;
+    let doubles = read.doubles(&import.joined.0);
+    import.joined.0.retain(|one| !is_meant(one.line));
+    if input.joined {
+        let mut taken = HashSet::new();
+        let meant = doubles.iter().filter(|one| is_meant(one.line));
+        let meant = meant.filter(|one| taken.insert((one.seat, text::key(&one.name))));
+        let joined = meant.map(|one| Joined {
+            line: one.line,
+            seat: one.seat,
+        });
+        import.joined.0.extend(joined);
+    }
+    import.update().map(drop)
 }
 
 fn named(current: &Looks, planned: &Looks) -> Looks {
@@ -126,6 +185,56 @@ fn fitting(lines: Vec<ImportLine>) -> Vec<ImportLine> {
     short.collect()
 }
 
+struct Lines {
+    added: Vec<ImportLine>,
+    added_count: i64,
+    changed: Vec<ImportLine>,
+    changed_count: i64,
+    same_count: i64,
+}
+
+impl Lines {
+    fn of(current: &Looks, plan: &Plan) -> Self {
+        let everyone = named(current, &plan.looks);
+        let mut added = Vec::new();
+        let mut changed = Vec::new();
+        let mut same_count = 0;
+        for (seat, look) in &plan.looks {
+            let before = current.get(seat);
+            if before == Some(look) {
+                same_count += 1;
+                continue;
+            }
+            let line = ImportLine {
+                line: plan.lines.get(seat).copied().unwrap_or(0),
+                label: look.label(),
+                title: look.title.clone(),
+                differences: before
+                    .map_or_else(Vec::new, |before| differences(before, look, &everyone)),
+            };
+            if before.is_some() {
+                &mut changed
+            } else {
+                &mut added
+            }
+            .push(line);
+        }
+        added.sort_by_key(|line| line.line);
+        changed.sort_by_key(|line| line.line);
+        let (added_count, changed_count) = (number(added.len()), number(changed.len()));
+        added.truncate(MOST_SHOWN);
+        changed.truncate(MOST_SHOWN);
+        let changed = fitting(changed);
+        Self {
+            added,
+            added_count,
+            changed,
+            changed_count,
+            same_count,
+        }
+    }
+}
+
 pub fn preview(reach: &Reach, id: Id) -> Result<Preview> {
     let import = mine(reach, id)?;
     if !import.step.is_empty() {
@@ -137,37 +246,13 @@ pub fn preview(reach: &Reach, id: Id) -> Result<Preview> {
             ..Preview::default()
         });
     }
-    let (rows, current, plan) = planned(reach, &import)?;
-    let everyone = named(&current, &plan.looks);
-    let mut added = Vec::new();
-    let mut changed = Vec::new();
-    let mut same_count = 0;
-    for (seat, look) in &plan.looks {
-        let before = current.get(seat);
-        if before == Some(look) {
-            same_count += 1;
-            continue;
-        }
-        let line = ImportLine {
-            line: plan.lines.get(seat).copied().unwrap_or(0),
-            label: look.label(),
-            title: look.title.clone(),
-            differences: before
-                .map_or_else(Vec::new, |before| differences(before, look, &everyone)),
-        };
-        if before.is_some() {
-            &mut changed
-        } else {
-            &mut added
-        }
-        .push(line);
-    }
-    added.sort_by_key(|line| line.line);
-    changed.sort_by_key(|line| line.line);
-    let (added_count, changed_count) = (number(added.len()), number(changed.len()));
-    added.truncate(MOST_SHOWN);
-    changed.truncate(MOST_SHOWN);
-    let changed = fitting(changed);
+    let read = planned(reach, &import)?;
+    let mut doubles = read.doubles(&import.joined.0);
+    let double_count = number(doubles.len());
+    doubles.truncate(MOST_SHOWN);
+    let rows = read.rows.len();
+    let (current, plan) = (read.current, read.plan);
+    let lines = Lines::of(&current, &plan);
     let mut problems = plan.problems;
     let problem_count = number(problems.len());
     problems.sort_by_key(|problem| problem.line);
@@ -176,11 +261,13 @@ pub fn preview(reach: &Reach, id: Id) -> Result<Preview> {
         id: import.id.get(),
         name: import.name,
         rows: number(rows),
-        added,
-        added_count,
-        changed,
-        changed_count,
-        same_count,
+        added: lines.added,
+        added_count: lines.added_count,
+        changed: lines.changed,
+        changed_count: lines.changed_count,
+        same_count: lines.same_count,
+        doubles,
+        double_count,
         problems,
         problem_count,
         ..Preview::default()
@@ -192,7 +279,7 @@ pub fn take_over(reach: &Reach, id: Id) -> Result<String> {
     if !import.step.is_empty() {
         return Ok(import.step);
     }
-    let (_, current, plan) = planned(reach, &import)?;
+    let Read { current, plan, .. } = planned(reach, &import)?;
     let wanted = plan.looks.into_iter();
     let wanted: Vec<Wanted> = wanted
         .filter(|(seat, look)| current.get(seat) != Some(look))

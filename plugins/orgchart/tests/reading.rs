@@ -60,7 +60,7 @@ fn days_are_read_as_people_write_them() {
     }
 }
 
-fn workbook(sheet: impl Fn(&mut dyn Write)) -> Vec<u8> {
+pub fn workbook(sheet: impl Fn(&mut dyn Write)) -> Vec<u8> {
     let mut book = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let options = zip::write::SimpleFileOptions::default();
     let mut put = |name: &str, fill: &dyn Fn(&mut dyn Write)| {
@@ -107,21 +107,21 @@ fn a_workbook_with_more_cells_than_one_request_can_read_is_refused() {
         })
     };
     assert_eq!(
-        read::of_bytes(&wide(1_900)).map(|rows| rows.len()).ok(),
-        Some(1_900)
+        read::of_bytes(&wide(2_900)).map(|rows| rows.len()).ok(),
+        Some(2_900)
     );
-    let why = read::of_bytes(&wide(2_100))
+    let why = read::of_bytes(&wide(3_300))
         .expect_err("too large")
         .message()
         .to_string();
     assert!(why.contains("CSV"), "{why}");
 }
 
-fn cell(at: &str, words: &str) -> String {
+pub fn cell(at: &str, words: &str) -> String {
     format!(r#"<c r="{at}" t="inlineStr"><is><t>{words}</t></is></c>"#)
 }
 
-fn row(at: u32, cells: &str) -> String {
+pub fn row(at: u32, cells: &str) -> String {
     format!(r#"<row r="{at}">{cells}</row>"#)
 }
 

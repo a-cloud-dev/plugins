@@ -1,4 +1,5 @@
 import { Button, Callout, FileField, Form, List, ListItem, Row, Section, Stack, Text, useAct, useForm, useFormat, useT, useVisit } from '@a-cloud/ui'
+import { Doubles } from '../parts/Doubles.tsx'
 import { useDifferences } from '../parts/Differences.tsx'
 import { DeedsTold, useDeeds } from '../shared/deeds.tsx'
 import { Frame } from '../shared/Frame.tsx'
@@ -13,7 +14,7 @@ function Choose({ chart }: { chart: number }) {
     <Stack gap={4}>
       <Section title={t('import')} hint={t('import.hint')}>
         <Form label={t('import')} error={form.error} onSubmit={() => form.post(`/c/${chart}/import`)}>
-          <FileField label={t('import.file')} accept=".csv,.xlsx,.xls,.ods" {...form.files} />
+          <FileField label={t('import.file')} accept=".csv,.xlsx" {...form.files} />
           <Row>
             <Button type="submit" variant="filled" disabled={form.processing}>
               {t(form.processing ? 'import.reading' : 'import.look')}
@@ -97,6 +98,7 @@ function Look({ chart, preview }: { chart: number; preview: Preview }) {
           <Button onPress={() => void act.run('delete', here)}>{t('import.other')}</Button>
         </Row>
       </Section>
+      <Doubles doubles={preview.doubles} count={preview.double_count} isBusy={act.busy} onJoin={(line, joined) => void act.run('put', `${here}/same`, { line, joined })} />
       <Problems problems={preview.problems} count={preview.problem_count} />
       <Lines title={many('import.changes', preview.changed_count)} lines={preview.changed} count={preview.changed_count} />
       <Lines title={many('import.adds', preview.added_count)} lines={preview.added} count={preview.added_count} />

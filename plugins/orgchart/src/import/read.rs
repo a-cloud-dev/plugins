@@ -3,7 +3,7 @@ use std::io::{self, Cursor, Read};
 
 use acloud::blobs::{self, Blob};
 use acloud::prelude::*;
-use calamine::{Data, Reader, Xlsx, open_workbook_from_rs};
+use calamine::{Data, DataRef, Reader, Xlsx, open_workbook_from_rs};
 use zip::ZipArchive;
 
 use crate::language::refuse;
@@ -16,7 +16,8 @@ const MOST_CELL: usize = 700;
 const MOST_COLUMNS: usize = 100;
 const MOST_UNPACKED: u64 = 5 * 1024 * 1024;
 const MOST_PARTS: usize = 1_000;
-const MOST_CELLS: usize = 40_000;
+const MOST_WORK: u64 = 6_900_000;
+const EACH_CELL: u64 = 60;
 const TABLE: &str = "text/x-orgchart-table";
 const ZIP: &[u8] = b"PK\x03\x04";
 const OLD_EXCEL: &[u8] = &[0xD0, 0xCF, 0x11, 0xE0];
@@ -58,7 +59,7 @@ pub fn cells(file: &Blob) -> Result<Cells> {
 }
 
 pub fn kept(file: &Blob, cells: &Cells) -> Result<Blob> {
-    if !file.bytes()?.starts_with(ZIP) {
+    if file.read(0, 4)? != ZIP {
         file.keep()?;
         return Ok(file.clone());
     }
@@ -141,7 +142,7 @@ fn filled(rows: Cells) -> Cells {
     rows.into_iter().filter(has_words).collect()
 }
 
-fn check_size(bytes: &[u8]) -> Result<()> {
+fn size_of(bytes: &[u8]) -> Result<u64> {
     let mut parts = ZipArchive::new(Cursor::new(bytes)).map_err(|_| unreadable())?;
     if parts.len() > MOST_PARTS {
         return Err(too_large());
@@ -158,10 +159,10 @@ fn check_size(bytes: &[u8]) -> Result<()> {
         let read = io::copy(&mut part.take(room + 1), &mut io::sink()).map_err(|_| unreadable())?;
         room = room.checked_sub(read).ok_or_else(too_large)?;
     }
-    Ok(())
+    Ok(MOST_UNPACKED - room)
 }
 
-fn sheet(book: &mut Xlsx<Cursor<&[u8]>>, name: &str) -> Result<Cells> {
+fn sheet(book: &mut Xlsx<Cursor<&[u8]>>, name: &str, most: u64) -> Result<Cells> {
     let mut rows: BTreeMap<u32, Vec<String>> = BTreeMap::new();
     let Ok(mut cells) = book.worksheet_cells_reader(name) else {
         return Ok(Cells::new());
@@ -169,12 +170,12 @@ fn sheet(book: &mut Xlsx<Cursor<&[u8]>>, name: &str) -> Result<Cells> {
     let mut count = 0;
     while let Some(found) = cells.next_cell().map_err(|_| unreadable())? {
         count += 1;
-        if count > MOST_CELLS {
+        if count > most {
             return Err(too_large());
         }
         let (row, column) = found.get_position();
         let column = usize::try_from(column)?;
-        let words = cell(&Data::from(found.get_value().clone()));
+        let words = cell(found.get_value());
         if column >= MOST_COLUMNS || words.is_empty() {
             continue;
         }
@@ -191,10 +192,10 @@ fn sheet(book: &mut Xlsx<Cursor<&[u8]>>, name: &str) -> Result<Cells> {
 }
 
 fn workbook(bytes: &[u8]) -> Result<Cells> {
-    check_size(bytes)?;
+    let most = MOST_WORK.saturating_sub(size_of(bytes)?) / EACH_CELL;
     let mut book: Xlsx<_> = open_workbook_from_rs(Cursor::new(bytes)).map_err(|_| unreadable())?;
     for name in book.sheet_names() {
-        let rows = filled(sheet(&mut book, &name)?);
+        let rows = filled(sheet(&mut book, &name, most)?);
         if !rows.is_empty() {
             return Ok(rows);
         }
@@ -202,7 +203,15 @@ fn workbook(bytes: &[u8]) -> Result<Cells> {
     Err(unreadable())
 }
 
-fn cell(data: &Data) -> String {
+fn cell(data: &DataRef<'_>) -> String {
+    match data {
+        DataRef::SharedString(text) => short(text),
+        DataRef::String(text) => short(text),
+        other => plain(&Data::from(other.clone())),
+    }
+}
+
+fn plain(data: &Data) -> String {
     match data {
         Data::DateTime(moment) if moment.is_datetime() => {
             let (year, month, day, ..) = moment.to_ymd_hms_milli();

@@ -235,6 +235,12 @@ mod handlers {
         Ok(redirect(format!("/c/{id}/import/{row}")))
     }
 
+    #[put("/c/{id}/import/{row}/same")]
+    fn same_person(id: Id, row: Id, input: Json<import::SameInput>) -> Result<Answer> {
+        import::same(&access::open(id)?, row, &input.0)?;
+        Ok(redirect(format!("/c/{id}/import/{row}")))
+    }
+
     #[delete("/c/{id}/import/{row}")]
     fn drop_import(id: Id, row: Id) -> Result<Answer> {
         import::drop_mine(&access::locked(id)?, row)?;
