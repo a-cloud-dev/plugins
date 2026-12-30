@@ -4,6 +4,7 @@ use acloud::db::statement;
 use acloud::farewell::Farewell;
 use acloud::files;
 use acloud::prelude::*;
+use acloud::{Standing, standing_of};
 
 use crate::tables::Source;
 use crate::{grouping, walking};
@@ -190,8 +191,10 @@ fn stop_the_days_of_the_absent() -> Result<()> {
             return Ok(());
         };
         last.clone_from(newest);
-        for (person,) in people {
-            if has_anything_open(&person)? {
+        let ids: Vec<&str> = people.iter().map(|(person,)| person.as_str()).collect();
+        let standings = standing_of(&ids)?;
+        for ((person,), standing) in people.into_iter().zip(standings) {
+            if standing == Standing::Active || has_anything_open(&person)? {
                 continue;
             }
             for begin_again in [

@@ -168,13 +168,7 @@ fn what_is_gone_for_thirty_days_is_deleted_with_its_faces() -> acloud::Result<()
     work(&mut app)?;
 
     for (days, left) in [(29, 1), (31, 0)] {
-        for since in [
-            r#"UPDATE "photo" SET "gone" = $1 WHERE "gone" IS NOT NULL"#,
-            r#"UPDATE "source" SET "gone" = $1 WHERE "gone" IS NOT NULL"#,
-        ] {
-            let day = Duration::from_secs(days * 24 * 60 * 60);
-            app.run(|| statement(since).bind(Timestamp::now().minus(day)).execute())?;
-        }
+        days_ago(&mut app, days)?;
         app.run_job("look_after", "")?;
         let kept = kept(&mut app)?;
         assert_eq!(kept, [left, left + 1, left, left, left], "{days} days");
@@ -241,20 +235,41 @@ fn a_picture_taken_out_of_the_trash_again_is_back_at_the_next_look() -> acloud::
     Ok(())
 }
 
+fn days_ago(app: &mut TestApp, days: u64) -> acloud::Result<()> {
+    for since in [
+        r#"UPDATE "photo" SET "gone" = $1 WHERE "gone" IS NOT NULL"#,
+        r#"UPDATE "source" SET "gone" = $1 WHERE "gone" IS NOT NULL"#,
+    ] {
+        let day = Duration::from_secs(days * 24 * 60 * 60);
+        app.run(|| statement(since).bind(Timestamp::now().minus(day)).execute())?;
+    }
+    Ok(())
+}
+
 #[test]
-fn the_days_do_not_count_for_who_can_open_nothing_at_all() -> acloud::Result<()> {
+fn the_days_count_for_who_is_here_and_lost_the_only_folder() -> acloud::Result<()> {
     let mut app = started()?;
-    let (folder, _, who) = marked(&mut app)?;
+    let (folder, ..) = marked(&mut app)?;
     app.stand_ins().take_back_file("1", &folder);
     app.deliver_file_events()?;
     work(&mut app)?;
-    for since in [
-        r#"UPDATE "photo" SET "gone" = $1"#,
-        r#"UPDATE "source" SET "gone" = $1"#,
-    ] {
-        let day = Duration::from_secs(90 * 24 * 60 * 60);
-        app.run(|| statement(since).bind(Timestamp::now().minus(day)).execute())?;
+    for (days, left) in [(29, 1), (31, 0)] {
+        days_ago(&mut app, days)?;
+        app.run_job("look_after", "")?;
+        assert_eq!(kept(&mut app)?, [left; 5], "{days} days");
     }
+    Ok(())
+}
+
+#[test]
+fn the_days_do_not_count_while_an_account_is_switched_off() -> acloud::Result<()> {
+    let mut app = started()?;
+    let (folder, _, who) = marked(&mut app)?;
+    app.stand_ins().send_away("1");
+    app.stand_ins().take_back_file("1", &folder);
+    app.deliver_file_events()?;
+    work(&mut app)?;
+    days_ago(&mut app, 90)?;
     app.run_job("look_after", "")?;
     assert_eq!(kept(&mut app)?, [1; 5]);
 

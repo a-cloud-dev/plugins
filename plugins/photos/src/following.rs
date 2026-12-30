@@ -57,7 +57,7 @@ fn follow(node: &Node) -> Result<()> {
     if known.is_empty() {
         sources::walk_all_again()
     } else {
-        look_again_around(file)
+        look_again_around(std::slice::from_ref(file))
     }
 }
 
@@ -108,8 +108,10 @@ fn bring_back(person: &str) -> Result<()> {
            AND "file" IN (SELECT jsonb_array_elements_text($2))"#,
     )
     .bind(person.to_owned())
-    .bind(Json(open))
+    .bind(Json(open.clone()))
     .execute()?;
+    look_again_around(&open)?;
+    parts::tell(WORK, "")?;
     acloud::live::changed_all(&screens(person))
 }
 
@@ -125,7 +127,7 @@ pub fn removed(node: &Node) -> Result<()> {
 fn gone(node: &Node) -> Result<()> {
     match node {
         Node::File(file) => {
-            look_again_around(file)?;
+            look_again_around(std::slice::from_ref(file))?;
             indexing::hide(file)?;
             tell_owners(file)
         }
@@ -147,15 +149,16 @@ fn tell_owners(file: &str) -> Result<()> {
     acloud::live::changed_all(&screens)
 }
 
-fn look_again_around(file: &str) -> Result<()> {
+fn look_again_around(files: &[String]) -> Result<()> {
     statement(
         r#"UPDATE "source" SET "again" = greatest($1, "begun" + interval '1 minute')
            WHERE "again" IS NULL AND "id" IN (
                SELECT "within"."source" FROM "within"
-               JOIN "photo" ON "photo"."id" = "within"."photo" WHERE "photo"."file" = $2)"#,
+               JOIN "photo" ON "photo"."id" = "within"."photo"
+               WHERE "photo"."file" IN (SELECT jsonb_array_elements_text($2)))"#,
     )
     .bind(Timestamp::now())
-    .bind(file.to_owned())
+    .bind(Json(files.to_vec()))
     .execute()?;
     Ok(())
 }

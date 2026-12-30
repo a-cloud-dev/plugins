@@ -180,3 +180,30 @@ fn more_pictures_than_one_answer_holds_are_shown_without_the_deleted_one() -> ac
     assert_eq!(names(&see(&mut app, "/")), ["plain.png"]);
     Ok(())
 }
+
+#[test]
+fn a_picture_moved_out_of_the_folder_stays_hidden_after_its_details_were_opened()
+-> acloud::Result<()> {
+    let mut app = started()?;
+    let trip = app.stand_ins().add_folder(None, "Trip");
+    let before = app.stand_ins().add_file(Some(&trip), "beach.jpg", BEACH);
+    pick(&mut app, &trip)?;
+    let id = id_of(&see(&mut app, "/"), "beach.jpg");
+    let elsewhere = app.stand_ins().add_folder(None, "Elsewhere");
+    app.stand_ins().give_file("1", &elsewhere, false);
+    let moved = app
+        .stand_ins()
+        .add_file(Some(&elsewhere), "beach.jpg", BEACH);
+    let to = r#"UPDATE "photo" SET "file" = $1"#;
+    app.run(|| statement(to).bind(moved).execute())?;
+    app.stand_ins().remove_file(&before);
+    app.run(|| statement(r#"UPDATE "source" SET "again" = now()"#).execute())?;
+    work(&mut app)?;
+    assert_eq!(see(&mut app, "/")["total"], 0);
+
+    app.run(|| statement(r#"UPDATE "photo" SET "gone" = now()"#).execute())?;
+    act(&mut app, &format!("/photos/{id}/check"), &json!({}));
+    work(&mut app)?;
+    assert_eq!(see(&mut app, "/")["total"], 0);
+    Ok(())
+}

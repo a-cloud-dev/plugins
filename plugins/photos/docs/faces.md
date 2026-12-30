@@ -11,7 +11,7 @@ Photos can find the people in your pictures and put the pictures of one person t
 
 ## Switching off
 
-All faces, groups, names and your consent are deleted at once. Your pictures stay as they are. If you only delete a picture or take back its folder in Files, its faces disappear from the app at once and are deleted after 30 days, in case the picture comes back. The same happens when your account is deleted. A backup your administrator made earlier still holds them until it is deleted.
+All faces, groups, names and your consent are deleted at once. Your pictures stay as they are. If you only delete a picture or take back its folder in Files, its faces disappear from the app at once and are deleted after 30 days, in case the picture comes back. The days do not count while your account is switched off. The same happens when your account is deleted. A backup your administrator made earlier still holds them until it is deleted.
 
 An administrator can forbid it for the whole cloud. Then it is gone from the app at once, and in the following night the data of everybody is deleted. No administrator can switch it on for you.
 
