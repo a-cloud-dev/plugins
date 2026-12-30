@@ -143,3 +143,21 @@ fn guests_of_a_gone_organizer_hear_nothing_of_a_cancellation() {
     assert!(w.told_nobody(), "{:?}", w.app.stand_ins().notifications);
     assert!(w.sent().is_empty());
 }
+
+#[test]
+fn a_share_somebody_left_no_longer_shows_titles_in_their_search() {
+    let mut w = World::new();
+    let shared = kept_for(&mut w, &[BEN]);
+    w.entries();
+    assert!(finds(&mut w, BEN, "Harbour review"));
+    w.app.stand_ins().add_group("team", "Team", &[BEN.0]);
+    w.act(BEN);
+    w.call(Method::Post, &format!("/calendars/{shared}/leave"), &json!({}));
+
+    w.act(ANNA);
+    let wanted = json!({"id": "team", "kind": "group", "role": "busy"});
+    w.call(Method::Put, &format!("/calendars/{shared}/shares"), &wanted);
+    w.entries();
+
+    assert!(!finds(&mut w, BEN, "Harbour review"));
+}

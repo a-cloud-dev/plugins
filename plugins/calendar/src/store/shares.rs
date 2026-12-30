@@ -118,18 +118,21 @@ pub fn leave(access: &Access) -> Outcome<()> {
         return Ok(listed::drop_mine(&access.calendar)?);
     }
     let myself = Grantee::User(me()?.id);
+    withdraw(access, &myself, through_others)?;
+    searching::unmirror_own(access.calendar.id, &myself)?;
+    Ok(orphans::left(&access.calendar, &myself)?)
+}
+
+fn withdraw(access: &Access, myself: &Grantee, through_others: Fault) -> Outcome<()> {
     if access.role.can_manage() {
         let held = shares(access)?;
-        let own = held.iter().find(|share| share.grantee == myself);
+        let own = held.iter().find(|share| share.grantee == *myself);
         sharing::revoke(own.ok_or(through_others)?.id)?;
-        return Ok(orphans::left(&access.calendar, &myself)?);
+        return Ok(());
     }
     let resource = access.calendar.resource();
-    match resource.share(&myself, Role::Busy.actions()) {
-        Ok(own) => {
-            sharing::revoke(own.id)?;
-            Ok(orphans::left(&access.calendar, &myself)?)
-        }
+    match resource.share(myself, Role::Busy.actions()) {
+        Ok(own) => Ok(sharing::revoke(own.id)?),
         Err(error) if error.kind() == ErrorKind::Denied => Err(through_others),
         Err(error) => Err(error.into()),
     }

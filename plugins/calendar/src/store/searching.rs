@@ -1,3 +1,4 @@
+use acloud::ErrorKind;
 use acloud::db;
 use acloud::prelude::*;
 use acloud::sharing::Grantee;
@@ -55,6 +56,17 @@ pub fn mirror(calendar: Id, grantee: &Grantee, role: Option<Role>) -> Result<()>
         acloud::sharing::revoke(share.id)?;
     }
     Ok(())
+}
+
+pub fn unmirror_own(calendar: Id, myself: &Grantee) -> Result<()> {
+    if of(calendar)?.is_none() {
+        return Ok(());
+    }
+    match CalendarDetails::item(calendar).share(myself, &["view"]) {
+        Ok(own) => acloud::sharing::revoke(own.id),
+        Err(why) if why.kind() == ErrorKind::Denied => Ok(()),
+        Err(why) => Err(why),
+    }
 }
 
 pub fn open_for_search(calendar: &Calendar) -> Result<bool> {
