@@ -1,5 +1,8 @@
+use std::collections::BTreeMap;
+
 use crate::text::digits;
 
+const MARK: char = '#';
 const SHORTEST: usize = 6;
 const LONGEST: usize = 15;
 const AREAS: std::ops::RangeInclusive<usize> = 2..=5;
@@ -29,6 +32,15 @@ pub fn plain(written: &str) -> String {
     }
 }
 
+pub fn marked(written: &str) -> String {
+    format!("{MARK}{}", plain(written))
+}
+
+pub fn marked_in(text: &str) -> impl Iterator<Item = &str> {
+    let words = text.split_whitespace();
+    words.filter_map(|word| word.strip_prefix(MARK).filter(|word| is_plain(word)))
+}
+
 fn parts(plain: &str) -> (Option<&str>, &str) {
     match plain.strip_prefix('+') {
         Some(abroad) => match abroad.split_at_checked(country(abroad)) {
@@ -43,19 +55,19 @@ pub fn at_home(written: &str) -> String {
     parts(&plain(written)).1.to_owned()
 }
 
-pub fn is_plain(word: &str) -> bool {
+fn is_plain(word: &str) -> bool {
     let number = word.strip_prefix('+').unwrap_or(word);
     (SHORTEST..=LONGEST).contains(&number.len()) && number.bytes().all(|one| one.is_ascii_digit())
 }
 
-pub fn ways_to_write(plain: &str) -> Vec<String> {
-    let (code, home) = parts(plain);
+fn abroad(code: &str, home: &str) -> Vec<String> {
+    let mut ways = vec![format!("+{code}"), code.to_owned()];
+    ways.extend(["+", "", "00"].map(|before| format!("{before}{code}{home}")));
+    ways
+}
+
+fn national(home: &str) -> Vec<String> {
     let mut ways = vec![format!("0{home}"), home.to_owned()];
-    if let Some(code) = code {
-        ways.push(format!("+{code}"));
-        ways.push(code.to_owned());
-        ways.extend(["+", "", "00"].map(|before| format!("{before}{code}{home}")));
-    }
     for (area, rest) in AREAS.filter_map(|at| home.split_at_checked(at)) {
         if rest.len() > 1 {
             ways.push(format!(
@@ -66,9 +78,38 @@ pub fn ways_to_write(plain: &str) -> Vec<String> {
     ways
 }
 
+pub fn ways_to_write(plain: &str, usual: Option<&str>) -> Vec<String> {
+    let (code, home) = parts(plain);
+    let mut ways = national(home);
+    match (code, usual) {
+        (Some(code), _) => ways.extend(abroad(code, home)),
+        (None, Some(usual)) => {
+            ways.extend(abroad(usual, home));
+            let whole = home.strip_prefix(usual).filter(|_| !plain.starts_with('0'));
+            if let Some(rest) = whole.filter(|rest| rest.len() >= SHORTEST) {
+                ways.extend(national(rest));
+                ways.extend(abroad(usual, rest));
+            }
+        }
+        (None, None) => {}
+    }
+    ways
+}
+
+pub fn usual_country<'a>(written: impl Iterator<Item = &'a str>) -> Option<String> {
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    for number in written.map(plain) {
+        if let (Some(code), _) = parts(&number) {
+            *counts.entry(code.to_owned()).or_default() += 1;
+        }
+    }
+    let most = counts.into_iter().max_by_key(|(_, count)| *count);
+    most.map(|(code, _)| code)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{at_home, is_plain, plain, ways_to_write};
+    use super::{at_home, is_plain, plain, usual_country, ways_to_write};
 
     #[test]
     fn a_number_is_the_same_however_it_is_written() {
@@ -88,7 +129,7 @@ mod tests {
 
     #[test]
     fn every_usual_way_to_type_a_number_is_there() {
-        let ways = ways_to_write("+4915550117915").join(" ");
+        let ways = ways_to_write("+4915550117915", None).join(" ");
         let words: Vec<&str> = ways.split(' ').collect();
         for typed in [
             "+49 1555 0117915",
@@ -106,6 +147,22 @@ mod tests {
                 "{typed}"
             );
         }
+    }
+
+    #[test]
+    fn a_number_without_a_country_gets_the_usual_one() {
+        let usual = usual_country(
+            ["0155 1", "+49 30 5550100", "0049 1555 1", "+1 212 555 0199"].into_iter(),
+        );
+        assert_eq!(usual.as_deref(), Some("49"));
+        for written in ["01555 0117915", "49 1555 0117915"] {
+            let ways = ways_to_write(&plain(written), usual.as_deref()).join(" ");
+            let words: Vec<&str> = ways.split(' ').collect();
+            for typed in ["+4915550117915", "015550117915", "004915550117915"] {
+                assert!(words.contains(&typed), "{written}: {typed}");
+            }
+        }
+        assert_eq!(usual_country(["0155 1"].into_iter()), None);
     }
 
     #[test]

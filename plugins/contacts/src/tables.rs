@@ -165,6 +165,9 @@ pub struct Import {
     pub label: String,
     pub without_alike: bool,
     pub begun: bool,
+    pub looked: i64,
+    pub fresh: i64,
+    pub same: i64,
     pub cuts: Json<Vec<Cut>>,
     pub place: i64,
     pub total: i64,
@@ -211,7 +214,18 @@ pub struct AddressBook {
     pub turn: i64,
     pub floor: i64,
     pub sheets: i64,
+    pub noted: i64,
     pub made_at: Timestamp,
+}
+
+#[acloud::resource("view")]
+#[derive(Table)]
+pub struct PrivateSide {
+    pub id: Id,
+    #[references(AddressBook, on_delete = cascade)]
+    #[unique]
+    pub book: Id,
+    pub ready: bool,
 }
 
 #[derive(Table)]

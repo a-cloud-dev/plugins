@@ -6,7 +6,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use super::known::alike;
-use super::look::{Sight, sight};
+use super::look::{Sight, count, sight};
 use super::source::{self, AT_ONCE, MOST_PEOPLE, Piece, Surveyed};
 use crate::books::{Book, Books};
 use crate::budget::Budget;
@@ -31,6 +31,9 @@ pub struct Report {
     pub book_name: String,
     pub label: String,
     pub begun: bool,
+    pub looked: i64,
+    pub fresh: i64,
+    pub same: i64,
     pub place: i64,
     pub total: i64,
     pub created: i64,
@@ -55,15 +58,19 @@ pub struct Way {
 
 pub fn look(books: &Books, blob: &Blob) -> Result<Id> {
     let book = books.default()?;
-    let Surveyed { blob, cuts, count } = source::survey(blob)?;
-    if count == 0 || count > MOST_PEOPLE {
+    let Surveyed {
+        blob,
+        cuts,
+        count: found,
+    } = source::survey(blob)?;
+    if found == 0 || found > MOST_PEOPLE {
         return Err(refuse(
             "A file can have 1 to 25,000 contacts",
             "Eine Datei darf 1 bis 25.000 Kontakte haben",
         ));
     }
     blob.keep()?;
-    let made = Import::insert(NewImport {
+    let mut made = Import::insert(NewImport {
         person: me()?.id,
         name: blob.name.clone(),
         blob: blob.id.clone(),
@@ -71,9 +78,12 @@ pub fn look(books: &Books, blob: &Blob) -> Result<Id> {
         label: String::new(),
         without_alike: false,
         begun: false,
+        looked: 0,
+        fresh: 0,
+        same: 0,
         cuts: Json(cuts),
         place: 0,
-        total: i64::try_from(count)?,
+        total: i64::try_from(found)?,
         created: 0,
         skipped: 0,
         failed: Json(Vec::new()),
@@ -81,7 +91,8 @@ pub fn look(books: &Books, blob: &Blob) -> Result<Id> {
         done: false,
         made_at: Timestamp::now(),
     })?;
-    Ok(made.id)
+    count(books, book, &mut made)?;
+    Ok(made.update()?.id)
 }
 
 fn own(id: Id) -> Result<Import> {
@@ -148,6 +159,9 @@ pub fn report(books: &Books, id: Id, page: usize) -> Result<Report> {
         book_name: book.map(|book| book.held.name.clone()).unwrap_or_default(),
         book: found.collection,
         begun: found.begun,
+        looked: found.looked,
+        fresh: found.fresh,
+        same: found.same,
         label: found.label,
         place: found.place,
         total: found.total,
@@ -224,7 +238,8 @@ fn near(books: &Books, read: &[Read], is_wanted: bool) -> Result<BTreeSet<String
         .collect();
     let fields: Vec<&Fields> = people.iter().map(|(_, fields)| fields).collect();
     let found = alike(books, &fields)?.into_iter().zip(&people);
-    let near = found.filter_map(|(like, (uid, _))| like.map(|_| (*uid).clone()));
+    let near =
+        found.filter_map(|(like, (uid, _))| like.filter(|one| one.is_same).map(|_| (*uid).clone()));
     Ok(near.collect())
 }
 
@@ -251,10 +266,14 @@ fn apply(step: &Step, done: Portion, state: &mut Import) -> Result<()> {
 
 pub fn proceed(books: &Books, id: Id) -> Result<()> {
     let mut state = own(id)?;
-    if state.done || !state.begun {
+    if state.done {
         return Ok(());
     }
     let book = books.writable(Some(&state.collection))?;
+    if !state.begun {
+        count(books, book, &mut state)?;
+        return state.update().map(drop);
+    }
     let blob = blobs::get(&state.blob)?;
     let step = Step {
         id: state.step.clone(),

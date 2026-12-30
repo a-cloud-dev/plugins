@@ -23,6 +23,11 @@ pub mod work {
         crate::finding::refresh(&cards.ids)
     }
 
+    #[job(every = "10m")]
+    fn renew() -> Result<()> {
+        crate::renew::proceed()
+    }
+
     #[job(daily = "03:10")]
     fn tidy() -> Result<()> {
         crate::journal::purge()?;

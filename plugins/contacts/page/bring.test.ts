@@ -13,6 +13,9 @@ const report: Report = {
   book_name: 'Contacts',
   label: '',
   begun: false,
+  looked: 3,
+  fresh: 1,
+  same: 1,
   place: 0,
   total: 3,
   created: 0,
@@ -22,7 +25,7 @@ const report: Report = {
   done: false,
   undone: false,
   alike: 0,
-  sight: { rows: [seen(1, 'Ida Lund', 'new'), seen(2, 'Ben Holm', 'alike', 'B. Holm'), seen(3, '', 'nameless')], page: 0, pages: 1 },
+  sight: { rows: [seen(1, 'Ida Lund', 'new'), seen(2, 'Ben Holm', 'other_name', 'B. Holm'), seen(3, '', 'nameless')], page: 0, pages: 1 },
 }
 const plain = (data: object) => JSON.parse(JSON.stringify(data))
 const importing = (changes: object, visit?: (visit: Visit) => Reply) => openPage({ view: 'Importing', data: plain({ frame, report: { ...report, ...changes } }), visit })
@@ -57,10 +60,20 @@ test('nothing is taken in before the person says so', async () => {
   expect(written(page)).toEqual([])
   const cells = JSON.stringify(page.find('Table', 'People in this file').props.rows)
   for (const words of ['Ida Lund', 'New', 'Looks like B. Holm', 'Entry 3', 'No name, email or phone number.']) expect(cells).toContain(words)
-  await page.fire(page.find('Checkbox', 'Leave out people I already have'), 'change', true)
+  expect(page.find('Checkbox', 'Leave out people I already have').props.checked).toBe(true)
+  expect(page.find('Button', 'Import 1 contact')).toBeTruthy()
+  await page.fire(page.find('Checkbox', 'Leave out people I already have'), 'change', false)
   await page.fire(page.find('Select', 'Give everyone a label'), 'change', 'Choir')
-  await page.press(page.find('Button', 'Import'))
-  expect(written(page)[0]).toMatchObject({ method: 'post', path: '/import/7', data: { book: 'b1', label: 'Choir', without_alike: true } })
+  await page.press(page.find('Button', 'Import 2 contacts'))
+  expect(written(page)[0]).toMatchObject({ method: 'post', path: '/import/7', data: { book: 'b1', label: 'Choir', without_alike: false } })
+})
+
+test('a large file is compared in steps, and one with nobody new has nothing to import', async () => {
+  const page = await importing({ looked: 1 })
+  expect(written(page)).toMatchObject([{ method: 'post', path: '/import/7/next' }])
+  expect(page.find('Button', 'Import')).toBeTruthy()
+  const nobody = await importing({ fresh: 0, same: 3 })
+  expect(nobody.find('Button', 'Import').props.disabled).toBe(true)
 })
 
 test('a look is given up', async () => {

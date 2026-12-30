@@ -82,6 +82,9 @@ export type Report = {
   book_name: string
   label: string
   begun: boolean
+  looked: number
+  fresh: number
+  same: number
   place: number
   total: number
   created: number

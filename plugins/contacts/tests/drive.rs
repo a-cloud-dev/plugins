@@ -55,7 +55,11 @@ fn a_file_of_files_is_looked_at_before_anybody_is_taken_in() {
         (&report["total"], &report["begun"]),
         (&json!(4), &json!(false))
     );
-    assert_eq!(states(&report), ["alike", "new", "new", "nameless"]);
+    assert_eq!(states(&report), ["same", "new", "new", "nameless"]);
+    assert_eq!(
+        (&report["looked"], &report["fresh"], &report["same"]),
+        (&json!(4), &json!(2), &json!(1))
+    );
     assert_eq!(report["sight"]["rows"][0]["like"], ida);
     assert_eq!(kit.post(&format!("{path}/next"), json!({})), Answer::Done);
     assert_eq!(kit.names("/"), ["Ida Lund"]);
@@ -85,12 +89,17 @@ fn who_is_there_already_can_be_left_out() {
     );
     let file = given(&mut kit, "people.vcf", &people());
     let path = looked_at(&mut kit, &format!("/open/{file}"));
+    let before = kit.props(&path)["report"].clone();
+    assert_eq!(states(&before), ["same_name", "same", "new", "nameless"]);
     let report = finish(&mut kit, &path, json!({"without_alike": true}));
     assert_eq!(
         (&report["created"], &report["skipped"]),
-        (&json!(1), &json!(2))
+        (&json!(2), &json!(1))
     );
-    assert_eq!(kit.names("/"), ["Ben Holm", "Eve Falk", "Ida Lund"]);
+    assert_eq!(
+        kit.names("/"),
+        ["Ben Holm", "Eve Falk", "Ida Lund", "Ida Lund"]
+    );
 }
 
 #[test]

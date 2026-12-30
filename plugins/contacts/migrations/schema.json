@@ -1,5 +1,5 @@
 {
-  "migration": 14,
+  "migration": 15,
   "floor": 11,
   "tables": [
     {
@@ -71,6 +71,14 @@
         },
         {
           "name": "sheets",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "noted",
           "type": "i64",
           "nullable": false,
           "unique": false,
@@ -828,6 +836,30 @@
           "references": null
         },
         {
+          "name": "looked",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "fresh",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "same",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
           "name": "cuts",
           "type": "json",
           "nullable": false,
@@ -987,6 +1019,28 @@
         {
           "name": "columns",
           "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "private_side",
+      "columns": [
+        {
+          "name": "book",
+          "type": "i64",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": "address_book",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "ready",
+          "type": "bool",
           "nullable": false,
           "unique": false,
           "index": false,

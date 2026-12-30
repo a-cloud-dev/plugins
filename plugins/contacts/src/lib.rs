@@ -33,6 +33,7 @@ mod photos;
 mod prefs;
 mod reached;
 mod record;
+mod renew;
 mod rest;
 mod screens;
 mod sharing;

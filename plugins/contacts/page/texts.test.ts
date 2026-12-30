@@ -25,7 +25,7 @@ const FAMILIES: Record<string, string[]> = {
   'format.': ['vcard', 'vcard4', 'google', 'outlook'],
   'format.short.': ['vcard', 'vcard4', 'google', 'outlook'],
   'import.why.': ['unreadable', 'nameless', 'group', 'empty', 'invalid'],
-  'look.': ['new', 'known', 'alike'],
+  'look.': ['new', 'known', 'same', 'same_name', 'other_name'],
   'merge.by.': ['e', 'p', 'n'],
   'colour.': ['blue', 'gray', 'amber', 'indigo', 'green', 'red', 'violet', 'orange', 'teal', 'pink'],
   'crop.': ['choose', 'drop', 'zoom', 'use', 'cancel', 'move', 'broken', 'other'],

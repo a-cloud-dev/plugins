@@ -17,7 +17,7 @@ pub struct Place {
     pub now: Timestamp,
 }
 
-fn haystack(fields: &Fields) -> String {
+pub fn haystack(fields: &Fields) -> String {
     let mut found = String::new();
     let mut add = |part: &str| {
         if !part.is_empty() && found.len() < MOST_HAYSTACK {
@@ -44,7 +44,7 @@ fn haystack(fields: &Fields) -> String {
         add(&entry.value);
     }
     for entry in &fields.phones {
-        add(&numbers::plain(&entry.value));
+        add(&numbers::marked(&entry.value));
     }
     for part in fields.addresses.iter().flat_map(|entry| entry.parts()) {
         add(part);

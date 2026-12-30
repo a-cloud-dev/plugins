@@ -76,9 +76,60 @@ fn what_is_deleted_private_or_moved_is_found_as_it_is_seen() {
     assert_eq!(titles(kit.ben(), "Lund"), ["Ida Lund"]);
     kit.ada().post("/delete", json!({"ids": [id]}));
     assert!(titles(&mut kit, "Lund").is_empty());
+}
 
+#[test]
+fn a_private_contact_is_found_by_its_owner_only() {
+    let mut kit = Kit::start();
     kit.phone_adds("secret", &card("secret", "Tom Hush", "CLASS:PRIVATE"));
-    assert!(titles(&mut kit, "Hush").is_empty());
+    let book = kit.book();
+    kit.share(&book, "2", Right::Manage);
+    assert_eq!(titles(&mut kit, "Hush"), ["Tom Hush"]);
+    assert!(titles(kit.ben(), "Hush").is_empty());
+    kit.ada();
+    kit.phone_adds("open", &card("open", "Tom Loud", ""));
+    assert_eq!(titles(kit.ben(), "Tom"), ["Tom Loud"]);
+}
+
+#[test]
+fn a_number_without_a_country_is_found_by_the_usual_one_of_its_book() {
+    let mut kit = Kit::start();
+    for (name, number) in [
+        ("Ada Berg", "+49 30 5550100"),
+        ("Ben Holm", "0049 40 5550101"),
+        ("Cleo Diaz", "+1 212 555 0199"),
+        ("Ida Lund", "01555 0117915"),
+    ] {
+        kit.create(json!({"name": name, "phones": [{"label": "mobile", "value": number}]}));
+    }
+    for words in ["+4915550117915", "+49 1555 0117915", "015550117915"] {
+        assert_eq!(titles(&mut kit, words), ["Ida Lund"], "{words}");
+    }
+}
+
+#[test]
+fn contacts_of_an_earlier_version_are_noted_again_once() {
+    let mut kit = Kit::start();
+    kit.create(ida());
+    let old = "UPDATE card SET haystack = 'ida lund 4915550117915'";
+    kit.app
+        .run(|| acloud::db::statement(old).execute())
+        .expect("an old card");
+    let unnoted = "UPDATE address_book SET noted = 0";
+    kit.app
+        .run(|| acloud::db::statement(unnoted).execute())
+        .expect("an old book");
+    kit.app.run_job("renew", "null").expect("the job runs");
+    kit.app.run_jobs().expect("the jobs run");
+    for words in ["01555 0117915", "+4915550117915", "Nordlicht"] {
+        assert_eq!(titles(&mut kit, words), ["Ida Lund"], "{words}");
+    }
+    let left = kit.app.run(|| {
+        acloud::db::statement("SELECT count(*) FROM address_book WHERE noted < $1")
+            .bind(i64::MAX)
+            .one::<(i64,)>()
+    });
+    assert_eq!(left.expect("a number"), Some((0,)));
 }
 
 #[test]
@@ -92,7 +143,7 @@ fn a_lost_index_is_read_again_page_by_page() {
     assert_eq!(first.entries.len(), 2);
     let last = kit.app.search_entries(first.next, 2).expect("a page");
     let titles: Vec<&str> = last.entries.iter().map(|one| one.title.as_str()).collect();
-    assert_eq!((titles, last.next), (vec!["Cleo Lund"], None));
+    assert_eq!(titles, ["Cleo Lund", "Tom Hush"]);
 }
 
 #[test]

@@ -48,25 +48,29 @@ pub struct Face {
     pub colour: String,
 }
 
-type Row = (Id, String, String, String, String, String, bool, i64);
+type Row = (Id, String, String, String, String, String, bool, i64, bool);
 
 fn found(person: &str) -> Result<Vec<Shelf>> {
     let held = rights::held()?;
     let ids: Vec<Id> = held.keys().copied().collect();
     let rows: Vec<Row> = statement(
-        "SELECT id, owner, uri, name, description, colour, usual, turn FROM address_book
-         WHERE owner = $1 OR id = ANY(cast(cast($2 AS text) AS bigint[]))
+        "SELECT id, owner, uri, name, description, colour, usual, turn,
+           EXISTS (SELECT 1 FROM private_side p WHERE p.book = address_book.id AND p.ready)
+         FROM address_book WHERE owner = $1 OR id = ANY(cast(cast($2 AS text) AS bigint[]))
          ORDER BY owner <> $1, usual DESC, id",
     )
     .bind(person.to_owned())
     .bind(crate::text::id_list(&ids))
     .rows()?;
-    let own = rows.iter().filter(|row| row.1 == person).map(|row| row.0);
+    let own = rows
+        .iter()
+        .filter(|row| row.1 == person)
+        .map(|row| (row.0, row.8));
     tie::mend(own, &held)?;
     let owners: Vec<String> = rows.iter().map(|row| row.1.clone()).collect();
     let names = names(owners)?;
     let shelves = rows.into_iter().map(|row| {
-        let (key, owner, uri, name, description, colour, usual, turn) = row;
+        let (key, owner, uri, name, description, colour, usual, turn, _) = row;
         let given = held.get(&key).copied().unwrap_or(Right::Unknown);
         Shelf {
             id: key.to_string(),
@@ -105,8 +109,8 @@ pub fn readable() -> Result<Vec<Shelf>> {
 fn make(owner: &str, uri: &str, face: Face, usual: bool) -> Result<Option<Id>> {
     let made: Option<(Id,)> = statement(
         "INSERT INTO address_book
-           (owner, uri, name, description, colour, usual, turn, floor, sheets, made_at)
-         VALUES ($1, $2, $3, $4, $5, $6, 0, 0, 0, now())
+           (owner, uri, name, description, colour, usual, turn, floor, sheets, noted, made_at)
+         VALUES ($1, $2, $3, $4, $5, $6, 0, 0, 0, $7, now())
          ON CONFLICT DO NOTHING RETURNING id",
     )
     .bind(owner.to_owned())
@@ -115,6 +119,7 @@ fn make(owner: &str, uri: &str, face: Face, usual: bool) -> Result<Option<Id>> {
     .bind(face.description)
     .bind(face.colour)
     .bind(usual)
+    .bind(crate::renew::RENEWED)
     .one()?;
     if let Some((id,)) = made {
         tie::made(id)?;
