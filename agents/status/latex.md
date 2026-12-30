@@ -40,7 +40,7 @@ Against the archive you have: the sources are the same to the byte. In the engin
 | `latex-engine.tar.xz` | 47,433,868 | `c699d4cc22e1631284446889b67dc28ca4a73498b4b9a8e82cf3b8d66e94ade4` |
 | `latex-engine-sources.tar.xz` | 461,703,376 | `f83119948837f7559490c11b2e47d3d755b590fd55873a0ae26bcca94d3654c1` |
 
-Biber, the shelves and the packing were made anew for it, the programs of TeX are those of the whole run. A second round, to see whether the same sums come out, is running; the result follows here. My four documents give the same words as before with pdfLaTeX and XeLaTeX, and three projects, one of 118 pages, are set in the app with it.
+Biber, the shelves and the packing were made anew for it, the programs of TeX are those of the whole run. **A second round of those steps, half an hour later, gave both archives again to the byte.** On this machine only; another one was not tried. My four documents give the same words as before with pdfLaTeX and XeLaTeX, and three projects, one of 118 pages, are set in the app with it.
 
 **How a release gets it.** `engine/take.sh`, new, with the checksum in `engine/release.txt`:
 
