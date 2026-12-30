@@ -1,8 +1,8 @@
 import { FileBar, useNarrow, useT } from '@a-cloud/ui'
 
-export type Told = { state: 'saved' | 'saving' | 'offline' | 'read' | 'long' | 'refused'; busy: boolean; undo: boolean; redo: boolean; auto: boolean; draft: boolean; losing: boolean; suggesting: boolean; rich: boolean }
+export type Told = { state: 'saved' | 'saving' | 'offline' | 'read' | 'long' | 'refused'; busy: boolean; undo: boolean; redo: boolean; auto: boolean; draft: boolean; halt: boolean; check: boolean; losing: boolean; suggesting: boolean; rich: boolean }
 
-export const UNTOLD: Told = { state: 'saved', busy: false, undo: false, redo: false, auto: true, draft: false, losing: false, suggesting: false, rich: false }
+export const UNTOLD: Told = { state: 'saved', busy: false, undo: false, redo: false, auto: true, draft: false, halt: false, check: true, losing: false, suggesting: false, rich: false }
 
 type Props = { title: string; told: Told; open: number; mayWrite: boolean; mayShare: boolean; onAction: (id: string) => void; onRename: (title: string) => void; onSearch: (words: string) => void; onBack: () => void }
 
@@ -42,6 +42,8 @@ export function Bar({ title, told, open, mayWrite, mayShare, onAction, onRename,
           items: [
             { id: 'auto', label: t('bar.auto'), checked: told.auto },
             { id: 'draft', label: t('bar.draft'), checked: told.draft },
+            { id: 'halt', label: t('bar.halt'), checked: told.halt },
+            { id: 'check', label: t('bar.check'), checked: told.check },
             ...(mayWrite ? [{ id: 'suggest', label: t('bar.suggest'), checked: told.suggesting }] : []),
             { id: 'fresh', label: t('bar.fresh'), icon: 'refresh' },
             { id: 'count', label: t('bar.count'), icon: 'sum' },

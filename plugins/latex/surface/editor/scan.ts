@@ -4,7 +4,7 @@ export type Label = { name: string; path: string; line: number }
 export type Source = { key: string; title: string; author: string; year: string; path: string; line: number }
 export type Heading = { level: number; title: string; line: number }
 export type Command = { name: string; arguments: number }
-export type Facts = { labels: Label[]; sources: Source[]; headings: Heading[]; commands: Command[]; environments: string[]; packages: string[]; inputs: { name: string; line: number }[] }
+export type Facts = { labels: Label[]; sources: Source[]; headings: Heading[]; commands: Command[]; environments: string[]; packages: string[]; raws: string[]; inputs: { name: string; line: number }[] }
 
 const LEVELS: Record<string, number> = { part: 0, chapter: 1, section: 2, subsection: 3, subsubsection: 4, paragraph: 5, subparagraph: 6, frametitle: 3 }
 const HEADING = /\\(part|chapter|section|subsection|subsubsection|paragraph|subparagraph|frametitle)\*?\s*(?:\[[^\]]*\])?\{/g
@@ -12,6 +12,7 @@ const FRAME = /\\begin\{frame\}(?:<[^>]*>)?(?:\[[^\]]*\])?\{/g
 const COMMAND = /\\(?:re|provide)?newcommand\*?\s*\{?\\([A-Za-z@]+)\}?(?:\[(\d)\])?|\\(?:New|Renew|Provide|Declare)DocumentCommand\s*\{?\\([A-Za-z@]+)\}?\s*\{([^}]*)\}|\\DeclareMathOperator\*?\s*\{?\\([A-Za-z@]+)\}?|\\def\\([A-Za-z@]+)/g
 const ENVIRONMENT = /\\(?:newenvironment|newtheorem|NewDocumentEnvironment|newtcolorbox|newtcbtheorem)\*?\s*(?:\[[^\]]*\])?\{([^}]+)\}/g
 const PACKAGES = /\\(?:usepackage|RequirePackage|documentclass)\s*(?:\[[^\]]*\])?\{([^}]+)\}/g
+const RAWS = /\\(?:lstnewenvironment|DefineVerbatimEnvironment|newminted(?:\[[^\]]*\])?|NewTCBListing|newtcblisting|excludecomment)\s*(?:\[[^\]]*\])?\{([^}]+)\}/g
 const INPUT = /\\(?:input|include|subfile)\{([^}]+)\}/g
 
 const held = new WeakMap<Text, Facts>()
@@ -51,6 +52,7 @@ function readTex(line: string, number: number, path: string, facts: Facts): void
   }
   for (const [, name = ''] of line.matchAll(ENVIRONMENT)) facts.environments.push(name)
   for (const [, names = ''] of line.matchAll(PACKAGES)) facts.packages.push(...names.split(',').map((name) => name.trim()))
+  for (const [, name = ''] of line.matchAll(RAWS)) facts.raws.push(name)
   for (const [, name = ''] of line.matchAll(INPUT)) facts.inputs.push({ name, line: number })
 }
 
@@ -77,7 +79,7 @@ function readBib(doc: Text, path: string, facts: Facts): void {
 export function factsOf(path: string, doc: Text): Facts {
   const known = held.get(doc)
   if (known) return known
-  const facts: Facts = { labels: [], sources: [], headings: [], commands: [], environments: [], packages: [], inputs: [] }
+  const facts: Facts = { labels: [], sources: [], headings: [], commands: [], environments: [], packages: [], raws: [], inputs: [] }
   if (/\.bib$/i.test(path)) readBib(doc, path, facts)
   else if (/\.(tex|ltx|cls|sty|def)$/i.test(path)) {
     let number = 0

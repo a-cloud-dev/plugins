@@ -102,6 +102,8 @@ export const en = {
   'tool.link': 'Link',
   'bar.suggest': 'Type as suggestions',
   'bar.draft': 'Draft without pictures',
+  'bar.halt': 'Stop at the first error',
+  'bar.check': 'Check while typing',
   'bar.fresh': 'Typeset from scratch',
   'bar.more': 'More',
   'pane.files': 'Files',

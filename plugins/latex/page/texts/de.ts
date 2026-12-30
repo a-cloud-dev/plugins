@@ -104,6 +104,8 @@ export const de: Record<keyof typeof en, string> = {
   'tool.link': 'Link',
   'bar.suggest': 'Als Vorschläge schreiben',
   'bar.draft': 'Entwurf ohne Bilder',
+  'bar.halt': 'Beim ersten Fehler anhalten',
+  'bar.check': 'Beim Schreiben prüfen',
   'bar.fresh': 'Ganz von vorn setzen',
   'bar.more': 'Mehr',
   'pane.files': 'Dateien',

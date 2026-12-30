@@ -24,8 +24,8 @@ const PANES: Pane[] = ['files', 'text', 'page', 'remarks']
 function useBar(): void {
   const { work, runner } = useAround()
   const { saving, isLosing, canUndo, canRedo, isSuggesting, isRich } = useStore(work.seen)
-  const { isBusy, isAuto, isDraft } = useStore(runner.state)
-  useEffect(() => work.surface.send('bar', { state: saving, losing: isLosing, undo: canUndo, redo: canRedo, busy: isBusy, auto: isAuto, draft: isDraft, suggesting: isSuggesting, rich: isRich }), [work, isRich, isSuggesting, saving, isLosing, canUndo, canRedo, isBusy, isAuto, isDraft])
+  const { isBusy, isAuto, isDraft, isHalting, isChecking } = useStore(runner.state)
+  useEffect(() => work.surface.send('bar', { state: saving, losing: isLosing, undo: canUndo, redo: canRedo, busy: isBusy, auto: isAuto, draft: isDraft, halt: isHalting, check: isChecking, suggesting: isSuggesting, rich: isRich }), [work, isRich, isSuggesting, saving, isLosing, canUndo, canRedo, isBusy, isAuto, isDraft, isHalting, isChecking])
 }
 
 function useLanding(): void {
@@ -105,12 +105,14 @@ export function App() {
       past: () => (setSide('past'), setPane('files')),
       remarks: () => (setSide((before) => (before === 'remarks' ? 'files' : 'remarks')), setPane('remarks')),
       log: () => setShown((before) => (before === 'log' ? null : 'log')),
-      auto: () => runner.state.change({ isAuto: !runner.state.get().isAuto }),
+      auto: () => runner.turn('isAuto'),
       rich: () => (work.turnRich(), work.focus(), tools.tellHere()),
       keep: () => void filing.keep(),
       count: () => void tools.run('count', ''),
       suggest: () => void work.turnSuggesting(),
-      draft: () => (runner.state.change({ isDraft: !runner.state.get().isDraft }), void runner.run()),
+      draft: () => runner.turn('isDraft'),
+      halt: () => runner.turn('isHalting'),
+      check: () => runner.turn('isChecking'),
     }
     return work.surface.onMessage(({ type, data }) => {
       if (type === 'run') actions[String(data)]?.()

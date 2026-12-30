@@ -92,7 +92,7 @@ export class Workspace {
 
   readonly text = (id: string): Text | undefined => this.room.text(id)
 
-  private readonly words = (entry: Entry): Text | undefined => this.text(entry.id) ?? this.linked.get(entry)
+  readonly words = (entry: Entry): Text | undefined => this.text(entry.id) ?? this.linked.get(entry)
 
   readonly facts = (): Facts[] => factsIn(this.seen.get().entries, this.words)
 
