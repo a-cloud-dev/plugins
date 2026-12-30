@@ -1,5 +1,6 @@
 import { EditorSelection, type ChangeSpec, type EditorState } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
+import { isFormula } from './checking.ts'
 import { read, type Part, type Style } from '../rich/reading.ts'
 
 type Editing = Pick<EditorView, 'state' | 'dispatch'>
@@ -100,6 +101,18 @@ export function list(view: Editing, name: 'itemize' | 'enumerate'): void {
 export function inLine(view: Editing, before: string, after: string): void {
   const { from, to } = view.state.selection.main
   view.dispatch({ changes: [{ from, insert: before }, { from: to, insert: after }], selection: EditorSelection.range(from + before.length, to + before.length), scrollIntoView: true, userEvent: 'input' })
+}
+
+export function putSymbol(view: Editing, command: string): void {
+  const { state } = view
+  const { from, to } = state.selection.main
+  const isIn = isFormula(state.sliceDoc(0, from))
+  const next = state.sliceDoc(to, to + 1)
+  const open = command.endsWith('{}') ? command.length - 1 : -1
+  const words = `${command}${/[A-Za-z]$/.test(command) && isIn && /^[A-Za-z]?$/.test(next) ? ' ' : ''}`
+  const insert = isIn ? words : `$${words}$`
+  const cursor = open < 0 ? insert.length : open + Number(!isIn)
+  view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + cursor }, scrollIntoView: true, userEvent: 'input' })
 }
 
 export function onOwnLine(view: Editing, words: string, cursor = words.length): void {

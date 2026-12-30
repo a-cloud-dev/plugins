@@ -77,6 +77,7 @@ export const en = {
   'bar.undo': 'Undo',
   'bar.redo': 'Redo',
   'bar.files': 'Files',
+  'bar.symbols': 'Symbols',
   'bar.find': 'Search in all files',
   'bar.log': 'Raw log',
   'bar.auto': 'Typeset by itself',

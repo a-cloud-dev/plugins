@@ -16,6 +16,7 @@ import { Pasting } from './pasting.ts'
 import { Outline } from './Outline.tsx'
 import { Problems, type Shown } from './Problems.tsx'
 import { Remarks } from './Remarks.tsx'
+import { Symbols } from './Symbols.tsx'
 import { Tools } from './tools.ts'
 import { Tree } from './Tree.tsx'
 
@@ -103,6 +104,7 @@ export function App() {
       files: () => setSide((before) => (before === 'files' ? null : 'files')),
       find: () => find(),
       past: () => (setSide('past'), setPane('files')),
+      symbols: () => (setSide((before) => (before === 'symbols' ? 'files' : 'symbols')), setPane('files')),
       remarks: () => (setSide((before) => (before === 'remarks' ? 'files' : 'remarks')), setPane('remarks')),
       log: () => setShown((before) => (before === 'log' ? null : 'log')),
       auto: () => runner.turn('isAuto'),
@@ -133,6 +135,8 @@ export function App() {
           <History looked={looked} onLook={setLooked} onOpen={toText} onClose={() => (setLooked(null), setSide('files'), work.focus())} />
         ) : side === 'remarks' ? (
           <Remarks onClose={() => (setSide('files'), setPane('text'), work.focus())} onOpen={toText} />
+        ) : side === 'symbols' ? (
+          <Symbols onClose={() => (setSide('files'), setPane('text'), work.focus())} onPut={toText} />
         ) : side === 'find' ? (
           <Finder given={sought} onClose={() => (setSide('files'), work.focus())} onOpen={toText} />
         ) : (

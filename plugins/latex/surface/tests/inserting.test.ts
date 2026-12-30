@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { hereIn, list, mark, onOwnLine, packageChange, setHeading, tableWords } from '../editor/inserting.ts'
+import { hereIn, list, mark, onOwnLine, packageChange, putSymbol, setHeading, tableWords } from '../editor/inserting.ts'
 import { gridOf } from '../rich/table.ts'
 import { begun, type Typing } from './typing.ts'
 
@@ -38,4 +38,15 @@ test('a package is asked for once', () => {
   const source = '\\documentclass{article}\n\\usepackage[a]{graphicx,amsmath}\n\\begin{document}'
   expect(packageChange(source, 'graphicx')).toBeNull()
   expect(packageChange(source, 'hyperref')).toEqual({ at: source.indexOf('\\begin'), words: '\\usepackage{hyperref}\n' })
+})
+
+test('a symbol gets its dollars only outside a formula', () => {
+  const put = (source: string, command = '\\alpha') => done(source, (view) => putSymbol(view, command))
+  expect(put('An | here')).toBe('An $\\alpha$| here')
+  expect(put('$x + |$')).toBe('$x + \\alpha|$')
+  expect(put('$|x$')).toBe('$\\alpha |x$')
+  expect(put('$$|$$')).toBe('$$\\alpha|$$')
+  expect(put('\\begin{align}\n  |\n\\end{align}')).toBe('\\begin{align}\n  \\alpha|\n\\end{align}')
+  expect(put('$x$ and |')).toBe('$x$ and $\\alpha$|')
+  expect(put('|', '\\sqrt{}')).toBe('$\\sqrt{|}$')
 })

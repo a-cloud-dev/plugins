@@ -79,6 +79,7 @@ export const de: Record<keyof typeof en, string> = {
   'bar.undo': 'Rückgängig',
   'bar.redo': 'Wiederholen',
   'bar.files': 'Dateien',
+  'bar.symbols': 'Symbole',
   'bar.find': 'In allen Dateien suchen',
   'bar.log': 'Rohes Protokoll',
   'bar.auto': 'Von selbst setzen',

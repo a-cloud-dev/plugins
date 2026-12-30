@@ -2,10 +2,11 @@ import type { Words } from '../core/words.ts'
 import type { Facts } from './scan.ts'
 
 export type Finding = { from: number; to: number; words: Words }
-type Open = { kind: 'brace' | 'dollar' | 'inline' | 'block' | 'environment'; name: string; from: number; to: number }
+type Open = { kind: 'brace' | 'dollar' | 'dollars' | 'inline' | 'block' | 'environment'; name: string; from: number; to: number }
 
-const TOKEN = /\\[A-Za-z@]+\*?|\\[^]|[{}$%]|\n[ \t]*(?=\n)/g
+const TOKEN = /\\[A-Za-z@]+\*?|\\[^]|\$\$|[{}$%]|\n[ \t]*(?=\n)/g
 const RAW = /^(verbatim|Verbatim|BVerbatim|LVerbatim|lstlisting|minted|comment|filecontents|alltt|luacode|asy|sageblock|pycode)\*?$/
+const MATHS = /^(?:equation|align|aligned|alignat|flalign|gather|gathered|multline|split|cases|eqnarray|math|displaymath|array|[pbvBV]?matrix|smallmatrix|dmath)\*?$/
 const DEFINING = /^\\(?:(?:re|provide)?newcommand|(?:New|Renew|Provide|Declare)(?:Expandable)?Document(?:Command|Environment)|(?:re)?newenvironment|(?:DeclareRobust|DeclarePairedDelimiter|DeclareMathOperator)\w*|newtcolorbox|newtcbtheorem|newtheorem|[gex]?def|AtBegin\w*|AtEnd\w*|After\w+|Before\w+|tikzset|pgfplotsset|lstset|newcolumntype|titleformat)\*?$/
 const LITERAL = /^\\(?:url|href|path|nolinkurl|detokenize)$/
 const VERB = /^\\(?:verb|lstinline|mintinline|Verb)\*?$/
@@ -58,6 +59,11 @@ class Checker {
     this.raws = raws
   }
 
+  get isFormula(): boolean {
+    const last = this.open.findLast(({ kind }) => kind !== 'brace')
+    return last !== undefined && (last.kind !== 'environment' || MATHS.test(last.name))
+  }
+
   all(): Finding[] {
     TOKEN.lastIndex = 0
     for (let one = TOKEN.exec(this.source); one; one = TOKEN.exec(this.source)) {
@@ -66,8 +72,7 @@ class Checker {
       if (one[0] === '%' || VERB.test(one[0])) this.aside.push([one.index, next])
       TOKEN.lastIndex = Math.max(next, TOKEN.lastIndex)
     }
-    this.found.push(...this.open.map(never))
-    return this.found
+    return [...this.found, ...this.open.map(never)]
   }
 
   private token(token: string, at: number): number {
@@ -77,6 +82,7 @@ class Checker {
     if (token === '{') this.push('brace', '{', at, end)
     else if (token === '}') this.close('brace', '}', at)
     else if (token === '$') this.dollar(at)
+    else if (token === '$$') this.dollars(at)
     else if (token === '\\(') this.push('inline', '\\(', at, end)
     else if (token === '\\)') this.close('inline', '\\)', at)
     else if (token === '\\[') this.push('block', '\\[', at, end)
@@ -138,6 +144,14 @@ class Checker {
     else this.push('dollar', '$', at, at + 1)
   }
 
+  private dollars(at: number): void {
+    const last = this.open.at(-1)?.kind
+    if (last === 'dollar') this.open.pop()
+    if (last === 'dollar') this.push('dollar', '$', at + 1, at + 2)
+    else if (last === 'dollars') this.open.pop()
+    else this.push('dollars', '$$', at, at + 2)
+  }
+
   private leave(isLost: (open: Open) => boolean): void {
     for (let last = this.open.at(-1); last && isLost(last); last = this.open.at(-1)) {
       this.found.push(never(last))
@@ -150,6 +164,12 @@ class Checker {
     if (start < 0) return void this.found.push(lonely(shown, at))
     this.found.push(...this.open.splice(start).slice(1).map(never))
   }
+}
+
+export function isFormula(before: string): boolean {
+  const checker = new Checker(before, new Set())
+  checker.all()
+  return checker.isFormula
 }
 
 export type Known = { labels: ReadonlySet<string> | null; sources: ReadonlySet<string> | null; raws: ReadonlySet<string> }

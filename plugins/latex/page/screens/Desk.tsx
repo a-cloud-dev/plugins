@@ -104,7 +104,7 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
   return (
     <Page title={title} fill nav="none" unsaved={told.losing || (told.suggesting && told.state === 'saving')}>
       <Bar title={title} told={told} open={remarks.filter(({ parent, state }) => parent == null && state === 'open').length} mayWrite={mayWrite} mayShare={role === 'owner'} onAction={run} onRename={(next) => void set({ title: next })} onSearch={(words) => surface.send('find', words)} onBack={() => void visit('get', get('/'))} />
-      {told.rich && (!isNarrow || pane === 'text') ? <Tools label={t('tool.all')} here={here} mayWrite={mayWrite || told.suggesting} onCommand={({ id: command, value }) => (surface.send('do', { id: command, value: value ?? '' }), surface.focus())} /> : null}
+      {told.rich && (!isNarrow || pane === 'text') ? <Tools label={t('tool.all')} here={here} mayWrite={mayWrite || told.suggesting} onCommand={({ id: command, value }) => (value === 'symbols' ? surface.send('run', 'symbols') : (surface.send('do', { id: command, value: value ?? '' }), surface.focus()))} /> : null}
       {isNarrow ? <Tabs label={title} active={pane} items={PANES.map((name) => ({ id: name, label: t(`pane.${name}`) }))} onChange={(name) => surface.send('pane', name)} /> : null}
       <Surface key={`${id}.${turn}`} name="desk" height="fill" autoFocus label={`${title}, ${t('editor')}`} surface={surface} data={{ id, goal, isRich, title, main, program, language, role, me, entries: entries.map((entry) => ({ ...entry, id: String(entry.id) })), remarks: remarks.map((one) => ({ ...one, id: String(one.id), entry: String(one.entry), parent: one.parent == null ? null : String(one.parent) })) }} files={files} onMessage={hear} />
       {drive.view}

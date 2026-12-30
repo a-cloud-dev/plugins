@@ -48,6 +48,12 @@ body { font-family: var(--font-sans); font-size: var(--text-sm); line-height: va
 .hit .number, .count { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 mark { color: inherit; background: color-mix(in oklab, var(--signal-amber) 40%, transparent); border-radius: 2px; }
 
+.symbols { flex: 1; min-height: 0; padding: 0 calc(var(--spacing) * 3) calc(var(--spacing) * 3); }
+.symbols h3 { padding-block: calc(var(--spacing) * 2) var(--spacing); font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: 500; color: var(--muted-foreground); }
+.symbols div { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing) * 8), 1fr)); }
+.symbols button { min-height: calc(var(--spacing) * 8); font-size: var(--text-base); border-radius: var(--radius-md); }
+.symbols button:hover { background: var(--accent); }
+
 .problems { flex: none; display: flex; flex-direction: column; max-height: 45%; border-top: 1px solid var(--border); }
 .problems .strip { padding-inline: calc(var(--spacing) * 2); }
 .problems ul { margin: 0; padding: 0 calc(var(--spacing) * 2) calc(var(--spacing) * 2); overflow: auto; list-style: none; }
@@ -86,5 +92,7 @@ mark { color: inherit; background: color-mix(in oklab, var(--signal-amber) 40%, 
   .ac-icon-button, .ac-button { min-width: 44px; min-height: 44px; }
   :is(.options, .remarks .strip) .ac-chip { min-height: 44px; padding-inline: calc(var(--spacing) * 3); }
   .name, .hit, .problem { min-height: 44px; align-items: center; }
+  .symbols div { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+  .symbols button { min-height: 44px; }
   .side li .ac-icon-button { opacity: 1; }
 }
