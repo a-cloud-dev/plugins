@@ -4,7 +4,7 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 202
 
 ## To decide by the lead
 
-1. **Size** is decided: 50 MB for the first release. The package has 49.8 MB (49,843,576 bytes). Chinese, LuaLaTeX and more font families come later as data beside the app.
+1. **Size** is decided: 50 MB for the first release. The package has 49.8 MB (49,863,446 bytes). Chinese, LuaLaTeX and more font families come later as data beside the app.
 2. **Name.** My proposal is the first.
    - **LaTeX**: says what it is, like "PDF" and "Wiki" in the suite.
    - **Typeset** / **Satz**
@@ -30,29 +30,30 @@ Command by command, against its public pages. Done since your nine cures, one co
 11. **The files of the last run**, one by one, beside "Raw log": `.aux`, `.bbl`, `.log` and so on, also after an error.
 12. **Accept or refuse only what is selected.** With text marked, the two keys above the suggestions count and take only those in it.
 13. **Vim keys**, a switch in Settings, kept on the device, not offered on the phone. The library is `@replit/codemirror-vim`, MIT.
+14. **Words pasted into the rich view** keep headings, lists, bold, italic and links; `hyperref` is added when a link needs it. In the source view a paste stays plain, and so does everything with code or commands of LaTeX in it. Cured on the way: the rich view showed the address of a link instead of its words.
 
 ![Suggestions all at once, and words for each section](latex/review.webp)
 ![A project as a template](latex/template.webp)
 ![The switch of the administrator, and a DOI in the text](latex/doi.webp)
 ![A pasted table](latex/table-pasted.webp)
+![Pasted words in the rich view](latex/words-pasted.webp)
 ![A presentation](latex/present.webp)
 ![A source from another project, on the phone too, and the files of a run](latex/elsewhere.webp)
 ![Only the suggestions in the selected text; the keys of Vim](latex/selected-vim.webp)
 ![Settings, a DOI and the words on the phone](latex/compared-phone.webp)
 
-**Checked:** `./build.sh test latex` on `main` (b866e1c2) with all thirteen: exit 0, 185 tests of the web part and 95 of the Rust part. In the running app at 1440 px: all thirteen, the DOI against the real `doi.org`; the journal zip has `main.bbl`, text, sources and picture in it. At 390 px: the words, the template, the DOI and the switch for spelling, presenting, the sources of other projects and the files of a run, but not accepting all or a part, the named versions, the journal zip and the pasted table. Cured there: the entries of the completion list were too low for a finger, they have 44 px now.
+**Checked:** `./build.sh test latex` on `main` (b866e1c2) with all fourteen: exit 0, 190 tests of the web part and 95 of the Rust part. In the running app at 1440 px: all fourteen, the DOI against the real `doi.org`; the journal zip has `main.bbl`, text, sources and picture in it. At 390 px: the words, the template, the DOI and the switch for spelling, presenting, the sources of other projects and the files of a run, but not accepting all or a part, the named versions, the journal zip, the pasted table and pasted words. Cured there: the entries of the completion list were too low for a finger, they have 44 px now.
 
-**Not checked:** which words a browser really marks as wrong; the browser here shows no marks to a script, I only saw that the right words are handed to it and the others not. Where it gets its dictionary, and whether a language is there, is up to the browser and the system: Chrome and Firefox may have to fetch one first, and Chrome has an "enhanced" check that sends words to Google if somebody turned it on. A real copy out of Excel, Google Sheets or LibreOffice; I pasted a table as such programs write it. The real upload page of a journal.
+**Not checked:** which words a browser really marks as wrong; the browser here shows no marks to a script, I only saw that the right words are handed to it and the others not. Where it gets its dictionary, and whether a language is there, is up to the browser and the system: Chrome and Firefox may have to fetch one first, and Chrome has an "enhanced" check that sends words to Google if somebody turned it on. A real copy out of Excel, Google Sheets or LibreOffice; and out of Word or Google Docs: I pasted tables and words as such programs write them. The real upload page of a journal.
 
 ### What is still missing, in the order I build it
 
-1. Paste words from Word or a web page with their headings, lists and bold.
-2. A form for a source instead of the raw `.bib`.
-3. Import of Word and Markdown.
-4. A dictionary of our own for German and English, the same in every browser. **A question of size:** the package has 0.15 MB left below 50 MB, and the usual German dictionaries need more. It would fit as data beside the app, like LuaLaTeX.
-5. Zotero. Needs an administrator's yes like the DOI.
-6. Ask for more rights.
-7. LuaLaTeX and Chinese as data beside the app; guests by link and Git need something from the platform.
+1. A form for a source instead of the raw `.bib`.
+2. Import of Word and Markdown.
+3. A dictionary of our own for German and English, the same in every browser. **A question of size:** the package has 0.15 MB left below 50 MB, and the usual German dictionaries need more. It would fit as data beside the app, like LuaLaTeX.
+4. Zotero. Needs an administrator's yes like the DOI.
+5. Ask for more rights.
+6. LuaLaTeX and Chinese as data beside the app; guests by link and Git need something from the platform.
 
 ## Your nine cures of 2026-12-30, morning
 
