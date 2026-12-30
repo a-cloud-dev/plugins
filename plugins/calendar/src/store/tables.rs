@@ -60,6 +60,7 @@ pub struct Orphan {
     #[references(Calendar, on_delete = cascade)]
     pub calendar: Id,
     #[index]
+    #[person(goes)]
     pub grantee: String,
 }
 
