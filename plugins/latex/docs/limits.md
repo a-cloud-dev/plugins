@@ -5,7 +5,7 @@
 - pdfLaTeX, XeLaTeX and LaTeX with DVI run on the device of the reader. LuaLaTeX, Chinese, Japanese and Korean and older years of TeX Live are not included.
 - Some font families such as EB Garamond, Lato and Roboto are missing. XeLaTeX uses a font whose file lies in the project.
 - Commands of the system (`\write18`, `minted` with Pygments) do not run. Files outside the project cannot be read.
-- One run ends after 15 minutes.
+- A run that somebody starts ends after 15 minutes, one that starts by itself while writing after 2.
 
 ## A project
 

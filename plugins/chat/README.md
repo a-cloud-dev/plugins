@@ -28,9 +28,9 @@ acloud-plugin test
 ```bash
 npx vitest run page && npx tsc --noEmit -p page && npx tsc --noEmit -p surface
 ```
-- `surface/sealed/` is for encrypted chats, see [docs/matrix.md](docs/matrix.md): so far the index of words that is searched on the device. No page uses it yet, it waits for a store on the device.
+- `surface/sealed/` is for encrypted chats, see [docs/matrix.md](docs/matrix.md): keys, messages, files, the recovery key and the index of words, all kept on the device with `surface.store`. The conversation in `surface/talk/` uses it. The server offers encrypted chats only when the package holds the files of `sealed/build.sh` and the setting `sealed_chats` is on; `./build.sh chat` alone does not make these files.
 - `sealed/` is a crate of its own for the browser: `matrix-sdk-crypto` with a store of ours for the keys. `cargo test` in that folder.
-  - **Before the tests and before every release: `sealed/build.sh`.** It writes `surface/assets/keys/`, which git does not hold, and the sums of sources and files into `sealed/built.sha256`, which git does hold. The same sources must give the same files, else it stops. A test of the plugin fails when the files are missing or older than their sources.
+  - **Before the tests and before every release: `sealed/build.sh`.** It writes `surface/assets/keys/`, which git does not hold, and the sums of sources and files into `sealed/built.sha256`, which git does hold. The same sources must give the same files, else it stops. A test of the plugin fails when the record is older than the sources, or when files are there that do not fit it.
   - `Shelf` is the store on the device: names, read, and one change that is kept whole or not at all.
   - The library itself saves a new channel and the room key in it in two writes. A tab that closes in between loses the key. So `Engine::step` gathers all that one step changes and writes it at once. **What a step gives back may only be sent after the step is done.**
   - `policy` says who gets keys (only devices their own person signed) and how far a message can be trusted. What comes back from a backup counts as `Restored`: the server knows the public key of the backup, so it cannot prove who wrote.

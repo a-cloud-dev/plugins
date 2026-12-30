@@ -24,7 +24,8 @@ The engine is not in git. This builds it into `surface/assets` and needs Docker,
 ```
 
 It also leaves `latex-engine.tar.xz` and `latex-engine-sources.tar.xz` with their checksums in the folder `release` of
-`LATEX_ENGINE`. Whoever has the first one unpacks it in `surface/assets` and needs only the next line.
+`LATEX_ENGINE`. Whoever has the address of the first one sets it in `LATEX_ENGINE_FROM`; `./engine/take.sh` fetches it, compares it
+with `engine/release.txt` and unpacks it in `surface/assets`. `./build.sh latex` at the root of this repository does that by itself.
 
 After a change in `engine/worker` only this is needed:
 
@@ -32,4 +33,4 @@ After a change in `engine/worker` only this is needed:
 ./engine/bundle.sh
 ```
 
-`samples/` holds the four documents the app is tried with. All are written for this app.
+`samples/` holds the documents the app is tried with: an article, slides and a drawing. `node samples/make.mjs` adds their pictures and a long thesis. All are written for this app.

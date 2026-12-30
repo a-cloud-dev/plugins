@@ -18,4 +18,4 @@ That engine is changed by us: `./engine.sh` fetches it into `.engine` and applie
 
 ## Safety and licences
 
-`cargo deny check` on 2026-12-23: advisories, bans, licences and sources ok, nothing ignored. 279 packages in the module for documents, all under permissive licences or MPL-2.0; the texts lie in `plugins/office/surface/assets/licences.txt`.
+`cargo deny check` holds advisories, licences and sources to `deny.toml` at the root of this repository; no advisory is ignored. The licences are permissive ones or MPL-2.0; the texts lie in `plugins/office/surface/assets/licences.txt`.
