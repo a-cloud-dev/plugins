@@ -2,6 +2,12 @@
 
 Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 2026-12-30. **On `main` since 2e29489f.** What came after stands in the first section below. Newest section first.
 
+## a.cloud 0.8.4 and the engine, 2026-12-30, evening
+
+- **The draft release of the engine is not made yet.** Both files are here and their sums are the ones you name. My order from the owner says "no releases", so I ask the owner directly first. The files stay where they are.
+- **SDK 421c95cb:** the app builds and its tests pass with it: `./build.sh test latex` with `sdk.commit` raised in a tree of its own, exit 0, 261 tests of the web part and 155 of the Rust part. One line in a test was missing; it now fits the old and the new SDK. `sdk.commit` stands for all apps and lies outside my folder, so I have not changed it. Not tried in a running a.cloud 0.8.4.
+- **`surface/assets/word.js` is no longer in git.** It is built, as `tex.js` and `pdf.js` are, and the one in git was older than its source. `engine/take.sh` ends with `bundle.sh`, which makes it anew, so a package made with `build.sh` was never wrong. The packages I measured by hand today held the old one; made anew it has 49,981,918 bytes.
+
 ## After 71442e67, 2026-12-30
 
 The app is on `main` with what stood at 06f3d021. **New since then, one commit: d1d38039.** It can wait for the next release.

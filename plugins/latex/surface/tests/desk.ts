@@ -13,6 +13,7 @@ type Wanted = { role: string; main?: string; files: Record<string, string>; more
 const none = () => () => undefined
 const nothing = () => Promise.resolve(null)
 const refused = () => Promise.reject(new Error('not on this desk'))
+const newer = { preview: refused }
 
 export async function deskOf({ role, main, files, more = [], blobs = {}, refuses = '', answer, hasDoi = false, fills = () => null }: Wanted) {
   vi.stubGlobal('document', { addEventListener: () => undefined, hidden: false })
@@ -24,6 +25,7 @@ export async function deskOf({ role, main, files, more = [], blobs = {}, refuses
   const saved = new Map<string, Blob>()
   let hear = (_: SurfaceMessage): void => undefined
   const surface: SurfaceArea = {
+    ...newer,
     data: { id: '1', title: 'Quay', main: main ?? paths[0] ?? '', program: 'pdflatex', language: 'en', role, me: 'me', isRich: false, isPages: false, hasDoi, goal: '', remarks: [], entries: [...paths.map((path, at) => ({ id: String(at + 1), path, kind: 'text', size: 1, blob: null, linked: null })), ...more] },
     theme: { dark: false, locale: 'en', tokens: {} },
     files: [],
