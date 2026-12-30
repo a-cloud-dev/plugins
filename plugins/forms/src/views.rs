@@ -4,6 +4,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::sharing::accessible;
 
+use crate::brands::{self, Dress, Named};
 use crate::paper::{Head, Item, Rules};
 use crate::rights::{self, Held};
 use crate::sending::{self, Door};
@@ -114,12 +115,20 @@ pub struct Edit {
     pub frame: Frame,
     pub sheets: Sheets,
     pub rules: Rules,
+    pub brand: Option<Dress>,
+    pub brands: Vec<Named>,
 }
 
 pub fn edit(id: Id) -> Result<Edit> {
     let held = rights::held(id)?;
     Ok(Edit {
         frame: frame(&held)?,
+        brand: brands::dress(held.form.brand)?,
+        brands: if held.mine.edit {
+            brands::named()?
+        } else {
+            Vec::new()
+        },
         rules: held.form.rules.0,
         sheets: Sheets {
             rev: held.form.rev,
@@ -133,6 +142,7 @@ pub fn edit(id: Id) -> Result<Edit> {
 pub struct Look {
     pub frame: Frame,
     pub head: Head,
+    pub brand: Option<Dress>,
     pub items: Vec<Item>,
     pub rules: Rules,
     pub left: BTreeMap<String, i64>,
@@ -142,6 +152,7 @@ pub fn look(id: Id) -> Result<Look> {
     let held = rights::held(id)?;
     Ok(Look {
         frame: frame(&held)?,
+        brand: brands::dress(held.form.brand)?,
         left: sending::left(&held.form)?,
         head: held.form.head.0,
         items: held.form.paper.0.items,
@@ -153,6 +164,7 @@ pub fn look(id: Id) -> Result<Look> {
 pub struct Fill {
     pub id: Id,
     pub head: Head,
+    pub brand: Option<Dress>,
     pub items: Vec<Item>,
     pub left: BTreeMap<String, i64>,
     pub door: Door,
@@ -191,6 +203,7 @@ pub fn fill(id: Id) -> Result<Fill> {
     let rules = form.rules.0;
     Ok(Fill {
         id,
+        brand: brands::dress(form.brand)?,
         head: form.head.0,
         items: items.into_iter().map(without_solutions).collect(),
         left,

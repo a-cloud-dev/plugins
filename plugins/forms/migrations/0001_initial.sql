@@ -1,3 +1,18 @@
+CREATE TABLE "brand" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "owner" text NOT NULL,
+    "name" text NOT NULL,
+    "colour" text NOT NULL,
+    "logo" text,
+    "picture" text,
+    "closing" text NOT NULL,
+    "standard" boolean NOT NULL,
+    PRIMARY KEY ("tenant", "id")
+);
+
+CREATE INDEX "brand_owner_idx" ON "brand" ("tenant", "owner");
+
 CREATE TABLE "form" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
@@ -7,16 +22,20 @@ CREATE TABLE "form" (
     "paper" jsonb NOT NULL,
     "retired" jsonb NOT NULL,
     "rules" jsonb NOT NULL,
+    "brand" bigint,
     "state" text NOT NULL,
     "wide" boolean NOT NULL,
     "rev" bigint NOT NULL,
     "created_at" timestamptz NOT NULL,
     "edited_at" timestamptz NOT NULL,
     "deleted_at" timestamptz,
-    PRIMARY KEY ("tenant", "id")
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "form_brand_fkey" FOREIGN KEY ("tenant", "brand") REFERENCES "brand" ("tenant", "id")
 );
 
 CREATE INDEX "form_owner_idx" ON "form" ("tenant", "owner");
+
+CREATE INDEX "form_brand_idx" ON "form" ("tenant", "brand");
 
 CREATE TABLE "answer" (
     "tenant" text NOT NULL,

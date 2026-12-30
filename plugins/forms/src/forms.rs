@@ -6,7 +6,7 @@ use crate::language::{Speaker, pick, refuse};
 use crate::paper::{Head, Paper, Retired, Rules};
 use crate::starters;
 use crate::tables::{Form, NewForm};
-use crate::{pictures, rights};
+use crate::{brands, pictures, rights};
 
 const MOST_FORMS: i64 = 2000;
 const TITLE: usize = 180;
@@ -30,6 +30,7 @@ pub fn make(owner: &Speaker, head: Head, paper: Paper, rules: Rules) -> Result<F
         paper: Json(paper),
         retired: Json(Retired::default()),
         rules: Json(rules),
+        brand: brands::standard()?,
         state: "draft".to_owned(),
         wide: false,
         rev: 1,
@@ -59,6 +60,7 @@ pub fn copy(id: Id) -> Result<Id> {
     Form {
         head: Json(head),
         paper: Json(paper),
+        brand: brands::usable(from.brand)?,
         ..form
     }
     .update()?;

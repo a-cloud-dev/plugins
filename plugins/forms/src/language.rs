@@ -3,7 +3,6 @@ use acloud::prelude::*;
 #[derive(Clone)]
 pub struct Speaker {
     pub id: String,
-    pub name: String,
     pub language: Option<String>,
 }
 
@@ -11,7 +10,6 @@ impl From<Actor> for Speaker {
     fn from(actor: Actor) -> Self {
         Self {
             id: actor.id,
-            name: actor.name,
             language: actor.language,
         }
     }

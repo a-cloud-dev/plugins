@@ -49,8 +49,7 @@ fn goal_of<'a>(part: &Part<'a>, shown: &[&'a Item], values: &Values) -> &'a str 
             let is_picked = |id: &String| value.picks.contains(id);
             item.options.iter().filter(move |one| is_picked(&one.id))
         })
-        .filter(|option| !option.goto.is_empty())
-        .last();
+        .rfind(|option| !option.goto.is_empty());
     led.map_or_else(
         || part.section.map_or("", |section| &section.next),
         |option| &option.goto,

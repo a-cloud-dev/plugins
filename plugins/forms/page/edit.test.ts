@@ -12,7 +12,7 @@ const rules = { names: true, once: false, change: false, from: null, until: null
 const frame = { id: 7, title: 'Harbour festival', state: 'draft', edit: true, share: true, answers: true, owner: true }
 
 const open = (part: object = {}, visit = (_: Visit): Reply => ({ value: { rev: 2 } })) =>
-  openPage({ view: 'Edit', data: { frame: { ...frame, ...part }, sheets: { rev: 1, head, items }, rules }, visit })
+  openPage({ view: 'Edit', data: { frame: { ...frame, ...part }, sheets: { rev: 1, head, items }, rules, brand: null, brands: [] }, visit })
 
 const pause = () => new Promise((done) => setTimeout(done, 900))
 

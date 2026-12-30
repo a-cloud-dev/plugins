@@ -32,6 +32,7 @@ export type Item = {
 }
 
 export type Head = { title: string; intro: string; colour: string; picture: number | null; position: number; logo: number | null }
+export type Dress = { id: number; colour: string; logo: boolean; picture: boolean; closing: string }
 export type Sheets = { rev: number; head: Head; items: Item[] }
 export type State = 'draft' | 'open' | 'closed'
 export type FrameData = { id: number; title: string; state: State; edit: boolean; share: boolean; answers: boolean; owner: boolean }

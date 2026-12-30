@@ -1,7 +1,7 @@
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
-use crate::kit::{Forms, PICTURE, is_refused, opened, said};
+use crate::kit::{Forms, PICTURE, finished, is_refused, opened, said};
 
 fn question(id: &str, title: &str) -> Value {
     json!({"id": id, "kind": "short", "title": title})
@@ -205,9 +205,9 @@ fn a_form_opens_with_a_question_and_never_becomes_a_draft_again() {
         form,
         json!({"put": [question("a", "Name?")], "order": ["t", "a"]}),
     );
-    said(&forms.put(&path, json!({"state": "open"})));
+    finished(&forms.put(&path, json!({"state": "open"})));
     assert!(is_refused(&forms.put(&path, json!({"state": "draft"}))));
-    said(&forms.put(&path, json!({"state": "closed"})));
+    finished(&forms.put(&path, json!({"state": "closed"})));
     assert!(is_refused(&forms.put(&path, json!({"state": "gone"}))));
 }
 

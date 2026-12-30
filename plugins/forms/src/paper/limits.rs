@@ -57,7 +57,7 @@ fn is_reference(id: &str) -> bool {
     id.is_empty() || is_id(id)
 }
 
-fn is_colour(colour: &str) -> bool {
+pub fn is_colour(colour: &str) -> bool {
     let digits = colour.strip_prefix('#').unwrap_or_default();
     colour.is_empty() || (digits.len() == 6 && digits.bytes().all(|b| b.is_ascii_hexdigit()))
 }

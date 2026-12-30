@@ -119,6 +119,10 @@ pub fn opened(answer: &Answer) -> i64 {
 }
 
 #[track_caller]
+pub fn finished(answer: &Answer) {
+    assert_eq!(*answer, Answer::Done);
+}
+
 pub fn said(answer: &Answer) -> Value {
     match answer {
         Answer::Data(value) => from_str(value).expect("data is JSON"),

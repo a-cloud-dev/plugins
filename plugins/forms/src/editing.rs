@@ -64,7 +64,7 @@ pub fn add_picture(id: Id, sent: &[Blob]) -> Result<Added> {
     Ok(Added { picture })
 }
 
-pub fn set_state(id: Id, state: &str) -> Result<Saved> {
+pub fn set_state(id: Id, state: &str) -> Result<()> {
     rights::to_edit(id)?;
     let form = locked(id)?;
     if !["draft", "open", "closed"].contains(&state) || (state == "draft" && form.state != "draft")
@@ -84,12 +84,13 @@ pub fn set_state(id: Id, state: &str) -> Result<Saved> {
     save(Form {
         state: state.to_owned(),
         ..form
-    })
+    })?;
+    Ok(())
 }
 
 const MOST_WORDS: usize = 2000;
 
-pub fn set_rules(id: Id, rules: Rules) -> Result<Saved> {
+pub fn set_rules(id: Id, rules: Rules) -> Result<()> {
     rights::to_edit(id)?;
     let form = locked(id)?;
     let is_long = |text: &String| text.chars().count() > MOST_WORDS;
@@ -119,5 +120,6 @@ pub fn set_rules(id: Id, rules: Rules) -> Result<Saved> {
     save(Form {
         rules: Json(rules),
         ..form
-    })
+    })?;
+    Ok(())
 }

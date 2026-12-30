@@ -9,7 +9,7 @@ const items = [
   { ...BLANK, id: 'count', kind: 'number', title: 'How many?' },
 ]
 const head = { title: 'Harbour festival', intro: '', colour: '', picture: null, position: 50, logo: null }
-const data = { id: 7, head, items, left: {}, door: 'open', from: null, closed: '', names: true, once: false, progress: true, answered: false }
+const data = { id: 7, head, brand: null, items, left: {}, door: 'open', from: null, closed: '', names: true, once: false, progress: true, answered: false }
 const open = (part: object = {}, visit = (_: Visit): Reply => ({ value: '' }), remembered = {}) => openPage({ view: 'Fill', data: { ...data, ...part }, visit, locale: 'de', remembered })
 const wordsOf = (shown: Awaited<ReturnType<typeof open>>) => shown.all('Text').map(({ children }) => children.join(''))
 

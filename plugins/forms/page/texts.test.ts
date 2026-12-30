@@ -12,6 +12,8 @@ const KINDS_ASKED = ['short', 'long', 'one', 'many', 'drop', 'scale', 'stars', '
 const FAMILIES: Record<string, string[]> = {
   'kind.': [...KINDS_ASKED, 'text.title', 'picture.title', 'section.title'],
   'state.': ['draft', 'open', 'closed', 'draft.told', 'open.told', 'closed.told'],
+  'brand.': ['standard', 'plain', 'is_standard'],
+  'look.': ['logo', 'picture', 'logo.away', 'picture.away'],
   'role.': ['view', 'answers', 'edit', 'both'],
   'starter.': ['blank', 'feedback', 'registration', 'order', 'request', 'quiz'],
   'check.like.': ['any', 'mail', 'link', 'phone', 'digits', 'letters', 'has', 'mask'],
@@ -24,7 +26,7 @@ const FAMILIES: Record<string, string[]> = {
   'wrong.': ['needed', 'needed.rows', 'long', 'number', 'whole', 'low', 'high', 'letters.low', 'letters.high', 'count.low', 'count.high', 'day.low', 'day.high', 'mail', 'link', 'phone', 'digits', 'letters', 'has', 'mask', 'place'],
 }
 
-const WORDS = new Set(['open', 'list', 'stars', 'picture', 'date', 'saving', 'one', 'mail', 'scale', 'any', 'day', 'hint', 'datetime', 'full', 'both', 'edit', 'answers'])
+const WORDS = new Set(['share', 'open', 'list', 'stars', 'picture', 'date', 'saving', 'one', 'mail', 'scale', 'any', 'day', 'hint', 'datetime', 'full', 'both', 'edit', 'answers'])
 
 const sources = import.meta.glob(['./**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts'], { query: '?raw', import: 'default', eager: true })
 const source = Object.values(sources).join('\n')

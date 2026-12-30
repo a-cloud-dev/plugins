@@ -1,12 +1,13 @@
-import { AppHeader, Button, Callout, Image, Page, Row, Stack, Text, TitleField, useCall, useFormat, useRemember, useState, useT } from '@a-cloud/ui'
-import { Cover, Filling } from '../ask/Filling.tsx'
+import { AppHeader, Button, Callout, Page, Row, Stack, Text, TitleField, useCall, useFormat, useRemember, useState, useT } from '@a-cloud/ui'
+import { Closing, Cover, Filling, Logo } from '../ask/Filling.tsx'
 import type { Values } from '../ask/value.ts'
 import { post } from '../generated.ts'
-import type { Head, Item } from '../shared/types.ts'
+import type { Dress, Head, Item } from '../shared/types.ts'
 
 export type FillData = {
   id: number
   head: Head
+  brand: Dress | null
   items: Item[]
   left: Record<string, number>
   door: 'open' | 'early' | 'closed' | 'full'
@@ -22,15 +23,16 @@ type Draft = { values: Values; at: number }
 
 const NOTHING: Draft = { values: {}, at: 0 }
 
-function Note({ head, title, words, again }: { head: Head; title: string; words: string; again?: (() => void) | undefined }) {
+function Note({ head, brand, title, words, again }: { head: Head; brand: Dress | null; title: string; words: string; again?: (() => void) | undefined }) {
   const t = useT()
   return (
     <Stack gap={4}>
-      <Cover head={head} />
-      {head.logo === null ? null : <Row><Image file={`picture-${head.logo}`} alt="" /></Row>}
+      <Cover head={head} brand={brand} />
+      <Logo head={head} brand={brand} />
       <TitleField label={t('form.title')} value={title} readOnly />
       {words === '' ? null : <Text>{words}</Text>}
       {again ? <Row><Button variant="outlined" onPress={again}>{t('fill.again')}</Button></Row> : null}
+      <Closing brand={brand} />
     </Stack>
   )
 }
@@ -50,7 +52,7 @@ function useDoor({ door, from, closed, answered, head }: FillData): { title: str
 export function Fill(data: FillData) {
   const t = useT()
   const call = useCall()
-  const { id, head, items, left, names, once, progress } = data
+  const { id, head, brand, items, left, names, once, progress } = data
   const [draft, setDraft] = useRemember<Draft>(NOTHING, `fill-${id}`)
   const [wrong, setWrong] = useState<Record<string, string>>({})
   const [isBusy, setBusy] = useState(false)
@@ -69,11 +71,11 @@ export function Fill(data: FillData) {
   const told = <Callout>{t(names ? 'fill.names' : once ? 'fill.nameless.once' : 'fill.nameless')}</Callout>
   const general = wrong[''] ?? ''
   const body = () => {
-    if (thanks !== null) return <Note head={head} title={t('fill.thanks')} words={thanks || t('fill.sent')} again={once ? undefined : () => setThanks(null)} />
-    if (door !== null) return <Note head={head} {...door} />
+    if (thanks !== null) return <Note head={head} brand={brand} title={t('fill.thanks')} words={thanks || t('fill.sent')} again={once ? undefined : () => setThanks(null)} />
+    if (door !== null) return <Note head={head} brand={brand} {...door} />
     return (
       <Stack gap={4}>
-        <Filling head={head} items={items} values={draft.values} at={draft.at} mixing={id} left={left} wrong={wrong} progress={progress} busy={isBusy} sendWords={t('fill.send')} told={told} onValues={(values) => setDraft({ ...draft, values })} onAt={(at) => setDraft({ ...draft, at })} onSend={(values) => void send(values)} />
+        <Filling head={head} brand={brand} items={items} values={draft.values} at={draft.at} mixing={id} left={left} wrong={wrong} progress={progress} busy={isBusy} sendWords={t('fill.send')} told={told} onValues={(values) => setDraft({ ...draft, values })} onAt={(at) => setDraft({ ...draft, at })} onSend={(values) => void send(values)} />
         {general === '' ? null : <Callout tone="danger" title={t('fill.not.sent')}>{general}</Callout>}
       </Stack>
     )

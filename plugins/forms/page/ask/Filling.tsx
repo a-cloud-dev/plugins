@@ -1,6 +1,6 @@
 import { Banner, Button, Callout, Image, ProgressBar, Row, Stack, Text, TitleField, useFormat, useLocale, useState, useT } from '@a-cloud/ui'
 import type { Shown } from '../shared/node.ts'
-import type { Head, Item } from '../shared/types.ts'
+import type { Dress, Head, Item } from '../shared/types.ts'
 import { filledIn, partsOf, walk } from './flow.ts'
 import { Question } from './Question.tsx'
 import type { Values } from './value.ts'
@@ -8,6 +8,7 @@ import { canonicalAll, useWrong } from './words.ts'
 
 type Props = {
   head: Head
+  brand: Dress | null
   items: Item[]
   values: Values
   at: number
@@ -23,16 +24,27 @@ type Props = {
   onSend: (values: Values) => void
 }
 
-export function Cover({ head }: { head: Head }) {
+export function Cover({ head, brand }: { head: Head; brand: Dress | null }) {
   if (head.picture !== null) return <Banner file={`picture-${head.picture}`} alt="" position={head.position} />
-  return head.colour === '' ? null : <Banner colour={head.colour} />
+  if (brand?.picture) return <Banner file={`brand-${brand.id}-picture`} alt="" position={50} />
+  const colour = head.colour || (brand?.colour ?? '')
+  return colour === '' ? null : <Banner colour={colour} />
 }
 
-function Opening({ head, told, needs }: { head: Head; told: Shown; needs: boolean }) {
+export function Logo({ head, brand }: { head: Head; brand: Dress | null }) {
+  const file = head.logo !== null ? `picture-${head.logo}` : brand?.logo ? `brand-${brand.id}-logo` : ''
+  return file === '' ? null : <Row><Image file={file} alt="" /></Row>
+}
+
+export function Closing({ brand }: { brand: Dress | null }) {
+  return brand === null || brand.closing === '' ? null : <Text tone="muted" size="small">{brand.closing}</Text>
+}
+
+function Opening({ head, brand, told, needs }: { head: Head; brand: Dress | null; told: Shown; needs: boolean }) {
   const t = useT()
   return (
     <Stack gap={3}>
-      {head.logo === null ? null : <Row><Image file={`picture-${head.logo}`} alt="" /></Row>}
+      <Logo head={head} brand={brand} />
       <TitleField label={t('form.title')} value={head.title || t('form.untitled')} readOnly />
       {head.intro === '' ? null : <Text>{head.intro}</Text>}
       {told}
@@ -41,7 +53,7 @@ function Opening({ head, told, needs }: { head: Head; told: Shown; needs: boolea
   )
 }
 
-export function Filling({ head, items, values, at, mixing, left, wrong, progress, busy, sendWords, told, onValues, onAt, onSend }: Props) {
+export function Filling({ head, brand, items, values, at, mixing, left, wrong, progress, busy, sendWords, told, onValues, onAt, onSend }: Props) {
   const t = useT()
   const { fill } = useFormat()
   const locale = useLocale()
@@ -69,8 +81,8 @@ export function Filling({ head, items, values, at, mixing, left, wrong, progress
   }
   return (
     <Stack gap={6}>
-      <Cover head={head} />
-      {now === 0 ? <Opening head={head} told={told} needs={items.some(({ needed }) => needed)} /> : null}
+      <Cover head={head} brand={brand} />
+      {now === 0 ? <Opening head={head} brand={brand} told={told} needs={items.some(({ needed }) => needed)} /> : null}
       {progress && count > 1 ? <ProgressBar value={now / count} label={fill('ask.page', { n: now + 1 })} /> : null}
       {part.section === null ? null : (
         <Stack gap={2}>
@@ -86,6 +98,7 @@ export function Filling({ head, items, values, at, mixing, left, wrong, progress
         {now > 0 ? <Button variant="outlined" onPress={() => onAt(now - 1)}>{t('ask.back')}</Button> : null}
         <Button variant="filled" disabled={busy} onPress={go}>{isLast ? sendWords : t('ask.next')}</Button>
       </Row>
+      <Closing brand={brand} />
     </Stack>
   )
 }

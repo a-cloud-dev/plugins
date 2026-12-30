@@ -104,13 +104,14 @@ The person who ordered the app asks for three things. They are part of the plan 
 |---|---|---|
 | The form looks like a web page of its own | step 2 | the page for answering has no side list: picture on top, logo, colour, words of welcome, page of thanks |
 | Make it beautiful | step 1 | ready designs to choose from, each a colour and a layout, seen in the preview at once |
-| A brand for everybody | after step 3 | a brand is a thing of its own: name, logo, colour, picture, closing line. It is shared with platform rights, can be the standard for new forms, and a change reaches every form that uses it |
+| A brand for everybody | done | a brand is a thing of its own: name, logo, colour, picture, closing line. It is shared with platform rights, can be the standard for new forms, and a change reaches every form that uses it |
 | Forms inside and outside | step 2 inside, outside with the public pages of the core | "who answers" is one choice, kept in `src/visitor.rs`. Nothing for outside is shown before it works |
 
 **Needs from the core for this**
 
 - Public pages: an address without signing in, for one form at a time, that can be switched off at once. A public form further needs limits per address and per form, protection against machines without an outside service, limits for files of people without an account, a notice on data protection with the name of who is responsible, and the language of the browser. `pages::visitor()` is already the right way to tell visits apart.
 - A page without the top bar of the cloud, for people who only answer.
+- Colour field of the kit: only ten fixed colours, a house has its own. Where: the colour of a brand, typed as #1f8a8a until then. Also for: slides, calendar.
 - The brand of the cloud (name, logo, colour) in one place. Smallest form: apps may read it. Other apps that would use it: slides, documents, mail. Until then the brand lives in this app.
 
 **Needs from the kit for this**
@@ -126,6 +127,9 @@ The person who ordered the app asks for three things. They are part of the plan 
 | 1 Make a form | all 16 kinds of parts, checks, moving, copying, undo and redo, saving by itself, six templates, colour, picture and logo on top, preview. Missing: README, listing, pictures, the commit that registers the app |
 | 2 Answer it | a page of its own with picture and logo, progress, draft, sending, page of thanks, names or no names, one answer each, open from and until, closed after N, places per choice, files, link, people and groups. Missing: changing one's own answer, the list "To fill in" |
 | 3 Answers | live summary with charts, one by one, delete one, Excel and CSV as a download. Missing: filter, saving into a folder of Files, the table that stays up to date, files of answers in a folder, notices |
-| 4 to 7, brands | branches, conditions, texts from earlier answers and places work already. Quiz marks, values from the link, reminders, approval, search, assistants and brands are not begun |
+| 4 to 7, brands | branches, conditions, texts from earlier answers and places work already. Quiz marks, values from the link, reminders, approval, search and assistants are not begun |
+| Brands | a page of their own: name, logo, colour, picture, last line. Shared with people, groups or everybody. An administrator can make one the start of all new forms. A change reaches every form that uses it. What a form sets itself wins over the brand. Missing: ready designs, picture taken from Files |
 
-Checked: 30 tests of the server on real PostgreSQL, four answers at the same moment for one place among them, 78 tests of the page, looked at in a running a.cloud at 1440 px light and 390 px light and dark, in English. A registration with 12 questions and 200 made-up answers is added up and exported in a test, and LibreOffice reads the Excel file with all 200 rows. The summary reads every answer in steps of 200, up to 20,000. **Not checked:** the time this takes with many answers, German on the screen, dragging with the mouse, a screen reader, the full `./build.sh test forms`.
+Checked: 34 tests of the server on real PostgreSQL, four answers at the same moment for one place among them, 78 tests of the page, looked at in a running a.cloud at 1440 px light and 390 px light and dark, in English. A registration with 12 questions and 200 made-up answers is added up and exported in a test, and LibreOffice reads the Excel file with all 200 rows. The summary reads every answer in steps of 200, up to 20,000. **Not checked:** the time this takes with many answers, German on the screen, dragging with the mouse, a screen reader, the full `./build.sh test forms`.
+
+Found and mended: opening, closing and the rules in the settings were saved but answered in a way the page took for an error. The tests of the server now ask for the right answer.

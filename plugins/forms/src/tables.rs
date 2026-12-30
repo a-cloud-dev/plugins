@@ -5,6 +5,21 @@ use crate::paper::{Head, Paper, Retired, Rules};
 
 #[acloud::resource("view", "edit", "share")]
 #[derive(Table)]
+pub struct Brand {
+    pub id: Id,
+    #[person(stays)]
+    #[index]
+    pub owner: String,
+    pub name: String,
+    pub colour: String,
+    pub logo: Option<String>,
+    pub picture: Option<String>,
+    pub closing: String,
+    pub standard: bool,
+}
+
+#[acloud::resource("view", "edit", "share")]
+#[derive(Table)]
 pub struct Form {
     pub id: Id,
     #[person(stays)]
@@ -15,6 +30,9 @@ pub struct Form {
     pub paper: Json<Paper>,
     pub retired: Json<Retired>,
     pub rules: Json<Rules>,
+    #[references(Brand, on_delete = restrict)]
+    #[index]
+    pub brand: Option<Id>,
     pub state: String,
     pub wide: bool,
     pub rev: i64,

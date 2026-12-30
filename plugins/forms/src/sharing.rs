@@ -58,7 +58,7 @@ fn key_of(grantee: &Grantee) -> Option<String> {
     }
 }
 
-fn grantee_of(key: &str) -> Result<Grantee> {
+pub fn grantee_of(key: &str) -> Result<Grantee> {
     let person = key
         .strip_prefix("person-")
         .map(|id| Grantee::User(id.to_owned()));
@@ -90,7 +90,7 @@ fn role_of(grantee: &Grantee, form: &[Share], results: &[Share]) -> Role {
     }
 }
 
-fn entries(shares: &[Share], role: impl Fn(&Grantee) -> Role) -> Result<Vec<Entry>> {
+pub fn entries(shares: &[Share], role: impl Fn(&Grantee) -> Role) -> Result<Vec<Entry>> {
     let mut wanted: Vec<Grantee> = Vec::new();
     for share in shares {
         if key_of(&share.grantee).is_some() && !wanted.contains(&share.grantee) {
@@ -125,6 +125,10 @@ pub fn list(id: Id) -> Result<Shared> {
 
 pub fn find(id: Id, text: &str) -> Result<Vec<Who>> {
     may_share(id)?;
+    suggested(text)
+}
+
+pub fn suggested(text: &str) -> Result<Vec<Who>> {
     let text: String = text.trim().chars().take(MOST_NAME).collect();
     if text.is_empty() {
         return Ok(Vec::new());
@@ -140,7 +144,7 @@ pub fn find(id: Id, text: &str) -> Result<Vec<Who>> {
     Ok(found.into_iter().filter_map(who).collect())
 }
 
-fn take_away(thing: &Resource, grantee: &Grantee) -> Result<()> {
+pub fn take_away(thing: &Resource, grantee: &Grantee) -> Result<()> {
     for share in thing.shares()? {
         if share.grantee == *grantee {
             sharing::revoke(share.id)?;

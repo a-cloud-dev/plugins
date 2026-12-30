@@ -1,12 +1,12 @@
 use acloud::pages::{Answer, FileSource};
 use acloud::serde_json::{Value, json};
 
-use crate::kit::{Forms, is_refused, said};
+use crate::kit::{Forms, finished, is_refused, said};
 
 fn open_form(forms: &mut Forms, items: Value, rules: Value) -> i64 {
     let form = forms.form_of(items);
-    said(&forms.put(&format!("/forms/{form}/rules"), rules));
-    said(&forms.put(&format!("/forms/{form}/state"), json!({"state": "open"})));
+    finished(&forms.put(&format!("/forms/{form}/rules"), rules));
+    finished(&forms.put(&format!("/forms/{form}/state"), json!({"state": "open"})));
     said(&forms.put(&format!("/forms/{form}/wide"), json!({"wide": true})));
     form
 }

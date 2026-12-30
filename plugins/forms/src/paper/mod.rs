@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use acloud::prelude::*;
 
-pub use limits::{END, OTHER, check_head, check_items};
+pub use limits::{END, OTHER, check_head, check_items, is_colour};
 
 #[data]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

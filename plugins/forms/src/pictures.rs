@@ -19,7 +19,7 @@ const KINDS: [&str; 5] = [
     "image/avif",
 ];
 
-pub fn take(form: Id, sent: &[Blob]) -> Result<Id> {
+pub fn sound(sent: &[Blob]) -> Result<&Blob> {
     let Some(file) = sent.first() else {
         return Err(refuse("Choose a picture.", "Wähle ein Bild."));
     };
@@ -29,6 +29,11 @@ pub fn take(form: Id, sent: &[Blob]) -> Result<Id> {
             "Nimm ein Bild als PNG, JPEG, WebP, GIF oder AVIF mit höchstens 10 MB.",
         ));
     }
+    Ok(file)
+}
+
+pub fn take(form: Id, sent: &[Blob]) -> Result<Id> {
+    let file = sound(sent)?;
     if Picture::query().filter(Picture::FORM.eq(form)).count()? >= MOST_PICTURES {
         return Err(refuse(
             "This form holds no more pictures.",

@@ -1,11 +1,11 @@
 import { AppHeader, Button, Callout, Page, Row, Stack, Text, useState, useT } from '@a-cloud/ui'
 import { Filling } from '../ask/Filling.tsx'
 import type { Values } from '../ask/value.ts'
-import type { FrameData, Head, Item, Rules } from '../shared/types.ts'
+import type { Dress, FrameData, Head, Item, Rules } from '../shared/types.ts'
 
-export type LookData = { frame: FrameData; head: Head; items: Item[]; rules: Rules; left: Record<string, number> }
+export type LookData = { frame: FrameData; head: Head; brand: Dress | null; items: Item[]; rules: Rules; left: Record<string, number> }
 
-export function Look({ frame, head, items, rules, left }: LookData) {
+export function Look({ frame, head, brand, items, rules, left }: LookData) {
   const t = useT()
   const [values, setValues] = useState<Values>({})
   const [at, setAt] = useState(0)
@@ -30,7 +30,7 @@ export function Look({ frame, head, items, rules, left }: LookData) {
             <Row><Button variant="outlined" onPress={again}>{t('look.again')}</Button></Row>
           </Stack>
         ) : (
-          <Filling head={head} items={items} values={values} at={at} mixing={frame.id} left={left} wrong={{}} progress={rules.progress} busy={false} sendWords={t('fill.send')} onValues={setValues} onAt={setAt} onSend={() => setDone(true)} />
+          <Filling head={head} brand={brand} items={items} values={values} at={at} mixing={frame.id} left={left} wrong={{}} progress={rules.progress} busy={false} sendWords={t('fill.send')} onValues={setValues} onAt={setAt} onSend={() => setDone(true)} />
         )}
       </Stack>
     </Page>

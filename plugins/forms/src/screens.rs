@@ -3,13 +3,14 @@ mod handlers {
     use acloud::pages::{Answer, data, done, files, redirect, show};
     use acloud::prelude::*;
 
+    use crate::brands::{BrandInput, Chosen, Part, Standard};
     use crate::change::Change;
     use crate::paper::Rules;
     use crate::results::{ExportKind, ResultsInput};
     use crate::sending::Filled;
     use crate::sharing::Given;
     use crate::views::{self, HomeInput};
-    use crate::{editing, forms, pictures, results, sending, sharing};
+    use crate::{brands, editing, forms, pictures, results, sending, sharing};
 
     #[get("/", read_only)]
     fn home(input: Query<HomeInput>) -> Result<Answer> {
@@ -33,13 +34,16 @@ mod handlers {
     #[get("/forms/{id}", read_only)]
     fn edit(id: Id) -> Result<Answer> {
         let page = show(&views::edit(id)?)?;
-        let page = page.watch(Subject::new("form", id), &["sheets", "frame", "rules"]);
-        pictures::shown(id, page)
+        let page = page.watch(
+            Subject::new("form", id),
+            &["sheets", "frame", "rules", "brand"],
+        );
+        brands::dressed(id, pictures::shown(id, page)?)
     }
 
     #[get("/forms/{id}/look", read_only)]
     fn look(id: Id) -> Result<Answer> {
-        pictures::shown(id, show(&views::look(id)?)?)
+        brands::dressed(id, pictures::shown(id, show(&views::look(id)?)?)?)
     }
 
     #[put("/forms/{id}/paper")]
@@ -59,12 +63,13 @@ mod handlers {
 
     #[put("/forms/{id}/state")]
     fn set_state(id: Id, input: Json<State>) -> Result<Answer> {
-        data(&editing::set_state(id, &input.state)?)
+        editing::set_state(id, &input.state)?;
+        Ok(done())
     }
 
     #[get("/f/{id}", read_only)]
     fn fill(id: Id) -> Result<Answer> {
-        pictures::shown(id, show(&views::fill(id)?)?)
+        brands::dressed(id, pictures::shown(id, show(&views::fill(id)?)?)?)
     }
 
     #[post("/f/{id}")]
@@ -74,7 +79,8 @@ mod handlers {
 
     #[put("/forms/{id}/rules")]
     fn set_rules(id: Id, input: Json<Rules>) -> Result<Answer> {
-        data(&editing::set_rules(id, input.0)?)
+        editing::set_rules(id, input.0)?;
+        Ok(done())
     }
 
     #[get("/forms/{id}/settings", read_only)]
@@ -133,6 +139,73 @@ mod handlers {
     #[put("/forms/{id}/wide")]
     fn set_wide(id: Id, input: Json<Wide>) -> Result<Answer> {
         data(&sharing::set_wide(id, input.wide)?)
+    }
+
+    #[put("/forms/{id}/brand")]
+    fn set_brand(id: Id, input: Json<Chosen>) -> Result<Answer> {
+        brands::choose(id, input.brand)?;
+        Ok(done())
+    }
+
+    #[get("/brands", read_only)]
+    fn brands() -> Result<Answer> {
+        brands::page()
+    }
+
+    #[post("/brands")]
+    fn add_brand(input: Json<BrandInput>) -> Result<Answer> {
+        brands::add(&input)?;
+        Ok(done())
+    }
+
+    #[put("/brands/{id}")]
+    fn change_brand(id: Id, input: Json<BrandInput>) -> Result<Answer> {
+        brands::change(id, &input)?;
+        Ok(done())
+    }
+
+    #[put("/brands/{id}/logo")]
+    fn set_logo(id: Id) -> Result<Answer> {
+        brands::set_file(id, Part::Logo, &files())?;
+        Ok(done())
+    }
+
+    #[put("/brands/{id}/picture")]
+    fn set_brand_picture(id: Id) -> Result<Answer> {
+        brands::set_file(id, Part::Picture, &files())?;
+        Ok(done())
+    }
+
+    #[delete("/brands/{id}")]
+    fn remove_brand(id: Id) -> Result<Answer> {
+        brands::remove(id)?;
+        Ok(done())
+    }
+
+    #[get("/brands/{id}/people", read_only)]
+    fn brand_people(id: Id) -> Result<Answer> {
+        data(&brands::people(id)?)
+    }
+
+    #[put("/brands/{id}/people")]
+    fn give_brand(id: Id, input: Json<Given>) -> Result<Answer> {
+        data(&brands::give(id, &input)?)
+    }
+
+    #[put("/brands/{id}/wide")]
+    fn set_brand_wide(id: Id, input: Json<Wide>) -> Result<Answer> {
+        data(&brands::set_wide(id, input.wide)?)
+    }
+
+    #[put("/brands/{id}/standard")]
+    fn set_standard(id: Id, input: Json<Standard>) -> Result<Answer> {
+        brands::set_standard(id, input.standard)?;
+        Ok(done())
+    }
+
+    #[get("/people", read_only)]
+    fn search_people(input: Query<Asked>) -> Result<Answer> {
+        data(&sharing::suggested(&input.q)?)
     }
 
     #[post("/forms/{id}/copy")]

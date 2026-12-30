@@ -4,12 +4,12 @@ use acloud::db::statement;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
-use crate::kit::{Forms, is_refused, said};
+use crate::kit::{Forms, finished, is_refused, said};
 
 fn open_form(forms: &mut Forms, items: Value, rules: &Value) -> i64 {
     let form = forms.form_of(items);
-    said(&forms.put(&format!("/forms/{form}/rules"), rules.clone()));
-    said(&forms.put(&format!("/forms/{form}/state"), json!({"state": "open"})));
+    finished(&forms.put(&format!("/forms/{form}/rules"), rules.clone()));
+    finished(&forms.put(&format!("/forms/{form}/state"), json!({"state": "open"})));
     said(&forms.put(&format!("/forms/{form}/wide"), json!({"wide": true})));
     form
 }
@@ -45,7 +45,7 @@ fn who_was_not_asked_does_not_learn_that_there_is_a_form() {
     let form = forms.form_of(name());
     let path = format!("/f/{form}");
     assert_eq!(forms.get(&path), Answer::NotFound, "a draft");
-    said(&forms.put(&format!("/forms/{form}/state"), json!({"state": "open"})));
+    finished(&forms.put(&format!("/forms/{form}/state"), json!({"state": "open"})));
     said(&forms.put(
         &format!("/forms/{form}/people"),
         json!({"id": "person-2", "role": "fill"}),
@@ -131,7 +131,7 @@ fn a_change_of_names_is_told_before_anything_is_kept() {
     said(&forms.post(&format!("/f/{form}"), sent("Ben", true)));
     forms.ada();
     assert!(is_refused(&forms.put(&rules, json!({"names": false}))));
-    said(&forms.put(&rules, json!({"names": true, "thanks": "See you"})));
+    finished(&forms.put(&rules, json!({"names": true, "thanks": "See you"})));
 }
 
 #[test]

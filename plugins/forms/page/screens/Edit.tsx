@@ -5,11 +5,11 @@ import { usePaper } from '../edit/usePaper.ts'
 import { FormHeader } from '../shared/FormHeader.tsx'
 import { make } from '../shared/kinds.ts'
 import { Frame, type Offer } from '../shared/Frame.tsx'
-import type { FrameData, Rules, Sheets } from '../shared/types.ts'
+import type { Dress, FrameData, Rules, Sheets } from '../shared/types.ts'
 
-export type EditData = { frame: FrameData; sheets: Sheets; rules: Rules }
+export type EditData = { frame: FrameData; sheets: Sheets; rules: Rules; brand: Dress | null; brands: { id: number; name: string }[] }
 
-export function Edit({ frame, sheets, rules }: EditData) {
+export function Edit({ frame, sheets, rules, brand, brands }: EditData) {
   const t = useT()
   const act = useAct()
   const desk = usePaper(frame.id, sheets)
@@ -36,7 +36,7 @@ export function Edit({ frame, sheets, rules }: EditData) {
             </Stack>
           </Callout>
         ) : null}
-        <Look form={frame.id} desk={desk} act={act} canEdit={frame.edit} />
+        <Look brand={brand} brands={brands} form={frame.id} desk={desk} act={act} canEdit={frame.edit} />
         <Questions form={frame.id} desk={desk} work={work} quiz={rules.quiz} canEdit={frame.edit} onOffer={setOffer} />
         {frame.edit ? <Text tone="muted" size="small">{t(desk.state === 'saving' ? 'save.now' : 'save.done')}</Text> : null}
       </Stack>
