@@ -1,6 +1,6 @@
-import { strFromU8, unzipSync } from 'fflate'
+import { strFromU8, strToU8, unzipSync } from 'fflate'
 import { afterEach, expect, test, vi } from 'vitest'
-import { zip } from '../ui/zipping.ts'
+import { forJournal, zip } from '../ui/zipping.ts'
 import { deskOf } from './desk.ts'
 
 afterEach(() => void vi.unstubAllGlobals())
@@ -21,4 +21,19 @@ test('an old version takes from today only what is still linked, and says so', a
   const packed = unzipSync(new Uint8Array((await saved.get('Quay, First.zip')?.arrayBuffer()) ?? new ArrayBuffer(0)))
   expect(Object.fromEntries(Object.entries(packed).map(([path, bytes]) => [path, strFromU8(bytes)]))).toEqual({ 'main.tex': 'before', 'a.png': 'A', 'c.png': 'C' })
   expect(told).toEqual(['The zip has the linked files as they are today. Not in the zip, as it lies in Files and is not here any more or not for you: b.png'])
+})
+
+test('the zip for a journal has the finished lists beside the main file, and one\'s own file wins', async () => {
+  const { around, saved, told } = await deskOf({ role: 'view', files: { 'text/main.tex': 'new', 'text/main.ind': 'mine' } })
+  const lists = () => Promise.resolve<[string, Uint8Array][]>([['text/main.bbl', strToU8('sources')], ['text/main.ind', strToU8('made')]])
+  await forJournal({ ...around, runner: { lists } })
+  const packed = unzipSync(new Uint8Array((await saved.get('Quay, to send.zip')?.arrayBuffer()) ?? new ArrayBuffer(0)))
+  expect(Object.fromEntries(Object.entries(packed).map(([path, bytes]) => [path, strFromU8(bytes)]))).toEqual({ 'text/main.tex': 'new', 'text/main.ind': 'mine', 'text/main.bbl': 'sources' })
+  expect(told).toEqual([])
+})
+
+test('without finished pages there is no zip for a journal', async () => {
+  const { around, saved, told } = await deskOf({ role: 'view', files: { 'main.tex': 'new' } })
+  await forJournal({ ...around, runner: { lists: () => Promise.resolve(null) } })
+  expect([saved.size, told]).toEqual([0, ['The pages have to be finished and without errors first. Press “Typeset” and try again.']])
 })

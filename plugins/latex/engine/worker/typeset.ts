@@ -5,6 +5,7 @@ import type { FormatName, Tools } from './tools.ts'
 
 const PASSES = 6
 const ROOMIER = 12_000_000
+const LISTS = /\.(bbl|ind|gls|acr|nls)$/
 const PASSING = /\.(pdf|log|xdv|blg|bcf|ilg|glg|alg|slg|nlg|run\.xml|synctex\.gz|synctex\(busy\)|fls)$/
 
 export type Order = { main: string; format: FormatName; isDraft: boolean; stopsAtFirst: boolean; isFirst?: boolean }
@@ -48,6 +49,10 @@ export class Desk {
 
   get kept(): Kept {
     return { left: this.left, seen: this.helpers.kept, room: this.room, last: this.last }
+  }
+
+  get lists(): [string, Uint8Array][] {
+    return [...this.left].filter(([path]) => LISTS.test(path))
   }
 
   resume({ left, seen, room, last }: Kept): void {

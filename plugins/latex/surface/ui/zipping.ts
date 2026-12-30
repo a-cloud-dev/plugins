@@ -68,3 +68,20 @@ export async function zip({ work, tell }: Pick<Around, 'work' | 'tell'>, moment:
     say(['The zip file could not be made. Try again.', 'Die Zip-Datei ließ sich nicht anlegen. Versuch es noch einmal.'])
   }
 }
+
+type Lists = { runner: { lists: () => Promise<[string, Uint8Array][] | null> } }
+
+export async function forJournal({ work, tell, runner }: Pick<Around, 'work' | 'tell'> & Lists): Promise<void> {
+  const { theme } = work.surface
+  const say = (words: Words) => said(words, theme.locale)
+  const lists = await runner.lists()
+  if (!lists) return tell(say(['The pages have to be finished and without errors first. Press “Typeset” and try again.', 'Die Seiten müssen erst fertig und ohne Fehler sein. Drück „Setzen“ und versuch es noch einmal.']))
+  try {
+    const { files, missing } = await now(work)
+    const all = { ...Object.fromEntries(lists), ...files }
+    await work.surface.download(`${work.seen.get().title}, ${say(['to send', 'zum Einreichen'])}.zip`.replace(/[/\\:]/g, '-'), new Blob([new Uint8Array(zipSync(all))], { type: 'application/zip' }))
+    if (missing.length > 0) tell(say([`Not in the zip, as you may not see it in Files: ${missing.join(', ')}`, `Nicht in der Zip-Datei, weil du es in Dateien nicht sehen darfst: ${missing.join(', ')}`]))
+  } catch {
+    tell(say(['The zip file could not be made. Try again.', 'Die Zip-Datei ließ sich nicht anlegen. Versuch es noch einmal.']))
+  }
+}

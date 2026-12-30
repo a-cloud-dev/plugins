@@ -7,7 +7,7 @@ import { useWords, type Words } from '../core/words.ts'
 import { useAround } from './around.ts'
 import { hasFiles, type Filing } from './filing.ts'
 import { Key } from './Key.tsx'
-import { zip } from './zipping.ts'
+import { forJournal, zip } from './zipping.ts'
 import { folderOf, joinedPath, nameOf, rowsOf, type Row } from './tree.ts'
 
 const LINKED: Words = ['Linked from Files', 'Verknüpft aus Dateien']
@@ -57,6 +57,17 @@ export function Tree({ filing, onOpen, onFind }: Props) {
     if (wanted === 'rename') void filing.rename(entry)
     if (wanted === 'remove') void filing.remove(entry)
   }
+  const pack = async (at: MouseEvent) => {
+    const wanted = await work.surface.menu(
+      [
+        { id: 'all', label: say(['All files', 'Alle Dateien']), icon: 'archive' },
+        { id: 'journal', label: say(['For a journal, with the finished list of sources', 'Zum Einreichen, mit der fertigen Liste der Quellen']), icon: 'send' },
+      ],
+      { at: at.nativeEvent, label: say(['Download as zip', 'Als Zip herunterladen']) },
+    )
+    if (wanted === 'all') void zip(around)
+    if (wanted === 'journal') void forJournal(around)
+  }
   const drop = (event: DragEvent, folder: string) => {
     event.preventDefault()
     event.stopPropagation()
@@ -93,7 +104,7 @@ export function Tree({ filing, onOpen, onFind }: Props) {
         <span className="slim">
           <Key icon="search" words={['Search in all files', 'In allen Dateien suchen']} onPress={onFind} />
         </span>
-        <Key icon="download" words={['Download everything as zip', 'Alles als Zip herunterladen']} onPress={() => void zip(around)} />
+        <Key icon="download" words={['Download as zip', 'Als Zip herunterladen']} onPress={(event) => void pack(event)} />
         <input ref={input} type="file" multiple hidden onChange={({ target }) => (void filing.bring([...(target.files ?? [])], folderOf(marked)), (target.value = ''))} />
       </header>
       <ul className="ac-scroll" onKeyDown={step}>

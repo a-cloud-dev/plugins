@@ -168,6 +168,12 @@ export class Runner {
     this.state.change({ spots })
   }
 
+  async lists(): Promise<[string, Uint8Array][] | null> {
+    const { isBusy, pdf, isOld, troubles } = this.state.get()
+    if (isBusy || !pdf || isOld || troubles.some(({ level }) => level === 'error') || !areSame(this.last, this.work.sources())) return null
+    return this.typesetter.lists()
+  }
+
   place(page: number, x: number, y: number): Promise<Place | null> {
     return this.typesetter.line(page, x, y).catch(() => null)
   }
