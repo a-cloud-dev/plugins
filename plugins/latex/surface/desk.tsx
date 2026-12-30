@@ -3,6 +3,7 @@ import '@a-cloud/ui/surface.css'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { isRecord, text } from './core/fields.ts'
+import { pause } from './core/past.ts'
 import { renew } from './core/renewing.ts'
 import { LocaleContext, said } from './core/words.ts'
 import { Workspace } from './core/workspace.ts'
@@ -42,6 +43,7 @@ export default function draw(surface: SurfaceArea): void {
   surface.onFocus(work.focus)
   surface.onMessage(({ type, data }) => {
     if (type === 'undo') undo?.()
+    if (type === 'still') void pause(Number(data) - 1).then(() => work.room.still()).finally(() => surface.send('still'))
     if (type === 'saved') work.room.saved(text(data))
     if (type === 'fresh') void renew(work, data).then((isDone) => isDone || tell(said(['The new text could not be put in. Take the file once more.', 'Der neue Text ließ sich nicht einsetzen. Hol die Datei noch einmal.'], surface.theme.locale)))
     if (type === 'text' && isRecord(data)) work.bring(text(data.id), text(data.body))

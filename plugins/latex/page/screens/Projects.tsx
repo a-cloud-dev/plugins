@@ -1,5 +1,7 @@
 import { Dialog, DropArea, FileField, FilePicker, List, ListItem, MultiSelectField, NavAction, NavItem, NavSection, Page, Section, Text, Toast, useState, useT, useVisit } from '@a-cloud/ui'
 import { get, post, put, remove, type Listed, type Projects as Props } from '../generated.ts'
+import { FarForm } from './Far.tsx'
+import type { Far } from './coding.ts'
 import type { en } from '../texts/en.ts'
 
 type Row = Listed
@@ -65,7 +67,7 @@ function useActs(tell: (told: Told) => void, ask: (row: Row) => void, label: (ro
   }
 }
 
-export function Projects({ query = '', projects = [] }: Partial<Props>) {
+export function Projects({ query = '', projects = [], has_code: hasCode = false }: Partial<Props>) {
   const t = useT()
   const visit = useVisit()
   const [place, setPlace] = useState<Place>('all')
@@ -74,6 +76,8 @@ export function Projects({ query = '', projects = [] }: Partial<Props>) {
   const [words, setWords] = useState(query)
   const [isBringing, setBringing] = useState(false)
   const [isTaking, setTaking] = useState(false)
+  const [isReaching, setReaching] = useState(false)
+  const [unreached, setUnreached] = useState<string | null>('')
   const [erasing, setErasing] = useState<Row | null>(null)
   const [told, setTold] = useState<Told | null>(null)
   const { act, begin, beginFrom, bring, erase, tag: label, take } = useActs(setTold, setErasing, ({ id }) => setLabelled(String(id)))
@@ -89,7 +93,13 @@ export function Projects({ query = '', projects = [] }: Partial<Props>) {
     if (template) begin(template.id)
     else if (own) beginFrom(id, own.title)
     else if (id === 'files') setTaking(true)
+    else if (id === 'code') setReaching(true)
     else setBringing(true)
+  }
+  const reach = async (far: Far) => {
+    setUnreached(null)
+    const wrong = Object.values(await visit('post', post('/projects/code'), far))[0]
+    setUnreached(wrong === undefined ? '' : wrong.startsWith('failed') ? t('refused') : wrong)
   }
   const taken = (files: readonly { id: string }[]) => {
     setBringing(false)
@@ -103,7 +113,7 @@ export function Projects({ query = '', projects = [] }: Partial<Props>) {
   const turn = (to: Place, name = '') => (setPlace(to), setTag(name))
   return (
     <Page title={title} search={{ placeholder: t('search'), value: words }} onSearch={seek} onSearchChange={seek}>
-      <NavAction label={t('new')} icon="plus" items={[...templates, { id: 'zip', icon: 'archive', label: t('zip'), separator: true }, { id: 'files', icon: 'folder', label: t('files.take') }]} onChoose={choose} />
+      <NavAction label={t('new')} icon="plus" items={[...templates, { id: 'zip', icon: 'archive', label: t('zip'), separator: true }, { id: 'files', icon: 'folder', label: t('files.take') }, ...(hasCode ? [{ id: 'code', icon: 'refresh' as const, label: t('code.from') }] : [])]} onChoose={choose} />
       <NavSection>
         <NavItem label={t('all')} icon="folder" active={place === 'all' && known === ''} onPress={() => turn('all')} />
         <NavItem label={t('starred')} icon="star" active={place === 'starred'} onPress={() => turn('starred')} />
@@ -118,7 +128,7 @@ export function Projects({ query = '', projects = [] }: Partial<Props>) {
         </NavSection>
       ) : null}
       {place === 'all' && !words && !known ? (
-        <Section title={t('begin')} hint={t('begin.hint')} actions={[{ id: 'zip', label: t('zip') }, { id: 'files', label: t('files.take') }]} onAction={choose}>
+        <Section title={t('begin')} hint={t('begin.hint')} actions={[{ id: 'zip', label: t('zip') }, { id: 'files', label: t('files.take') }, ...(hasCode ? [{ id: 'code', label: t('code.from') }] : [])]} onAction={choose}>
           <List label={t('begin')} tiles="row">
             {templates.map(({ id, icon, label }) => (
               <ListItem key={id} title={label} leading={[{ kind: 'icon', icon, label }]} onPress={() => choose(id)} />
@@ -147,6 +157,9 @@ export function Projects({ query = '', projects = [] }: Partial<Props>) {
       <Dialog title={t('zip')} open={isBringing} onClose={() => setBringing(false)}>
         <Text>{t('zip.about')}</Text>
         <FileField label={t('zip.field')} accept=".zip,application/zip" onChange={taken} />
+      </Dialog>
+      <Dialog title={t('code.from')} open={isReaching} onClose={() => (setReaching(false), setUnreached(''))}>
+        <FarForm label={t('code.from.do')} about={t('code.from.about')} wrong={unreached ?? ''} isBusy={unreached === null} onLink={(far) => void reach(far)} />
       </Dialog>
       <Dialog title={t('remove.sure').replace('{name}', erasing?.title ?? '')} open={erasing !== null} onClose={() => setErasing(null)} confirm={{ label: t('remove'), danger: true }} onConfirm={() => (erasing && erase(erasing), setErasing(null))}>
         <Text>{t('remove.about')}</Text>

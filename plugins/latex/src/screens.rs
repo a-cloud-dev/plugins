@@ -33,6 +33,7 @@ mod handlers {
         show(&Projects {
             projects: projects::list(&asked.q)?,
             query: asked.0.q,
+            has_code: doi::has_code()?,
         })
     }
 

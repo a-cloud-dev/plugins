@@ -35,7 +35,7 @@ export function changesIn(data: unknown): Changes {
   }
 }
 
-const pause = (turn: number) => new Promise((resolve) => setTimeout(resolve, Math.min(turn * TURN_MS, MOST_PAUSE_MS)))
+export const pause = (turn: number) => new Promise((resolve) => setTimeout(resolve, Math.min(turn * TURN_MS, MOST_PAUSE_MS)))
 
 export class Past {
   private readonly asking: Asking

@@ -240,6 +240,10 @@ impl Host {
         let server = self.server();
         Err(match reply.status {
             200..=299 => return Ok(()),
+            401 | 403 if !self.has_key()? => refuse(
+                &format!("{server} asks for a key. Enter yours"),
+                &format!("{server} verlangt einen Schlüssel. Gib deinen ein"),
+            ),
             401 => refuse(
                 &format!("{server} does not accept your key. Enter a new one"),
                 &format!("{server} nimmt deinen Schlüssel nicht an. Gib einen neuen ein"),
@@ -250,8 +254,12 @@ impl Host {
             ),
             404 => absent(),
             400 | 409 | 422 => refuse(
-                "Something else was sent there meanwhile. Fetch the changes first",
-                "Dort ist inzwischen etwas anderes angekommen. Hol zuerst die Änderungen",
+                &format!(
+                    "{server} did not take the files. Fetch the changes first. If that does not help, the branch is protected there"
+                ),
+                &format!(
+                    "{server} hat die Dateien nicht angenommen. Hol zuerst die Änderungen. Hilft das nicht, ist der Branch dort geschützt"
+                ),
             ),
             429 => refuse(
                 &format!("{server} was asked too often. Try again in a while"),

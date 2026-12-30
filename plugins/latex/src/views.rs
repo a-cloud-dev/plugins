@@ -9,6 +9,7 @@ use crate::{drive, entries, history, projects, remarks};
 #[acloud::view]
 pub struct Projects {
     pub query: String,
+    pub has_code: bool,
     pub projects: Vec<projects::Listed>,
 }
 

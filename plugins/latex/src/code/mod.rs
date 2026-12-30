@@ -25,7 +25,7 @@ pub use push::push;
 const MOST_BRANCH: usize = 200;
 
 #[data]
-pub struct Shown {
+pub struct Repository {
     pub page: String,
     pub server: String,
     pub branch: String,
@@ -191,14 +191,14 @@ fn changed(locals: &Locals, bases: &Bases) -> Vec<Changed> {
     here.chain(gone.map(|path| one(path, "gone"))).collect()
 }
 
-pub fn shown(held: &Held) -> Result<Option<Shown>> {
+pub fn shown(held: &Held) -> Result<Option<Repository>> {
     let project = held.project.id;
     allowed()?;
     if mirror(project)?.is_none() {
         return Ok(None);
     }
     let (mirror, host) = linked(project)?;
-    Ok(Some(Shown {
+    Ok(Some(Repository {
         server: host.server().to_owned(),
         has_key: host.has_key()?,
         page: mirror.page,
