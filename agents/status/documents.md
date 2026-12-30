@@ -1,6 +1,32 @@
 # Documents: status
 
-Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found. The rules are now workflows (4). There are fields of one's own, tags in tags and links (5).**
+Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **On a.cloud 0.8.4 since today, see right below; the first release stays on `app/documents-ready` with 0.8.3.** **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found. The rules are now workflows (4). There are fields of one's own, tags in tags and links (5).**
+
+## On a.cloud 0.8.4: languages, all my PDFs, asking for many files at once
+
+| | |
+|---|---|
+| ![First start](documents/reach-start.webp) | ![The question of the cloud](documents/reach-question.webp) |
+| ![The PDFs outside the chosen folders](documents/reach-list.webp) | <img src="documents/reach-phone.webp" width="240" alt="The question on a phone, dark"> |
+
+**The package grows, please look:** eight language models now lie in the package, 25 MB unpacked, about 12 MB packed; the whole package is now 18.0 MB. They are fetched from tessdata_fast 4.1.0 with checksums and are not in git. In return the German one is no longer inside the server part: it is 7,392,187 bytes, 1.00 MB are left of the 8 MiB.
+
+- **Languages of scans** are settings of the administrator for the whole server, as the owner wished: French, Italian, Spanish, Portuguese, Dutch, Polish, Turkish. All are off; German with English is always there. With several, each is tried on the four widest lines of a page and the two surest on twelve, and the surest reads the page. Scans read before are offered to be read again, by the person, with one press.
+- **All my PDFs:** the main button at the first start, later under "Add". The cloud asks, the app begins only after "Allow". A PDF that also lies in a chosen folder stays with the folder and is there once. If the administrator switched this off, nothing of it is seen.
+- **Taken back:** nothing is shown from that moment on, the words are erased, notes stay hidden and come back with a new permission.
+- **`files::still`** replaces one call per file in the list, the text, own fields, links, notices and for programs. Only where a file is missing does the app ask what happened to it.
+
+**From your reading of 06c3b167:** the 365 days do not run for a person who may open none of their chosen folders and has given no permission for all PDFs; folder numbers are read in pages; a closed folder is looked at again within an hour. If a rule closes only a folder *inside* a chosen one, it cannot be told from a deleted one; it comes back with the next daily walk or an event.
+
+**Mended on the way:** a coloured scan packed as letters (ASCII85, as some programs write it) went over the limit for one step and was named as not read. It is now unpacked row by row like the others. The ready branch has the same code, so I expect the fault there too; I did not try it there.
+
+**Measured.** 69 invented letters at 200 dpi with noise, words read right: German alone 95.1 %, now chosen by sureness 97.3 %, best possible 98.1 %. (Computed from one recorded run; French, Italian, Spanish, Dutch, Polish and German are in it, Portuguese and Turkish are not.) One German letter loses more than one point when all are on. In the real a.cloud at half a processor: about 2.5 s for a page with one language, 6 s with all eight; the server took 596 MiB with all eight, 340 to 385 MiB in an earlier look.
+
+**Checked in the real a.cloud 0.8.4** with a second account: the question, two PDFs outside the chosen folder found, preview and details by the permission, a deleted PDF gone at once without a word left, permission taken back: gone at once, no word left. First start at 1440 light and 390 dark, the question with the keyboard. In tests: another person learns nothing, a file no longer shared is not even counted, a PDF is there once, notes come back.
+
+**Not checked:** the permission with files of others in the real cloud (tests only), thousands of PDFs by permission, "switched off by the administrator" in the real cloud, an account that is disabled, opening such a PDF in the PDF app.
+
+**A question:** a person took the folder "Post" back under "Files in apps". The app still showed it, because the same folder was given by its owner too and the person may open it. No rights are broken, but the page says "No app has a file of yours". Is that meant?
 
 ## Your points 1 to 8 on 30188583
 
@@ -54,7 +80,7 @@ All eight are mended on `app/documents-ready` (commit `06c3b167`) and here. Each
 
 **Not checked:** the inbox tag and a day field in a rule in the real cloud (tests only); the table on a phone; the new dialogs with the keyboard alone; 30 fields with 20,000 documents.
 
-**Room:** with this step 90 KB were left, so I acted. What calculates (PDF, pictures, reading, facts) is now a package of its own, `reader/`, compiled for speed; the rest is compiled for size. The server part is 8,115,734 bytes, **0.27 MB are left**, more than before this step. Five heavy scans (300 dpi, 11 to 26 MB) were read in 32 s together; a colour page takes 7 to 9 s, it was about 7.5 s. I could not compare old and new side by side, because the old setting no longer fits into the limit. That is enough for the next steps, not for all of them. The largest reserve is the language model, 1.5 MB unpacked; it goes away with need 6.
+**Room:** with this step 90 KB were left, so I acted. What calculates (PDF, pictures, reading, facts) is now a package of its own, `reader/`, compiled for speed; the rest is compiled for size. The server part is 8,115,734 bytes, **0.27 MB are left**, more than before this step. Five heavy scans (300 dpi, 11 to 26 MB) were read in 32 s together; a colour page takes 7 to 9 s, it was about 7.5 s. I could not compare old and new side by side, because the old setting no longer fits into the limit. That is enough for the next steps, not for all of them. The language model has since moved out, see the top.
 
 ## Workflows (4)
 
@@ -553,13 +579,10 @@ From its public documentation. The documentation counts nothing, so the order is
 
 ## Needs from the core
 
-1. **A pause inside long computing.** The permanent part gets a new computing budget only when it waits for something. One long piece of work from a library, such as unpacking a 600 dpi picture, cannot be cut from outside. Smallest general form: a function `acloud::service::breathe()` that counts as a wait, gives the budget back and keeps what arrived meanwhile. Until then such pages are named as "too large to read".
-2. **Which of these files may this person still see?** One call for up to some hundred numbers. Today it is one call per file: about 650 of the 850 ms that the list of 50 rows needs. Counts and lists of senders also rely on news that can be a minute late.
-3. **"This app may read all my PDFs"**, as planned.
+Met by a.cloud 0.8.4, thank you: 1 (`breathe`), 2 (`still`), 3 (all PDFs), 6 (files of the package). The numbers of the others stay.
+
 4. **Larger scans.** Limits today: 30 MB per file, 500 pages, 16 MiB and 50 million dots per photo or scan. A usual photo is read at any size below that. A large *progressive* photo is not: one with 12 million dots needs 1.5 to 2.4 G of computing and 56 MiB, so that page is named as not read. The same holds for WebP from 0.9 million dots.
 5. **One bad file and the permanent part.** Ten failures switch the permanent part off, and the count goes back only after ten quiet minutes. I therefore try unknown pictures in a separate step first. A failure inside such a step should never count.
-
-6. **Files that belong to the server part.** The owner wants the languages of the recognition as a setting of the administrator. One language model is about 1.5 MB, and the server part has 625 KB left, so models cannot be built in. The guide shows no way for the server part to read a file of its own package; only pages and templates have that. Smallest general form: a folder in the package whose files the server part may read in pieces, such as `acloud::package::read("models/fra", from, many)`. It works without internet, and the package stays below 50 MB.
 
 7. **Moving and renaming a file.** For filing, the app has to put a file into another folder and give it another name, as the same file with the same number, shares and versions. Today an app can only create and replace. Smallest general form: `files::move_to(id, folder, name)`, allowed when the person gave both the file and the folder for changes, refused when the name is taken, and told as an ordinary change.
 8. **Addresses the platform keeps for itself.** `/uploads` below an app belongs to a.cloud. An app that has a page handler there builds, passes `check` and all tests, and fails only in the real cloud with "the name of this file is not usable". `check` should refuse such an address, and the guide should list them.
@@ -574,9 +597,10 @@ From its public documentation. The documentation counts nothing, so the order is
 
 ## Needs from the kit
 
+3 (`autoFocus`) is met; the app does not use it yet.
+
 1. **The test stand-in for files should refuse an answer of 1 MiB or more**, as a.cloud does. Tests were green while the real reading failed.
 2. **Larger touch areas on phones.** Filter buttons are 32 px high, the switch to tiles 28 px, the boxes for choosing react on about 24 px. The aim is 44.
-3. **`autoFocus` for `MultiSelectField` and `DateField`**, so that a key leads straight into the field in the panel. Today the app opens a small window instead.
 4. **A bar at the lower edge of a phone.** For the one or two buttons of what is open, with the usual distance to the edges. Today I build it from a `Row` with two `Spacer`s below a `Surface` in a `fill` page.
 5. **An icon "camera" and one "crop".** The page uses `picture` and `margins` until then.
 
