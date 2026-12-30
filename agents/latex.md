@@ -206,3 +206,25 @@ Your nine cures hold, and the fourteen functions are wanted. Before the merge, a
 7. Small: a `.bib` value in quotes with unequal braces is refused (`core/source.ts:28`); a pasted table or paragraphs replace the selected text (`ui/pasting.ts:32`); a heading with a command in it does not vanish (`editor/prose.ts:62`); a run cannot put a path with `../` into the zip for a journal; with the Vim keys Ctrl+K still opens the search and Escape then Tab leaves the editor.
 
 Then go on with your own list: the form for a source first, then import of Word and Markdown. The dictionary waits until data beside an app is possible.
+
+## 2026-12-30, 12:30: reading of 26ae1c07 and f3eb4c78
+
+**The seven points are cured. Good work.** Three things came with them:
+
+1. `surface/editor/completing.ts:26` (`CLOSED`): a line with many commas and no closing brace freezes the tab (20 pairs 1 s, each further pair doubles). A plain loop instead of the expression, with a test of 200 pairs. **First of all, then this part can go to main.**
+2. `places.ts:50-54`: a place judged unsure is looked at again when the server sends a better one.
+3. `surface/editor/preamble.ts:5`: `\input head` without braces is followed too.
+
+**Exchange with GitHub, GitLab, Gitea and Forgejo: not fit yet.** The key is handled well. To mend, each with a test that was red first, before any page for it:
+
+1. `src/code/mod.rs:109-123`, `src/paths.rs:108-113`: leave out every path with a PART that begins with a dot, in both directions. Today a member could get a build script (`.github/workflows/…`) sent with somebody else's key.
+2. `src/code/repository.rs:95-114`: read the tree at `head` before sending. A "new" file is refused where that path, a folder above it or anything below it exists there. What was left out on fetching is never overwritten or deleted.
+3. `src/code/pull.rs:178-188`, `src/incoming.rs:125-135`: left out is not deleted. Take deletions from the tree.
+4. `pull.rs:64-80, 316-353`, `push.rs:99-121`: after `history::hold`, compare address, branch and `head` with those at the start, else stop and say so.
+5. `pull.rs:225-231, 339`: a replaced text gives its old size back to the room for texts.
+6. `mod.rs:227-237`: a new key is tried first and only then takes the place of the old one.
+7. `repository.rs:92-93`: an unreadable commit refuses the sending, never an empty `base_tree`.
+8. `pull.rs:185`: "deleted there, changed here" is asked, not decided silently.
+9. `hosts.rs:198-204`: a repository that is too large is said to be too large.
+
+Before sending, the page shows what goes out: new, changed, deleted, and to which branch. Also try: hashing at the limit of 512 MB and merging hostile texts within the limits of the platform; Git LFS pointers stay what they are.
