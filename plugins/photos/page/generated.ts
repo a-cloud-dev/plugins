@@ -36,7 +36,7 @@ export type AlbumRow = { id: number; name: string; owner: string; mine: boolean;
 export type Known = { id: number; name: string }
 
 export type GetPath = '/' | `/albums/${string}` | `/albums/${string}/folders` | `/albums/${string}/shares` | '/archive' | '/favourites' | '/memories' | '/parties' | '/people' | '/people/everybody' | `/people/${string}` | `/photos/${string}`
-export type PostPath = '/albums' | `/albums/${string}/leave` | `/albums/${string}/pictures` | `/albums/${string}/shares` | `/albums/${string}/without` | '/favourite' | '/folders' | '/hide' | '/named' | '/people/knowledge' | '/people/off' | '/people/on' | '/people/same' | `/people/${string}/hide` | `/people/${string}/join` | `/people/${string}/name` | `/people/${string}/without` | '/range' | '/sight'
+export type PostPath = '/albums' | `/albums/${string}/leave` | `/albums/${string}/pictures` | `/albums/${string}/shares` | `/albums/${string}/without` | '/favourite' | '/folders' | '/hide' | '/named' | '/people/knowledge' | '/people/off' | '/people/on' | '/people/same' | `/people/${string}/hide` | `/people/${string}/join` | `/people/${string}/name` | `/people/${string}/without` | `/photos/${string}/preview` | '/range' | '/sight'
 export type PutPath = `/albums/${string}`
 export type DeletePath = `/albums/${string}` | `/albums/${string}/shares/${string}` | `/folders/${string}`
 

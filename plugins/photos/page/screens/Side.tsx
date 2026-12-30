@@ -56,7 +56,7 @@ export function Side({ lens, faces, canAdd, sources, albums, album, picking, onP
         onConfirm={() => void (leaving && leave(Number(leaving.id)))}
         onClose={() => setLeaving(null)}
       />
-      <FilePicker key={picked} label={t('folder.add')} kind="folder" open={picking} onClose={() => onPick(false)} onChoose={({ id }) => add(String(id))} />
+      <FilePicker key={picked} label={t('folder.add')} kind="folder" write="needed" open={picking} onClose={() => onPick(false)} onChoose={({ id }) => add(String(id))} />
     </>
   )
 }

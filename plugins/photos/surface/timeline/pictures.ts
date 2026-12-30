@@ -12,17 +12,18 @@ export function glanceOf({ glance }: Cell): string | undefined {
 export type Pictures = {
   address: (cell: Cell) => string | undefined
   want: (cells: readonly Cell[]) => void
+  put: (cell: Cell, picture: Blob) => void
 }
 
-export function picturing(surface: Area, onLoad: (cell: Cell) => void): Pictures {
+export function picturing(surface: Area, onLoad: (cell: Cell) => void, onMissing: (cell: Cell) => void): Pictures {
   const kept = new Map<string, string>()
   const failed = new Set<string>()
   const loading = new Set<string>()
   let wanted: Cell[] = []
   let busy = 0
 
-  const keep = (key: string, bytes: ArrayBuffer) => {
-    kept.set(key, URL.createObjectURL(new Blob([bytes], { type: 'image/webp' })))
+  const keep = (key: string, picture: Blob) => {
+    kept.set(key, URL.createObjectURL(picture))
     for (const [old, address] of kept) {
       if (kept.size <= MOST_KEPT) return
       kept.delete(old)
@@ -34,9 +35,10 @@ export function picturing(surface: Area, onLoad: (cell: Cell) => void): Pictures
     busy += 1
     loading.add(keyOf(cell))
     try {
-      keep(keyOf(cell), await surface.read(String(cell.id)))
+      keep(keyOf(cell), new Blob([await surface.read(String(cell.id))], { type: 'image/webp' }))
     } catch {
       failed.add(keyOf(cell))
+      onMissing(cell)
     } finally {
       busy -= 1
       loading.delete(keyOf(cell))
@@ -54,6 +56,10 @@ export function picturing(surface: Area, onLoad: (cell: Cell) => void): Pictures
   }
 
   return {
+    put: (cell, picture) => {
+      keep(keyOf(cell), picture)
+      onLoad(cell)
+    },
     address: (cell) => {
       const key = keyOf(cell)
       const found = kept.get(key)

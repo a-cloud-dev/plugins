@@ -18,6 +18,7 @@ mod movie;
 mod open;
 mod parts;
 mod people;
+mod previews;
 mod reading;
 mod rights;
 mod shelf;
@@ -49,7 +50,7 @@ mod screens {
 
     use crate::sight::{self, InSight};
     use crate::timeline::{self, Lens};
-    use crate::{WORK, marks, parts, sources};
+    use crate::{WORK, marks, parts, previews, sources};
 
     #[data]
     struct Folder {
@@ -109,6 +110,14 @@ mod screens {
     #[get("/photos/{id}", read_only)]
     fn photo(id: i64) -> Result<Answer> {
         data(&marks::details(id)?)
+    }
+
+    #[post("/photos/{id}/preview")]
+    fn preview(id: i64) -> Result<Answer> {
+        for picture in acloud::pages::files().iter().take(1) {
+            previews::take(id, picture)?;
+        }
+        Ok(done())
     }
 
     #[post("/sight")]

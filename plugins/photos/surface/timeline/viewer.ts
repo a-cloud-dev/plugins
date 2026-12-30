@@ -25,6 +25,7 @@ type Wiring = {
   words: () => Words
   onWant: (index: number) => void
   onClose: (index: number) => void
+  onFilm: (cell: Cell, video: HTMLVideoElement) => void
 }
 
 function button(name: IconName, label: string, act: () => void): HTMLButtonElement {
@@ -75,6 +76,13 @@ export function viewerOf(wiring: Wiring): Viewer {
       stage.replaceChildren(picture, make('p', 'only-small', words().onlySmall))
       return
     }
+    const preview = wiring.pictures().address(now)
+    if (preview !== undefined && !isVideo(now)) {
+      const picture = make('img', 'whole')
+      Object.assign(picture, { alt: now.name, draggable: false, src: preview })
+      stage.replaceChildren(picture, make('p', 'only-small', words().onlySmall))
+      return
+    }
     const box = make('div', 'cannot', make('strong', '', words().cannot), make('p', '', words().cannotHint))
     stage.querySelector('.whole, .cannot')?.remove()
     stage.append(box)
@@ -90,8 +98,10 @@ export function viewerOf(wiring: Wiring): Viewer {
       const address = await whole.get(now)
       if (cell()?.id !== now.id) return
       const element = isVideo(now) ? make('video', 'whole') : make('img', 'whole')
-      if (element instanceof HTMLVideoElement) Object.assign(element, { controls: true, playsInline: true })
-      else Object.assign(element, { alt: now.name, draggable: false })
+      if (element instanceof HTMLVideoElement) {
+        Object.assign(element, { controls: true, playsInline: true })
+        if (small === undefined) wiring.onFilm(now, element)
+      } else Object.assign(element, { alt: now.name, draggable: false })
       element.addEventListener('error', () => void cannot(now))
       element.addEventListener(isVideo(now) ? 'loadedmetadata' : 'load', () => first.remove())
       element.src = address

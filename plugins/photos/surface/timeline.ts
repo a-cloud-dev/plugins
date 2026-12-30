@@ -5,6 +5,7 @@ import { choosing, type Chosen } from './timeline/chosen.ts'
 import { dating, type Dates } from './timeline/dates.ts'
 import { gridOf, type Range } from './timeline/grid.ts'
 import { aheadOf, aroundSight, calmly, holding, isShort, type Asked } from './timeline/held.ts'
+import { makingOf } from './timeline/making.ts'
 import { picturing, type Pictures } from './timeline/pictures.ts'
 import { savingOf } from './timeline/saving.ts'
 import { make, type Area, type Shown } from './timeline/types.ts'
@@ -32,12 +33,13 @@ export default function draw(surface: Area): void {
     if (index === undefined) return []
     return [index, index + 1, index - 1].map((at) => held.at(at)).filter((cell) => cell !== undefined).map(({ id }) => id)
   }
-  const ask = calmly(PAUSE_MS, ({ start, most }) => surface.send('sight', { start, most, lens: surface.data.lens, whole: [...new Set([...near(), ...saving.wanted()])].slice(0, 100) }))
+  const ask = calmly(PAUSE_MS, ({ start, most }) => surface.send('sight', { start, most, lens: surface.data.lens, whole: [...new Set([...near(), ...saving.wanted(), ...making.wanted()])].slice(0, 100) }))
 
   const pictures: Pictures = picturing(surface, () => {
     grid.draw()
     viewer.refresh()
-  })
+  }, (cell) => making.need(cell))
+  const making = makingOf(surface, (cell, picture) => pictures.put(cell, picture), () => ask(asked))
   const onSight = (sight: Range, near: Range) => {
     months.follow()
     pictures.want([...cellsOf(sight.from, sight.to), ...cellsOf(near.from, near.to)])
@@ -70,6 +72,7 @@ export default function draw(surface: Area): void {
       ask(asked)
     },
     onClose: (index) => grid.focus(index),
+    onFilm: (cell, video) => making.film(cell, video),
   })
   const addRange = (from: number, to: number) => {
     surface.send('range', { from, to, lens: surface.data.lens })
@@ -108,6 +111,7 @@ export default function draw(surface: Area): void {
     grid.draw()
     viewer.arrived()
     saving.arrived()
+    making.arrived()
   })
   surface.onTheme(({ locale }) => {
     dates = dating(locale)

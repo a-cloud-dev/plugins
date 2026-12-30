@@ -1,6 +1,6 @@
 import { useCall, useState, useT, useVisit, type Json, type SurfaceHandle } from '@a-cloud/ui'
 import { get, post, type Lens } from './generated.ts'
-import { idsOf, pictureOf, sightOf, spanOf, type Picture } from './picture.ts'
+import { fieldsOf, idsOf, pictureOf, sightOf, spanOf, type Picture } from './picture.ts'
 
 type Told = { key: number; message: string; undo?: () => void }
 export type Tell = (message: string, undo?: () => void) => void
@@ -79,6 +79,10 @@ export function useActs(place: Place) {
     details: (data) => void show(idsOf(data)),
     opened: () => setOpened(true),
     closed: () => setOpened(false),
+    preview: (data) => {
+      const { id, file } = fieldsOf(data)
+      void visit('post', post(`/photos/${Number(id)}/preview`), {}, { background: true, files: [String(file)] })
+    },
     failed: () => tell(t('failed')),
   }
   return { acts, picture, close: () => setPicture(null), isOpened, gathered, gather }
