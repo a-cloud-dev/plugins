@@ -101,3 +101,24 @@ fn one_click_on_a_conversation_teaches_its_words_once() {
     post.learn();
     assert_eq!(post.subjects("/"), ["Harbour festival programme"]);
 }
+
+#[test]
+fn own_answers_do_not_protect_the_words_of_spam() {
+    let lena = "lena@example.com";
+    let mut post = Post::start();
+    post.post("/send", crate::kit::letter("k1", lena, "Boat", "Hello"));
+    post.deliver_all();
+    for sender in ["a", "b"] {
+        let address = format!("{sender}@example.net");
+        let id = post.arrive(&address, "Discount cheap watches", "Buy");
+        post.deed("spam", &[&id], "inbox", "");
+    }
+    let id = post.arrive(lena, "Cheap watches discount", "Look");
+    let mut answer = crate::kit::letter("k2", lena, "Re: Cheap watches discount", "No");
+    answer["quote"] = acloud::serde_json::json!({"message": id, "answers": id});
+    post.post("/send", answer);
+    post.deliver_all();
+    post.arrive("c@example.net", "Discount cheap watches", "Buy");
+    post.learn();
+    assert_eq!(post.subjects("/"), ["Cheap watches discount"]);
+}

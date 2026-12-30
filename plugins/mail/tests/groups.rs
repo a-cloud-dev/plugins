@@ -1,5 +1,7 @@
 use acloud::serde_json::json;
 
+use acloud::host::SettingValue;
+
 use super::kit::Post;
 
 #[test]
@@ -54,6 +56,30 @@ fn a_chosen_file_says_whether_only_strangers_get_it() {
         (json!(["lena@example.com", "2@example.org"]), false),
         (json!([]), false),
     ] {
+        let input = json!({"id": file, "people": people});
+        assert_eq!(post.ask("/files/chosen", input)["outside"], outside);
+    }
+}
+
+#[test]
+fn a_group_is_not_offered_while_its_people_can_get_no_address() {
+    let mut post = Post::start();
+    let mut people = post.app.stand_ins();
+    people.add_person("3", "Mia Lund");
+    people.add_group("7", "Rowing", &["1", "3"]);
+    drop(people);
+    let nothing = SettingValue::Text(String::new());
+    post.app.set_setting("domains", nothing);
+    assert_eq!(Post::told(post.get("/suggest?text=row")), json!([]));
+}
+
+#[test]
+fn a_file_is_chosen_whatever_the_number_of_people() {
+    let mut post = Post::start();
+    let file = post.app.stand_ins().add_file(None, "plan.txt", b"May");
+    post.app.stand_ins().give_file("1", &file, false);
+    for (count, outside) in [(100, true), (101, false)] {
+        let people: Vec<String> = (0..count).map(|at| format!("p{at}@example.com")).collect();
         let input = json!({"id": file, "people": people});
         assert_eq!(post.ask("/files/chosen", input)["outside"], outside);
     }

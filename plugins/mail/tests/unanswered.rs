@@ -79,3 +79,49 @@ fn the_days_count_from_the_time_a_mail_left() {
     days_pass(&mut post, 4);
     assert_eq!(open(&mut post), ["Boat"]);
 }
+
+#[test]
+fn a_very_long_conversation_hides_neither_the_question_nor_its_answer() {
+    let mut post = Post::start();
+    write(&mut post, "Boat", "Is nine fine?");
+    days_pass(&mut post, 4);
+    let grow = || {
+        for _ in 0..10 {
+            let sql = "INSERT INTO letter (person, talk, blob, size, arrived_at, subject, topic, \
+                       sender, address, recipients, copies, files, preview, shape) \
+                       SELECT person, talk, blob, size, arrived_at - interval '1 day', subject, \
+                       topic, sender, address, recipients, copies, files, preview, shape \
+                       FROM letter WHERE subject = 'Boat'";
+            statement(sql).execute()?;
+        }
+        let sql = "INSERT INTO slot (folder, uid, letter, seq, seen, answered, flagged, deleted, \
+                   draft, keywords, since) SELECT s.folder, 1000 + l.id, l.id, 1000 + l.id, true, \
+                   false, false, false, false, '[]'::jsonb, s.since FROM letter l \
+                   JOIN letter f ON f.talk = l.talk AND f.id < l.id JOIN slot s ON s.letter = f.id \
+                   WHERE l.subject = 'Boat'";
+        statement(sql).execute()
+    };
+    assert!(post.app.run(grow).unwrap() > 1000);
+    assert_eq!(open(&mut post), ["Boat"]);
+    let message = post.page("/")["unanswered"][0]["message"].clone();
+    post.arrive("lena@example.com", "Re: Boat", "Yes");
+    assert_eq!(open(&mut post), Vec::<String>::new());
+    let gone = "DELETE FROM slot USING letter l WHERE l.id = letter AND l.subject = 'Re: Boat'";
+    post.app.run(|| statement(gone).execute()).unwrap();
+    assert_eq!(open(&mut post), ["Boat"]);
+    post.post("/unanswered", json!({"message": message}));
+    assert_eq!(open(&mut post), Vec::<String>::new());
+}
+
+#[test]
+fn a_question_to_hidden_receivers_only_is_not_reminded_of() {
+    let mut post = Post::start();
+    let mut hidden = letter("k", "lena@example.com", "Boat", "Is nine fine?");
+    hidden["bcc"] = hidden["to"].take();
+    hidden["to"] = json!([]);
+    post.ask("/send", hidden);
+    post.deliver_all();
+    write(&mut post, "Oars", "Who has them?");
+    days_pass(&mut post, 4);
+    assert_eq!(open(&mut post), ["Oars"]);
+}
