@@ -127,8 +127,8 @@ fn a_shared_book_stays_with_the_others_and_shows_nobody_what_was_private() {
     assert_eq!(kit.names("/"), ["Ida Lund"]);
     assert_eq!(kit.ada().names("/"), ["Ida Lund"]);
     assert_eq!(role_of(&mut kit, &book), "manage");
-    assert_eq!(kept(&mut kit), 1, "what is private is deleted");
-    assert_eq!(traces(&mut kit), 0);
+    assert_eq!(kept(&mut kit), 2, "what is private is kept");
+    assert_eq!(kit.app.stand_ins().left()[0].kind, "private_side");
 }
 
 fn role_of(kit: &mut Kit, book: &str) -> String {
@@ -172,27 +172,20 @@ fn a_book_a_group_manages_outlives_everyone_who_took_it_over() {
 }
 
 #[test]
-fn a_book_nobody_else_has_goes_when_nobody_was_chosen() {
+fn a_book_nobody_else_has_is_kept_when_nobody_was_chosen_until_an_administrator_deletes_it() {
     let mut kit = Kit::start();
-    bens(&mut kit);
+    let book = bens(&mut kit);
     leave(&mut kit, GivenTo::Nobody);
-    let left = kit
-        .app
-        .run(|| statement("SELECT count(*) FROM card").one::<(i64,)>());
-    assert_eq!(left.unwrap(), Some((0,)));
-}
-
-fn traces(kit: &mut Kit) -> i64 {
-    let count = || {
-        statement(
-            "SELECT (SELECT count(*) FROM change WHERE scope < 0)
-               + (SELECT count(*) FROM tally WHERE scope < 0)
-               + (SELECT count(*) FROM private_side s JOIN address_book b ON b.id = s.book
-                  WHERE b.owner = '')",
-        )
-        .one::<(i64,)>()
-    };
-    kit.app.run(count).unwrap().unwrap().0
+    assert_eq!(kept(&mut kit), 2);
+    let left = kit.app.stand_ins().left();
+    assert_eq!(left.len(), 1, "{left:?}");
+    assert_eq!(
+        (left[0].kind.as_str(), &left[0].id),
+        ("address_book", &book)
+    );
+    assert!(kit.ada().names("/").is_empty());
+    kit.app.delete_left("address_book", &book).unwrap();
+    assert_eq!(kept(&mut kit), 0);
 }
 
 fn kept(kit: &mut Kit) -> i64 {

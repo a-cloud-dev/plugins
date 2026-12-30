@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use acloud::db::statement;
 use acloud::prelude::*;
+use acloud::serde_json;
 use acloud::shell::AgendaEntry;
 
 use crate::books::Books;
@@ -11,7 +12,8 @@ use crate::text::id_list;
 
 const MOST_DAYS: i64 = 800;
 const A_YEAR: i64 = 364;
-const AT_ONCE: usize = 1_000;
+const AT_ONCE: usize = 500;
+const MOST_BYTES: usize = 480 * 1024;
 const EARLIEST_MIDNIGHT: Duration = Duration::from_secs(13 * 3600);
 
 #[acloud::data]
@@ -22,6 +24,17 @@ pub struct Birthday {
     pub name: String,
     pub date: String,
     pub age: Option<i64>,
+}
+
+pub struct Page {
+    pub found: Vec<Birthday>,
+    pub next: Option<i64>,
+}
+
+impl Birthday {
+    fn weight(&self) -> Result<usize> {
+        Ok(serde_json::to_string(self)?.len() + 1)
+    }
 }
 
 type Row = (Id, i64, String, String, i32, Option<i32>);
@@ -49,7 +62,7 @@ fn portion(books: &Books, (from, to): (Date, Date), after: i64) -> Result<Vec<Ro
         .rows()
 }
 
-fn add(found: &mut Vec<Birthday>, books: &Books, row: Row, (from, to): (Date, Date)) -> Result<()> {
+fn of(books: &Books, row: Row, (from, to): (Date, Date)) -> Result<Vec<Birthday>> {
     let (contact, scope, uid, name, day, year) = row;
     let yearly = Yearly {
         year: year.map(i64::from),
@@ -57,34 +70,57 @@ fn add(found: &mut Vec<Birthday>, books: &Books, row: Row, (from, to): (Date, Da
         day: u32::try_from(day % 100)?,
     };
     let book = &books.by_scope(scope)?.held.id;
-    found.extend(yearly.within(from, to).map(|(date, age)| Birthday {
+    let days = yearly.within(from, to).map(|(date, age)| Birthday {
         contact,
         book: book.clone(),
         uid: uid.clone(),
         name: name.clone(),
         date: date.to_string(),
         age: age.filter(|age| *age > 0),
-    }));
-    Ok(())
+    });
+    Ok(days.collect())
 }
 
-pub fn between(books: &Books, from: Date, to: Date) -> Result<Vec<Birthday>> {
+fn sort(found: &mut [Birthday]) {
+    found.sort_by(|a, b| (&a.date, &a.name).cmp(&(&b.date, &b.name)));
+}
+
+pub fn page(books: &Books, (from, to): (Date, Date), after: i64) -> Result<Page> {
     if to < from || to.number() - from.number() > MOST_DAYS {
         return Err(Error::invalid("use a range of at most 800 days"));
     }
-    let mut found = Vec::new();
-    let mut after = Some(0);
-    while let Some(place) = after {
+    let (mut found, mut bytes, mut next) = (Vec::new(), 0, Some(after));
+    'portions: while let Some(place) = next {
         let rows = portion(books, (from, to), place)?;
-        after = rows
-            .last()
-            .filter(|_| rows.len() == AT_ONCE)
-            .map(|row| row.0.get());
+        let is_last = rows.len() < AT_ONCE;
         for row in rows {
-            add(&mut found, books, row, (from, to))?;
+            let id = row.0.get();
+            let days = of(books, row, (from, to))?;
+            for day in &days {
+                bytes += day.weight()?;
+            }
+            if bytes > MOST_BYTES && !found.is_empty() {
+                break 'portions;
+            }
+            found.extend(days);
+            next = Some(id);
+        }
+        if is_last {
+            next = None;
         }
     }
-    found.sort_by(|a, b| (&a.date, &a.name).cmp(&(&b.date, &b.name)));
+    sort(&mut found);
+    Ok(Page { found, next })
+}
+
+fn between(books: &Books, from: Date, to: Date) -> Result<Vec<Birthday>> {
+    let (mut found, mut next) = (Vec::new(), Some(0));
+    while let Some(after) = next {
+        let page = page(books, (from, to), after)?;
+        found.extend(page.found);
+        next = page.next;
+    }
+    sort(&mut found);
     Ok(found)
 }
 

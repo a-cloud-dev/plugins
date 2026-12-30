@@ -247,6 +247,7 @@ pub struct Gone {
     pub uri: String,
     pub uid: String,
     pub card: Option<Id>,
+    pub private: bool,
     pub turn: i64,
     #[index]
     pub at: Timestamp,

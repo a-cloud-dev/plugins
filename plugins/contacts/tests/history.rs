@@ -150,3 +150,17 @@ fn undo_of_a_deletion_leaves_out_what_came_back_and_was_deleted_again() {
     );
     assert!(kit.names("/").is_empty());
 }
+
+#[test]
+fn undo_of_a_move_does_not_bring_back_what_was_deleted_in_the_new_book() {
+    let mut kit = Kit::start();
+    let id = kit.create(json!({"name": "Ida Lund"}));
+    kit.post("/books", json!({"name": "Harbour"}));
+    let books = kit.props("/books")["frame"]["books"].clone();
+    kit.post("/move", json!({"ids": [id], "book": books[1]["id"]}));
+    let step = kit.props("/")["frame"]["undo"]["step"].clone();
+    kit.post("/delete", json!({"ids": [id]}));
+    let done = value(kit.post("/undo", json!({"step": step})));
+    assert_eq!(done["restored"], 0);
+    assert!(kit.names("/").is_empty());
+}

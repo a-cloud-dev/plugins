@@ -128,6 +128,7 @@ export const tools: Record<string, string> = {
   'import.failed.one': '1 Eintrag wurde nicht importiert',
   'import.entry': 'Eintrag {n}',
   'import.why.unreadable': 'Der Eintrag ist beschädigt.',
+  'import.why.private': 'Privat, und dieses Adressbuch gehört niemandem.',
   'import.why.nameless': 'Kein Name, keine E-Mail und keine Telefonnummer.',
   'import.why.group': 'Das ist eine Gruppe und keine Person.',
   'import.why.empty': 'Der Eintrag ist leer.',

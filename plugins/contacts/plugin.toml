@@ -13,6 +13,10 @@ name = { en = "Finding the contacts by the address of the server", de = "Finden 
 redirect = "/remote.php/dav/"
 
 [notifications.received]
+en = "Address books of a removed person are yours now."
+de = "Die Adressbücher einer entfernten Person gehören jetzt dir."
+
+[notifications.received_private]
 en = "Address books of a removed person are yours now, also their private contacts."
 de = "Die Adressbücher einer entfernten Person gehören jetzt dir, auch private Kontakte."
 

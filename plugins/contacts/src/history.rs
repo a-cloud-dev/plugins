@@ -114,7 +114,10 @@ fn past(ids: &[Id]) -> Result<Vec<Past>> {
     for some in ids.chunks(20) {
         let rows: Vec<PastRow> = statement(
             "SELECT id, scope, uid, kind, before, photo, etag,
-               EXISTS (SELECT 1 FROM change n WHERE n.scope IN (h.scope, -h.scope)
+               EXISTS (SELECT 1 FROM change n WHERE n.scope = ANY(ARRAY(
+                   SELECT unnest(ARRAY[s.scope, -s.scope]) FROM change s
+                   WHERE s.id = h.id
+                     OR (s.step = h.step AND s.step <> '' AND s.uid = h.uid AND s.kind = 'created')))
                  AND n.uid = h.uid AND n.id > h.id AND n.kind = 'removed' AND n.step <> h.step)
              FROM change h
              WHERE id = ANY(cast(cast($1 AS text) AS bigint[])) ORDER BY id",

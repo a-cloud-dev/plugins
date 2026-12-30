@@ -210,6 +210,11 @@ fn store(
         now: work.now,
     };
     let new = record::read(place, sent.node, sent.data)?;
+    if new.private && !shelf.takes_private() {
+        return Err(Fault::Denied(
+            "This address book belongs to nobody, so it takes no private contacts",
+        ));
+    }
     let kept = Kept {
         etag: new.etag.clone(),
         is_new: old.is_none(),

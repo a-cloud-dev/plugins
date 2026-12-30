@@ -215,6 +215,9 @@ fn portion(books: &Books, piece: &Piece, book: &Book, state: &Import) -> Result<
             Ok((uid, _)) if known.contains_key(&uid) || !seen.insert(uid.clone()) => {
                 out.skipped += 1;
             }
+            Ok((_, node)) if vcard::is_private(&node) && !book.held.takes_private() => {
+                out.failed.push(format!("{}:private", at + 1));
+            }
             Ok((uid, node)) => {
                 let data = labeled(node, &state.label)?.render();
                 out.bytes += data.len();

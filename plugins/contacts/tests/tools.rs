@@ -1,16 +1,20 @@
 use crate::kit::{Kit, card};
+use acloud::db::statement;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
 fn import(kit: &mut Kit, name: &str, text: &str, label: &str) -> Value {
+    import_with(kit, name, text, json!({"label": label}))
+}
+
+fn import_with(kit: &mut Kit, name: &str, text: &str, way: Value) -> Value {
     kit.app
         .stand_ins()
         .attach(name, "text/plain", text.as_bytes());
     let Answer::Redirect(path) = kit.post("/import", json!({})) else {
         panic!("not taken")
     };
-    let way = json!({"label": label});
     assert_eq!(kit.post(&path, way), Answer::Done);
     for _ in 0..40 {
         let report = kit.props(&path)["report"].clone();
@@ -112,6 +116,20 @@ fn a_long_import_goes_on_in_steps_and_can_be_undone() {
     assert_eq!(kit.props("/")["found"]["total"], 450);
     kit.post("/undo", json!({"step": report["step"]}));
     assert_eq!(kit.props("/")["found"]["total"], 0);
+}
+
+#[test]
+fn an_import_says_which_private_contacts_a_book_without_an_owner_refuses() {
+    let mut kit = Kit::start();
+    let book = kit.book();
+    let wait = || statement("UPDATE address_book SET owner = ''").execute();
+    kit.app.run(wait).unwrap();
+    let open = card("a", "Ida Lund", "");
+    let text = open + &card("b", "Tom Hush", "CLASS:PRIVATE");
+    let way = json!({"label": "", "book": book});
+    let report = import_with(&mut kit, "people.vcf", &text, way);
+    assert_eq!(report["created"], 1);
+    assert_eq!(report["failed"], json!(["2:private"]));
 }
 
 #[test]

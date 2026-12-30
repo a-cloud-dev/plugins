@@ -195,3 +195,49 @@ fn every_birthday_of_a_large_book_is_told_in_order() {
     assert!(days.is_sorted());
     assert_eq!(told(&mut kit, "2026-02-28", "2026-02-28").len(), 1);
 }
+
+#[test]
+fn birthdays_come_in_pages_that_fit_and_none_is_missing_or_told_twice() {
+    const MOST: usize = 512 * 1024;
+    let mut kit = crowd();
+    let long = || {
+        statement("UPDATE card SET birthday = 101, name = uid || $1")
+            .bind("x".repeat(450))
+            .execute()
+    };
+    kit.app.run(long).expect("long names");
+    let (from, to) = ("2026-01-01", "2026-01-02");
+    let first = || contacts::api::api::birthdays(from.to_owned(), to.to_owned());
+    let first = kit.app.run(first).expect("birthdays");
+    assert!(first.iter().map(|one| one.name.len()).sum::<usize>() < MOST);
+    let (mut uids, mut next, mut pages) = (Vec::new(), None, 0);
+    loop {
+        let asked = next.take();
+        let page = || contacts::api::api::birthdays_from(from.to_owned(), to.to_owned(), asked);
+        let page = kit.app.run(page).expect("a page");
+        assert!(
+            page.birthdays
+                .iter()
+                .map(|one| one.name.len())
+                .sum::<usize>()
+                < MOST
+        );
+        uids.extend(page.birthdays.into_iter().map(|one| one.uid));
+        pages += 1;
+        next = page.next;
+        if next.is_none() {
+            break;
+        }
+    }
+    assert!(pages > 1, "{pages}");
+    assert_eq!(
+        uids[..first.len()],
+        first.iter().map(|one| one.uid.clone()).collect::<Vec<_>>()
+    );
+    uids.sort();
+    uids.dedup();
+    assert_eq!(uids.len(), PEOPLE);
+    let odd =
+        || contacts::api::api::birthdays_from(from.to_owned(), to.to_owned(), Some("x".to_owned()));
+    assert!(kit.app.run(odd).is_err());
+}

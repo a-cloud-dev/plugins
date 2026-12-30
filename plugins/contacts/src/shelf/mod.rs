@@ -18,7 +18,8 @@ mod work;
 mod write;
 
 pub use heirs::{
-    discard, forget_private, free, give, is_empty, left_by, part_off, said_of, without_side,
+    discard, free, give, has_private, is_empty, is_still_of, left_by, part_off, said_of,
+    without_side,
 };
 pub use rights::{Party, Right, grant, leave, revoke, shares};
 pub use round::{Head, Round, changes, holding, named};
@@ -206,6 +207,10 @@ impl Shelf {
             Right::Owner => vec![self.key.get(), -self.key.get()],
             _ => vec![self.key.get()],
         }
+    }
+
+    pub fn takes_private(&self) -> bool {
+        !self.owner.is_empty()
     }
 
     fn is_usual_of(&self, person: &str) -> bool {

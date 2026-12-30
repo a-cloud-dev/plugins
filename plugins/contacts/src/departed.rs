@@ -73,9 +73,13 @@ fn all_left<'a>(person: &str, things: &'a [Thing]) -> Result<Vec<Left<'a>>> {
     Ok(all.collect())
 }
 
-fn told(heir: &str, book: Id) -> Result<()> {
-    let about = Subject::new(BOOK, book);
-    Notification::new("received", about, "/books")
+fn told(heir: &str, given: &Given) -> Result<()> {
+    let kind = match given.has_private {
+        true => "received_private",
+        false => "received",
+    };
+    let about = Subject::new(BOOK, given.book);
+    Notification::new(kind, about, "/books")
         .key(format!("received-{heir}"))
         .send(&[heir.to_owned()])
         .map(drop)
@@ -104,38 +108,42 @@ fn remove(gone: &Farewell, left: &Left) -> Result<()> {
     if let Some(side) = left.side {
         is_done(gone.unregister(side))?;
     }
-    let is_nobodys = match left.held {
-        _ if left.is_shared() => false,
-        Some(held) => is_done(gone.unregister(held))?,
-        None => true,
-    };
+    let is_nobodys = left
+        .held
+        .map_or(Ok(true), |held| is_done(gone.unregister(held)))?;
     if is_nobodys {
         shelf::discard(left.book)?;
     } else {
-        shelf::forget_private(left.book)?;
+        shelf::without_side(left.book)?;
         shelf::free(left.book)?;
     }
     save()
 }
 
+fn let_side_go(gone: &Farewell, left: &Left) -> Result<()> {
+    let Some(side) = left.side else {
+        return shelf::without_side(left.book).map(drop);
+    };
+    if shelf::without_side(left.book)?.map(|id| id.to_string()) != Some(side.id.clone()) {
+        return Ok(());
+    }
+    save()?;
+    is_done(gone.unregister(side)).map(drop)
+}
+
 fn keep_private(gone: &Farewell, left: &Left) -> Result<()> {
     let apart = shelf::part_off(left.book)?;
     save()?;
-    if let Some(book) = apart {
-        let side = left.side;
-        return wait(
-            gone,
-            &Left {
-                book,
-                held: None,
-                side,
-            },
-        );
-    }
-    if let Some(side) = left.side {
-        is_done(gone.unregister(side))?;
-    }
-    shelf::without_side(left.book)
+    let Some(book) = apart else {
+        return let_side_go(gone, left);
+    };
+    let side = left.side;
+    let left = Left {
+        book,
+        held: None,
+        side,
+    };
+    wait(gone, &left)
 }
 
 fn wait(gone: &Farewell, left: &Left) -> Result<()> {
@@ -145,10 +153,7 @@ fn wait(gone: &Farewell, left: &Left) -> Result<()> {
         return save();
     }
     if left.held.is_some() {
-        if let Some(side) = left.side {
-            is_done(gone.unregister(side))?;
-        }
-        shelf::without_side(left.book)?;
+        let_side_go(gone, left)?;
     }
     let (name, size) = shelf::said_of(left.book)?;
     let Some(thing) = left.held.or(left.side) else {
@@ -161,21 +166,33 @@ fn wait(gone: &Farewell, left: &Left) -> Result<()> {
     is_waiting(gone.leave(thing, &name, size))
 }
 
+struct Given {
+    book: Id,
+    has_private: bool,
+}
+
 pub fn farewell(gone: &Farewell) -> Result<()> {
     let given_to = gone.given_to()?;
     let things = gone.things()?;
     let all = all_left(gone.person(), &things)?;
-    let mut given = None;
+    let mut given: Option<Given> = None;
     for left in &all {
+        if !shelf::is_still_of(left.book, gone.person())? {
+            save()?;
+            continue;
+        }
         if !left.is_shared() && shelf::is_empty(left.book)? {
             remove(gone, left)?;
             continue;
         }
         match &given_to {
             GivenTo::Person(heir) if hand_on(gone, left, heir)? => {
-                given = Some((heir.as_str(), left.book));
+                let had_private = given.is_some_and(|given| given.has_private);
+                given = Some(Given {
+                    book: left.book,
+                    has_private: had_private || shelf::has_private(left.book)?,
+                });
             }
-            GivenTo::Nobody => remove(gone, left)?,
             _ => wait(gone, left)?,
         }
     }
@@ -186,7 +203,10 @@ pub fn farewell(gone: &Farewell) -> Result<()> {
     }
     prefs::forget(gone.person())?;
     reached::forget(gone.person())?;
-    given.map_or(Ok(()), |(heir, book)| told(heir, book))
+    match (&given_to, given) {
+        (GivenTo::Person(heir), Some(given)) => told(heir, &given),
+        _ => Ok(()),
+    }
 }
 
 fn book_of(thing: &Decided) -> Result<Option<Id>> {

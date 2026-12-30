@@ -123,7 +123,18 @@ impl Work {
         events
     }
 
-    pub fn settle(self, step: &Step) -> Result<()> {
+    fn withdraw(&mut self) -> Result<()> {
+        let put = self.put.iter().filter(|one| one.new.private);
+        let put: Vec<Id> = put.filter_map(|one| one.card).collect();
+        for (card, book) in rows::open(&put)? {
+            let turn = self.next(book, 0)?;
+            self.renamed.push(Spot::gone(card, book, turn));
+        }
+        Ok(())
+    }
+
+    pub fn settle(mut self, step: &Step) -> Result<()> {
+        self.withdraw()?;
         let mut touched = self.touched();
         let old = texts::held(&touched)?.into_iter();
         let events = self.events(old.map(|held| (held.id, held)).collect());

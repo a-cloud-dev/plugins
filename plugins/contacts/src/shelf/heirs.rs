@@ -59,11 +59,30 @@ pub fn discard(book: Id) -> Result<()> {
     live::changed(subject(book))
 }
 
-pub fn without_side(book: Id) -> Result<()> {
-    statement("DELETE FROM private_side WHERE book = $1")
+pub fn without_side(book: Id) -> Result<Option<Id>> {
+    rows::lock(vec![book])?;
+    let side: Option<(Id,)> = statement("DELETE FROM private_side WHERE book = $1 RETURNING id")
         .bind(book)
-        .execute()
-        .map(drop)
+        .one()?;
+    Ok(side.map(|(id,)| id))
+}
+
+pub fn is_still_of(book: Id, person: &str) -> Result<bool> {
+    rows::lock(vec![book])?;
+    let row: Option<(bool,)> =
+        statement("SELECT owner IN ('', $2) FROM address_book WHERE id = $1")
+            .bind(book)
+            .bind(person.to_owned())
+            .one()?;
+    Ok(row.is_some_and(|(is_left,)| is_left))
+}
+
+pub fn has_private(book: Id) -> Result<bool> {
+    let row: Option<(bool,)> =
+        statement("SELECT EXISTS (SELECT 1 FROM card WHERE book = $1 AND private)")
+            .bind(book)
+            .one()?;
+    Ok(row.is_some_and(|(is_there,)| is_there))
 }
 
 fn count(book: Id) -> Result<()> {
@@ -107,18 +126,6 @@ pub fn part_off(book: Id) -> Result<Option<Id>> {
     count(book)?;
     count(apart)?;
     Ok(Some(apart))
-}
-
-pub fn forget_private(book: Id) -> Result<()> {
-    for text in [
-        "DELETE FROM card WHERE book = $1 AND private",
-        "DELETE FROM change WHERE scope = -cast($1 AS bigint)",
-        "DELETE FROM tally WHERE scope = -cast($1 AS bigint)",
-    ] {
-        statement(text).bind(book).execute()?;
-    }
-    without_side(book)?;
-    count(book)
 }
 
 fn free_name(name: &str, taken: &BTreeSet<String>) -> String {

@@ -37,11 +37,14 @@ macro_rules! since {
     () => {
         concat!(
             "SELECT * FROM ((",
-            cards!("AND turn > $2 AND turn <= $3 ORDER BY turn LIMIT $4"),
+            cards!("AND turn > $2 AND turn <= $3 AND (cast($6 AS boolean) OR NOT private)
+               ORDER BY turn LIMIT $4"),
             ") UNION ALL
              (SELECT NULL::bigint, g.uri, g.uid, '', false, 0::bigint, 0::bigint, g.turn FROM gone g
               WHERE g.book = $1 AND g.turn > $5 AND g.turn <= $3
-                AND NOT EXISTS (SELECT 1 FROM card s WHERE s.book = g.book AND s.uri = g.uri)
+                AND (cast($6 AS boolean) OR NOT g.private)
+                AND NOT EXISTS (SELECT 1 FROM card s WHERE s.book = g.book AND s.uri = g.uri
+                  AND (cast($6 AS boolean) OR NOT s.private))
               ORDER BY g.turn LIMIT $4)) AS heads ORDER BY turn LIMIT $4"
         )
     };
@@ -54,6 +57,7 @@ fn rows(shelf: &Shelf, place: Place, last: i64, limit: u32) -> Result<Vec<Row>> 
         .bind(last)
         .bind(i64::from(limit) + 1)
         .bind(place.gone_after())
+        .bind(shelf.right == Right::Owner)
         .rows()
 }
 
@@ -87,15 +91,12 @@ pub fn changes(shelf: &Shelf, token: Option<&str>, limit: u32) -> Result<Option<
     let more = rows.len() > most;
     rows.truncate(most);
     let reached = rows.last().filter(|_| more).map_or(last, |row| row.7);
-    let is_fresh = place.turn == 0;
     let (mut heads, mut gone) = (Vec::new(), Vec::new());
     for row in rows {
         let name = row.1.clone();
-        let is_trace = row.0.is_none();
-        match head(row).filter(|head| shelf.shows(head.private)) {
+        match head(row) {
             Some(head) => heads.push(head),
-            None if is_trace || !is_fresh => gone.push(name),
-            None => {}
+            None => gone.push(name),
         }
     }
     Ok(Some(Round {

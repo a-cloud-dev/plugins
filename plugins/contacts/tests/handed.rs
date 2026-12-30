@@ -1,12 +1,17 @@
+use std::sync::mpsc;
+use std::thread;
+use std::time::Duration;
+
 use acloud::ErrorKind;
 use acloud::db::statement;
 use acloud::events::platform::{PERSON_REMOVED, THING_DELETED};
 use acloud::farewell::GivenTo;
 use acloud::serde_json::json;
 use acloud::testing::LeftThing;
+use contacts::shelf;
 
 use crate::dav::{HOME, Reply, sync, token};
-use crate::kit::{Kit, Right, card};
+use crate::kit::{Kit, Right, card, write};
 
 const OLD: &str = "/remote.php/dav/addressbooks/users/ada/contacts_shared_by_2/";
 
@@ -66,7 +71,7 @@ fn a_waiting_book_is_deleted_when_an_administrator_says_so_and_deleting_again_is
     let book = bens(&mut kit);
     leave(&mut kit, team());
     kit.app.delete_left("address_book", &book).unwrap();
-    let again = || contacts::shelf::discard(book.parse()?);
+    let again = || shelf::discard(book.parse()?);
     kit.app.run(again).unwrap();
     assert_eq!(count(&mut kit, "SELECT count(*) FROM card"), 0);
     let gone = "SELECT count(*) FROM address_book WHERE owner = ''";
@@ -207,4 +212,116 @@ fn a_book_with_only_deleted_contacts_still_waits() {
     kit.post("/delete", json!({"ids": [id]}));
     leave(&mut kit, team());
     assert_eq!(waiting(&mut kit).kind, "address_book");
+}
+
+#[test]
+fn the_others_are_never_told_of_private_contacts_they_did_not_see() {
+    let mut kit = Kit::start();
+    let book = bens(&mut kit);
+    kit.ben().share(&book, "1", Right::Manage);
+    kit.share(&book, "3", Right::View);
+    let cleos = OLD.replace("/ada/", "/cleo/");
+    kit.app.sign_in("3", "Cleo Diaz");
+    let before = token(&kit.report(&cleos, &sync("")));
+
+    leave(&mut kit, GivenTo::Person("1".to_owned()));
+
+    kit.app.sign_in("3", "Cleo Diaz");
+    let news = kit.report(&cleos, &sync(&before));
+    assert!(!news.contains("secret"), "{news}");
+    assert!(!news.contains("404"), "{news}");
+}
+
+fn while_another_server(
+    kit: &mut Kit,
+    work: impl FnOnce() -> acloud::Result<()> + Send + 'static,
+    meanwhile: impl FnOnce(&mut Kit),
+) {
+    let session = kit.app.session();
+    let (tell, begun) = mpsc::channel();
+    let other = thread::spawn(move || {
+        let mut app = session.open().expect("a second session");
+        let held = app.run(|| {
+            work()?;
+            tell.send(()).expect("told");
+            thread::sleep(Duration::from_millis(1_500));
+            Ok(())
+        });
+        held.expect("the other server is done");
+    });
+    begun.recv().expect("the other server has begun");
+    meanwhile(kit);
+    other.join().expect("the other server ends");
+}
+
+#[test]
+fn two_servers_with_one_event_keep_the_private_contacts_registered() {
+    let mut kit = Kit::start();
+    let book = bens(&mut kit);
+    kit.ben().share(&book, "1", Right::Manage);
+    let shared: acloud::Id = book.parse().unwrap();
+    let part_off = move || shelf::part_off(shared).map(drop);
+    while_another_server(&mut kit, part_off, |kit| leave(kit, team()));
+    kit.app.deliver(PERSON_REMOVED, "2").unwrap();
+    assert_eq!(waiting(&mut kit).kind, "private_side");
+    assert_eq!(kit.ada().names("/"), ["Ida Lund"]);
+}
+
+#[test]
+fn a_book_another_server_has_just_given_on_stays_with_its_new_owner() {
+    let mut kit = Kit::start();
+    let given: acloud::Id = bens(&mut kit).parse().unwrap();
+    let give = move || shelf::give(given, "1");
+    while_another_server(&mut kit, give, |kit| {
+        leave(kit, GivenTo::Person("99".to_owned()));
+    });
+    assert_eq!(kit.ada().names("/"), ["Ida Lund", "Tom Hush"]);
+}
+
+fn told(kit: &mut Kit) -> Vec<String> {
+    let held = kit.app.stand_ins();
+    let all = held.notifications.iter();
+    all.map(|(_, one)| format!("{one:?}")).collect()
+}
+
+#[test]
+fn an_heir_is_told_of_private_contacts_only_when_some_came() {
+    for (is_private, kind) in [(true, "received_private"), (false, "received")] {
+        let mut kit = Kit::start();
+        match is_private {
+            true => drop(bens(&mut kit)),
+            false => drop(kit.ben().create(json!({"name": "Ida Lund"}))),
+        }
+        kit.ada();
+        leave(&mut kit, GivenTo::Person("1".to_owned()));
+        let told = told(&mut kit);
+        assert_eq!(told.len(), 1);
+        assert!(told[0].contains(&format!("\"{kind}\"")), "{told:?}");
+    }
+}
+
+#[test]
+fn a_private_contact_is_refused_in_a_book_without_an_owner() {
+    let mut kit = Kit::start();
+    let book = bens(&mut kit);
+    kit.ben().share(&book, "1", Right::Manage);
+    leave(&mut kit, team());
+    kit.ada();
+    let hidden = card("new", "Mia Moor", "CLASS:PRIVATE");
+    let answer = kit.dav("PUT", &format!("{OLD}new.vcf"), &[], &hidden);
+    assert_eq!(answer.status, 403, "{}", answer.text());
+    assert!(
+        answer.text().contains("belongs to nobody"),
+        "{}",
+        answer.text()
+    );
+    let uri = "SELECT count(*) FROM card WHERE private AND uid = 'new'";
+    assert_eq!(count(&mut kit, uri), 0);
+    let mut changes = shelf::Changes::default();
+    changes.add(&book, "new", hidden);
+    let refused = kit.app.run(|| write(changes)).unwrap_err();
+    assert!(refused.message().contains("belongs to nobody"), "{refused}");
+    let open = card("new", "Mia Moor", "");
+    let answer = kit.dav("PUT", &format!("{OLD}new.vcf"), &[], &open);
+    assert_eq!(answer.status, 201, "{}", answer.text());
 }
