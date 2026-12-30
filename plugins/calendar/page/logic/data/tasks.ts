@@ -1,7 +1,7 @@
 import type { CalendarRequest, CalendarView, Task } from '@/host/api'
 import { call } from '@/host/link'
 import { anything, having, listOf } from '@/host/shape'
-import type { TaskPort } from '../state/taskStore'
+import type { Cleared, TaskPort } from '../state/taskStore'
 
 export const taskPort: TaskPort = {
   list: () => call('get', '/tasks', listOf(having<Task>('calendarId', 'uid'))),
@@ -9,6 +9,8 @@ export const taskPort: TaskPort = {
   place: ({ calendarId, uid }, { list, parent, before }) => call('put', '/tasks/place', having<Task>('calendarId', 'uid'), { calendarId, uid, moveTo: list, parent, before }),
   change: ({ calendarId, uid }, wish, moveTo) => call('put', '/tasks', having<Task>('calendarId', 'uid'), { calendarId, uid, wish, moveTo }),
   remove: ({ calendarId, uid }) => call('post', '/tasks/delete', anything, { calendarId, uid }),
+  clear: (calendarId) => call('post', '/tasks/clear', having<Cleared>('gone', 'freed', 'more'), { calendarId }),
+  unclear: (calendarId, { gone, freed }) => call('post', '/tasks/unclear', anything, { calendarId, gone, freed }),
 }
 
 export const listsApi = {

@@ -4,6 +4,7 @@ pub mod api;
 mod archive;
 mod around;
 mod calendars;
+pub mod clearing;
 mod colours;
 acloud::app!(contacts, optional);
 pub mod dates;

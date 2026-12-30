@@ -5,12 +5,16 @@ import { placed, subtasksOf } from './taskTree'
 
 export type TaskState = { tasks: readonly Task[]; lists: readonly CalendarInfo[]; loading: 'loading' | 'ready' | 'failed' }
 
+export type Cleared = { gone: string[]; freed: { uid: string; parent: string }[]; more: boolean }
+
 export type TaskPort = {
   list: () => Promise<Task[]>
   add: (task: Task, wish: TaskWish) => Promise<Task>
   change: (task: Task, wish: TaskWish, moveTo: string | null) => Promise<Task>
   place: (task: Task, spot: TaskSpot) => Promise<Task>
   remove: (task: Task) => Promise<unknown>
+  clear: (calendarId: string) => Promise<Cleared>
+  unclear: (calendarId: string, taken: Cleared) => Promise<unknown>
 }
 
 function wished(task: Task, { isDone, ...fields }: TaskWish, now: number): Task {
@@ -111,6 +115,26 @@ export class TaskStore {
     const before = this.state.tasks
     this.set({ tasks: placed(before, task, spot) })
     return this.send(() => this.port.place(task, spot), (answer) => this.answers.set(keyOf(answer), answer), () => this.set({ tasks: before }))
+  }
+
+  async clear(calendarId: string): Promise<Cleared[]> {
+    const before = this.state.tasks
+    const done = new Set(before.filter((task) => task.calendarId === calendarId && task.doneAt !== null).map((task) => task.uid))
+    this.set({ tasks: before.filter((task) => task.calendarId !== calendarId || !done.has(task.uid)).map((task) => (task.calendarId === calendarId && task.parent !== null && done.has(task.parent) ? { ...task, parent: null } : task)) })
+    const turns: Cleared[] = []
+    const run = async (): Promise<Cleared[]> => {
+      do turns.push(await this.port.clear(calendarId))
+      while (turns.at(-1)?.more)
+      return turns
+    }
+    return this.send(run, () => undefined, () => this.set({ tasks: before }))
+  }
+
+  unclear(calendarId: string, turns: readonly Cleared[]): Promise<unknown> {
+    const run = async () => {
+      for (const taken of turns) await this.port.unclear(calendarId, taken)
+    }
+    return this.send(run, () => undefined, () => undefined)
   }
 
   remove(task: Task): Promise<unknown> {

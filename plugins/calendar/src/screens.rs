@@ -67,6 +67,7 @@ mod pages {
     use super::Asked;
     use crate::around;
     use crate::calendars::{self, Wanted};
+    use crate::clearing::{self, Back, List};
     use crate::events::days::{self, Asked as DaysAsked};
     use crate::events::edit::{self, Create, Delete, Forward, Reply, Update};
     use crate::events::range::{self, Asked as Span};
@@ -325,6 +326,17 @@ mod pages {
     #[put("/tasks")]
     fn change_task(wanted: Json<Task>) -> Result<Answer> {
         data(&tasks::change(&wanted)?)
+    }
+
+    #[post("/tasks/clear")]
+    fn clear_tasks(wanted: Json<List>) -> Result<Answer> {
+        data(&clearing::clear(&wanted)?)
+    }
+
+    #[post("/tasks/unclear")]
+    fn unclear_tasks(wanted: Json<Back>) -> Result<Answer> {
+        clearing::unclear(&wanted)?;
+        Ok(done())
     }
 
     #[post("/tasks/delete")]

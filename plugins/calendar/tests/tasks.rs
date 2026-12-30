@@ -357,3 +357,108 @@ fn a_list_of_a_phone_is_a_list_here_with_its_tasks_and_lists_keep_their_order() 
     w.call(Method::Put, "/settings", &settings);
     assert_eq!(w.read("/tasks/lists")[0]["name"], "Work");
 }
+
+impl World {
+    fn clear(&mut self, list: &str) -> Value {
+        self.call(Method::Post, "/tasks/clear", &json!({"calendarId": list}))
+    }
+
+    fn done(&mut self, task: &Value) {
+        self.wanting(task, json!({"isDone": true}));
+    }
+
+    fn long_done(&mut self) {
+        self.sql(r#"UPDATE "event" SET "changed" = 0 WHERE "kind" = 'VTODO'"#);
+    }
+}
+
+#[test]
+fn deleting_the_done_ones_never_takes_an_open_one_and_comes_back_whole() {
+    let mut w = World::new();
+    let list = w.list_of("Home");
+    let [one, two, three] = three(&mut w, &list);
+    w.place(&two, json!({"parent": one["uid"]}));
+    w.place(&three, json!({"parent": one["uid"]}));
+    w.done(&one);
+    w.wanting(&two, json!({"isDone": false}));
+    w.long_done();
+
+    let cleared = w.clear(&list);
+
+    assert_eq!(cleared["more"], false);
+    let mut gone: Vec<&str> = cleared["gone"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one.as_str().unwrap())
+        .collect();
+    gone.sort_unstable();
+    assert_eq!(gone, [uid(1), uid(3)]);
+    assert_eq!(w.in_order(&list, &Value::Null), ["Two"]);
+
+    let input = json!({"calendarId": list, "gone": cleared["gone"], "freed": cleared["freed"]});
+    w.call(Method::Post, "/tasks/unclear", &input);
+    assert_eq!(w.in_order(&list, &Value::Null), ["One"]);
+    assert_eq!(w.in_order(&list, &one["uid"]).len(), 2);
+}
+
+fn many_done(w: &mut World, calendar: &str, count: u32) {
+    let tasks: String = (0..count)
+        .map(|number| format!("BEGIN:VTODO\r\nUID:old-{number}\r\nSUMMARY:Old\r\nSTATUS:COMPLETED\r\nEND:VTODO\r\n"))
+        .collect();
+    let text = format!("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n{tasks}END:VCALENDAR\r\n");
+    let import = format!("/calendars/{calendar}/import");
+    w.call(Method::Post, &import, &json!({"text": text}));
+}
+
+#[test]
+fn more_done_tasks_than_one_call_takes_are_all_cleared() {
+    let mut w = World::new();
+    let own = w.own();
+    many_done(&mut w, &own, 230);
+    w.long_done();
+    let mut all = 0;
+    for _ in 0..5 {
+        let cleared = w.clear(&own);
+        all += cleared["gone"].as_array().unwrap().len();
+        if cleared["more"] == false {
+            break;
+        }
+    }
+    assert_eq!(all, 230);
+}
+
+#[test]
+fn a_task_takes_its_long_done_subtasks_with_it() {
+    let mut w = World::new();
+    let list = w.list_of("Home");
+    let [one, two, _] = three(&mut w, &list);
+    w.place(&two, json!({"parent": one["uid"]}));
+    w.done(&two);
+    w.long_done();
+    assert_eq!(w.tasks().len(), 2);
+
+    w.call(Method::Post, "/tasks/delete", &one);
+
+    assert_eq!(w.read("/trash")["thrown"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn moving_among_many_subtasks_stays_within_the_steps_of_one_save() {
+    let mut w = World::new();
+    let list = w.list_of("Home");
+    let over = w.named(&list, 1, "Over");
+    let subtasks: String = (0..205)
+        .map(|number| format!("BEGIN:VTODO\r\nUID:sub-{number}\r\nSUMMARY:Sub {number}\r\nRELATED-TO;RELTYPE=PARENT:{}\r\nX-APPLE-SORT-ORDER:{number}\r\nEND:VTODO\r\n", uid(1)))
+        .collect();
+    let text = format!("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n{subtasks}END:VCALENDAR\r\n");
+    let import = format!("/calendars/{list}/import");
+    w.call(Method::Post, &import, &json!({"text": text}));
+    let sub = |number: u32| json!({"calendarId": list, "uid": format!("sub-{number}")});
+    let moved = w.place(&sub(100), json!({"parent": over["uid"], "before": "sub-1"}));
+    assert!(matches!(moved, Answer::Data(_)), "{moved:?}");
+    w.done(&over);
+    assert!(w.tasks().iter().all(|task| task["doneAt"].is_i64()));
+    w.call(Method::Post, "/tasks/delete", &over);
+    assert!(w.tasks().is_empty());
+}

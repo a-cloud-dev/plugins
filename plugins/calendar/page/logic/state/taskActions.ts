@@ -53,12 +53,11 @@ export function createTaskActions(env: CalendarEnv) {
     tasks.remove(task).then(() => notify(t('cal.tasks.deleted'), { action: undo }), failed)
   }
 
-  const clearDone = (done: readonly Task[]) => {
-    const undo = { label: t('cal.undo'), run: () => void restore(done).catch(failed) }
-    const gone = (async () => {
-      for (const task of done) await tasks.remove(task)
-    })()
-    gone.then(() => notify(t('cal.tasks.cleared'), { action: undo }), failed)
+  const clearDone = (calendarId: string) => {
+    tasks.clear(calendarId).then((turns) => {
+      const undo = { label: t('cal.undo'), run: () => void tasks.unclear(calendarId, turns).catch(failed) }
+      notify(t('cal.tasks.cleared'), { action: undo })
+    }, failed)
   }
 
   const place = (task: Task, spot: TaskSpot, listName: string | null = null): void => {

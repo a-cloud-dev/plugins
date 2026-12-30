@@ -109,7 +109,25 @@ test('the menu of a list sorts it by date and deletes the done ones', async () =
   expect(titles(page)).toEqual(['Sooner', 'Later'])
   expect(sent(page, 'put', '/settings')).toMatchObject([{ taskByDate: ['work'] }])
   await page.fire(menu(), 'choose', 'clear')
-  expect(sent(page, 'post', '/tasks/delete')).toMatchObject([{ uid: 'x' }])
+  expect(sent(page, 'post', '/tasks/clear')).toEqual([{ calendarId: 'work' }])
+  expect(sent(page, 'post', '/tasks/delete')).toEqual([])
+})
+
+test('the done tasks are deleted in turns, and undo brings back exactly what was taken', async () => {
+  const turns = [
+    { gone: ['x'], freed: [], more: true },
+    { gone: ['y'], freed: [{ uid: 'm', parent: 'y' }], more: false },
+  ]
+  const held = [task('x', 'Gone', 3, { doneAt: 5 }), task('y', 'Also', 4, { doneAt: 6 })]
+  const answer = answered(held)
+  const page = await open((visit) => (visit.path === '/tasks/clear' ? { value: turns.shift() } : answer(visit)), true, { events: [], tasks: held, asked: { view: 'tasks' } })
+  await page.fire(page.find('Menu', 'Options of Work'), 'choose', 'clear')
+  expect(sent(page, 'post', '/tasks/clear')).toHaveLength(2)
+  await page.fire(page.find('Toast'), 'action', null)
+  expect(sent(page, 'post', '/tasks/unclear')).toEqual([
+    { calendarId: 'work', gone: ['x'], freed: [] },
+    { calendarId: 'work', gone: ['y'], freed: [{ uid: 'm', parent: 'y' }] },
+  ])
 })
 
 test('a phone shows one list, its name in the tabs, and the round button adds', async () => {

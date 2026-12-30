@@ -34,7 +34,7 @@ export function ListMenu({ list, lists, actions, sorting }: Props) {
   ]
   const choose = (id: string) => {
     if (id === 'manual' || id === 'date') sorting.choose(id === 'date')
-    else if (id === 'clear') actions.clearDone(done)
+    else if (id === 'clear') actions.clearDone(list.id)
     else if (id === 'edit' || id === 'delete') setListing({ what: id, list: list.id })
   }
   return (

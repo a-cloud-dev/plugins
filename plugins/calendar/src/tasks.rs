@@ -8,6 +8,8 @@ use crate::room::{self, Room};
 use crate::store;
 
 const STEP: i64 = 1024;
+const ROOM: i64 = 16;
+const AT_ONCE: usize = 180;
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -80,10 +82,9 @@ pub fn put_back(calendar: &str, uid: &str, data: String) -> Result<()> {
     Batch::new().add(calendar, uid, data).apply()
 }
 
-fn held(calendar: &str) -> Result<Vec<Shown>> {
-    let held = store::tasks(&provider::all()?)?.into_iter();
+pub(crate) fn held(calendar: &str) -> Result<Vec<Shown>> {
+    let held = store::tasks_of(&store::by_id(calendar)?)?.into_iter();
     Ok(held
-        .filter(|one| one.calendar == calendar)
         .filter_map(|one| Shown::of(one.calendar, one.uid, &one.data))
         .collect())
 }
@@ -140,20 +141,20 @@ fn orders(beside: &[Shown], at: usize) -> (i64, Vec<(String, i64)>) {
 }
 
 fn spread(beside: &[Shown], at: usize) -> (i64, Vec<(String, i64)>) {
-    let first = beside.first().map_or(0, |one| one.task.order);
-    let mut next = (first..).step_by(STEP.unsigned_abs() as usize);
-    let mut others = Vec::new();
-    let mut own = first;
-    for (index, one) in beside.iter().enumerate() {
-        if index == at {
-            own = next.next().unwrap_or(first);
-        }
-        let order = next.next().unwrap_or(first);
-        if order != one.task.order {
-            others.push((one.uid.clone(), order));
-        }
+    let order_at = |index: usize| beside.get(index).map(|one| one.task.order);
+    let before = at.checked_sub(1).and_then(order_at).unwrap_or(0);
+    let room = |taken: usize| i64::try_from(taken + 2).unwrap_or(i64::MAX);
+    let mut taken = 1;
+    while order_at(at + taken).is_some_and(|next| next - before < room(taken) * ROOM) {
+        taken += 1;
     }
-    (own, others)
+    let end = order_at(at + taken).unwrap_or_else(|| before + room(taken) * STEP);
+    let step = ((end - before) / room(taken)).max(1);
+    let others = beside.iter().skip(at).take(taken).zip(2..);
+    let others = others
+        .map(|(one, place)| (one.uid.clone(), before + step * place))
+        .collect();
+    (before + step, others)
 }
 
 fn rewritten(batch: Batch, calendar: &str, uid: &str, wish: &Wish) -> Result<Batch> {
@@ -192,15 +193,15 @@ pub fn place(asked: &Spot) -> Result<Shown> {
         parent: Some(asked.parent.clone()),
         ..Wish::default()
     };
-    let mut batch = rewritten(Batch::new(), calendar, uid, &wish)?;
-    for (other, order) in others {
+    rewritten(Batch::new(), calendar, uid, &wish)?.apply()?;
+    let others = others.into_iter().map(|(other, order)| {
         let wish = Wish {
             order: Some(order),
             ..Wish::default()
         };
-        batch = rewritten(batch, home, &other, &wish)?;
-    }
-    batch.apply()?;
+        (other, wish)
+    });
+    rewrite(home, &others.collect::<Vec<_>>())?;
     if home != calendar {
         let below = below.iter().map(|one| one.uid.as_str());
         let moved: Vec<&str> = std::iter::once(uid.as_str()).chain(below).collect();
@@ -233,18 +234,27 @@ fn shown(calendar: &str, uid: &str) -> Result<Shown> {
     Shown::of(key.calendar, key.uid, &found.data).ok_or_else(Error::not_found)
 }
 
-fn followed(batch: Batch, calendar: &str, parent: &str, has_gone_on: bool) -> Result<Batch> {
-    let below = subtasks(&held(calendar)?, parent);
+fn follow(calendar: &str, parent: &str, has_gone_on: bool) -> Result<()> {
     let wish = Wish {
         is_done: Some(!has_gone_on),
         ..Wish::default()
     };
-    below
-        .iter()
+    let below = subtasks(&held(calendar)?, parent);
+    let changed: Vec<(String, Wish)> = below
+        .into_iter()
         .filter(|one| one.task.done_at.is_some() == has_gone_on)
-        .try_fold(batch, |batch, one| {
-            rewritten(batch, calendar, &one.uid, &wish)
-        })
+        .map(|one| (one.uid, wish.clone()))
+        .collect();
+    rewrite(calendar, &changed)
+}
+
+pub(crate) fn rewrite(calendar: &str, changed: &[(String, Wish)]) -> Result<()> {
+    changed.chunks(AT_ONCE).try_for_each(|some| {
+        let batch = some.iter().try_fold(Batch::new(), |batch, (uid, wish)| {
+            rewritten(batch, calendar, uid, wish)
+        })?;
+        batch.apply()
+    })
 }
 
 pub fn change(asked: &Asked) -> Result<Shown> {
@@ -252,11 +262,10 @@ pub fn change(asked: &Asked) -> Result<Shown> {
     let found = one(calendar, uid)?;
     let data = ical::changed_task(&found.data, &asked.wish, now())?;
     let is_open = ical::task(&data).is_some_and(|task| task.done_at.is_none());
-    let mut batch = Batch::new().replace(&found, data);
+    Batch::new().replace(&found, data).apply()?;
     if asked.wish.is_done == Some(true) {
-        batch = followed(batch, calendar, uid, is_open)?;
+        follow(calendar, uid, is_open)?;
     }
-    batch.apply()?;
     let home = asked.move_to.as_ref().unwrap_or(calendar);
     if home != calendar {
         place(&Spot {
@@ -270,11 +279,20 @@ pub fn change(asked: &Asked) -> Result<Shown> {
     shown(home, uid)
 }
 
+pub(crate) fn drop_all(calendar: &str, uids: &[String]) -> Result<()> {
+    uids.chunks(AT_ONCE).try_for_each(|some| {
+        let batch = some.iter().try_fold(Batch::new(), |batch, uid| {
+            Ok::<_, Error>(batch.remove(&one(calendar, uid)?))
+        })?;
+        batch.apply()
+    })
+}
+
 pub fn remove(asked: &Asked) -> Result<()> {
-    let found = one(&asked.calendar_id, &asked.uid)?;
-    let mut batch = Batch::new().remove(&found);
-    for below in subtasks(&held(&asked.calendar_id)?, &asked.uid) {
-        batch = batch.remove(&one(&asked.calendar_id, &below.uid)?);
-    }
-    batch.apply()
+    let calendar = &asked.calendar_id;
+    one(calendar, &asked.uid)?;
+    let below = subtasks(&held(calendar)?, &asked.uid);
+    let below = below.into_iter().map(|one| one.uid);
+    let uids: Vec<String> = std::iter::once(asked.uid.clone()).chain(below).collect();
+    drop_all(calendar, &uids)
 }

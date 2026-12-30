@@ -25,6 +25,8 @@ function server(first: Task[]) {
     remove: async (task) => {
       held = held.filter((one) => one.uid !== task.uid)
     },
+    clear: async () => ({ gone: [], freed: [], more: false }),
+    unclear: async () => undefined,
   }
   return port
 }
