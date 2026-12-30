@@ -30,8 +30,10 @@ fn a_sealed_file_is_offered_with_its_message_and_without_its_name() {
     let shown = office.be("ben").props(&way);
     let last = shown["messages"].as_array().expect("messages").last();
     let last = last.expect("a message").clone();
-    let file =
-        json!({"address": id, "name": "sealed", "media_type": octets, "size": 3, "ready": true});
+    let file = json!({
+        "address": id, "name": "sealed", "media_type": octets, "size": 3, "ready": true,
+        "hidden": false, "node": null, "way": "",
+    });
     assert_eq!(last["file"], file);
     assert_eq!(last["kind"], "encrypted");
 

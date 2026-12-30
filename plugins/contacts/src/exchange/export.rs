@@ -12,7 +12,7 @@ use crate::change;
 use crate::language::refuse;
 use crate::list::{self, ListQuery};
 use crate::tables::{Export, NewExport, Part};
-use crate::vcard::{self, Fields};
+use crate::vcard::{self, Fields, as_version};
 
 const READ_AT_ONCE: usize = 20;
 const WORK_FOR: Duration = Duration::from_secs(6);
@@ -102,7 +102,7 @@ pub fn begin(books: &Books, wanted: &Wanted) -> Result<Id> {
     let made = Export::insert(NewExport {
         person: me()?.id,
         format: match wanted.format.as_str() {
-            known @ ("google" | "outlook") => known.to_owned(),
+            known @ ("vcard4" | "google" | "outlook") => known.to_owned(),
             _ => "vcard".to_owned(),
         },
         cards: Json(cards),
@@ -173,6 +173,14 @@ fn advance(books: &Books, mut state: Export) -> Result<()> {
     Ok(())
 }
 
+fn version(format: &str) -> Option<&'static str> {
+    match format {
+        "vcard" => Some("3.0"),
+        "vcard4" => Some("4.0"),
+        _ => None,
+    }
+}
+
 fn portion(books: &Books, format: &str, cards: &[Id]) -> Result<(Part, i64, usize)> {
     let mut writer = Writer::new("part", "application/octet-stream")?;
     let mut all: Vec<Fields> = Vec::new();
@@ -188,8 +196,8 @@ fn portion(books: &Books, format: &str, cards: &[Id]) -> Result<(Part, i64, usiz
                 continue;
             };
             count += 1;
-            if format == "vcard" {
-                let text = change::whole(&node, held.photo)?;
+            if let Some(version) = version(format) {
+                let text = change::whole(&as_version(&node, version), held.photo)?;
                 budget.spend(0, text.len());
                 writer.write(text.as_bytes())?;
             } else {
@@ -208,7 +216,7 @@ fn portion(books: &Books, format: &str, cards: &[Id]) -> Result<(Part, i64, usiz
 }
 
 fn joined(state: &Export) -> Result<Blob> {
-    let is_cards = state.format == "vcard";
+    let is_cards = version(&state.format).is_some();
     let mut writer = if is_cards {
         Writer::new("contacts.vcf", "text/vcard")?
     } else {

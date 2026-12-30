@@ -14,7 +14,6 @@ type Step = { messages: Sent[]; before: string | null }
 export type Found = { id: string; person: string; at: string; text: string; mark: Mark | null }
 
 const MOST = 50
-const FULL_STEP = 100
 const topAt = (room: string): string => `words/top/${room}`
 const changedAt = (room: string): string => `words/changed/${room}`
 
@@ -75,10 +74,10 @@ export class Finder {
   private async takesChanges(): Promise<number> {
     let after = (await kept<number>(this.store, changedAt(this.room))) ?? 0
     for (;;) {
-      const { messages } = await this.wants('/sealed/changed', { after })
+      const { messages, before } = await this.wants('/sealed/changed', { after })
       await this.tells(messages)
-      after = Math.max(after, ...messages.map((one) => one.change?.cursor ?? 0))
-      if (messages.length < FULL_STEP) return after
+      after = Math.max(after, Number(before ?? 0), ...messages.map((one) => one.change?.cursor ?? 0))
+      if (before === null) return after
     }
   }
 
@@ -100,10 +99,16 @@ export class Finder {
     await this.index.save()
   }
 
+  private async takesPlaces(places: number[]): Promise<Sent[]> {
+    const { messages, before } = await this.wants('/sealed/found', { places })
+    const left = before === null ? [] : places.filter((place) => place > Number(before))
+    return left.length === 0 ? messages : [...messages, ...(await this.takesPlaces(left))]
+  }
+
   async finds(query: string): Promise<Found[]> {
     const places = this.index.find(query, this.room).slice(0, MOST)
     if (places.length === 0) return []
-    const { messages } = await this.wants('/sealed/found', { places: places.map((place) => place.position) })
+    const messages = await this.takesPlaces(places.map((place) => place.position))
     for (const { position } of places) if (!messages.some((one) => one.cursor === position)) this.index.forget({ room: this.room, position })
     const told = await this.tells(messages)
     const read = told.messages.filter((one) => isIn(one.text, query))

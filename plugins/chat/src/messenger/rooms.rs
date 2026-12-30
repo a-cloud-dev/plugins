@@ -25,7 +25,7 @@ type Row = (
 );
 
 macro_rules! rooms {
-    ($rest:literal) => {
+    ($topic:literal, $rest:literal) => {
         concat!(
             r#"SELECT t."room", t."kind",
                 CASE WHEN t."name" <> '' THEN t."name" ELSE coalesce((
@@ -34,7 +34,9 @@ macro_rules! rooms {
                         WHERE o."room" = t."room" AND o."person" <> $1
                             AND (t."kind" = 'dm' OR o."state" IN ('join', 'invite'))
                         ORDER BY o."id" LIMIT 4) o), CASE WHEN t."kind" = 'dm' THEN m."name" ELSE '' END) END,
-                t."topic", t."encrypted", m."state",
+                "#,
+            $topic,
+            r#", t."encrypted", m."state",
                 t."heard",
                 CASE WHEN m."state" = 'join' AND m."notify" = 'everything' THEN
                     (SELECT count(*) FROM (SELECT 1 FROM "said" s WHERE s."room" = t."room"
@@ -46,7 +48,7 @@ macro_rules! rooms {
                 s."at", CASE WHEN s."event" IS NOT NULL THEN jsonb_build_object(
                     'id', s."event", 'person', s."person",
                     'text', CASE WHEN s."kind" <> 'message' THEN '' WHEN s."text" = '' AND s."file" IS NOT NULL
-                        THEN s."file" ->> 'name' ELSE left(s."text", 300) END,
+                        THEN s."file" ->> 'name' ELSE left(s."text", 300) END, 'carries', s."node" IS NOT NULL,
                     'sender_name', coalesce((SELECT o."name" FROM "membership" o
                         WHERE o."room" = s."room" AND o."person" = s."person"), '')) END FROM "membership" m JOIN "conversation" t ON t."room" = m."room"
             LEFT JOIN LATERAL (SELECT * FROM "said" s WHERE s."room" = t."room"
@@ -59,10 +61,13 @@ macro_rules! rooms {
 }
 
 const LISTED: &str = rooms!(
+    r#"left(t."topic", 90)"#,
     r#"AND (t."heard", t."room") < ($2, $3) ORDER BY t."heard" DESC, t."room" DESC LIMIT $4"#
 );
-const CHOSEN: &str =
-    rooms!(r#"AND m."room" = ANY(ARRAY(SELECT jsonb_array_elements_text($2::jsonb)))"#);
+const CHOSEN: &str = rooms!(
+    r#"t."topic""#,
+    r#"AND m."room" = ANY(ARRAY(SELECT jsonb_array_elements_text($2::jsonb)))"#
+);
 
 fn count(number: i64) -> u32 {
     u32::try_from(number).unwrap_or(u32::MAX)

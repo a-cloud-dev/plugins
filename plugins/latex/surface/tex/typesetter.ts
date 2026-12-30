@@ -156,6 +156,14 @@ export class Typesetter {
     return (await this.ask<Spot[]>('spots', path, line)) ?? []
   }
 
+  lists(): Promise<[string, Uint8Array][] | null> {
+    return this.ask<[string, Uint8Array][]>('lists')
+  }
+
+  made(): Promise<[string, Uint8Array][] | null> {
+    return this.ask<[string, Uint8Array][]>('made')
+  }
+
   line(page: number, x: number, y: number): Promise<Line | null> {
     return this.ask<Line | null>('line', page, x, y)
   }

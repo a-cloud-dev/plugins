@@ -2,6 +2,7 @@ import { definePlugin } from '@a-cloud/ui'
 import { AddressBooks } from './screens/AddressBooks.tsx'
 import { Bin } from './screens/Bin.tsx'
 import { Often, Others } from './screens/Circles.tsx'
+import { Directory, DirectoryCard } from './screens/Directory.tsx'
 import { EditPerson } from './screens/EditPerson.tsx'
 import { Exchange } from './screens/Exchange.tsx'
 import { Exported } from './screens/Exported.tsx'
@@ -16,6 +17,6 @@ import { de } from './texts/de.ts'
 import { en } from './texts/en.ts'
 
 definePlugin({
-  views: { People, Often, Others, Person, Print, EditPerson, Merge, MergeChosen, Exchange, Importing, Exported, History, Bin, AddressBooks },
+  views: { People, Directory, DirectoryCard, Often, Others, Person, Print, EditPerson, Merge, MergeChosen, Exchange, Importing, Exported, History, Bin, AddressBooks },
   messages: { en, de },
 })

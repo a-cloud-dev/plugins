@@ -17,7 +17,9 @@ Start from a template or bring a project as a zip file, also one from another La
 
 The typesetting runs on your own device, with the packages and fonts of TeX Live and with Biber. There is no queue, a long document may take up to 15 minutes, and the second time is much faster than the first.
 
-Mention people in a comment and they are told. Take pictures from Files, keep the PDF there, and find every project by its words in the search.
+Mention people in a comment and they are told. Take pictures from Files, keep the PDF there, and find every project by its words in the search. A document from Word or Markdown becomes a project.
+
+If the administrator allows it, a project is kept in step with a repository on GitHub, GitLab, Gitea or Forgejo, a source is found by its DOI, and lists come from Zotero. Everybody brings an own key.
 
 Not in it yet: Chinese, Japanese and Korean, LuaLaTeX, older years of TeX Live, and some font families such as EB Garamond, Lato and Roboto. A font works with XeLaTeX when you put its file into the project. When something is missing, the app names it at the line.
 
@@ -30,7 +32,9 @@ Beginne mit einer Vorlage oder bring ein Projekt als Zip-Datei mit, auch aus ein
 
 Gesetzt wird auf deinem eigenen Gerät, mit den Paketen und Schriften von TeX Live und mit Biber. Es gibt keine Warteschlange, ein langes Dokument darf bis zu 15 Minuten brauchen, und das zweite Mal geht viel schneller als das erste.
 
-Erwähne jemanden in einem Kommentar, und die Person erfährt es. Nimm Bilder aus Dateien, leg das PDF dort ab und finde jedes Projekt über seine Wörter in der Suche.
+Erwähne jemanden in einem Kommentar, und die Person erfährt es. Nimm Bilder aus Dateien, leg das PDF dort ab und finde jedes Projekt über seine Wörter in der Suche. Aus einem Dokument von Word oder Markdown wird ein Projekt.
+
+Wenn die Verwaltung es erlaubt, bleibt ein Projekt mit einem Repository auf GitHub, GitLab, Gitea oder Forgejo auf gleichem Stand, eine Quelle findet sich über ihren DOI, und Listen kommen aus Zotero. Alle nutzen dafür einen eigenen Schlüssel.
 
 Noch nicht dabei: Chinesisch, Japanisch und Koreanisch, LuaLaTeX, ältere Jahrgänge von TeX Live und einige Schriftfamilien wie EB Garamond, Lato und Roboto. Mit XeLaTeX geht eine Schrift, wenn du ihre Datei ins Projekt legst. Fehlt etwas, nennt die App es an der Zeile.
 
@@ -60,8 +64,18 @@ de = "Folien in LaTeX, daneben die fertigen Folien"
 
 [[changelog]]
 version = "0.1.0"
-date = "2026-12-29"
+date = "2026-12-30"
 
 [changelog.entries]
-en = ["Projects from a template or a zip file, an editor with suggestions, and the finished page beside it."]
-de = ["Projekte aus einer Vorlage oder einer Zip-Datei, ein Editor mit Vorschlägen und die fertige Seite daneben."]
+en = [
+  "Projects from a template, a zip file, a repository, Word or Markdown.",
+  "An editor with suggestions, a view without commands, and the finished page beside it.",
+  "Writing together, comments, suggested changes and a history of versions.",
+  "Repositories, sources by DOI and Zotero, each switched on by the administrator.",
+]
+de = [
+  "Projekte aus einer Vorlage, einer Zip-Datei, einem Repository, Word oder Markdown.",
+  "Ein Editor mit Vorschlägen, eine Ansicht ohne Befehle und die fertige Seite daneben.",
+  "Gemeinsames Schreiben, Kommentare, vorgeschlagene Änderungen und ein Verlauf der Fassungen.",
+  "Repositories, Quellen über DOI und Zotero, jeweils von der Verwaltung eingeschaltet.",
+]

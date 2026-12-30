@@ -12,12 +12,21 @@ mod home {
 #[acloud::events]
 mod heard {
     use acloud::events::platform;
+    use acloud::farewell::{Decided, Farewell};
     use acloud::prelude::*;
 
     #[on(platform::PERSON_REMOVED)]
-    fn person_removed(person: String) -> Result<()> {
-        crate::prefs::forget(&person)?;
-        crate::reached::forget(&person)?;
-        crate::shelf::forget(&person)
+    fn person_removed(gone: Farewell) -> Result<()> {
+        crate::departed::farewell(&gone)
+    }
+
+    #[on(platform::THING_HANDED_OVER)]
+    fn handed_over(thing: Decided) -> Result<()> {
+        crate::departed::handed_over(&thing)
+    }
+
+    #[on(platform::THING_DELETED)]
+    fn deleted(thing: Decided) -> Result<()> {
+        crate::departed::deleted(&thing)
     }
 }

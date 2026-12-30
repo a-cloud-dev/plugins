@@ -12,6 +12,7 @@ const START: &str = "PAGE";
 #[table(unique(person, device))]
 pub struct Station {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub device: String,
     pub label: String,

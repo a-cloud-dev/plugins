@@ -4,10 +4,11 @@ use crate::context::Caller;
 use crate::live;
 use crate::messages::{Around, MessageView, shown};
 use crate::messenger::{self as chat, Order, Span};
-use crate::room::Place;
+use crate::room::{Place, brief};
 
 const PER_PAGE: i64 = 50;
 const MOST_SKIPPED: i64 = 100_000;
+const LONGEST_WORDS: usize = 200;
 
 #[data]
 pub struct FolderLine {
@@ -25,6 +26,7 @@ pub struct FilesView {
     pub down: bool,
     pub skip: i64,
     pub total: i64,
+    pub partly: bool,
 }
 
 pub fn view(caller: &Caller, room: &str, place: &Place) -> Result<FilesView> {
@@ -46,10 +48,10 @@ pub fn view(caller: &Caller, room: &str, place: &Place) -> Result<FilesView> {
         chat::filed(caller, room, folder, &order, &Span { skip, limit })
     };
     let mut skip = place.skip.unwrap_or_default().clamp(0, MOST_SKIPPED);
-    let (mut found, mut total) = from(skip)?;
-    if found.is_empty() && skip > 0 {
+    let mut found = from(skip)?;
+    if found.entries.is_empty() && skip > 0 {
         skip = 0;
-        (found, total) = from(skip)?;
+        found = from(skip)?;
     }
     let around = Around {
         me: caller.id.clone(),
@@ -59,13 +61,15 @@ pub fn view(caller: &Caller, room: &str, place: &Place) -> Result<FilesView> {
         folder,
         folders,
         messages: found
+            .entries
             .into_iter()
-            .map(|entry| shown(entry, &around))
+            .map(|entry| shown(brief(entry, LONGEST_WORDS), &around))
             .collect(),
         sort: sort.to_owned(),
         down,
         skip,
-        total,
+        total: found.total,
+        partly: found.is_part,
     })
 }
 

@@ -4,8 +4,9 @@ use acloud::db::statement;
 use acloud::directory::{self, PartyKind};
 use acloud::prelude::*;
 
-use crate::access::{Held, Role};
+use crate::access::{Held, Role, belongs_to};
 use crate::language::{pick, refuse};
+use crate::notify;
 use crate::tables::Project;
 
 const MOST_FOUND: u32 = 10;
@@ -175,4 +176,26 @@ pub fn let_in(held: &Held, id: &str, role: Option<Role>) -> Result<()> {
         }
     }
     acloud::live::changed(Subject::new("project", project.id))
+}
+
+pub fn give(held: &Held, id: &str) -> Result<()> {
+    let project = &held.project;
+    let item = Project::item(project.id);
+    let to = match grantee(id)? {
+        Grantee::User(to) if to != held.me => to,
+        _ => return Err(Error::not_found()),
+    };
+    if !item.people("edit")?.contains(&to) {
+        return Err(refuse(
+            "Let this person write in the project first",
+            "Lass diese Person zuerst im Projekt schreiben",
+        ));
+    }
+    item.share(&Grantee::User(held.me.clone()), Role::Edit.actions())?;
+    item.transfer(&to)?;
+    belongs_to(project.id, &to)?;
+    if let Err(why) = acloud::db::attempt(|| notify::given(held, &to)) {
+        acloud::log::warn!("the new owner was not told: {}", why.message());
+    }
+    Ok(())
 }

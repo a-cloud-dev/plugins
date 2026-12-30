@@ -44,10 +44,14 @@ pub fn answer(ask: &Ask, device: &str, (server, address): (&str, &str)) -> Resul
         refusal = Some(reply);
         Err(Error::invalid("problem.state"))
     });
-    match refusal {
-        Some(reply) => Ok(reply),
-        None => answered,
+    if let Some(reply) = refusal {
+        return Ok(reply);
     }
+    let reply = answered?;
+    if ask.method != "GET" {
+        crate::messenger::even_out(&desk.caller)?;
+    }
+    Ok(reply)
 }
 
 fn refused(error: &Error) -> Refusal {

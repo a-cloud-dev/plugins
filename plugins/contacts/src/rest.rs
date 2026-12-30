@@ -14,7 +14,7 @@ pub fn reached(rest: Option<impl Serialize>) -> Result<Answer> {
 
 pub fn restored(found: &Outcome, rest: impl FnOnce(&[Id]) -> Value) -> Result<Answer> {
     let mut told = json!({"restored": found.restored, "skipped": found.skipped});
-    if !found.left.is_empty() {
+    if !found.left.is_empty() || found.after.is_some() {
         told["rest"] = rest(&found.left);
     }
     data(&told)

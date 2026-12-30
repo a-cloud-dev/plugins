@@ -1,0 +1,17 @@
+Sorry we missed you!
+
+Pigeonpost Couriers
+
+[ ] We left your parcel with a neighbour at no. ______
+[x] We've taken it back to the depot
+[ ] It's in your safe place
+
+Item   PX 0044 7718 2 GB
+Name   Gillespie
+Time   11.40    Driver  Kev
+
+Collect from:  Unit 3 Sidings Estate     Mon-Sat 7-7
+Bring this card + photo ID
+We keep items for 10 days
+
+Something to pay?  [ ] yes  £ ______   [x] no

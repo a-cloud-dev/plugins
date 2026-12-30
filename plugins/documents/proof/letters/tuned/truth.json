@@ -1,0 +1,413 @@
+{
+ "01.txt": {
+  "date": "2025-06-17",
+  "amount": 41873,
+  "currency": "EUR",
+  "number": [
+   "214/5087/3361",
+   "83 462 915 077"
+  ],
+  "sender": "Finanzamt Brackenfeld",
+  "kind": "notice"
+ },
+ "02.txt": {
+  "date": "2024-11-04",
+  "amount": 38485,
+  "currency": "EUR",
+  "number": "2024-0873",
+  "sender": [
+   "Ruprecht Tilgner Sanitär & Heizung",
+   "Ruprecht Tilgner"
+  ],
+  "kind": "invoice"
+ },
+ "03.txt": {
+  "date": "2025-03-08",
+  "amount": 7000,
+  "currency": "GBP",
+  "number": "HW40718826",
+  "sender": "Harwell Borough Council",
+  "kind": "notice"
+ },
+ "04.txt": {
+  "date": "2025-12-12",
+  "amount": null,
+  "currency": null,
+  "number": "K483 920 175",
+  "sender": [
+   "mediVita Krankenkasse",
+   "mediVita"
+  ],
+  "kind": "letter"
+ },
+ "05.txt": {
+  "date": "2025-02-14",
+  "amount": 16238,
+  "currency": "EUR",
+  "number": "F-250214-88316",
+  "sender": [
+   "Volténia Énergie",
+   "Volténia Énergie SAS"
+  ],
+  "kind": "invoice"
+ },
+ "06.txt": {
+  "date": "2024-08-23",
+  "amount": 21614,
+  "currency": "EUR",
+  "number": null,
+  "sender": [
+   "Hausverwaltung Quandt & Söhne GbR",
+   "Hausverwaltung Quandt & Söhne"
+  ],
+  "kind": "statement"
+ },
+ "07.txt": {
+  "date": "2025-05-19",
+  "amount": 6485,
+  "currency": "EUR",
+  "number": [
+   "RE-7719302",
+   "M2-7719302"
+  ],
+  "sender": [
+   "Knöpfli & Garn Versand",
+   "Knöpfli & Garn Versand GmbH"
+  ],
+  "kind": "reminder"
+ },
+ "08.txt": {
+  "date": "2025-01-27",
+  "amount": 21840,
+  "currency": "USD",
+  "number": "100483-B",
+  "sender": "Cedar Hollow Family Dentistry",
+  "kind": "invoice"
+ },
+ "09.txt": {
+  "date": "2024-10-06",
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": [
+   "Oma Trudel",
+   "Trudel"
+  ],
+  "kind": "letter"
+ },
+ "10.txt": {
+  "date": "2025-02-28",
+  "amount": 91247,
+  "currency": "EUR",
+  "number": "2025.044.18837",
+  "sender": "Gemeente Oosterwolde aan de Lek",
+  "kind": "notice"
+ },
+ "11.txt": {
+  "date": "2025-04-28",
+  "amount": 243117,
+  "currency": "EUR",
+  "number": "00718",
+  "sender": [
+   "Fensterbau Lehnigk GmbH & Co. KG",
+   "Fensterbau Lehnigk"
+  ],
+  "kind": "payslip"
+ },
+ "12.txt": {
+  "date": "2025-09-02",
+  "amount": null,
+  "currency": null,
+  "number": [
+   "V-20250901-5512",
+   "4090 7712 03"
+  ],
+  "sender": [
+   "Fibrano",
+   "Fibrano Netz GmbH"
+  ],
+  "kind": "contract"
+ },
+ "13.txt": {
+  "date": "2025-03-11",
+  "amount": 24600,
+  "currency": "PLN",
+  "number": "FV/112/03/2025",
+  "sender": [
+   "Zakład Hydrauliczny \"RURMIX\" Zenon Wątrobik",
+   "Zakład Hydrauliczny \"RURMIX\""
+  ],
+  "kind": "invoice"
+ },
+ "14.txt": {
+  "date": "2024-09-20",
+  "amount": 1850,
+  "currency": "GBP",
+  "number": null,
+  "sender": "St Aldhelm's C of E Primary School",
+  "kind": "letter"
+ },
+ "15.txt": {
+  "date": "2025-01-15",
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": "Gernot Wassmuth",
+  "kind": "termination"
+ },
+ "16.txt": {
+  "date": "2025-02-03",
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": "Kleingärtnerverein \"Morgensonne\" e.V.",
+  "kind": "letter"
+ },
+ "17.txt": {
+  "date": "2025-05-06",
+  "amount": 5312,
+  "currency": "EUR",
+  "number": "A25/0099127",
+  "sender": "Aguas de Valdeoca, S.A.",
+  "kind": "invoice"
+ },
+ "18.txt": {
+  "date": "2025-07-30",
+  "amount": 13264,
+  "currency": "EUR",
+  "number": "HR 60-118.442-7",
+  "sender": [
+   "Nordstern & Anker Versicherung AG",
+   "Nordstern & Anker"
+  ],
+  "kind": "policy"
+ },
+ "19.txt": {
+  "date": "2025-03-31",
+  "amount": null,
+  "currency": null,
+  "number": "00471182",
+  "sender": [
+   "Penrose & Vale Bank",
+   "Penrose & Vale Bank plc"
+  ],
+  "kind": "statement"
+ },
+ "20.txt": {
+  "date": "2024-12-09",
+  "amount": 74256,
+  "currency": "EUR",
+  "number": "RG 24/3390",
+  "sender": "Autohaus Zwickelmann",
+  "kind": "invoice"
+ },
+ "21.txt": {
+  "date": "2025-10-21",
+  "amount": 18940,
+  "currency": "EUR",
+  "number": "2025/S/00871",
+  "sender": [
+   "Condominio Via dei Glicini 14",
+   "Studio Amministrativo Perlasca"
+  ],
+  "kind": "reminder"
+ },
+ "22.txt": {
+  "date": "2025-08-12",
+  "amount": 19437,
+  "currency": "EUR",
+  "number": "4471-25-00682",
+  "sender": [
+   "Privatärztliche Abrechnungsstelle Weserland",
+   "Dr. med. Friederike Alberding"
+  ],
+  "kind": "invoice"
+ },
+ "23.txt": {
+  "date": "2025-10-09",
+  "amount": 12850,
+  "currency": "EUR",
+  "number": "505.31.448207.6",
+  "sender": [
+   "LANDKREIS MITTELHAGE",
+   "Landkreis Mittelhage"
+  ],
+  "kind": "notice"
+ },
+ "24.txt": {
+  "date": "2025-08-01",
+  "amount": 118600,
+  "currency": "USD",
+  "number": "PA-7730-4418-02",
+  "sender": [
+   "GREAT BLUFF MUTUAL INSURANCE COMPANY",
+   "Great Bluff Mutual Insurance Company",
+   "Great Bluff Mutual"
+  ],
+  "kind": "policy"
+ },
+ "25.txt": {
+  "date": "2025-04-07",
+  "amount": 1427286,
+  "currency": "EUR",
+  "number": "AN-25-061",
+  "sender": [
+   "Dachdeckerei Hufnagl GmbH",
+   "Dachdeckerei Hufnagl"
+  ],
+  "kind": "offer"
+ },
+ "26.txt": {
+  "date": "2025-01-20",
+  "amount": 24000,
+  "currency": "EUR",
+  "number": null,
+  "sender": [
+   "Tierfreunde Ulmental e.V.",
+   "Tierfreunde Ulmental"
+  ],
+  "kind": "certificate"
+ },
+ "27.txt": {
+  "date": "2024-09-02",
+  "amount": null,
+  "currency": null,
+  "number": "MH 5520 118 04",
+  "sender": "Mutuelle Sereinia",
+  "kind": "certificate"
+ },
+ "28.txt": {
+  "date": "2025-01-31",
+  "amount": 14302,
+  "currency": "EUR",
+  "number": "VR 0250-771 834",
+  "sender": [
+   "Stadtwerke Hohenlinde",
+   "Stadtwerke Hohenlinde GmbH"
+  ],
+  "kind": "invoice"
+ },
+ "29.txt": {
+  "date": "2025-05-24",
+  "amount": 8729,
+  "currency": "USD",
+  "number": "0417-2208",
+  "sender": "Hank's Garden & Feed",
+  "kind": "receipt"
+ },
+ "30.txt": {
+  "date": "2025-11-18",
+  "amount": null,
+  "currency": null,
+  "number": "UR-Nr. 1183/2025",
+  "sender": [
+   "Notar Dr. Valentin Ehrenspeck",
+   "Dr. Valentin Ehrenspeck"
+  ],
+  "kind": "letter"
+ },
+ "31.txt": {
+  "date": "2024-06-03",
+  "amount": 38715,
+  "currency": "PLN",
+  "number": "WZ/0554/2024",
+  "sender": "Spółdzielnia Mieszkaniowa \"Zacisze\"",
+  "kind": "reminder"
+ },
+ "32.txt": {
+  "date": "2025-06-14",
+  "amount": 45000,
+  "currency": "EUR",
+  "number": null,
+  "sender": "Uwe Kratzsch",
+  "kind": "receipt"
+ },
+ "33.txt": {
+  "date": "2025-01-05",
+  "amount": 18732,
+  "currency": "EUR",
+  "number": "WA-88.201.443",
+  "sender": "Onderlinge Verzekeraar De Zwaluw",
+  "kind": "policy"
+ },
+ "34.txt": {
+  "date": null,
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": [
+   "Grundschule am Kastanienhof",
+   "S. Immenkötter"
+  ],
+  "kind": "letter"
+ },
+ "35.txt": {
+  "date": "2025-10-13",
+  "amount": 487500,
+  "currency": "GBP",
+  "number": "Q-20914",
+  "sender": [
+   "Brightpane Windows & Conservatories Ltd",
+   "Brightpane Windows & Conservatories"
+  ],
+  "kind": "offer"
+ },
+ "36.txt": {
+  "date": "2025-09-10",
+  "amount": null,
+  "currency": null,
+  "number": [
+   "Prot. 0018422/2025",
+   "Prot. 0018422"
+  ],
+  "sender": [
+   "COMUNE DI BORGO SANTERNO",
+   "Comune di Borgo Santerno"
+  ],
+  "kind": "letter"
+ },
+ "37.txt": {
+  "date": "2025-07-15",
+  "amount": 19800,
+  "currency": "EUR",
+  "number": [
+   "51.2-4470/118",
+   "0051.88417.3"
+  ],
+  "sender": [
+   "Stadt Tannenrode",
+   "Stadt Tannenrode, Fachbereich Jugend und Familie"
+  ],
+  "kind": "notice"
+ },
+ "38.txt": {
+  "date": null,
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": null,
+  "kind": null
+ },
+ "39.txt": {
+  "date": "2025-08-29",
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": [
+   "Don Evaristo Quiroga Lamas",
+   "Evaristo Quiroga Lamas"
+  ],
+  "kind": "contract"
+ },
+ "40.txt": {
+  "date": null,
+  "amount": null,
+  "currency": null,
+  "number": null,
+  "sender": [
+   "Bev",
+   "Bev (no. 22)"
+  ],
+  "kind": "letter"
+ }
+}

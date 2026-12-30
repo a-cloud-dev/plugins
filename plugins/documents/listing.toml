@@ -1,0 +1,65 @@
+icon = "assets/icon.svg"
+category = "office"
+
+[names]
+en = "Documents"
+de = "Dokumente"
+
+[summaries]
+en = "Find every document by the words in it, also in scans, and keep them in order."
+de = "Findet jedes Dokument an den Wörtern darin, auch in Scans, und hält Ordnung."
+
+[descriptions]
+en = """
+Choose folders with PDFs, pictures or Office files, and every document in them is found by the words in it. Scans and photographed pages are read too, on your own server; nothing leaves your cloud.
+
+The files stay where they are in Files. Renamed or moved, a file stays the same document; deleted or no longer shared, it is gone here at once.
+
+Narrow the list by sender, kind, tag, date and folder, and keep what you need often as a view, such as "Taxes 2026". The same file stored twice is pointed out. What could not be read is listed with the reason.
+"""
+de = """
+Wähle Ordner mit PDFs, Bildern oder Office-Dateien aus, und jedes Dokument darin lässt sich an den Wörtern darin finden. Auch Scans und fotografierte Seiten werden gelesen, auf deinem eigenen Server; nichts verlässt deine Cloud.
+
+Die Dateien bleiben in Dateien, wo sie sind. Umbenannt oder verschoben bleibt eine Datei dasselbe Dokument; gelöscht oder nicht mehr geteilt ist sie hier sofort weg.
+
+Schränke die Liste nach Absender, Art, Schlagwort, Datum und Ordner ein und behalte als Ansicht, was du oft brauchst, etwa „Steuer 2026“. Doppelt abgelegte Dateien werden genannt. Was nicht gelesen werden konnte, steht mit dem Grund in der Liste.
+"""
+
+[[screenshots]]
+file = "assets/search.webp"
+
+[screenshots.alt]
+en = "Documents and scans found by a word, each with the passage around it"
+de = "Dokumente und Scans zu einem Wort, jeweils mit der Stelle darin"
+
+[[screenshots]]
+file = "assets/text.webp"
+
+[screenshots.alt]
+en = "A scanned letter with its sender, kind, tags and the text read from it"
+de = "Ein gescannter Brief mit Absender, Art, Schlagwörtern und dem gelesenen Text"
+
+[[screenshots]]
+file = "assets/tiles.webp"
+
+[screenshots.alt]
+en = "Documents as tiles with a preview of the first page, in the dark look"
+de = "Dokumente als Kacheln mit Vorschau der ersten Seite, in der dunklen Ansicht"
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-30"
+
+[changelog.entries]
+en = [
+  "Find every PDF, picture and Office file by the words in it, also in scans and photographed pages.",
+  "Sender, kind, day, amount and number are proposed from the text. You confirm or correct them, and the app learns from it.",
+  "New documents wait to be checked, with the page beside the fields. A folder in Files can be your inbox.",
+  "Filters, tags, rules and views keep things in order.",
+]
+de = [
+  "Jedes PDF, Bild und Office-Dokument an den Wörtern darin finden, auch in Scans und fotografierten Seiten.",
+  "Absender, Art, Datum, Betrag und Nummer werden aus dem Text vorgeschlagen. Du bestätigst oder änderst sie, und die App lernt daraus.",
+  "Neue Dokumente warten darauf, geprüft zu werden, mit der Seite neben den Feldern. Ein Ordner in Dateien kann dein Eingang sein.",
+  "Filter, Schlagwörter, Regeln und Ansichten halten Ordnung.",
+]

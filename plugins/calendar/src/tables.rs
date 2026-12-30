@@ -71,6 +71,7 @@ pub struct Trusted {
     pub person: String,
     pub uid: String,
     pub proof: String,
+    #[person(stays)]
     pub sender: String,
 }
 

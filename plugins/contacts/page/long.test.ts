@@ -30,12 +30,12 @@ const pages = { page: 0, pages: 1, total: 1 }
 const mailed = { contact: 1, name: long, address: long.slice(0, 254), count: 2, last: at, suits: null, photo: true }
 
 const views: [string, object][] = [
-  ['People', { query: { q: long, label: '', book: '', view: '', page: 0 }, found: { rows: [row], total: 1, page: 0, pages: 1, letters: [{ letter: '一', page: 0 }, { letter: '丁', page: 0 }] } }],
-  ['People', { query: { q: long, label: '', book: '', view: '', page: 0 }, found: { rows: [], total: 0, page: 0, pages: 0, letters: [] } }],
+  ['People', { colleagues: [{ id: '1', name: long, account: long }], query: { q: long, label: '', book: '', view: '', page: 0 }, found: { rows: [row], total: 1, page: 0, pages: 1, letters: [{ letter: '一', page: 0 }, { letter: '丁', page: 0 }] } }],
+  ['People', { colleagues: [{ id: '1', name: long, account: long }], query: { q: long, label: '', book: '', view: '', page: 0 }, found: { rows: [], total: 0, page: 0, pages: 0, letters: [] } }],
   ['Person', { person }],
   ['Person', { person: { ...person, fields: { ...NOTHING, name: endless, notes: endless } } }],
-  ['EditPerson', { person: { ...person, fields: { ...NOTHING, name: endless, notes: endless } }, label: '', book: '', name: '' }],
-  ['EditPerson', { person, label: '', book: '', name: '' }],
+  ['EditPerson', { person: { ...person, fields: { ...NOTHING, name: endless, notes: endless } }, label: '', book: '', name: '', picture: '' }],
+  ['EditPerson', { person, label: '', book: '', name: '', picture: '' }],
   ['Merge', { suggestions: { groups: [group], ...pages, dismissed: false } }],
   ['MergeChosen', { group }],
   ['History', { deeds: { rows: [deed], ...pages } }],
@@ -55,7 +55,7 @@ test.each(views)('%s stands however long the values are', async (view, data) => 
 })
 
 test('a label too long for this app stays on the contact when others are chosen', async () => {
-  const page = await openPage({ view: 'EditPerson', data: JSON.parse(JSON.stringify({ frame, person, label: '', book: '', name: '' })), visit: () => ({ value: null }) })
+  const page = await openPage({ view: 'EditPerson', data: JSON.parse(JSON.stringify({ frame, person, label: '', book: '', name: '', picture: '' })), visit: () => ({ value: null }) })
   expect(page.find('MultiSelectField', 'Labels').props.values).toEqual(['Choir'])
   await page.fire(page.find('MultiSelectField', 'Labels'), 'change', [])
   await page.press(page.find('Button', 'Save'))
@@ -66,7 +66,7 @@ test('five hundred values of a kind stand in the form in parts and are all kept'
   const many = Array.from({ length: 499 }, (_, at) => ({ label: 'home', value: `v${at}@example.com` }))
   const phones = many.map((_, at) => ({ label: 'mobile', value: `+49155500${at}` }))
   const held = { ...person, fields: { ...NOTHING, name: 'Vera Vielfach', emails: many, phones, dates: many.map(() => ({ label: 'other', value: '2020-01-02' })), addresses: many.map(() => ({ ...filled('x').addresses[0], label: 'home' })) } }
-  const page = await openPage({ view: 'EditPerson', data: JSON.parse(JSON.stringify({ frame, person: held, label: '', book: '', name: '' })), visit: () => ({ value: null }) })
+  const page = await openPage({ view: 'EditPerson', data: JSON.parse(JSON.stringify({ frame, person: held, label: '', book: '', name: '', picture: '' })), visit: () => ({ value: null }) })
   const mails = () => page.all('TextField').filter((one) => one.props.label === 'Email').map((one) => one.props.value)
   expect(mails().sort()).toEqual(many.slice(0, 50).map((one) => one.value).sort())
   await page.press(page.all('Button').filter((one) => one.children.join('') === 'Next').at(-1)!)

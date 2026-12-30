@@ -107,15 +107,20 @@ fn seat(caller: &Caller, room: &str, before: &[String], now: &[String]) -> Resul
     if !new.is_empty() {
         members::invite(caller, room, &new, MembershipChange::Add)?;
     }
-    for person in before {
-        if !now.contains(person) && inside.contains(person) {
-            chat::change_membership(caller, room, person, MembershipChange::Remove)?;
-            crate::calls::shut_out(room, person)?;
-            crate::alarm::heard(person, &[room.to_owned()])?;
-            live::inbox_changed(person)?;
-        }
+    let left = before.iter();
+    let left: Vec<&String> = left
+        .filter(|person| !now.contains(person) && inside.contains(person))
+        .collect();
+    for person in &left {
+        chat::take_out(caller, room, person)?;
+        crate::calls::shut_out(room, person)?;
+        crate::alarm::heard(person, &[room.to_owned()])?;
+        live::inbox_changed(person)?;
     }
-    Ok(())
+    if left.is_empty() {
+        return Ok(());
+    }
+    chat::announce_all(&[room.to_owned()], None)
 }
 
 pub fn change(caller: &Caller, room: &str, wanted: WantedChange) -> Result<()> {

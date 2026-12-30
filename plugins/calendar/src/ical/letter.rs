@@ -394,5 +394,7 @@ impl Letter {
 }
 
 fn is_held_here(address: &str) -> bool {
-    address.starts_with("urn:") || address.starts_with(crate::files::LINKED)
+    address.starts_with("urn:")
+        || address.starts_with(crate::files::LINKED)
+        || address.starts_with(crate::begin::APPS)
 }

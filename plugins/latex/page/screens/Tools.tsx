@@ -20,7 +20,7 @@ const words = (t: T): RibbonSmall[][] => [
 const things = (t: T): RibbonControl[] => [
   { kind: 'button', id: 'picture', label: t('tool.picture'), icon: 'picture', size: 'large' },
   { kind: 'menu', id: 'table', label: t('tool.table'), icon: 'table', size: 'large', squares: SQUARES },
-  { kind: 'menu', id: 'formula', label: t('tool.formula'), icon: 'function', size: 'large', menu: [{ id: 'line', label: t('tool.formula.line') }, { id: 'own', label: t('tool.formula.own') }] },
+  { kind: 'menu', id: 'formula', label: t('tool.formula'), icon: 'function', size: 'large', menu: [{ id: 'line', label: t('tool.formula.line') }, { id: 'own', label: t('tool.formula.own') }, { id: 'symbols', label: t('bar.symbols') }] },
 ]
 
 const pointers = (t: T): RibbonControl[] => [

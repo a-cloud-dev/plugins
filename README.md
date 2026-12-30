@@ -9,9 +9,11 @@ The apps of [a.cloud](https://github.com/a-cloud-dev/a.cloud). They are installe
 | [Calendar](plugins/calendar/README.md) | `plugins/calendar` | Events, shared calendars and invitations |
 | [Chat](plugins/chat/README.md) | `plugins/chat` | Messages, teams, meetings and calls |
 | [Contacts](plugins/contacts/README.md) | `plugins/contacts` | People and address books |
+| [Documents](plugins/documents/README.md) | `plugins/documents` | Every document found by the words in it, scans, pictures and Office files too |
 | [LaTeX](plugins/latex/README.md) | `plugins/latex` | Writing LaTeX together, with the finished page beside it |
 | [Mail](plugins/mail/README.md) | `plugins/mail` | Your own mail server and mailbox |
 | [Office](plugins/office/README.md) | `plugins/office` | Documents, spreadsheets and presentations |
+| [Org chart](plugins/orgchart/README.md) | `plugins/orgchart` | Who does what, and who leads whom |
 | [PDF](plugins/pdf/README.md) | `plugins/pdf` | Reading and changing PDF files |
 | [Projects](plugins/projects/README.md) | `plugins/projects` | Issues, boards and releases |
 | [Wiki](plugins/wiki/README.md) | `plugins/wiki` | Pages written together |

@@ -61,6 +61,24 @@ en = "Search results with filters for space, label, time and person"
 de = "Suchtreffer mit Filtern für Bereich, Label, Zeit und Person"
 
 [[changelog]]
+version = "next"
+date = "2026-12-30"
+
+[changelog.entries]
+en = [
+  "Comments work as in the other apps, with answers below each one.",
+  "Labels are found and made in one field.",
+  "Files are attached from the menu, open large, and come back with one press after deleting.",
+  "Long lists are shown in pages and say how many entries there are.",
+]
+de = [
+  "Kommentare funktionieren wie in den anderen Apps, mit Antworten direkt darunter.",
+  "Labels werden in einem Feld gefunden und angelegt.",
+  "Dateien werden über das Menü angehängt, öffnen sich groß und kommen nach dem Löschen mit einem Klick zurück.",
+  "Lange Listen werden seitenweise gezeigt und nennen die Zahl der Einträge.",
+]
+
+[[changelog]]
 version = "0.3.3"
 date = "2026-12-28"
 

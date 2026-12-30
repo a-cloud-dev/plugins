@@ -12,6 +12,10 @@ name = { en = "Key name of the media server", de = "Schlüsselname des Medienser
 hint = { en = "The name of the key pair in the settings of LiveKit. Its secret is entered under the keys of this app.", de = "Der Name des Schlüsselpaars in den Einstellungen von LiveKit. Sein Geheimnis wird bei den Schlüsseln dieser App eingetragen." }
 example = { en = "chat-calls" }
 
+[settings.sealed_chats]
+name = { en = "Encrypted chats", de = "Verschlüsselte Chats" }
+hint = { en = "People may begin chats of two to which only they have the keys. This cloud as delivered cannot open them, not for you either, and not after an account is closed. Whoever runs the server could still deliver a changed page that reads along. The keys belong to the address this cloud has when you turn this on, and that name cannot be changed later. It needs an address of its own, such as cloud.example.org.", de = "Man kann Chats zu zweit beginnen, zu denen nur die beiden die Schlüssel haben. Diese Cloud, wie sie geliefert wird, kann sie nicht öffnen, auch nicht für dich und nicht nach dem Ende eines Kontos. Wer den Server betreibt, könnte aber eine veränderte Seite liefern, die mitliest. Die Schlüssel gehören zu der Adresse, die diese Cloud beim Einschalten hat, und dieser Name lässt sich später nicht ändern. Es braucht eine eigene Adresse wie cloud.example.org." }
+
 [notifications.reminder]
 en = "Reminder: {title}"
 de = "Erinnerung: {title}"
@@ -19,6 +23,10 @@ de = "Erinnerung: {title}"
 [notifications.message]
 en = "{name}: {text}"
 de = "{name}: {text}"
+
+[notifications.file]
+en = "{name} sent a file"
+de = "{name} hat eine Datei geschickt"
 
 [notifications.sealed]
 en = "{name} sent an encrypted message"

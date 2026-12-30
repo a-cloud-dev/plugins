@@ -73,6 +73,11 @@ fn person(name: &str, address: &str, role: ParticipantRole) -> (String, Particip
     (email.to_lowercase(), person)
 }
 
+pub fn invite(all: &mut People, address: &str, role: ParticipantRole) {
+    let (address, one) = person("", address, role);
+    all.entry(address).or_insert(one);
+}
+
 pub fn people(wanted: &[String], before: Option<&People>) -> Result<People> {
     let own = me()?;
     let mut ids: Vec<String> = wanted.iter().filter(|id| **id != own.id).cloned().collect();

@@ -5,6 +5,7 @@ use super::rows::{self, Kept, Spot};
 use super::work::Work;
 use super::{Right, Shelf};
 use crate::journal::Step;
+use crate::language::refuse;
 use crate::record::{self, Place};
 use crate::text::MOST_INDEXED;
 use crate::vcard;
@@ -171,6 +172,12 @@ impl Writing<'_> {
             now: self.work.now,
         };
         let new = record::read(place, node, data)?;
+        if new.private && !writable(self.shelves, book)?.takes_private() {
+            return Err(refuse(
+                "This address book belongs to nobody, so it takes no private contacts",
+                "Dieses Adressbuch gehört niemandem und nimmt deshalb keine privaten Kontakte auf",
+            ));
+        }
         self.work.put.push(Wanted {
             card,
             uri: None,

@@ -15,6 +15,16 @@ impl Book {
     }
 }
 
+fn segment(shelf: &Shelf) -> String {
+    if !shelf.address.is_empty() {
+        return shelf.address.clone();
+    }
+    if shelf.right == Right::Owner {
+        return shelf.uri.clone();
+    }
+    format!("{}{SHARED}{}", shelf.uri, shelf.owner)
+}
+
 pub struct Library(pub Vec<Book>);
 
 pub fn is_shared_name(segment: &str) -> bool {
@@ -25,11 +35,7 @@ impl Library {
     pub fn open() -> Answer<Self> {
         let shelves = shelf::readable()?.into_iter();
         let books = shelves.map(|shelf| Book {
-            segment: if shelf.right == Right::Owner {
-                shelf.uri.clone()
-            } else {
-                format!("{}{SHARED}{}", shelf.uri, shelf.owner)
-            },
+            segment: segment(&shelf),
             shelf,
         });
         Ok(Self(books.collect()))

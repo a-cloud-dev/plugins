@@ -1,3 +1,8 @@
+[[opens]]
+extensions = ["vcf", "vcard"]
+types = ["text/vcard", "text/x-vcard", "text/directory"]
+path = "/open/{file}"
+
 [[serves]]
 path = "/remote.php/dav/addressbooks"
 name = { en = "Contacts on phones and in other programs", de = "Kontakte auf Handys und in anderen Programmen" }
@@ -6,6 +11,14 @@ name = { en = "Contacts on phones and in other programs", de = "Kontakte auf Han
 path = "/.well-known/carddav"
 name = { en = "Finding the contacts by the address of the server", de = "Finden der Kontakte über die Adresse des Servers" }
 redirect = "/remote.php/dav/"
+
+[notifications.received]
+en = "Address books of a removed person are yours now."
+de = "Die Adressbücher einer entfernten Person gehören jetzt dir."
+
+[notifications.received_private]
+en = "Address books of a removed person are yours now, also their private contacts."
+de = "Die Adressbücher einer entfernten Person gehören jetzt dir, auch private Kontakte."
 
 [dav]
 compliance = ["addressbook", "extended-mkcol"]

@@ -13,7 +13,7 @@ import { acted } from '../shared/undo.ts'
 import { split } from '../shared/labels.ts'
 import { canWrite, usual, type Fields, type FrameData, type Person } from '../shared/types.ts'
 
-type EditPersonData = { frame: FrameData; person: Person | null; label: string; book: string; name: string }
+type EditPersonData = { frame: FrameData; person: Person | null; label: string; book: string; name: string; picture: string }
 
 const PREPARED: Pick<Fields, 'emails' | 'phones'> = { emails: [{ label: 'home', value: '' }], phones: [{ label: 'mobile', value: '' }] }
 
@@ -21,7 +21,7 @@ const prepared = (fields: Fields): Fields => ({ ...fields, emails: fields.emails
 
 const NO_PHOTO: string | null = null
 
-const placeOf = ({ person, label, book, name }: EditPersonData): string => (person ? `/c/${person.id}/edit` : withQuery('/new', { label, book, name }))
+const placeOf = ({ person, label, book, name }: Omit<EditPersonData, 'picture'>): string => (person ? `/c/${person.id}/edit` : withQuery('/new', { label, book, name }))
 
 const written = (fields: Fields, photo: string | null): string => JSON.stringify([cleaned(fields), photo])
 
@@ -92,6 +92,7 @@ function Clash({ draft }: { draft: Draft }) {
 
 function Editor({ data, draft }: { data: EditPersonData; draft: Draft }) {
   const t = useT()
+  const visit = useVisit()
   const { frame, person } = data
   const { fields } = draft
   const [added, setAdded] = useState<Extra[]>([])
@@ -100,6 +101,12 @@ function Editor({ data, draft }: { data: EditPersonData; draft: Draft }) {
   const { usable, foreign } = split(fields.labels)
   const names = [...new Set([...frame.labels.map((one) => one.name), ...usable])].slice(0, 500)
   const books = frame.books.filter(canWrite)
+  const pick = async (picture: string) => {
+    const path = person ? withQuery(`/c/${person.id}/edit`, { picture }) : withQuery('/new', { label: data.label, book: data.book, name: data.name, picture })
+    const failure = reasonOf(t, await visit('get', path, undefined, { only: ['picture'] }))
+    if (failure !== undefined) draft.act.say(failure)
+    return failure === undefined
+  }
   const add = (extra: Extra) => {
     setAdded([...added, extra])
     if (isList(extra)) draft.change({ [extra]: [blank(extra, [])] })
@@ -107,7 +114,7 @@ function Editor({ data, draft }: { data: EditPersonData; draft: Draft }) {
   return (
     <Form label={t(person ? 'person.edit' : 'person.new')} error={draft.error === '' ? undefined : draft.error} onSubmit={() => void draft.save()}>
       <Clash draft={draft} />
-      <PhotoField name={heading(fields)} stored={person?.photo ?? false} photo={draft.photo} onChange={draft.setPhoto} />
+      <PhotoField name={heading(fields)} stored={person?.photo ?? false} photo={draft.photo} picked={data.picture} onPick={pick} onChange={draft.setPhoto} />
       <FieldSet fields={fields} extras={extras} newest={added.at(-1)} onChange={draft.change} />
       <AddField left={left.map((id) => ({ id, label: t(`extra.${id}`) }))} onAdd={(id) => add(id as Extra)} />
       <Stack gap={3}>

@@ -19,7 +19,7 @@ test('all pages of a label are loaded before one can print', async () => {
 test('selected people are printed in the order of the list', async () => {
   const row = (id: number) => ({ id, name: 'Ida', company: '', job: '', email: '', phone: '', city: '', labels: [], starred: false, book: '', birthday: '', photo: false })
   const found = { rows: [row(1), row(2), row(3)], total: 3, page: 0, pages: 1, letters: [] }
-  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame, query, found })) })
+  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ colleagues: [], frame, query, found })) })
   await page.fire(page.find('Table', 'Choir'), 'select', ['3', '1'])
   await page.fire(page.find('Menu', 'More actions'), 'choose', 'print')
   expect(page.visits.at(-1)?.path).toBe('/print?ids=1%2C3')

@@ -1,0 +1,26 @@
+Miejsce wystawienia: Grudzin
+Data wystawienia: 11.03.2025
+Data sprzedaży: 07.03.2025
+
+Faktura VAT nr FV/112/03/2025
+
+Sprzedawca:	Nabywca:
+Zakład Hydrauliczny "RURMIX" Zenon Wątrobik	Halina Mostowska
+ul. Kolejowa 18	ul. Spacerowa 4 m. 12
+86-999 Grudzin	86-999 Grudzin
+NIP 000-11-22-333
+
+Lp.	Nazwa usługi	J.m.	Ilość	Cena netto	Wartość netto	VAT	Wartość brutto
+1	Wymiana zaworu	szt.	1	120,00	120,00	23%	147,60
+2	Robocizna	godz.	1	80,00	80,00	23%	98,40
+
+Razem					200,00	46,00	246,00
+
+Do zapłaty: 246,00 PLN
+Słownie: dwieście czterdzieści sześć złotych 00/100
+
+Forma płatności: przelew, termin 14 dni (25.03.2025)
+Nr konta: 11 9999 0000 0000 2222 3333 4444
+
+Zenon Wątrobik
+podpis osoby upoważnionej do wystawienia

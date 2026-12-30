@@ -15,7 +15,7 @@ const buttons = (page: Page) => page.all('Button').map((one) => one.children.joi
 const offered = (page: Page) => JSON.stringify(page.find('Menu', 'More actions').props.items)
 
 test('chosen contacts that may only be read offer nothing that changes them', async () => {
-  const page = await open('People', {})
+  const page = await open('People', { colleagues: [] })
   await page.fire(page.find('Table'), 'select', ['2', '3'])
   expect(page.all('Popover')).toHaveLength(0)
   expect(buttons(page)).toContain('Email')
@@ -25,7 +25,7 @@ test('chosen contacts that may only be read offer nothing that changes them', as
 })
 
 test('one contact of your own among them brings everything back', async () => {
-  const page = await open('People', { query: { ...query, book: '' } })
+  const page = await open('People', { colleagues: [], query: { ...query, book: '' } })
   await page.fire(page.find('Table'), 'select', ['2', '3'])
   expect(offered(page)).not.toContain('"delete"')
   await page.fire(page.find('Table'), 'select', ['1', '2'])
@@ -34,20 +34,20 @@ test('one contact of your own among them brings everything back', async () => {
 })
 
 test('a shared address book says whose it is', async () => {
-  const page = await open('People', {})
+  const page = await open('People', { colleagues: [] })
   expect(page.all('AppHeader')[0]?.props.title).toBe('Harbour · Ben (3)')
   expect(page.find('NavItem', 'Harbour · Ben')).toBeTruthy()
 })
 
 test('an empty address book of somebody else does not ask for the first contact', async () => {
-  const page = await open('People', { found: { rows: [], total: 0, page: 0, pages: 0, letters: [] } })
+  const page = await open('People', { colleagues: [], found: { rows: [], total: 0, page: 0, pages: 0, letters: [] } })
   expect(page.find('Empty').props).toMatchObject({ title: 'No contacts yet' })
   expect(page.find('Empty').props.body).toBeUndefined()
   expect(buttons(page)).not.toContain('Import')
 })
 
 test('the round plus of a phone stands over lists only', async () => {
-  expect((await open('People', {}, true)).all('NavAction')).toHaveLength(1)
+  expect((await open('People', { colleagues: [] }, true)).all('NavAction')).toHaveLength(1)
   expect((await open('Person', { person: null }, true)).all('NavAction')).toHaveLength(0)
   expect((await open('Person', { person: null })).all('NavAction')).toHaveLength(1)
 })

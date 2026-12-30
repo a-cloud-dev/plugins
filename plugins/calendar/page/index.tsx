@@ -2,6 +2,8 @@ import { definePlugin, useNarrow, useState } from '@a-cloud/ui'
 import { dayNumberOf, zoneTable } from '@/engine/time'
 import { de, en } from './messages.ts'
 import { useSuiteState, type CalendarProps } from './suite/env.ts'
+import { BeginEvent } from './begin/BeginEvent.tsx'
+import { BeginTask } from './begin/BeginTask.tsx'
 import { Suite } from './suite/Suite.tsx'
 import type { Place } from './suite/views.ts'
 
@@ -13,4 +15,4 @@ function Calendar(props: CalendarProps) {
   return <Suite page={props} suite={suite} place={place} onPlace={setPlace} />
 }
 
-definePlugin({ views: { Calendar }, messages: { en, de } })
+definePlugin({ views: { Calendar, BeginEvent, BeginTask }, messages: { en, de } })

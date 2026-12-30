@@ -8,7 +8,7 @@ const frame: FrameData = { books: [book], labels: [], prefs: { sort: 'first', co
 const row = (id: number, changes: Partial<Row>): Row => ({ id, name: `Ida ${id}`, company: '', job: '', email: '', phone: '', city: '', labels: [], starred: false, book: 'b1', birthday: '', photo: false, ...changes })
 const query = { q: '', label: '', book: '', view: '', page: 0 }
 const rows = [row(1, { phone: '+49 1555 1', email: 'ida@example.com', starred: true }), row(2, { email: 'two@example.com' }), row(3, { company: 'Nordlicht' })]
-const open = (found: object = {}, visit?: (visit: Visit) => Reply) => openPage({ view: 'People', narrow: true, visit, data: JSON.parse(JSON.stringify({ frame, query, found: { rows, total: 3, page: 0, pages: 1, letters: [], ...found } })) })
+const open = (found: object = {}, visit?: (visit: Visit) => Reply) => openPage({ view: 'People', narrow: true, visit, data: JSON.parse(JSON.stringify({ colleagues: [], frame, query, found: { rows, total: 3, page: 0, pages: 1, letters: [], ...found } })) })
 
 test('on a phone a person has a number, an address or a company under the name', async () => {
   const page = await open()

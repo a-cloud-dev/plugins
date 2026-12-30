@@ -12,7 +12,7 @@ export function piecesOf(text: string): Piece[] {
 }
 
 export function canOpen(address: string): boolean {
-  return /^(?:https:\/\/|mailto:|tel:)/i.test(address)
+  return /^(?:https:\/\/|mailto:|tel:|\/apps\/[a-z])/i.test(address)
 }
 
 export function allReachable(people: readonly string[]): boolean {

@@ -5,18 +5,22 @@ use acloud::prelude::*;
 use acloud::{Subject, live};
 
 mod again;
+mod heirs;
 mod put;
 mod rights;
 mod round;
 mod rows;
 mod sheets;
 mod texts;
+mod tie;
 mod turns;
 mod work;
 mod write;
 
-use crate::tables::AddressBook;
-
+pub use heirs::{
+    discard, free, give, has_private, is_empty, is_still_of, left_by, part_off, said_of,
+    without_side,
+};
 pub use rights::{Party, Right, grant, leave, revoke, shares};
 pub use round::{Head, Round, changes, holding, named};
 pub use sheets::{Condition, Fault, Kept, LARGEST_CARD, Outcome, Transfer, put, remove, transfer};
@@ -32,6 +36,7 @@ const USUAL_NAME: &str = "Contacts";
 pub struct Shelf {
     pub id: String,
     pub uri: String,
+    pub address: String,
     pub name: String,
     pub description: String,
     pub colour: String,
@@ -49,27 +54,46 @@ pub struct Face {
     pub colour: String,
 }
 
-type Row = (Id, String, String, String, String, String, bool, i64);
+type Row = (
+    Id,
+    String,
+    String,
+    String,
+    String,
+    String,
+    bool,
+    i64,
+    bool,
+    String,
+);
 
 fn found(person: &str) -> Result<Vec<Shelf>> {
     let held = rights::held()?;
     let ids: Vec<Id> = held.keys().copied().collect();
     let rows: Vec<Row> = statement(
-        "SELECT id, owner, uri, name, description, colour, usual, turn FROM address_book
-         WHERE owner = $1 OR id = ANY(cast(cast($2 AS text) AS bigint[]))
+        "SELECT id, owner, uri, name, description, colour, usual, turn,
+           EXISTS (SELECT 1 FROM private_side p WHERE p.book = address_book.id AND p.ready),
+           address
+         FROM address_book WHERE owner = $1 OR id = ANY(cast(cast($2 AS text) AS bigint[]))
          ORDER BY owner <> $1, usual DESC, id",
     )
     .bind(person.to_owned())
     .bind(crate::text::id_list(&ids))
     .rows()?;
+    let own = rows
+        .iter()
+        .filter(|row| row.1 == person)
+        .map(|row| (row.0, row.8));
+    tie::mend(own, &held)?;
     let owners: Vec<String> = rows.iter().map(|row| row.1.clone()).collect();
     let names = names(owners)?;
     let shelves = rows.into_iter().map(|row| {
-        let (key, owner, uri, name, description, colour, usual, turn) = row;
+        let (key, owner, uri, name, description, colour, usual, turn, _, address) = row;
         let given = held.get(&key).copied().unwrap_or(Right::Unknown);
         Shelf {
             id: key.to_string(),
             uri,
+            address,
             name,
             description,
             colour,
@@ -97,17 +121,15 @@ pub fn readable() -> Result<Vec<Shelf>> {
     if all.iter().any(|shelf| shelf.is_usual_of(&person)) {
         return Ok(all);
     }
-    if make(&person, USUAL, Face::from(USUAL_NAME), true)?.is_some() {
-        acloud::db::save()?;
-    }
+    make(&person, USUAL, Face::from(USUAL_NAME), true)?;
     found(&person)
 }
 
 fn make(owner: &str, uri: &str, face: Face, usual: bool) -> Result<Option<Id>> {
     let made: Option<(Id,)> = statement(
         "INSERT INTO address_book
-           (owner, uri, name, description, colour, usual, turn, floor, sheets, made_at)
-         VALUES ($1, $2, $3, $4, $5, $6, 0, 0, 0, now())
+           (owner, uri, name, description, colour, usual, turn, floor, sheets, noted, made_at)
+         VALUES ($1, $2, $3, $4, $5, $6, 0, 0, 0, $7, now())
          ON CONFLICT DO NOTHING RETURNING id",
     )
     .bind(owner.to_owned())
@@ -116,9 +138,10 @@ fn make(owner: &str, uri: &str, face: Face, usual: bool) -> Result<Option<Id>> {
     .bind(face.description)
     .bind(face.colour)
     .bind(usual)
+    .bind(crate::renew::RENEWED)
     .one()?;
     if let Some((id,)) = made {
-        AddressBook::item(id).register()?;
+        tie::made(id)?;
     }
     Ok(made.map(|(id,)| id))
 }
@@ -160,16 +183,8 @@ pub fn delete(shelf: &Shelf) -> Result<()> {
     if shelf.is_default {
         return Err(Error::denied());
     }
-    AddressBook::delete(shelf.key)?;
-    AddressBook::item(shelf.key).unregister()?;
+    tie::gone(shelf.key)?;
     live::changed(shelf.subject())
-}
-
-pub fn forget(person: &str) -> Result<()> {
-    statement("DELETE FROM address_book WHERE owner = $1")
-        .bind(person.to_owned())
-        .execute()?;
-    Ok(())
 }
 
 impl From<&str> for Face {
@@ -192,6 +207,10 @@ impl Shelf {
             Right::Owner => vec![self.key.get(), -self.key.get()],
             _ => vec![self.key.get()],
         }
+    }
+
+    pub fn takes_private(&self) -> bool {
+        !self.owner.is_empty()
     }
 
     fn is_usual_of(&self, person: &str) -> bool {
