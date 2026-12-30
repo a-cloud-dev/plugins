@@ -65,10 +65,11 @@ fn only_mail_whose_origin_is_certain_comes_back() {
     deliver(&mut post, "x@other.example", LENA, WATCHES);
     deliver(&mut post, "x@example.net", LENA, WATCHES);
     deliver(&mut post, "x@mail.example.com", LENA, WATCHES);
-    assert_eq!(spam(&mut post), 1);
+    assert_eq!(spam(&mut post), 3);
     befriend(&mut post);
     post.learn();
     assert_eq!(post.subjects("/"), [WATCHES]);
+    assert_eq!(post.row("/", WATCHES)["count"], 1);
     let left = "SELECT count(*) FROM letter l JOIN slot s ON s.letter = l.id \
                 JOIN shelf f ON f.id = s.folder \
                 WHERE f.kind = 'spam' AND l.address = 'lena@example.com'";

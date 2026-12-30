@@ -142,7 +142,7 @@ test('a search marks its words and is narrowed with a press', async () => {
 test('a search is narrowed to a sender and a time, and widened again', async () => {
   const menu = (page: Awaited<ReturnType<typeof mail>>, label: string) => page.find('Menu', label)
   const page = await mail({ query: '"red keys" subject:(boat house)', list: { rows: [row('1', 'Keys'), row('2', 'Shed', { people: ['Lena', '', 'Tom'] })], next: null } })
-  const names = menu(page, 'From').props.items.map((item) => item.label)
+  const names = menu(page, 'From').props.items.map((item) => ('label' in item ? item.label : ''))
   expect(names).toEqual(['Lena Park', 'Tom'])
   await page.fire(menu(page, 'From'), 'choose', String(names.indexOf('Lena Park')))
   expect(decodeURIComponent(page.visits.at(-1)?.path ?? '')).toBe('/?q="red keys" subject:(boat house) from:"Lena Park"')
