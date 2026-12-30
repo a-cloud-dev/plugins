@@ -135,3 +135,18 @@ Well mended: 2, 3, 6, 7, 8, 11, 12, 15. Two limits of the platform were missed i
 
 Before the first release: copying a project while its owner deletes it can free a picture the copy names (`src/tidying.rs:11,65`: lock the source in `projects::copy` as `history::hold` does); the person who only joined must not be named as the writer of the last words; the wrong line of an error and the raw "Fatal error"; point 14.
 Smaller commits please: one per point, so that a reading can follow.
+
+## 2026-12-30, to 9fbcaaf7: third reading, three things left before the merge
+
+Cured and well done: batches, large answers, kept versions, copying against deleting, who only joined, the marked line. Left:
+
+1. **Closing the page between two pieces can lose the end of a paste silently.** `send` of the platform forgets what `last` held (`remote/surface/rooms.ts`); `room.ts` calls `hold()` only in `edit()`. Call it in `go()` right after `send` began and again after `stored`, and `isLosing` is true as long as anything is under way. Test: close between pieces, through a room that really refuses and answers late.
+2. **A large accepted suggestion blocks every later decision:** `deciding.ts` sends it as one step, `MOST_PUT` allows 100,000 bytes (`remarks.rs:15`), above 64 KiB it is refused every 3 s. Split it like the others, or 40,000 at most with plain words.
+3. **Licences and engine script** (points 4 and 5 of the first reading): nothing under `licences/` or `engine/` has changed since 94a5493a.
+
+Before the first release, not the merge:
+- Half a new text (`partly`): typesetting and zip wait for the whole; read only until then.
+- A large replacement of an existing text deletes the old one with its first piece; others typeset or save half, for good if the tab dies. Insert first and delete with the last piece, or one swap at the server.
+- `past.ts` `left()` cuts at 40,000 UTF-16 units: not through an emoji.
+- Restoring a whole version of 1,000 and more texts goes over 10,000 calls: read and write many at once, or say 800 as the limit. `take()` stops at 100 small steps. Status lines 25 and 92 (4,000) are old.
+When 1 to 3 are pushed I run the tests myself and merge.
