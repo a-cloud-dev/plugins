@@ -24,23 +24,23 @@ const environment = (name: string): Completion => ({
   apply: (view, completion, from, to) => snippet(`${name}}\n\t${inside(name)}\n\\end{${name}}`)(view, completion, from, view.state.sliceDoc(to, to + 1) === '}' ? to + 1 : to),
 })
 
-const REFERENCES = /\\(?:[A-Za-z]*ref|hyperref)\*?(?:\[[^\]]*\])?\{([^}]*)$/
-const CITATIONS = /\\[A-Za-z]*[cC]ite[A-Za-z]*\*?(?:\[[^\]]*\]){0,2}\{([^}]*)$/
-const PICTURES = /\\(?:includegraphics|includepdf)\*?(?:\[[^\]]*\])?\{([^}]*)$/
-const TEXTS = /\\(?:input|include|subfile|includeonly)\{([^}]*)$/
-const SOURCES = /\\(?:addbibresource|bibliography)(?:\[[^\]]*\])?\{([^}]*)$/
-const LISTINGS = /\\(?:lstinputlisting|verbatiminput)(?:\[[^\]]*\])?\{([^}]*)$/
-const OPENING = /\\begin\{([^}]*)$/
-const CLOSING = /\\end\{([^}]*)$/
-const LOADING = /\\(?:usepackage|RequirePackage)(?:\[[^\]]*\])?\{([^}]*)$/
-const CLASS = /\\documentclass(?:\[[^\]]*\])?\{([^}]*)$/
+const REFERENCES = /\\(?:[A-Za-z]*ref|hyperref)\*?(?:\[[^\]]{0,500}\])?\{([^}]{0,5000})$/
+const CITATIONS = /\\[A-Za-z]*[cC]ite[A-Za-z]*\*?(?:\[[^\]]{0,500}\]){0,2}\{([^}]{0,5000})$/
+const PICTURES = /\\(?:includegraphics|includepdf)\*?(?:\[[^\]]{0,500}\])?\{([^}]{0,5000})$/
+const TEXTS = /\\(?:input|include|subfile|includeonly)\{([^}]{0,5000})$/
+const SOURCES = /\\(?:addbibresource|bibliography)(?:\[[^\]]{0,500}\])?\{([^}]{0,5000})$/
+const LISTINGS = /\\(?:lstinputlisting|verbatiminput)(?:\[[^\]]{0,500}\])?\{([^}]{0,5000})$/
+const OPENING = /\\begin\{([^}]{0,5000})$/
+const CLOSING = /\\end\{([^}]{0,5000})$/
+const LOADING = /\\(?:usepackage|RequirePackage)(?:\[[^\]]{0,500}\])?\{([^}]{0,5000})$/
+const CLASS = /\\documentclass(?:\[[^\]]{0,500}\])?\{([^}]{0,5000})$/
 
 const unique = (options: readonly Completion[]): Completion[] => [...new Map(options.map((option) => [option.label, option])).values()]
 const texts = (names: readonly string[], type: string): Completion[] => names.map((label) => ({ label, type }))
 
 function openEnvironments(before: string): string[] {
   const open: string[] = []
-  for (const [, way, name = ''] of before.matchAll(/\\(begin|end)\{([^}]+)\}/g)) {
+  for (const [, way, name = ''] of before.matchAll(/\\(begin|end)\{([^}]{1,500})\}/g)) {
     if (way === 'begin') open.push(name)
     else if (open.at(-1) === name) open.pop()
   }

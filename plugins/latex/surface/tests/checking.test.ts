@@ -30,3 +30,11 @@ test('sources and labels that are nowhere are told, if all files are here', () =
   expect(said(source, knownIn(facts, true))).toEqual(['lamport: There is no source “lamport” in the .bib files.', 'two: Nothing here has the label “two”.'])
   expect(said(source, knownIn(facts, false))).toEqual([])
 })
+
+test('a broken or strange file of a million signs is told of at most 200 times', () => {
+  const million = (words: string) => words.repeat(Math.ceil(1_000_000 / words.length))
+  const known = { labels: new Set(['a']), sources: new Set(['a']), raws: new Set<string>() }
+  for (const words of ['}', '{', '\\url{', '\\def\\a{', '\\cite[', '\\cite{b}', '\\verb', '\\begin{verbatim}', '\\begin{document}', '\\begin{a}', '\\end{a}', '% a']) expect(checked(million(words), known).length).toBeLessThanOrEqual(200)
+  expect(checked(`\\${million('cite')}`, known)).toEqual([])
+  expect(checked(million('}'), known)).toHaveLength(200)
+})

@@ -1,3 +1,5 @@
+import { Ahead } from './ahead.ts'
+
 const TOKEN = /%[^\n]*|\\[A-Za-z@]+\*?|\\[^]|[{}]/g
 const OPENING = /^(?:\s|%[^\n]*(?:\n|$))*/
 const RAW = /^(?:filecontents|verbatim|Verbatim|lstlisting|minted|comment)\*?$/
@@ -12,15 +14,18 @@ const BRINGS: Record<string, readonly string[]> = {
 
 const LATER: Record<string, readonly string[]> = { amsmath: ['cleveref', 'mathspec'], hyperref: ['cleveref'] }
 
+const MOST_IN_GROUP = 20_000
+
 type Load = { names: string[]; from: number; to: number; isClass: boolean; isFree: boolean }
 
 const past = (source: string, at: number): number => at + (OPENING.exec(source.slice(at, at + 2000))?.[0].length ?? 0)
 
 function groupEnd(source: string, from: number, sign: ']' | '}'): number {
+  const last = from + MOST_IN_GROUP
   let depth = 0
   const inner = sign === ']' ? /%[^\n]*|\\[^]|[{}\]]/g : /%[^\n]*|\\[^]|[{}]/g
   inner.lastIndex = from + 1
-  for (let one = inner.exec(source); one; one = inner.exec(source)) {
+  for (let one = inner.exec(source); one && one.index < last; one = inner.exec(source)) {
     if (one[0] === sign && depth === 0) return one.index + 1
     if (one[0] === '{') depth += 1
     else if (one[0] === '}') depth -= 1
@@ -30,7 +35,11 @@ function groupEnd(source: string, from: number, sign: ']' | '}'): number {
 
 function loadAt(source: string, from: number): Pick<Load, 'names' | 'to'> | null {
   let at = past(source, from)
-  if (source[at] === '[') at = past(source, groupEnd(source, at, ']'))
+  if (source[at] === '[') {
+    const end = groupEnd(source, at, ']')
+    if (end < 0) return null
+    at = past(source, end)
+  }
   if (source[at] !== '{') return null
   const to = groupEnd(source, at, '}')
   if (to < 0) return null
@@ -40,15 +49,16 @@ function loadAt(source: string, from: number): Pick<Load, 'names' | 'to'> | null
   return { names, to: last < 0 ? to : last }
 }
 
-function rawEnd(source: string, from: number): number {
+function rawEnd(source: string, from: number, ahead: Ahead): number {
   const name = /^\s*\{([^{}]+)\}/.exec(source.slice(from, from + 100))?.[1] ?? ''
   if (name === 'document') return source.length
-  const end = RAW.test(name) ? source.indexOf(`\\end{${name}}`, from) : -1
+  const end = RAW.test(name) ? ahead.find(`\\end{${name}}`, from) : -1
   return end < 0 ? from : end
 }
 
 export function loadsIn(source: string): Load[] {
   const loads: Load[] = []
+  const ahead = new Ahead(source)
   let [depth, conditions] = [0, 0]
   let at = 0
   for (;;) {
@@ -59,13 +69,13 @@ export function loadsIn(source: string): Load[] {
     at = TOKEN.lastIndex
     if (word === '{') depth += 1
     else if (word === '}') depth -= 1
-    else if (word === '\\begin') at = rawEnd(source, at)
+    else if (word === '\\begin') at = rawEnd(source, at, ahead)
     else if (word === '\\newif') at = past(source, at) + 1
     else if (word === '\\fi') conditions -= 1
     else if (word.startsWith('\\if') && !NO_CONDITION.test(word)) conditions += 1
     else if (/^\\(?:usepackage|RequirePackage|documentclass|LoadClass)$/.test(word)) {
       const load = loadAt(source, at)
-      if (!load) continue
+      if (!load) return loads
       loads.push({ ...load, from: one.index, isClass: word === '\\documentclass', isFree: depth === 0 && conditions === 0 })
       at = load.to
     }

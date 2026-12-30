@@ -12,11 +12,13 @@ export function sum(counts: readonly Count[]): Count {
   return counts.reduce((all, one) => ({ text: all.text + one.text, headings: all.headings + one.headings, captions: all.captions + one.captions, notes: all.notes + one.notes, formulas: all.formulas + one.formulas, signs: all.signs + one.signs }), EMPTY)
 }
 
-function plain(source: string, parts: readonly Part[], from: number, to: number): string {
+function plain(source: string, parts: readonly Part[], from: number, to: number, first = 0): string {
   let words = ''
   let at = from
-  for (const part of parts) {
-    if (part.from < at || part.from >= to) continue
+  for (let turn = first; turn < parts.length; turn += 1) {
+    const part = parts[turn]
+    if (!part || part.from >= to) break
+    if (part.from < at) continue
     if ('inner' in part) {
       words += `${source.slice(at, part.from)}${part.kind === 'mark' ? '' : ' '}`
       at = part.inner[0]
@@ -27,18 +29,18 @@ function plain(source: string, parts: readonly Part[], from: number, to: number)
     at = part.to
   }
   return (words + source.slice(at, to))
-    .replace(/\\(?:begin|end)\{[^}]*\}/g, ' ')
-    .replace(/\\[A-Za-z@]+\*?(?:\[[^\]]*\])*/g, ' ')
+    .replace(/\\(?:begin|end)\{[^}]{0,500}\}/g, ' ')
+    .replace(/\\[A-Za-z@]+\*?(?:\[[^\]]{0,500}\])*/g, ' ')
     .replace(/[{}]/g, '')
 }
 
 function cells(source: string): string {
-  return source.replace(/^\\begin\{[^}]*\}(?:\{[^}]*\})*/, ' ').replace(/\\end\{[^}]*\}$/, ' ').replaceAll('&', ' ')
+  return source.replace(/^\\begin\{[^}]{0,500}\}(?:\{[^}]{0,500}\})*/, ' ').replace(/\\end\{[^}]{0,500}\}$/, ' ').replaceAll('&', ' ')
 }
 
 export function count(source: string): Count {
   const parts = read(source)
-  const inner = (kind: 'heading' | 'caption' | 'note') => parts.flatMap((part) => (part.kind === kind ? [wordsIn(plain(source, parts, ...part.inner))] : [])).reduce((all, one) => all + one, 0)
+  const inner = (kind: 'heading' | 'caption' | 'note') => parts.flatMap((part, at) => (part.kind === kind ? [wordsIn(plain(source, parts, ...part.inner, at + 1))] : [])).reduce((all, one) => all + one, 0)
   const body = plain(source, parts, 0, source.length)
   const tables = parts.flatMap((part) => (part.kind === 'table' ? [cells(source.slice(part.from, part.to))] : [])).map((words) => plain(words, read(words), 0, words.length))
   const all = [body, ...tables].join(' ')

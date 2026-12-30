@@ -1,8 +1,8 @@
 import type { Text } from '@codemirror/state'
 import katex from 'katex'
-import { closing } from './reading.ts'
+import { pairsIn } from '../editor/ahead.ts'
 
-const DEFINED = /\\(?:(?:re|provide)?newcommand|DeclareMathOperator)(\*?)\s*\{?\\([A-Za-z@]+)\}?(?:\[\d\])?(?:\[[^\]]*\])?\s*\{/g
+const DEFINED = /\\(?:(?:re|provide)?newcommand|DeclareMathOperator)(\*?)\s*\{?\\([A-Za-z@]+)\}?(?:\[\d\])?(?:\[[^\]]{0,500}\])?\s*\{/g
 const LIKE: Record<string, string> = { eqnarray: 'align', multline: 'gather', flalign: 'align' }
 const LARGEST = 40
 const MOST_STEPS = 2000
@@ -16,10 +16,12 @@ export function macrosOf(doc: Text): Macros {
   if (known) return known
   const macros: Macros = {}
   const source = doc.toString()
-  for (const found of source.matchAll(DEFINED)) {
+  const all = [...source.matchAll(DEFINED)]
+  const pairs = all.length > 0 ? pairsIn(source) : new Map<number, number>()
+  for (const found of all) {
     const from = found.index + found[0].length
-    const end = closing(source, from)
-    if (end < 0) continue
+    const end = pairs.get(from - 1)
+    if (end === undefined) continue
     const body = source.slice(from, end)
     macros[`\\${found[2] ?? ''}`] = found[0].includes('Operator') ? `\\operatorname${found[1] ?? ''}{${body}}` : body
   }
@@ -29,7 +31,7 @@ export function macrosOf(doc: Text): Macros {
 
 export function put(dom: HTMLElement, body: string, isBlock: boolean, macros: Macros): boolean {
   const plain = body
-    .replace(/\\label\{[^}]*\}/g, '')
+    .replace(/\\label\{[^}]{0,500}\}/g, '')
     .replace(/\\(begin|end)\{(?:displaymath|math)\}/g, '')
     .replace(/\\(begin|end)\{(eqnarray|multline|flalign)(\*?)\}/g, (_, way: string, name: string, star: string) => `\\${way}{${LIKE[name] ?? name}${star}}`)
     .trim()
