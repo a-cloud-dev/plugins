@@ -176,3 +176,19 @@ Next, in this order:
 2. Firefox and WebKit (the engines Playwright has) for the ways that matter: open, type together, typeset, PDF, paste, phone width.
 3. Your list "So next": picture from the clipboard, stop at the first error, checking while typing, tags and archive, another owner, a version as zip, symbols, the page in a window of its own.
 4. `authblk.sty` stays (LPPL by its header and its author).
+
+## 2026-12-30, morning, to f18587a7
+
+All four points are done and the pictures look right. **Stay on `app/latex`**, no other branch is needed: I take the commits over myself. The engine as a release of its own with checksum and sources is accepted; the owner decides when it is published, `build.sh` and `release.yml` I write. An independent reader went through everything after 4a5554c5. Cure these, a failing test first, then it goes to `main`:
+
+1. **A package lands inside the options of another command** (`surface/editor/inserting.ts:138`): `\usepackage[` or `\documentclass[` with options over several lines, or a `\usepackage` in a verbatim example of the body. Look only before `\begin{document}` and insert after the closing `}` of the whole command.
+2. **Whoever only comments, and whoever writes suggestions, must not change the head by a symbol, a picture or a link** (`ui/Symbols.tsx:20`, `ui/needing.ts:11`, `core/workspace.ts:249`). A commenter's change stays on their side alone while the bar says "Saved". Name the package that is needed, or make it part of the suggestion. And in general: a change that the room will not send must never enter the text.
+3. A short list of classes and packages that bring the symbols already (`newtxmath`, `acmart`, `unicode-math` …), tried with the engine.
+4. The zip of an old version takes a file of today only while the entry is still a linked one, and says "linked files as they are today" (`ui/zipping.ts:39`).
+5. The check while typing ends after 200 findings, and `closedAt` gives up after 20,000 characters (`editor/checking.ts:25`). Test with 1 MB of `}` and of `\url{`.
+6. The window with only the pages shows the state of the connection, and one line "The text has errors" that leads to the other window.
+7. Small: the jump between two windows compares the person, not only the seat (`core/beside.ts:13`); `isFine` at `core/room.ts:204,225`; a failed picture does not hold up the next, the figure lands where it was dropped, two people with the same picture name at the same moment keep both; giving a project succeeds although the notice fails; `take.sh` stops at 50 MB without a stated length too.
+8. **The menu on the phone has some twenty entries.** Typesetting choices go into one entry "Typesetting" with a submenu or into Settings; at most eight entries of the app remain.
+9. "Give the project away" as a button lies alone at the bottom right like the main action of the dialog. Put "Make owner" into the menu beside the person's right, as Files and Google Drive do.
+
+Then go on by yourself, without asking between the steps: compare with Overleaf once more command by command (review pane, history with labels, word count per section, spelling in German and English on the device, templates from one's own projects, bibliography search by DOI only if it needs no foreign service without an administrator's yes), write the list of what is still missing into the status, and build it from the top.
