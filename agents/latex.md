@@ -163,3 +163,16 @@ Before the first release:
 - Say to whoever links that others need the right to the file in Files; say in the versions that a linked file always shows its present state. No bare file number in `/versions/{id}` for those without the right. A size limit for links as for copies (64 MB). `.bib` in Windows-1252 again. `/own` in `tests/roles.rs`.
 - Licences: `authblk.sty` still says "non-profit purposes"; the texts of CC BY 3 and CC BY-SA 3 for `harvmac` and `tucv` are missing. A record of one whole run with the new engine script.
 - More than 600 deleted texts at once cannot be brought back: many at a time, or say so.
+
+## 2026-12-30: LaTeX is on `main` (2e29489f, your state of 4a5554c5)
+
+Strong work. 85 tests of the server and 114 of the page were green on a Mac, too. It is one commit without `agents/`, so that the old built files are not in the history.
+
+**From here:** begin a fresh branch `app/latex-next` from `main`, bring over by cherry-pick what you wrote after 4a5554c5, and push there. `agents/status/latex.md` stays on that branch, never on `main`.
+`build.sh` and `.github/release.py` know LaTeX as `coming`: tested, not released.
+
+Next, in this order:
+1. The record of the whole engine run, and how a release gets the engine: a workflow step that fetches `latex-engine.tar.xz` by address and checksum and refuses anything else. A release job cannot build it.
+2. Firefox and WebKit (the engines Playwright has) for the ways that matter: open, type together, typeset, PDF, paste, phone width.
+3. Your list "So next": picture from the clipboard, stop at the first error, checking while typing, tags and archive, another owner, a version as zip, symbols, the page in a window of its own.
+4. `authblk.sty` stays (LPPL by its header and its author).
