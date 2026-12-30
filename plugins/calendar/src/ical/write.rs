@@ -2,7 +2,8 @@ use std::collections::BTreeMap;
 
 use super::address::{full, plain};
 use super::model::{
-    EventFields, EventKind, EventPatch, EventStatus, FreeBusyStatus, Participant, ParticipantKind,
+    EventFields, EventKind, EventPatch, EventStatus, FreeBusyStatus, Link, Participant,
+    ParticipantKind,
     ParticipantRole, ParticipationStatus, Privacy,
 };
 use super::note;
@@ -178,7 +179,8 @@ pub(super) fn apply_participants(node: &mut Node, wanted: &BTreeMap<String, Part
     }
 }
 
-fn apply_links(node: &mut Node, wanted: &BTreeMap<String, super::model::Link>) {
+fn apply_links(node: &mut Node, wanted: &BTreeMap<String, Link>) {
+    let wanted = &crate::files::renamed_back(links(node), wanted);
     if links(node) == *wanted {
         return;
     }

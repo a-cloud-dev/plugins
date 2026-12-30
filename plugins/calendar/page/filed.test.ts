@@ -42,3 +42,12 @@ test('uploading needs a folder, choosing from Files does not', async () => {
   await page.fire(page.find('FilePicker', 'Folder for uploads'), 'choose', { id: 12 })
   expect(page.all('FileField')).toHaveLength(1)
 })
+
+test('a file that is not shared with whoever looks has no name, no folder and no way in', async () => {
+  const links = { '/f/8': { href: '/f/8', title: '', kind: 'other' as const } }
+  const hidden = { ...event, links }
+  const page = await open(answered, true, { events: [hidden] })
+  await page.fire(page.find('Calendar'), 'open', page.find('Calendar').props.entries[0]?.id ?? '')
+  const row = page.find('ListItem', 'A file that is not shared with you').props
+  expect([row.to, row.trailing]).toEqual([undefined, undefined])
+})

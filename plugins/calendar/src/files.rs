@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::io::BufRead;
 
 use acloud::ErrorKind;
@@ -6,7 +7,7 @@ use acloud::files::{self, Entry};
 use acloud::pages;
 use acloud::prelude::*;
 
-use crate::ical::model::{Link, LinkKind};
+use crate::ical::model::{EventView, Link, LinkKind};
 use crate::provider::{self, Key};
 use crate::{ical, settings, store};
 
@@ -23,6 +24,40 @@ fn link(entry: &Entry) -> Link {
         rel: None,
         content_type: Some(entry.media_type.clone()).filter(|kind| !kind.is_empty()),
     }
+}
+
+fn may_read(id: &str) -> bool {
+    files::get(id).is_ok()
+}
+
+fn veil_links(links: &mut BTreeMap<String, Link>) {
+    for link in links.values_mut() {
+        if link.href.strip_prefix(LINKED).is_some_and(|id| !may_read(id)) {
+            link.title.clear();
+        }
+    }
+}
+
+pub fn veiled(mut view: EventView) -> EventView {
+    veil_links(&mut view.fields.links);
+    let dates = view.recurrence_overrides.values_mut();
+    dates
+        .filter_map(|date| date.patch.links.as_mut())
+        .for_each(veil_links);
+    view
+}
+
+pub fn renamed_back(
+    held: BTreeMap<String, Link>,
+    wanted: &BTreeMap<String, Link>,
+) -> BTreeMap<String, Link> {
+    let mut wanted = wanted.clone();
+    for link in wanted.values_mut().filter(|link| link.title.is_empty()) {
+        if let Some(known) = held.get(&link.href) {
+            link.title.clone_from(&known.title);
+        }
+    }
+    wanted
 }
 
 fn copied(file: &Blob, name: &str) -> Result<Blob> {

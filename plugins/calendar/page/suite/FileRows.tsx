@@ -47,16 +47,19 @@ function signOf(name: string): 'pdf' | 'picture' | 'spreadsheet' | 'presentation
 function Row({ link, rows, saving, onOpen, onRemove }: RowProps) {
   const { t } = useEnv()
   const id = fileId(link.href)
-  const title = (rows.names.get(id ?? '') ?? (link.title || t('cal.files'))).slice(0, 500)
-  const remove = onRemove ? [{ id: 'remove', icon: 'close' as const, label: t('cal.files.remove', { name: link.title }) }] : []
+  const name = rows.names.get(id ?? '') ?? link.title
+  const isHidden = id !== null && name === ''
+  const title = (name || t(isHidden ? 'cal.files.hidden' : 'cal.files')).slice(0, 500)
+  const remove = onRemove ? [{ id: 'remove', icon: 'close' as const, label: t('cal.files.remove', { name: title }) }] : []
   const save = id === null ? [{ id: 'save', icon: 'download' as const, label: t('cal.files.save') }] : []
-  const address = id !== null && rows.address.startsWith('https://') ? `${rows.address}/files/search?q=${encodeURIComponent(title)}&open=${id}` : null
+  const address = id !== null && !isHidden && rows.address.startsWith('https://') ? `${rows.address}/files/search?q=${encodeURIComponent(title)}&open=${id}` : null
   return (
     <ListItem
       title={title}
       oneLine
       leading={[{ kind: 'sign', icon: signOf(title) }]}
-      {...(id !== null ? { trailing: [{ kind: 'place' as const, file: id }] } : { onPress: () => onOpen(link) })}
+      {...(id === null ? { onPress: () => onOpen(link) } : {})}
+      {...(id !== null && !isHidden ? { trailing: [{ kind: 'place' as const, file: id }] } : {})}
       {...(address ? { to: address } : {})}
       actions={[...save, ...remove]}
       onAction={(action) => (action === 'save' ? saving(link) : onRemove?.(link))}

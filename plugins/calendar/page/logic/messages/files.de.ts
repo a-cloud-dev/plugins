@@ -1,6 +1,7 @@
 export const deFiles = {
   'cal.files.save': 'In Dateien speichern',
   'cal.files.saved': 'In Dateien gespeichert: {name}',
+  'cal.files.hidden': 'Eine Datei, die nicht für dich freigegeben ist',
   'cal.files.guests': 'Gäste außerhalb dieser Cloud bekommen die Dateien nicht. Gäste hier öffnen sie nur, wenn sie für sie freigegeben sind.',
   'cal.attach.folder': 'Ordner für Hochgeladenes',
   'cal.attach.folder.choose': 'Ordner für Hochgeladenes wählen',

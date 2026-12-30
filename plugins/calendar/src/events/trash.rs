@@ -4,6 +4,7 @@ use serde::Serialize;
 
 use super::commit::{Write, commit, unless_stale};
 use super::{Changes, found};
+use crate::files;
 use crate::ical::{self, EventView};
 use crate::provider;
 use crate::store::{self, Access};
@@ -41,7 +42,8 @@ pub fn list(asked: &Asked) -> Result<Page> {
         at: Timestamp::from_unix_seconds(one.at),
         event: ical::view(&one.data, &one.calendar)
             .ok()
-            .map(EventView::shortened),
+            .map(files::veiled)
+                .map(EventView::shortened),
         task: Shown::of(one.calendar, one.uid, &one.data),
     });
     let thrown = thrown.filter(|one| one.event.is_some() || one.task.is_some());
