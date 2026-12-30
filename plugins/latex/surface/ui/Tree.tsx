@@ -36,7 +36,7 @@ export function Tree({ filing, onOpen }: Props) {
     setChosen(entry.id)
     if (entry.kind === 'folder') return fold(entry.path)
     if (entry.kind === 'text') work.open(entry.id)
-    else if (entry.kind === 'linked') work.surface.send('linked', entry.id)
+    else if (entry.kind === 'linked') return work.surface.send('linked', entry.id)
     else void work.surface.download(nameOf(entry.path)).catch(() => undefined)
     onOpen()
   }

@@ -119,6 +119,7 @@ export class Workspace {
   }
 
   private bringMissing(): void {
+    this.linked.ahead(this.seen.get().entries)
     for (const { id, kind } of this.seen.get().entries) if (kind === 'text' && this.seen.get().isReady && !this.room.has(id)) this.surface.send('text', id)
   }
 

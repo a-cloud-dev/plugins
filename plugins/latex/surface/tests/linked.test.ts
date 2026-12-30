@@ -11,7 +11,7 @@ test('a linked bibliography is read once, offers its sources and goes to the typ
   const read = async () => ((count += 1), new TextEncoder().encode('@book{knuth1984,\r\n  title = {The TeXbook}}').buffer)
   const texts = await new Promise<LinkedTexts>((resolve) => {
     const made: LinkedTexts = new LinkedTexts(read, () => resolve(made))
-    expect(factsIn(entries, (one) => made.get(one))).toEqual([])
+    made.ahead(entries)
   })
   const [facts] = factsIn(entries, (one) => texts.get(one))
   expect(facts?.sources.map(({ key }) => key)).toEqual(['knuth1984'])

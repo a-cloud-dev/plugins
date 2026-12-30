@@ -1,6 +1,8 @@
 import { Text } from '@codemirror/state'
 import type { Entry } from './given.ts'
 
+const AGAIN_MS = 10_000
+
 type Read = (blob: string) => Promise<ArrayBuffer>
 
 export const isHidden = ({ kind, blob }: Entry): boolean => kind === 'linked' && blob === null
@@ -20,6 +22,10 @@ export class LinkedTexts {
     private readonly onRead: () => void,
   ) {}
 
+  ahead(entries: readonly Entry[]): void {
+    for (const entry of entries) this.get(entry)
+  }
+
   get({ kind, path, blob }: Entry): Text | undefined {
     if (kind !== 'linked' || !blob || !path.toLowerCase().endsWith('.bib')) return undefined
     if (!this.held.has(blob)) void this.fetch(blob)
@@ -33,7 +39,7 @@ export class LinkedTexts {
       this.held.set(blob, Text.of(words.split(/\r\n?|\n/)))
       this.onRead()
     } catch {
-      this.held.delete(blob)
+      setTimeout(() => this.held.delete(blob), AGAIN_MS)
     }
   }
 }
