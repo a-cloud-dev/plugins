@@ -26,6 +26,7 @@ type Told = {
 const named = (): string => Array.from(crypto.getRandomValues(new Uint32Array(3)), (part) => part.toString(36)).join('')
 
 const isBusy = (cause: unknown): boolean => cause instanceof Error && cause.message.includes('too many')
+const wasRefused = (cause: unknown): boolean => cause instanceof Error && cause.message.includes('status 422')
 
 export class Room {
   readonly seat = named()
@@ -41,6 +42,7 @@ export class Room {
   private written = 0
   private claimed = 0
   isLong = false
+  isRefused = false
   private touched = new Set<string>()
   private hasFailed = false
   private write = false
@@ -176,13 +178,16 @@ export class Room {
     this.isAsking = true
     try {
       const { outcome, version } = await this.room.send(operations, { after, batch })
+      this.isRefused = false
       if (outcome === 'stored') this.shared.stored(batch, version)
       if (outcome !== 'stored' && this.shared.isSending(batch)) this.shared.refused()
       if (outcome === 'full') await this.room.snapshot(this.shared.version, this.shared.snapshot())
       this.hasFailed = false
       this.after()
     } catch (cause) {
-      this.hasFailed = !isBusy(cause)
+      this.isRefused = wasRefused(cause)
+      if (this.isRefused) this.shared.tooMuch()
+      this.hasFailed = !isBusy(cause) && !this.isRefused
       this.soon(AGAIN_MS)
     } finally {
       this.isAsking = false

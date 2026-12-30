@@ -81,3 +81,22 @@ test('a large new text comes in pieces, is marked until it is whole, and only on
     expect(JSON.parse(shared.snapshot()).partly).toBeUndefined()
   }
 })
+
+test('200 KB pasted at once go out in pieces, and what the room refuses goes out smaller', () => {
+  const shared = new Shared()
+  shared.start(1, JSON.stringify({ files: { m: 'Start' } }))
+  const words = 'Häfen und Schiffe\n'.repeat(11_000)
+  shared.edit('m', ChangeSet.of({ from: 5, insert: textOf(words) }, 5))
+  shared.take('a')
+  shared.tooMuch()
+  shared.edit('m', ChangeSet.of({ from: 0, insert: 'Later. ' }, 5 + words.length))
+  const smaller = shared.take('b')
+  expect(bytesOf(smaller.join(''))).toBeLessThan(26_000)
+  let turn = 0
+  for (let sent = smaller; sent.length > 0; sent = shared.hasMore ? shared.take(`c${turn}`) : []) {
+    expect(bytesOf(sent.join(''))).toBeLessThan(60_000)
+    shared.stored(turn === 0 ? 'b' : `c${turn}`, 2 + turn)
+    turn += 1
+  }
+  expect(JSON.parse(shared.snapshot()).files.m).toBe(`Later. Start${words}`)
+})

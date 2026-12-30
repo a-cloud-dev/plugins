@@ -109,6 +109,7 @@ export const en = {
   'state.saved': 'Saved',
   'state.saving': 'Saving…',
   'state.offline': 'No connection, your text is kept here',
+  'state.refused': 'Not saved yet, your text is kept here',
   'state.long': 'Not saved: a text is longer than 2 MB',
   'state.read': 'Read only',
   'share.title': 'Who can open this project',

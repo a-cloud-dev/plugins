@@ -48,8 +48,8 @@ export function cut(changes: ChangeSet, room = MOST_SENT): [ChangeSet, ChangeSet
   return [piece, rest.length > 0 ? ChangeSet.of(rest, piece.newLength) : null]
 }
 
-export function opened(words: string): [string, string] {
-  if (bytesOf(JSON.stringify(words)) <= MOST_SENT) return [words, '']
-  const first = opening(Text.of(words.split('\n')), MOST_SENT / 2).length
+export function opened(words: string, room = MOST_SENT): [string, string] {
+  if (bytesOf(JSON.stringify(words)) <= room) return [words, '']
+  const first = opening(Text.of(words.split('\n')), room / 2).length
   return [words.slice(0, first), words.slice(first)]
 }

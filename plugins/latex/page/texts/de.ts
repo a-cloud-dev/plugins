@@ -111,6 +111,7 @@ export const de: Record<keyof typeof en, string> = {
   'state.saved': 'Gespeichert',
   'state.saving': 'Wird gespeichert …',
   'state.offline': 'Keine Verbindung, dein Text bleibt hier',
+  'state.refused': 'Noch nicht gespeichert, dein Text bleibt hier',
   'state.long': 'Nicht gespeichert: Ein Text ist länger als 2 MB',
   'state.read': 'Nur lesen',
   'share.title': 'Wer dieses Projekt öffnen kann',

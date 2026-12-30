@@ -39,6 +39,7 @@ export class Shared {
   private readonly bringing = new Map<string, string>()
   private readonly isBringing = new Set<string>()
   private batch: string | null = null
+  private most = MOST_SENT
   version = 0
 
   get ids(): string[] {
@@ -105,11 +106,11 @@ export class Shared {
 
   take(batch: string): string[] {
     const operations: string[] = []
-    let left = MOST_SENT
+    let left = this.most
     this.batch = batch
     this.mine.add(batch)
     for (const [f, t] of this.begun) {
-      const [first, rest] = opened(t)
+      const [first, rest] = opened(t, this.most)
       const begin = JSON.stringify({ f, t: first, ...(rest ? { p: true } : {}) })
       if (operations.length > 0 && bytesOf(begin) > left) return operations
       operations.push(begin)
@@ -128,6 +129,11 @@ export class Shared {
     return operations
   }
 
+  tooMuch(): void {
+    this.most = Math.max(LEAST_SENT, this.most / 2)
+    this.refused()
+  }
+
   refused(): void {
     this.batch = null
     for (const [file, words] of this.starting) this.begin(file, words)
@@ -141,6 +147,7 @@ export class Shared {
   stored(batch: string, version: number): void {
     if (batch !== this.batch) return
     this.batch = null
+    this.most = MOST_SENT
     this.starting.clear()
     this.version = Math.max(this.version, version)
     for (const held of this.files.values()) this.confirm(held)
@@ -177,7 +184,7 @@ export class Shared {
   private beginning(file: string, words: string, isPart: boolean, isOwn: boolean): Arrived | null {
     if (this.files.has(file)) return null
     const base = textOf(words)
-    const rest = isPart && isOwn ? opened(this.bringing.get(file) ?? '')[1] : ''
+    const rest = isPart && isOwn ? (this.bringing.get(file) ?? '').slice(words.length) : ''
     this.bringing.delete(file)
     if (isPart) this.partly.add(file)
     if (rest) this.isBringing.add(file)

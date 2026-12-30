@@ -11,7 +11,7 @@ export function toldIn(data: unknown): Told {
   const given = fields(data)
   const flag = (name: 'busy' | 'undo' | 'redo' | 'auto' | 'draft' | 'losing' | 'suggesting' | 'rich') => (typeof given[name] === 'boolean' ? given[name] : UNTOLD[name])
   return {
-    state: oneOf(given.state, ['saved', 'saving', 'offline', 'read', 'long'], UNTOLD.state),
+    state: oneOf(given.state, ['saved', 'saving', 'offline', 'read', 'long', 'refused'], UNTOLD.state),
     busy: flag('busy'), undo: flag('undo'), redo: flag('redo'), auto: flag('auto'), draft: flag('draft'), losing: flag('losing'), suggesting: flag('suggesting'), rich: flag('rich'),
   }
 }
