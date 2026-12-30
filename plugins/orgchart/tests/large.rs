@@ -1,9 +1,9 @@
 use std::fmt::Write;
 
 use acloud::pages::Answer;
-use acloud::serde_json::json;
+use acloud::serde_json::{Value, json};
 
-use crate::kit::Kit;
+use crate::kit::{Kit, holder};
 
 const PEOPLE: usize = 5000;
 const MOST_CALLS: u32 = 300;
@@ -55,4 +55,99 @@ fn five_thousand_people_fit_the_limits_of_the_cloud() {
     let step = kit.changed(last, json!({"lead": first}));
     assert_eq!(kit.named("Person 4999 Example").lead, Some(first));
     assert_eq!(kit.undo(&step), Answer::Done);
+}
+
+fn longest(count: usize) -> String {
+    let mut text = String::from("name;email;title;department;place;phone;roles;manager\n");
+    let long = |start: &str, at: usize, most: usize| {
+        let mut word = format!("{start} {at} ");
+        while word.chars().count() < most {
+            word.push('x');
+        }
+        word
+    };
+    for at in 0..count {
+        let roles: Vec<String> = (0..10).map(|role| long("R", role, 58)).collect();
+        let lead = if at == 0 {
+            String::new()
+        } else {
+            format!("p{}@example.org", (at - 1) / 7)
+        };
+        let [name, title, department, place, phone] =
+            [("N", 100), ("T", 120), ("D", 120), ("P", 120), ("4", 50)]
+                .map(|(start, most)| long(start, at, most));
+        let roles = roles.join(",");
+        writeln!(
+            text,
+            "{name};p{at}@example.org;{title};{department};{place};{phone};{roles};{lead}"
+        )
+        .expect("written");
+    }
+    text
+}
+
+fn crowd(at: usize) -> Value {
+    let all = (0..20).map(|one| {
+        let mut held = holder(&format!("{at} {one} {}", "\"".repeat(90)));
+        held["address"] = json!("\"".repeat(200));
+        held["phone"] = json!("\"".repeat(50));
+        held["place"] = json!("\"".repeat(120));
+        held
+    });
+    all.collect()
+}
+
+#[test]
+fn the_longest_entries_fit_the_limits_of_the_cloud() {
+    let mut kit = Kit::start();
+    kit.import("long.csv", longest(PEOPLE).as_bytes());
+    let all = kit.places();
+    assert_eq!(all.len(), PEOPLE);
+    let lead = all[0].id;
+    let roles: Vec<String> = (0..10)
+        .map(|at| format!("{at}{}", "\"".repeat(59)))
+        .collect();
+    let seats: Vec<i64> = (0..60)
+        .map(|at| {
+            let title = format!("{at} {}", "\"".repeat(110));
+            kit.add(json!({"title": title, "lead": lead, "roles": roles, "holders": crowd(at)}))
+        })
+        .collect();
+    for seat in &seats {
+        kit.changed(*seat, json!({"department": "\"".repeat(120)}));
+    }
+    assert_eq!(
+        kit.card(seats[0])["holders"].as_array().map(Vec::len),
+        Some(20)
+    );
+    assert_eq!(kit.places().len(), PEOPLE + seats.len());
+    let path = kit.at("/changes");
+    let mut seen = 0;
+    let mut steps = kit.props(&path)["steps"].clone();
+    loop {
+        seen += steps["steps"].as_array().map_or(0, Vec::len);
+        let Some(next) = steps["next"].as_i64() else {
+            break;
+        };
+        steps = crate::kit::value(kit.get(&format!("{path}/earlier?before={next}")));
+    }
+    assert_eq!(seen, 121);
+    kit.app
+        .run_jobs()
+        .expect("the search is brought up to date");
+    let mut after = None;
+    loop {
+        let batch = kit.app.search_entries(after, 1000).expect("entries");
+        let size: usize = batch
+            .entries
+            .iter()
+            .map(|one| one.title.len() + one.text.len())
+            .sum();
+        assert!(size < MOST_ANSWER, "{size}");
+        assert!(batch.entries.iter().all(|one| one.title.len() <= 300));
+        after = batch.next;
+        if after.is_none() {
+            break;
+        }
+    }
 }

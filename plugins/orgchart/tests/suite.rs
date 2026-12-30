@@ -23,6 +23,9 @@ mod large;
 mod later;
 
 #[cfg(test)]
+mod leading;
+
+#[cfg(test)]
 mod leaving;
 
 #[cfg(test)]

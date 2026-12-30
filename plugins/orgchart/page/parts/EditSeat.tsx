@@ -2,8 +2,8 @@ import { Button, Callout, DateField, Dialog, Row, Stack, Text, TextField, useEff
 import { isBelow, type Chart, type Seat } from '../shared/chart.ts'
 import type { Deeds } from '../shared/deeds.tsx'
 import { draftOf, patchOf, type Draft } from '../shared/draft.ts'
-import { mayLead, type Candidate, type Card, type Frame } from '../shared/types.ts'
-import { Holders } from './Holders.tsx'
+import { mayLead, type Candidate, type Card, type Frame, type Sitting } from '../shared/types.ts'
+import { Details, Holders } from './Holders.tsx'
 import { SeatField } from './SeatField.tsx'
 
 export type Editing = { kind: 'edit'; seat: Seat } | { kind: 'add'; seat: Seat | undefined }
@@ -43,6 +43,62 @@ function Taken({ taken, lead, chart, onSecond, onLeave }: { taken: Candidate; le
   )
 }
 
+type Fields = Pick<Props, 'editing' | 'chart' | 'frame'> & { draft: Draft; set: (changes: Partial<Draft>) => void }
+
+function Links({ editing, chart, frame, draft, set }: Fields) {
+  const t = useT()
+  const seat = editing.kind === 'edit' ? editing.seat : undefined
+  const out = (one: Seat) => !mayLead(frame, one) || one.id === seat?.id
+  return (
+    <>
+      <SeatField label={t('lead')} chart={chart} value={draft.lead} onChange={(lead) => set({ lead })} without={(one) => out(one) || (seat !== undefined && isBelow(one, seat))} />
+      <SeatField label={t('second')} chart={chart} value={draft.second} hint={t('second.hint')} onChange={(second) => set({ second })} without={(one) => out(one) || one.id === draft.lead} />
+      <SeatField label={t('deputy')} chart={chart} value={draft.deputy} onChange={(deputy) => set({ deputy })} without={out} />
+    </>
+  )
+}
+
+function Words({ draft, set, all }: Pick<Fields, 'draft' | 'set'> & { all: boolean }) {
+  const t = useT()
+  const isOpen = draft.holders.length === 0
+  return (
+    <>
+      {all ? (
+        <>
+          <TextField label={t('title')} value={draft.title} maxLength={120} hint={isOpen ? t('title.hint') : undefined} onChange={(title) => set({ title })} />
+          <TextField label={t('department')} value={draft.department} maxLength={120} onChange={(department) => set({ department })} />
+          <TextField label={t('roles')} value={draft.roles} maxLength={600} hint={t('roles.hint')} onChange={(roles) => set({ roles })} />
+        </>
+      ) : null}
+      {isOpen ? <TextField label={t('place')} value={draft.place} maxLength={120} onChange={(place) => set({ place })} /> : null}
+    </>
+  )
+}
+
+function Sitters({ chart, frame, draft, set, seat, taken, setTaken, onSecond }: Omit<Fields, 'editing'> & { seat: number | undefined; taken: Candidate | undefined; setTaken: (taken: Candidate | undefined) => void; onSecond: () => void }) {
+  const detail = (at: number, changes: Partial<Sitting>) => set({ holders: draft.holders.map((one, index) => (index === at ? { ...one, ...changes } : one)) })
+  const leave = (person: string) => {
+    set({ holders: draft.holders.filter((one) => one.person !== person) })
+    setTaken(undefined)
+  }
+  if (!frame.may_edit) return <Details holders={draft.holders} onDetail={detail} all={false} />
+  return (
+    <>
+      <Holders
+        frame={frame}
+        holders={draft.holders}
+        onDetail={detail}
+        onChange={(holders, chosen) => {
+          const isTaken = chosen !== undefined && chosen.seat !== null && chosen.seat !== seat
+          setTaken(isTaken ? chosen : taken && holders.some((one) => one.person === taken.id) ? taken : undefined)
+          set({ holders })
+        }}
+      />
+      {taken ? <Taken taken={taken} lead={chart.byId.get(draft.lead)} chart={chart} onSecond={onSecond} onLeave={() => leave(taken.id)} /> : null}
+    </>
+  )
+}
+
 export function EditSeat(props: Props) {
   const { editing, chart, frame, deeds, onClose, onAdded } = props
   const t = useT()
@@ -60,10 +116,10 @@ export function EditSeat(props: Props) {
       if (Object.keys(patch).length === 0 || (await deeds.change(seat.id, patch, fill('changed', { name }), { day }))) onClose()
       return
     }
-    const added = await deeds.add(patch, fill('added', { name }))
+    const added = await deeds.add(patch, fill('added', { name }), day)
     if (added === undefined) return
     onClose()
-    onAdded(added)
+    if (added > 0) onAdded(added)
   }
   const asSecond = async () => {
     if (!taken?.seat) return
@@ -71,40 +127,13 @@ export function EditSeat(props: Props) {
     onClose()
     await deeds.change(taken.seat, { second: draft.lead }, fill('second.done', { name: taken.name, lead: lead?.label ?? '' }))
   }
-  const below = (one: Seat) => seat !== undefined && isBelow(one, seat)
   return (
     <Dialog title={seat ? fill('edit.title', { name: seat.label }) : t('seat.new')} open onClose={onClose} confirm={{ label: t(seat ? 'save' : 'seat.add'), disabled: isNothing || deeds.busy || taken !== undefined }} onConfirm={() => void save()}>
       <Stack gap={4}>
-        <Holders
-          frame={frame}
-          holders={draft.holders}
-          onDetail={(at, changes) => set({ holders: draft.holders.map((one, index) => (index === at ? { ...one, ...changes } : one)) })}
-          onChange={(holders, chosen) => {
-            const isTaken = chosen !== undefined && chosen.seat !== null && chosen.seat !== seat?.id
-            setTaken(isTaken ? chosen : taken && holders.some((one) => one.person === taken.id) ? taken : undefined)
-            set({ holders })
-          }}
-        />
-        {taken ? (
-          <Taken
-            taken={taken}
-            lead={chart.byId.get(draft.lead)}
-            chart={chart}
-            onSecond={() => void asSecond()}
-            onLeave={() => {
-              set({ holders: draft.holders.filter((one) => one.person !== taken.id) })
-              setTaken(undefined)
-            }}
-          />
-        ) : null}
-        <TextField label={t('title')} value={draft.title} maxLength={120} hint={draft.holders.length === 0 ? t('title.hint') : undefined} onChange={(title) => set({ title })} />
-        <TextField label={t('department')} value={draft.department} maxLength={120} onChange={(department) => set({ department })} />
-        <TextField label={t('roles')} value={draft.roles} maxLength={600} hint={t('roles.hint')} onChange={(roles) => set({ roles })} />
-        {draft.holders.length === 0 ? <TextField label={t('place')} value={draft.place} maxLength={120} onChange={(place) => set({ place })} /> : null}
-        <SeatField label={t('lead')} chart={chart} value={draft.lead} onChange={(lead) => set({ lead })} without={(one) => below(one) || !mayLead(frame, one)} />
-        <SeatField label={t('second')} chart={chart} value={draft.second} hint={t('second.hint')} onChange={(second) => set({ second })} without={(one) => one.id === seat?.id || one.id === draft.lead} />
-        <SeatField label={t('deputy')} chart={chart} value={draft.deputy} onChange={(deputy) => set({ deputy })} without={(one) => one.id === seat?.id} />
-        {seat ? <DateField label={t('later')} value={day} min={frame.today} onChange={setDay} /> : null}
+        <Sitters chart={chart} frame={frame} draft={draft} set={set} seat={seat?.id} taken={taken} setTaken={setTaken} onSecond={() => void asSecond()} />
+        <Words draft={draft} set={set} all={frame.may_edit} />
+        <Links editing={editing} chart={chart} frame={frame} draft={draft} set={set} />
+        <DateField label={t('later')} value={day} min={frame.today} onChange={setDay} />
       </Stack>
     </Dialog>
   )

@@ -2,7 +2,6 @@ import { Avatar, Button, Callout, List, Properties, Property, Row, Section, Side
 import type { Chart, Seat } from '../shared/chart.ts'
 import type { Deeds } from '../shared/deeds.tsx'
 import type { Card, Frame, Named, Sitting } from '../shared/types.ts'
-import { mayLead } from '../shared/types.ts'
 import { SeatLine } from './Walk.tsx'
 
 type Props = { card: Card; chart: Chart; frame: Frame; deeds: Deeds; onOpen: (seat: number | null) => void; onAsk: (type: string, seat: number) => void; onOwn: () => void }
@@ -93,12 +92,11 @@ export function SeatCard({ card, chart, frame, deeds, onOpen, onAsk, onOwn }: Pr
     const words = seat.team.length > 0 && seat.lead ? fill('removed.team', { name: seat.label, lead: seat.lead.label }) : fill('removed', { name: seat.label })
     await deeds.remove(seat.id, words)
   }
-  const canLead = mayLead(frame, seat)
   const menu = [
-    ...(canLead ? [{ id: 'add', label: t('add.below'), icon: 'plus' as const }] : []),
+    ...(frame.may_edit ? [{ id: 'add', label: t('add.below'), icon: 'plus' as const }] : []),
     { id: 'copy', label: t('link.copy'), icon: 'link' as const, copy: `/c/${frame.id}?at=${seat.id}` },
     ...(seat.team.length > 0 ? [{ id: 'export', label: t('export.below'), icon: 'print' as const }] : []),
-    ...(card.may_change ? [{ id: 'remove', label: t('remove'), icon: 'trash' as const, danger: true }] : []),
+    ...(frame.may_edit ? [{ id: 'remove', label: t('remove'), icon: 'trash' as const, danger: true }] : []),
   ]
   const actions = [...(card.may_change ? [{ id: 'edit', label: t('edit'), primary: true }, { id: 'moveTo', label: t('move.to') }] : []), ...(card.may_own && !card.may_change ? [{ id: 'own', label: t('own') }] : [])]
   const act = (id: string) => {
@@ -121,9 +119,8 @@ export function SeatCard({ card, chart, frame, deeds, onOpen, onAsk, onOwn }: Pr
         </Properties>
         {card.waiting.map((one) => (
           <Callout key={one.id} tone={one.problem === '' ? 'info' : 'warning'} title={fill('waiting', { day: when(one.day, 'date') })}>
-            <Row gap={2}>
-              <Button onPress={() => void deeds.act.run('delete', `/c/${frame.id}/planned/${one.id}`, undefined, { done: 'waiting.cancelled' })}>{t('waiting.cancel')}</Button>
-            </Row>
+            {one.problem === '' ? null : <Text>{fill('ahead.problem', { why: one.problem })}</Text>}
+            {one.may_cancel ? <Button onPress={() => void deeds.act.run('delete', `/c/${frame.id}/planned/${one.id}`, undefined, { done: 'waiting.cancelled' })}>{t('waiting.cancel')}</Button> : null}
           </Callout>
         ))}
         <Links card={card} chart={chart} onOpen={onOpen} />

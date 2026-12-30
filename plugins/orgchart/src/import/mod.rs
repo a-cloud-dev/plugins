@@ -164,7 +164,6 @@ pub fn preview(reach: &Reach, id: Id) -> Result<Preview> {
 }
 
 pub fn take_over(reach: &Reach, id: Id) -> Result<String> {
-    write::lock(reach.chart.id)?;
     let mut import = mine(reach, id)?;
     if !import.step.is_empty() {
         return Ok(import.step);

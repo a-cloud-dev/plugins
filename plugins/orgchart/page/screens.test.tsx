@@ -102,6 +102,53 @@ test('whoever may not edit is offered nothing to change', async () => {
   page.close()
 })
 
+const lead: Frame = { ...frame, may_edit: false, may_share: false, is_administrator: false, part: 'below', own: 2 }
+const answers = ({ call, method }: { call?: boolean; method: string }) => (call ? { value: method === 'get' ? card : done } : {})
+
+test('a lead corrects phone and place, and is offered nothing more', async () => {
+  const mine = { ...columns, mine: [3, 4] }
+  const page = await openPage({ view: 'Board', data: { ...board, frame: lead, columns: mine, at: 4, card }, visit: answers })
+  expect(page.all('NavAction')).toEqual([])
+  expect((page.find('SidePanel').props.menu ?? []).map(({ id }) => id)).toEqual(['copy'])
+  await page.fire(page.find('SidePanel'), 'action', 'edit')
+  expect(page.all('PeopleField').map(({ props }) => props.label)).not.toContain('Who has this position')
+  expect(page.all('TextField').map(({ props }) => props.label).sort()).toEqual(['Phone', 'Place'])
+  await page.change(page.find('TextField', 'Phone'), '12 34')
+  await page.fire(page.find('Dialog'), 'confirm', null)
+  expect(page.visits.findLast(({ method }) => method === 'put')?.data).toEqual({ patch: { holders: [{ ...sitting, phone: '12 34' }] }, day: '' })
+  page.close()
+})
+
+test('changes are shown only to those who change something', async () => {
+  const places = async (part: string) => {
+    const page = await openPage({ view: 'Board', data: { ...board, frame: { ...lead, part } } })
+    const found = page.all('NavItem').map(({ props }) => props.label)
+    page.close()
+    return found
+  }
+  expect(await places('below')).toContain('Changes')
+  expect(await places('nothing')).not.toContain('Changes')
+})
+
+test('a new position keeps its day', async () => {
+  const page = await openPage({ view: 'Board', data: board, visit: ({ call }) => (call ? { value: { step: '', seat: 0, planned: 7 } } : {}) })
+  await page.press(page.find('NavAction'))
+  await page.change(page.find('TextField', 'Title'), 'Driver')
+  await page.change(page.find('DateField', 'From day (empty: now)'), '2027-02-01')
+  await page.fire(page.find('Dialog'), 'confirm', null)
+  expect(page.visits.findLast(({ method }) => method === 'post')).toMatchObject({ path: '/c/4/seats', data: { patch: { title: 'Driver' }, day: '2027-02-01' } })
+  expect(told(page)[0]).toContain('This will show from')
+  expect(page.visits.filter(({ path }) => path.includes('at=0'))).toEqual([])
+  page.close()
+})
+
+test('only whoever may call a waiting change off is offered it', async () => {
+  const waiting = [{ id: 1, day: '2027-02-01', by: 'Ada Berg', problem: '', may_cancel: false }]
+  const page = await openPage({ view: 'Board', data: { ...board, at: 4, card: { ...card, waiting } } })
+  expect(page.all('Button').map(({ children }) => children.join(''))).not.toContain('Cancel this change')
+  page.close()
+})
+
 test('the preview of a list tells what will change and what does not fit', async () => {
   const preview: Exchange['preview'] = {
     id: 9, name: 'company.csv', step: '', taken: 0, rows: 3,

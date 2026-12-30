@@ -1,9 +1,9 @@
 use acloud::prelude::*;
 
-use crate::access::Reach;
+use crate::access::{self, Reach};
 use crate::language::refuse;
+use crate::later::Later;
 use crate::state::{self, Look, Sitting};
-use crate::tables::Planned;
 use crate::text::{self, LINE, NAME, PHONE};
 use crate::write::{self, Deed, Wanted};
 use crate::{day, names, planned};
@@ -47,7 +47,7 @@ pub struct OwnInput {
     pub place: String,
 }
 
-fn chosen(id: i64) -> Option<i64> {
+pub fn chosen(id: i64) -> Option<i64> {
     (id > 0).then_some(id)
 }
 
@@ -101,57 +101,106 @@ impl Patch {
             next.roles = text::roles(roles.iter())?;
         }
         if let Some(holders) = &self.holders {
-            if holders.len() > MOST_TOGETHER {
-                return Err(refuse(
-                    "One position holds at most 20 people",
-                    "Eine Position fasst höchstens 20 Personen",
-                ));
-            }
+            fits(holders.len())?;
             next.holders = holders.iter().map(sitting).collect::<Result<_>>()?;
         }
-        if next.holders.is_empty() && next.title.is_empty() {
+        whole(next)
+    }
+}
+
+fn fits(count: usize) -> Result<()> {
+    if count > MOST_TOGETHER {
+        return Err(refuse(
+            "One position holds at most 20 people",
+            "Eine Stelle fasst höchstens 20 Personen",
+        ));
+    }
+    Ok(())
+}
+
+pub fn whole(look: Look) -> Result<Look> {
+    fits(look.holders.len())?;
+    if look.holders.is_empty() && look.title.is_empty() {
+        return Err(refuse(
+            "An open position needs a title",
+            "Eine offene Stelle braucht einen Titel",
+        ));
+    }
+    Ok(look)
+}
+
+fn correct(before: &Look, next: &Look) -> Look {
+    let mut allowed = Look {
+        place: next.place.clone(),
+        lead: next.lead,
+        second: next.second,
+        deputy: next.deputy,
+        ..before.clone()
+    };
+    for (one, wanted) in allowed.holders.iter_mut().zip(&next.holders) {
+        one.phone.clone_from(&wanted.phone);
+        one.place.clone_from(&wanted.place);
+    }
+    allowed
+}
+
+pub fn check(reach: &Reach, seat: Option<i64>, before: &Look, next: &Look) -> Result<()> {
+    if !reach.may_edit() {
+        let seat = seat.ok_or_else(access::not_yours)?;
+        reach.require_change(seat)?;
+        if correct(before, next) != *next {
             return Err(refuse(
-                "An open position needs a title",
-                "Eine offene Position braucht einen Titel",
+                "Only those who may edit the whole chart change people, titles, departments and roles",
+                "Personen, Titel, Abteilungen und Rollen ändert nur, wer das ganze Organigramm bearbeiten darf",
             ));
         }
-        Ok(next)
     }
-}
-
-fn check_reach(reach: &Reach, seat: i64, before: &Look, next: &Look) -> Result<()> {
-    if seat > 0 {
-        reach.require_change(seat)?;
-    }
-    if seat <= 0 || next.lead != before.lead {
+    if next.lead != before.lead {
         reach.require_lead(next.lead)?;
     }
-    check_links(reach, seat, before, next)
-}
-
-fn check_links(reach: &Reach, seat: i64, before: &Look, next: &Look) -> Result<()> {
     for (now, held) in [(next.second, before.second), (next.deputy, before.deputy)] {
         let Some(id) = now.filter(|_| now != held) else {
             continue;
         };
-        if id == seat {
+        if Some(id) == seat {
             return Err(refuse(
                 "A position cannot stand in for itself",
-                "Eine Position kann nicht für sich selbst einstehen",
+                "Eine Stelle kann nicht für sich selbst einstehen",
             ));
         }
+        reach.require_lead(Some(id))?;
         state::one(reach.chart.id, id)?;
     }
     Ok(())
 }
 
+fn is_ahead(reach: &Reach, day: &str) -> Result<bool> {
+    Ok(!day.is_empty() && day > day::today(&reach.chart.zone)?.as_str())
+}
+
+fn plan(reach: &Reach, day: &str, before: &Look, wanted: Wanted) -> Result<Done> {
+    let seat = (wanted.seat > 0).then_some(wanted.seat);
+    let later = Later::between(before, &wanted.look);
+    write::check(&reach.chart, &[wanted])?;
+    let row = planned::add(reach, seat, day, later)?;
+    Ok(Done {
+        step: String::new(),
+        seat: seat.unwrap_or(0),
+        planned: Some(row.id.get()),
+    })
+}
+
 pub fn create(reach: &Reach, input: &Input) -> Result<Done> {
     let nothing = Look::default();
     let mut look = input.patch.on(&nothing)?;
-    check_reach(reach, 0, &nothing, &look)?;
+    check(reach, None, &nothing, &look)?;
     names::resolve(&mut look, &[])?;
+    let wanted = Wanted { seat: 0, look };
+    if is_ahead(reach, &input.day)? {
+        return plan(reach, &input.day, &nothing, wanted);
+    }
     let deed = Deed::mine("added")?;
-    let made = write::apply(&reach.chart, &deed, vec![Wanted { seat: 0, look }])?;
+    let made = write::apply(&reach.chart, &deed, vec![wanted])?;
     Ok(Done {
         step: deed.step,
         seat: made.first().copied().unwrap_or(0),
@@ -160,31 +209,17 @@ pub fn create(reach: &Reach, input: &Input) -> Result<Done> {
 }
 
 pub fn change(reach: &Reach, seat: i64, input: &Input) -> Result<Done> {
-    write::lock(reach.chart.id)?;
     let before = state::one(reach.chart.id, seat)?;
     let mut look = input.patch.on(&before)?;
-    check_reach(reach, seat, &before, &look)?;
+    check(reach, Some(seat), &before, &look)?;
     names::resolve(&mut look, &before.holders)?;
-    if !input.day.is_empty() && input.day > day::today(&reach.chart.zone)? {
-        write::check(
-            &reach.chart,
-            &[Wanted {
-                seat,
-                look: look.clone(),
-            }],
-        )?;
-        let mut patch = input.patch.clone();
-        patch.holders = patch.holders.map(|_| look.holders.clone());
-        let row: Planned = planned::add(reach, seat, &input.day, patch)?;
-        return Ok(Done {
-            step: String::new(),
-            seat,
-            planned: Some(row.id.get()),
-        });
-    }
     let is_move = before.lead != look.lead;
+    let wanted = Wanted { seat, look };
+    if is_ahead(reach, &input.day)? {
+        return plan(reach, &input.day, &before, wanted);
+    }
     let deed = Deed::mine(if is_move { "moved" } else { "changed" })?;
-    write::apply(&reach.chart, &deed, vec![Wanted { seat, look }])?;
+    write::apply(&reach.chart, &deed, vec![wanted])?;
     Ok(Done {
         step: deed.step,
         seat,
@@ -198,9 +233,10 @@ fn team(chart: Id, seat: i64) -> Result<Vec<i64>> {
 }
 
 pub fn remove(reach: &Reach, seat: i64) -> Result<Done> {
-    write::lock(reach.chart.id)?;
     let before = state::one(reach.chart.id, seat)?;
-    reach.require_change(seat)?;
+    if !reach.may_edit() {
+        return Err(access::not_yours());
+    }
     let left = state::some(reach.chart.id, &team(reach.chart.id, seat)?)?;
     let lead = before.lead;
     let mut wanted: Vec<Wanted> = left
@@ -230,7 +266,6 @@ pub fn own_details(reach: &Reach, input: &OwnInput) -> Result<Done> {
     if !reach.chart.own_details && !reach.may_change(own) {
         return Err(Error::denied());
     }
-    write::lock(reach.chart.id)?;
     let before = state::one(reach.chart.id, own)?;
     let mut look = before.clone();
     for one in &mut look.holders {

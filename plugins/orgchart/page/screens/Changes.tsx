@@ -1,8 +1,8 @@
 import { Button, List, ListItem, Row, Section, useFormat, useState, useT, useVisit } from '@a-cloud/ui'
 import { useDifferences } from '../parts/Differences.tsx'
-import { DeedsTold, useDeeds } from '../shared/deeds.tsx'
+import { DeedsTold, useDeeds, type Deeds } from '../shared/deeds.tsx'
 import { Frame } from '../shared/Frame.tsx'
-import { boardPath, type Changes as ChangesData, type Step } from '../shared/types.ts'
+import { boardPath, type Ahead, type Changes as ChangesData, type Step } from '../shared/types.ts'
 
 function useWords() {
   const t = useT()
@@ -30,12 +30,37 @@ function useSaid() {
   }
 }
 
-export function Changes({ frame, steps, ahead }: ChangesData) {
+function Waiting({ ahead, chart, deeds, onOpen }: { ahead: Ahead[]; chart: number; deeds: Deeds; onOpen: (seat: number) => void }) {
   const t = useT()
   const { fill, when } = useFormat()
+  const differences = useDifferences()
+  if (ahead.length === 0) return null
+  const cancel = (id: number) => void deeds.act.run('delete', `/c/${chart}/planned/${id}`, undefined, { done: 'waiting.cancelled' })
+  return (
+    <Section title={t('ahead')} hint={t('ahead.hint')}>
+      <List label={t('ahead')}>
+        {ahead.map((one) => (
+          <ListItem
+            key={one.id}
+            title={fill('ahead.line', { day: when(one.day, 'date'), name: one.label })}
+            description={[one.problem === '' ? '' : fill('ahead.problem', { why: one.problem }), differences(one.differences)].filter(Boolean).join(' ')}
+            wrap
+            meta={one.by}
+            actions={one.may_cancel ? [{ id: 'cancel', icon: 'close', label: t('waiting.cancel') }] : []}
+            onPress={one.seat === null ? undefined : () => onOpen(one.seat ?? 0)}
+            onAction={() => cancel(one.id)}
+          />
+        ))}
+      </List>
+    </Section>
+  )
+}
+
+export function Changes({ frame, steps, ahead }: ChangesData) {
+  const t = useT()
+  const { when } = useFormat()
   const visit = useVisit()
   const words = useWords()
-  const differences = useDifferences()
   const said = useSaid()
   const here = `/c/${frame.id}/changes`
   const deeds = useDeeds(frame.id, here)
@@ -55,24 +80,7 @@ export function Changes({ frame, steps, ahead }: ChangesData) {
   }
   return (
     <Frame frame={frame} at="changes" readable>
-      {ahead.length > 0 ? (
-        <Section title={t('ahead')} hint={t('ahead.hint')}>
-          <List label={t('ahead')}>
-            {ahead.map((one) => (
-              <ListItem
-                key={one.id}
-                title={fill('ahead.line', { day: when(one.day, 'date'), name: one.label })}
-                description={[one.problem === '' ? '' : fill('ahead.problem', { why: one.problem }), differences(one.differences)].filter(Boolean).join(' ')}
-                wrap
-                meta={one.by}
-                actions={[{ id: 'cancel', icon: 'close', label: t('waiting.cancel') }]}
-                onPress={() => open(one.seat)}
-                onAction={() => void deeds.act.run('delete', `/c/${frame.id}/planned/${one.id}`, undefined, { done: 'waiting.cancelled' })}
-              />
-            ))}
-          </List>
-        </Section>
-      ) : null}
+      <Waiting ahead={ahead} chart={frame.id} deeds={deeds} onOpen={open} />
       <Section title={t('nav.changes')}>
         <List label={t('nav.changes')} empty={t('changes.nothing')}>
           {all.map((step) => (

@@ -9,6 +9,11 @@ pub mod work {
     }
 
     #[job]
+    fn begin(due: crate::planned::Due) -> Result<()> {
+        crate::planned::begin_some(&due)
+    }
+
+    #[job]
     fn find(from: crate::find::Walk) -> Result<()> {
         crate::find::walk(&from)
     }

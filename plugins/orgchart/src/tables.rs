@@ -1,6 +1,6 @@
 use acloud::prelude::*;
 
-use crate::edit::Patch;
+use crate::later::Later;
 use crate::state::Look;
 
 #[acloud::resource("view", "edit", "share")]
@@ -55,10 +55,13 @@ pub struct Holder {
 }
 
 #[derive(Table)]
+#[table(unique(chart, person))]
 pub struct Profile {
     pub id: Id,
+    #[references(Chart, on_delete = cascade)]
+    pub chart: Id,
     #[person(goes)]
-    #[unique]
+    #[index]
     pub person: String,
     pub title: String,
     pub department: String,
@@ -89,8 +92,8 @@ pub struct Planned {
     #[references(Chart, on_delete = cascade)]
     pub chart: Id,
     pub day: String,
-    pub seat: Id,
-    pub patch: Json<Patch>,
+    pub seat: Option<Id>,
+    pub patch: Json<Later>,
     #[person(stays)]
     pub by: String,
     pub by_name: String,

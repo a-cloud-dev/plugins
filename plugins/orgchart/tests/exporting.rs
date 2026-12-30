@@ -105,7 +105,7 @@ fn a_list_holds_only_what_its_reader_may_see() {
     let seen = kit.ben().list();
     assert!(seen.contains("Mara Lindqvist"), "{seen}");
     assert!(!seen.contains("5550") && !seen.contains("mara@"), "{seen}");
-    kit.ada().let_in("everyone", None);
+    kit.ada().let_in("group:10", None);
     let path = kit.at("/export");
     let answer = kit.ben().post(&path, json!({"kind": "csv"}));
     assert_eq!(answer, Answer::NotFound);
@@ -200,7 +200,7 @@ fn a_place_in_files_is_known_to_its_owner_only() {
     assert_eq!(kit.ben().kept(), json!([]));
     let foreign = kit.ben().keep(input, None);
     assert!(matches!(foreign, Answer::Invalid(_)), "{foreign:?}");
-    kit.ada().let_in("everyone", None);
+    kit.ada().let_in("group:10", None);
     assert_eq!(
         kit.ben().keep(json!({"kind": "csv"}), None),
         Answer::NotFound

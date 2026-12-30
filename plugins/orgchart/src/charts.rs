@@ -79,9 +79,7 @@ pub fn create(input: &NameInput) -> Result<Id> {
         named_on: String::new(),
         made_at: Timestamp::now(),
     })?;
-    let item = Chart::item(chart.id);
-    item.register()?;
-    item.share(&Grantee::Everyone, &["view"])?;
+    Chart::item(chart.id).register()?;
     Ok(chart.id)
 }
 
@@ -207,10 +205,7 @@ pub fn access(reach: &Reach) -> Result<Access> {
 
 pub fn parties(reach: &Reach, words: &str) -> Result<Vec<Entry>> {
     reach.require_share()?;
-    let all = everyone("view");
-    let plain = text::key(words);
-    let is_all = !plain.is_empty() && all.title.to_lowercase().starts_with(&plain);
-    let mut found: Vec<Entry> = is_all.then_some(all).into_iter().collect();
+    let mut found = Vec::new();
     for party in directory::find(words, 12)? {
         let is_group = party.kind == PartyKind::Group;
         let kind = if is_group { "group" } else { "user" };
@@ -235,10 +230,10 @@ pub fn let_in(reach: &Reach, input: &AccessInput) -> Result<()> {
     }
     let item = Chart::item(reach.chart.id);
     match &input.role {
-        Some(role) if to == Grantee::Everyone && role != "view" => {
+        Some(_) if to == Grantee::Everyone => {
             return Err(refuse(
-                "Everybody can only see the chart. Name the people who may change it",
-                "Alle können das Organigramm nur sehen. Nenne die Personen, die es ändern dürfen",
+                "Everyone would include guests. Choose a group instead",
+                "Alle, das wären auch Gäste. Nimm stattdessen eine Gruppe",
             ));
         }
         Some(role) => {

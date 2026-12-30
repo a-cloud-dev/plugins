@@ -36,7 +36,7 @@ fn whoever_may_not_see_a_chart_learns_nothing_of_it() {
     let seat = kit.person("Mara Lindqvist", "Director", None);
     let step = kit.changed(seat, json!({"title": "Boss"}));
     let import = kit.bring("a.csv", b"name\nMara Lindqvist\n");
-    kit.let_in("everyone", None);
+    kit.let_in("group:10", None);
     kit.ben();
     assert!(matches!(kit.get("/"), Answer::Page(_)));
     let secret = [
@@ -92,29 +92,6 @@ fn named_people_edit_but_do_not_share() {
     let path = kit.at("/access");
     let input = json!({"id": "user:3", "role": "manage"});
     assert_eq!(kit.put(&path, input), Answer::Denied);
-}
-
-#[test]
-fn a_lead_changes_only_their_own_part() {
-    let mut kit = Kit::start();
-    let top = kit.person("Mara Lindqvist", "Director", None);
-    let ben = kit.account("2", "Lead Mechanics", Some(top));
-    let under = kit.person("Omar Haddad", "Engineer", Some(ben));
-    let other = kit.person("Elif Yildirim", "Head of Sales", Some(top));
-    let refused = |answer: Answer| assert!(matches!(answer, Answer::Invalid(_)), "{answer:?}");
-    refused(kit.ben().change(under, json!({"title": "Senior"})));
-    kit.ada().settle(true, true, &[]);
-    kit.ben().changed(under, json!({"title": "Senior"}));
-    refused(kit.change(other, json!({"title": "Lead"})));
-    refused(kit.change(ben, json!({"title": "King"})));
-    refused(kit.change(under, json!({"lead": other})));
-    refused(kit.change(under, json!({"lead": 0})));
-    refused(kit.change(other, json!({"lead": ben})));
-    let made = kit.person("Till Horvat", "Trainee", Some(under));
-    assert_eq!(kit.named("Till Horvat").lead, Some(under));
-    kit.changed(made, json!({"lead": ben}));
-    let path = kit.at("/changes");
-    assert_eq!(kit.get(&path), Answer::NotFound);
 }
 
 #[test]

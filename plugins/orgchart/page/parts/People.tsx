@@ -1,7 +1,7 @@
 import { Button, List, Checkbox, Row, Select, Stack, Table, Text, useFormat, useLocale, useMemo, useNarrow, useState, useT } from '@a-cloud/ui'
 import type { Chart, Seat } from '../shared/chart.ts'
 import { SeatLine } from './Walk.tsx'
-import { EVERYTHING, passes, useFilter, WITHOUT } from '../shared/filter.ts'
+import { EVERYTHING, passes, useFilter, WITHOUT, type Filter } from '../shared/filter.ts'
 
 type Props = { chart: Chart; at: number | null; typed: string; found: Seat[]; onOpen: (seat: number) => void }
 
@@ -21,16 +21,31 @@ function useChoices(chart: Chart, of: (seat: Seat) => string) {
   return useMemo(() => [...new Set(chart.seats.map(of))].filter(Boolean).sort(new Intl.Collator(locale, { numeric: true }).compare).slice(0, CHOICES), [chart, locale])
 }
 
-export function People({ chart, at, typed, found, onOpen }: Props) {
+function Filters({ chart, count, filter, onChange }: { chart: Chart; count: number; filter: Filter; onChange: (changes: Partial<Filter>) => void }) {
   const t = useT()
   const { many } = useFormat()
+  const departments = useChoices(chart, (seat) => seat.department)
+  const places = useChoices(chart, (seat) => seat.place)
+  const isNarrowed = filter.department !== '' || filter.place !== '' || filter.open
+  const options = (none: string, all: string[]) => [{ value: '', label: none }, ...all.map((value) => ({ value, label: value }))]
+  return (
+    <Row gap={2} wrap cross="center">
+      <Select label={t('department')} compact search value={filter.department} options={[...options(t('filter.departments'), departments), { value: WITHOUT, label: t('department.none') }]} onChange={(department) => onChange({ department })} />
+      {places.length > 0 ? <Select label={t('place')} compact search value={filter.place} options={options(t('filter.places'), places)} onChange={(place) => onChange({ place })} /> : null}
+      <Checkbox label={t('filter.open')} checked={filter.open} onChange={(open) => onChange({ open })} />
+      {isNarrowed ? <Button onPress={() => onChange(EVERYTHING)}>{t('filter.clear')}</Button> : null}
+      <Text tone="muted" size="small">{many('positions', count)}</Text>
+    </Row>
+  )
+}
+
+export function People({ chart, at, typed, found, onOpen }: Props) {
+  const t = useT()
   const isPhone = useNarrow()
   const locale = useLocale()
   const [filter, setFilter] = useFilter()
   const [sort, setSort] = useState({ column: '', descending: false })
   const [page, setPage] = useState(0)
-  const departments = useChoices(chart, (seat) => seat.department)
-  const places = useChoices(chart, (seat) => seat.place)
   const isSearched = typed.trim() !== ''
   const shown = useMemo(() => {
     const all = (isSearched ? found : chart.seats).filter((seat) => passes(seat, filter))
@@ -41,7 +56,7 @@ export function People({ chart, at, typed, found, onOpen }: Props) {
     return sort.descending ? all.reverse() : all
   }, [chart, found, isSearched, filter, sort, locale])
   const first = page * PAGE < shown.length ? page * PAGE : 0
-  const narrow = (changes: Partial<typeof filter>) => {
+  const narrow = (changes: Partial<Filter>) => {
     setPage(0)
     setFilter({ ...filter, ...changes })
   }
@@ -58,17 +73,9 @@ export function People({ chart, at, typed, found, onOpen }: Props) {
   }))
   const paging = shown.length > PAGE ? { from: first + 1, to: Math.min(shown.length, first + PAGE), total: shown.length } : undefined
   const turn = (to: 'previous' | 'next') => setPage(Math.max(0, first / PAGE + (to === 'next' ? 1 : -1)))
-  const isNarrowed = filter.department !== '' || filter.place !== '' || filter.open
-  const options = (none: string, all: string[]) => [{ value: '', label: none }, ...all.map((value) => ({ value, label: value }))]
   return (
     <Stack gap={3}>
-      <Row gap={2} wrap cross="center">
-        <Select label={t('department')} compact search value={filter.department} options={[...options(t('filter.departments'), departments), { value: WITHOUT, label: t('department.none') }]} onChange={(department) => narrow({ department })} />
-        {places.length > 0 ? <Select label={t('place')} compact search value={filter.place} options={options(t('filter.places'), places)} onChange={(place) => narrow({ place })} /> : null}
-        <Checkbox label={t('filter.open')} checked={filter.open} onChange={(open) => narrow({ open })} />
-        {isNarrowed ? <Button onPress={() => narrow(EVERYTHING)}>{t('filter.clear')}</Button> : null}
-        <Text tone="muted" size="small">{many('positions', shown.length)}</Text>
-      </Row>
+      <Filters chart={chart} count={shown.length} filter={filter} onChange={narrow} />
       {isPhone ? (
         <List label={t('nav.people')} empty={t('people.nothing')} page={paging} onPage={turn}>
           {shown.slice(first, first + PAGE).map((seat) => (

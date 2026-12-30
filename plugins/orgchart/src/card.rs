@@ -1,8 +1,8 @@
 use acloud::prelude::*;
 
 use crate::access::Reach;
+use crate::planned;
 use crate::state::{self, Look, Looks, Sitting};
-use crate::tables::Planned;
 
 #[data]
 pub struct Named {
@@ -17,6 +17,7 @@ pub struct Waiting {
     pub day: String,
     pub by: String,
     pub problem: String,
+    pub may_cancel: bool,
 }
 
 #[data]
@@ -40,6 +41,11 @@ pub struct Card {
 
 const STANDS_IN: &str = r#"SELECT "id" FROM "seat"
     WHERE "chart" = $1 AND "deputy" = $2 AND "gone" = false ORDER BY "id" LIMIT 20"#;
+
+const WAITING: &str = r#"SELECT "id", "day", "by", "by_name", "problem" FROM "planned"
+    WHERE "chart" = $1 AND "seat" = $2 ORDER BY "day", "id" LIMIT 100"#;
+
+type WaitingRow = (Id, String, String, String, String);
 
 pub fn named(looks: &Looks, id: Option<i64>) -> Option<Named> {
     let id = id?;
@@ -84,19 +90,19 @@ fn stands_in(reach: &Reach, seat: i64) -> Result<Vec<i64>> {
 }
 
 fn waiting(reach: &Reach, seat: i64) -> Result<Vec<Waiting>> {
-    if !reach.may_change(seat) {
-        return Ok(Vec::new());
-    }
-    let rows = Planned::query()
-        .filter(Planned::CHART.eq(reach.chart.id))
-        .filter(Planned::SEAT.eq(Id::from(seat)))
-        .order_by("day")
-        .all()?;
-    let shown = rows.into_iter().map(|row| Waiting {
-        id: row.id.get(),
-        day: row.day,
-        by: row.by_name,
-        problem: row.problem,
+    let rows: Vec<WaitingRow> = acloud::db::statement(WAITING)
+        .bind(reach.chart.id)
+        .bind(seat)
+        .rows()?;
+    let shown = rows
+        .into_iter()
+        .filter(|row| reach.may_change(seat) || reach.me.id == row.2);
+    let shown = shown.map(|(id, day, by, by_name, problem)| Waiting {
+        id: id.get(),
+        day,
+        may_cancel: planned::may_cancel(reach, &by),
+        by: by_name,
+        problem,
     });
     Ok(shown.collect())
 }

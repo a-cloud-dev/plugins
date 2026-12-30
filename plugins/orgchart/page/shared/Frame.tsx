@@ -28,7 +28,7 @@ export function Frame({ frame, at, actions, readable = false, children, ...page 
     { at: 'chart', icon: 'layout', to: base, shown: true },
     { at: 'departments', icon: 'folder', to: boardPath(frame.id, 'departments'), shown: true },
     { at: 'people', icon: 'people', to: boardPath(frame.id, 'people'), shown: true },
-    { at: 'changes', icon: 'clock', to: `${base}/changes`, shown: true },
+    { at: 'changes', icon: 'clock', to: `${base}/changes`, shown: frame.part !== 'nothing' },
     { at: 'exchange', icon: 'upload', to: `${base}/import`, shown: frame.may_edit },
     { at: 'export', icon: 'print', to: `${base}/export`, shown: true },
   ]

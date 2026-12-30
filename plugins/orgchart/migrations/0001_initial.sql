@@ -89,7 +89,7 @@ CREATE TABLE "planned" (
     "id" bigint GENERATED ALWAYS AS IDENTITY,
     "chart" bigint NOT NULL,
     "day" text NOT NULL,
-    "seat" bigint NOT NULL,
+    "seat" bigint,
     "patch" jsonb NOT NULL,
     "by" text NOT NULL,
     "by_name" text NOT NULL,
@@ -104,12 +104,16 @@ CREATE INDEX "planned_chart_day_idx" ON "planned" ("tenant", "chart", "day");
 CREATE TABLE "profile" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "chart" bigint NOT NULL,
     "person" text NOT NULL,
     "title" text NOT NULL,
     "department" text NOT NULL,
     PRIMARY KEY ("tenant", "id"),
-    CONSTRAINT "profile_person_key" UNIQUE ("tenant", "person")
+    CONSTRAINT "profile_chart_fkey" FOREIGN KEY ("tenant", "chart") REFERENCES "chart" ("tenant", "id") ON DELETE CASCADE,
+    CONSTRAINT "profile_chart_person_key" UNIQUE ("tenant", "chart", "person")
 );
+
+CREATE INDEX "profile_person_idx" ON "profile" ("tenant", "person");
 
 CREATE TABLE "seat" (
     "tenant" text NOT NULL,

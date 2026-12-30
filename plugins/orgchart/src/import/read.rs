@@ -1,8 +1,10 @@
-use std::io::Cursor;
+use std::collections::BTreeMap;
+use std::io::{self, Cursor, Read};
 
 use acloud::blobs::Blob;
 use acloud::prelude::*;
-use calamine::{Data, Reader, open_workbook_auto_from_rs};
+use calamine::{Data, Reader, Xlsx, open_workbook_from_rs};
+use zip::ZipArchive;
 
 use crate::language::refuse;
 use crate::text;
@@ -11,6 +13,9 @@ use crate::write::MOST_SEATS;
 const MOST_BYTES: u64 = 8 * 1024 * 1024;
 const MOST_CELL: usize = 500;
 const MOST_COLUMNS: usize = 100;
+const MOST_UNPACKED: u64 = 24 * 1024 * 1024;
+const MOST_PARTS: usize = 1_000;
+const MOST_CELLS: usize = 600_000;
 const ZIP: &[u8] = b"PK\x03\x04";
 const OLD_EXCEL: &[u8] = &[0xD0, 0xCF, 0x11, 0xE0];
 
@@ -30,6 +35,13 @@ fn too_long() -> Error {
     )
 }
 
+fn too_large() -> Error {
+    refuse(
+        "This Excel file is too large. Keep only the sheet with the people, or save it as CSV",
+        "Diese Excel-Datei ist zu groß. Lass nur das Blatt mit den Personen darin, oder speichere sie als CSV",
+    )
+}
+
 pub fn cells(file: &Blob) -> Result<Cells> {
     if file.size > MOST_BYTES {
         return Err(refuse(
@@ -41,8 +53,13 @@ pub fn cells(file: &Blob) -> Result<Cells> {
 }
 
 pub fn of_bytes(bytes: &[u8]) -> Result<Cells> {
-    let is_workbook = bytes.starts_with(ZIP) || bytes.starts_with(OLD_EXCEL);
-    let found = if is_workbook {
+    if bytes.starts_with(OLD_EXCEL) {
+        return Err(refuse(
+            "This is an old Excel file. Save it as .xlsx or CSV first",
+            "Das ist eine alte Excel-Datei. Speichere sie zuerst als .xlsx oder CSV",
+        ));
+    }
+    let found = if bytes.starts_with(ZIP) {
         workbook(bytes)?
     } else {
         table(&decoded(bytes))?
@@ -98,21 +115,57 @@ fn filled(rows: Cells) -> Cells {
     rows.into_iter().filter(has_words).collect()
 }
 
-fn workbook(bytes: &[u8]) -> Result<Cells> {
-    let mut book = open_workbook_auto_from_rs(Cursor::new(bytes)).map_err(|_| unreadable())?;
-    let names = book.sheet_names();
-    for name in names {
-        let Ok(range) = book.worksheet_range(&name) else {
+fn check_size(bytes: &[u8]) -> Result<()> {
+    let mut parts = ZipArchive::new(Cursor::new(bytes)).map_err(|_| unreadable())?;
+    if parts.len() > MOST_PARTS {
+        return Err(too_large());
+    }
+    let mut room = MOST_UNPACKED;
+    for at in 0..parts.len() {
+        let part = parts.by_index(at).map_err(|_| unreadable())?;
+        if part.size() > room {
+            return Err(too_large());
+        }
+        let read = io::copy(&mut part.take(room + 1), &mut io::sink()).map_err(|_| unreadable())?;
+        room = room.checked_sub(read).ok_or_else(too_large)?;
+    }
+    Ok(())
+}
+
+fn sheet(book: &mut Xlsx<Cursor<&[u8]>>, name: &str) -> Result<Cells> {
+    let mut rows: BTreeMap<u32, Vec<String>> = BTreeMap::new();
+    let Ok(mut cells) = book.worksheet_cells_reader(name) else {
+        return Ok(Cells::new());
+    };
+    let mut count = 0;
+    while let Some(found) = cells.next_cell().map_err(|_| unreadable())? {
+        count += 1;
+        if count > MOST_CELLS {
+            return Err(too_large());
+        }
+        let (row, column) = found.get_position();
+        let column = usize::try_from(column)?;
+        let words = cell(&Data::from(found.get_value().clone()));
+        if column >= MOST_COLUMNS || words.is_empty() {
             continue;
-        };
-        if range.height() > MOST_SEATS + 1 {
+        }
+        let row = rows.entry(row).or_default();
+        if row.len() <= column {
+            row.resize(column + 1, String::new());
+        }
+        row[column] = words;
+        if rows.len() > MOST_SEATS + 1 {
             return Err(too_long());
         }
-        let rows = range.rows().map(|row| {
-            let cells = row.iter().take(MOST_COLUMNS);
-            cells.map(cell).collect()
-        });
-        let rows = filled(rows.collect());
+    }
+    Ok(rows.into_values().collect())
+}
+
+fn workbook(bytes: &[u8]) -> Result<Cells> {
+    check_size(bytes)?;
+    let mut book: Xlsx<_> = open_workbook_from_rs(Cursor::new(bytes)).map_err(|_| unreadable())?;
+    for name in book.sheet_names() {
+        let rows = filled(sheet(&mut book, &name)?);
         if !rows.is_empty() {
             return Ok(rows);
         }

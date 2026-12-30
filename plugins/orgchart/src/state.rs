@@ -5,29 +5,25 @@ use acloud::prelude::*;
 
 use crate::profile;
 
-const AT_ONCE: i64 = 1000;
-const SEATS: &str = r#"SELECT "id", "title", "department", "place", "lead", "second", "deputy", "roles"
-    FROM "seat" WHERE "chart" = $1 AND "gone" = false AND "id" > $2 ORDER BY "id" LIMIT $3"#;
+const AT_ONCE: usize = 500;
+const SEATS: &str = r#"SELECT "id", "title", "department", "place", "lead", "second", "deputy",
+    "roles", "gone" FROM
+    (SELECT *, sum(200 + octet_length("title") + octet_length("department")
+       + octet_length("place") + octet_length("roles"::text)) OVER (ORDER BY "id") AS "size"
+     FROM (SELECT * FROM "seat" WHERE "chart" = $1 AND "id" > $2
+       AND (CASE WHEN $3::jsonb IS NULL THEN "gone" = false
+         ELSE "id" IN (SELECT jsonb_array_elements_text($3)::bigint) END)
+       ORDER BY "id" LIMIT 1000) AS "next") AS "sized"
+    WHERE "size" <= 400000 ORDER BY "id""#;
 const HOLDERS: &str = r#"SELECT "id", "seat", "person", "name", "address", "phone", "place", "since"
-    FROM "holder" WHERE "chart" = $1 AND "id" > $2 ORDER BY "id" LIMIT $3"#;
-const SOME_SEATS: &str = r#"SELECT "id", "title", "department", "place", "lead", "second", "deputy",
-    "roles", "gone" FROM "seat" WHERE "chart" = $1
-    AND "id" IN (SELECT jsonb_array_elements_text($2)::bigint)"#;
-const SOME_HOLDERS: &str = r#"SELECT "id", "seat", "person", "name", "address", "phone", "place",
-    "since" FROM "holder" WHERE "chart" = $1
-    AND "seat" IN (SELECT jsonb_array_elements_text($2)::bigint) ORDER BY "rank", "id""#;
+    FROM (SELECT *, sum(200 + octet_length("name") + octet_length("address")
+       + octet_length("phone") + octet_length("place")) OVER (ORDER BY "id") AS "size"
+     FROM (SELECT * FROM "holder" WHERE "chart" = $1 AND "id" > $2
+       AND ($3::jsonb IS NULL OR "seat" IN (SELECT jsonb_array_elements_text($3)::bigint))
+       ORDER BY "id" LIMIT 1000) AS "next") AS "sized"
+    WHERE "size" <= 400000 ORDER BY "id""#;
 
 type SeatRow = (
-    Id,
-    String,
-    String,
-    String,
-    Option<Id>,
-    Option<Id>,
-    Option<Id>,
-    Json<Vec<String>>,
-);
-type SomeSeat = (
     Id,
     String,
     String,
@@ -108,7 +104,7 @@ fn seated(looks: &mut Looks, rows: Vec<HolderRow>) {
     }
 }
 
-fn with_profiles(looks: &mut Looks) -> Result<()> {
+fn with_profiles(chart: Id, looks: &mut Looks) -> Result<()> {
     let people: Vec<String> = looks
         .values()
         .flat_map(|look| &look.holders)
@@ -117,7 +113,7 @@ fn with_profiles(looks: &mut Looks) -> Result<()> {
     if people.is_empty() {
         return Ok(());
     }
-    let known = profile::of(&people)?;
+    let known = profile::of(chart, &people)?;
     for look in looks.values_mut() {
         let found = look
             .holders
@@ -135,6 +131,7 @@ fn with_profiles(looks: &mut Looks) -> Result<()> {
 fn every<Row: acloud::db::FromRow>(
     text: &'static str,
     chart: Id,
+    seats: Option<&[i64]>,
     key: impl Fn(&Row) -> Id,
 ) -> Result<Vec<Row>> {
     let mut found: Vec<Row> = Vec::new();
@@ -143,67 +140,51 @@ fn every<Row: acloud::db::FromRow>(
         let rows: Vec<Row> = db::statement(text)
             .bind(chart)
             .bind(after)
-            .bind(AT_ONCE)
+            .bind(seats.map(|seats| Json(seats.to_vec())))
             .rows()?;
-        let is_last = (rows.len() as i64) < AT_ONCE;
-        found.extend(rows);
-        if is_last {
+        if rows.is_empty() {
             return Ok(found);
         }
+        found.extend(rows);
     }
 }
 
+fn read(chart: Id, asked: Option<&[i64]>, looks: &mut Looks) -> Result<()> {
+    for row in every::<SeatRow>(SEATS, chart, asked, |row| row.0)? {
+        let (id, title, department, place, lead, second, deputy, roles, gone) = row;
+        let look = Look {
+            title,
+            department,
+            place,
+            lead: plain(lead),
+            second: plain(second),
+            deputy: plain(deputy),
+            roles: roles.0,
+            gone,
+            holders: Vec::new(),
+        };
+        looks.insert(id.get(), look);
+    }
+    seated(
+        looks,
+        every(HOLDERS, chart, asked, |row: &HolderRow| row.0)?,
+    );
+    Ok(())
+}
+
 pub fn all(chart: Id) -> Result<Looks> {
-    let seats = every::<SeatRow>(SEATS, chart, |row| row.0)?.into_iter();
-    let mut looks: Looks = seats
-        .map(
-            |(id, title, department, place, lead, second, deputy, roles)| {
-                let look = Look {
-                    title,
-                    department,
-                    place,
-                    lead: plain(lead),
-                    second: plain(second),
-                    deputy: plain(deputy),
-                    roles: roles.0,
-                    gone: false,
-                    holders: Vec::new(),
-                };
-                (id.get(), look)
-            },
-        )
-        .collect();
-    seated(&mut looks, every::<HolderRow>(HOLDERS, chart, |row| row.0)?);
-    with_profiles(&mut looks)?;
+    let mut looks = Looks::new();
+    read(chart, None, &mut looks)?;
+    with_profiles(chart, &mut looks)?;
     Ok(looks)
 }
 
 pub fn some(chart: Id, ids: &[i64]) -> Result<Looks> {
     let mut looks = Looks::new();
-    for part in ids.chunks(500) {
-        let ids = Json(part.to_vec());
-        let rows: Vec<SomeSeat> = db::statement(SOME_SEATS)
-            .bind(chart)
-            .bind(Json(part.to_vec()))
-            .rows()?;
-        for (id, title, department, place, lead, second, deputy, roles, gone) in rows {
-            let look = Look {
-                title,
-                department,
-                place,
-                lead: plain(lead),
-                second: plain(second),
-                deputy: plain(deputy),
-                roles: roles.0,
-                gone,
-                holders: Vec::new(),
-            };
-            looks.insert(id.get(), look);
-        }
-        let rows = db::statement(SOME_HOLDERS).bind(chart).bind(ids).rows()?;
-        seated(&mut looks, rows);
+    for part in ids.chunks(AT_ONCE) {
+        read(chart, Some(part), &mut looks)?;
     }
-    with_profiles(&mut looks)?;
+    with_profiles(chart, &mut looks)?;
     Ok(looks)
 }
 

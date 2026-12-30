@@ -66,7 +66,7 @@ fn a_lead_takes_back_only_their_own_part() {
     let under = kit.person("Omar Haddad", "Engineer", Some(ben));
     let other = kit.changed(top, json!({"title": "Chair"}));
     kit.settle(true, true, &[]);
-    let own = kit.ben().changed(under, json!({"title": "Senior"}));
+    let own = kit.ben().changed(under, json!({"place": "Kiel"}));
     assert_eq!(kit.undo(&own), Answer::Done);
     assert!(matches!(kit.undo(&other), Answer::Invalid(_)));
 }

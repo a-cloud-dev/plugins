@@ -74,9 +74,24 @@ fn a_shared_chart_stays_when_nobody_was_chosen() {
 fn a_chart_nobody_else_sees_goes_with_its_owner() {
     let mut kit = Kit::start();
     kit.person("Mara Lindqvist", "Director", None);
-    kit.let_in("everyone", None);
+    kit.let_in("group:10", None);
     kit.leaves("1", GivenTo::Nobody);
     assert_eq!(kit.rows_with("Mara"), 0);
     let path = kit.at("");
     assert_eq!(kit.cleo().get(&path), Answer::NotFound);
+}
+
+#[test]
+fn every_position_of_a_gone_account_is_left_not_only_the_first_fifty() {
+    let mut kit = Kit::start();
+    for at in 0..60 {
+        let made = kit.post("/charts", json!({"name": format!("Branch {at}")}));
+        let Answer::Redirect(path) = made else {
+            panic!("a chart")
+        };
+        kit.chart = path[3..].parse().expect("an id");
+        kit.account("2", "Clerk", None);
+    }
+    kit.leaves("2", GivenTo::Nobody);
+    assert_eq!(kit.rows_with("Ben Cole"), 0);
 }

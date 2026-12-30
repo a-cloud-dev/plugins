@@ -55,7 +55,7 @@ fn another_app_learns_where_a_person_stands() {
 #[test]
 fn whoever_may_not_see_a_chart_learns_nothing_by_asking() {
     let mut kit = Kit::harbour();
-    kit.let_in("everyone", None);
+    kit.let_in("group:10", None);
     kit.cleo();
     assert!(kit.standing("2").is_empty());
     let known = kit.told("who_leads", json!({"person": "Ben Cole"}));

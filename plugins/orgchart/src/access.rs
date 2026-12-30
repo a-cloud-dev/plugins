@@ -1,12 +1,11 @@
 use std::collections::HashSet;
 
-use acloud::ErrorKind;
 use acloud::prelude::*;
-use acloud::{db, directory};
+use acloud::{ErrorKind, Standing, db, directory};
 
 use crate::language::refuse;
 use crate::tables::{Chart, Holder};
-use crate::tree;
+use crate::{tree, write};
 
 const NO_GROUP: &str = "0";
 
@@ -16,9 +15,15 @@ pub enum Part {
     Nothing,
 }
 
+#[derive(Clone)]
+pub struct Who {
+    pub id: String,
+    pub name: String,
+}
+
 pub struct Reach {
     pub chart: Chart,
-    pub me: Actor,
+    pub me: Who,
     pub may_share: bool,
     pub part: Part,
     pub own: Option<i64>,
@@ -35,6 +40,43 @@ pub fn is_administrator() -> Result<bool> {
 pub fn open(id: Id) -> Result<Reach> {
     let me = me()?;
     let actions = Chart::item(id).my_actions()?;
+    let me = Who {
+        id: me.id,
+        name: me.name,
+    };
+    reach(id, me, &actions)
+}
+
+pub fn locked(id: Id) -> Result<Reach> {
+    if !Chart::item(id).can("view")? {
+        return Err(Error::not_found());
+    }
+    write::lock(id)?;
+    open(id)
+}
+
+pub fn of_person(id: Id, who: &Who) -> Result<Reach> {
+    if matches!(
+        acloud::standing_of(&[&who.id])?.first(),
+        Some(Standing::Away | Standing::Gone)
+    ) {
+        return Err(refuse(
+            "Whoever planned this has no account here any more",
+            "Wer das geplant hat, hat hier kein Konto mehr",
+        ));
+    }
+    let item = Chart::item(id);
+    let asked = [who.id.clone()];
+    let mut actions = Vec::new();
+    for action in ["view", "edit"] {
+        if !item.who_may(action, &asked)?.is_empty() {
+            actions.push(action.to_owned());
+        }
+    }
+    reach(id, who.clone(), &actions)
+}
+
+fn reach(id: Id, me: Who, actions: &[String]) -> Result<Reach> {
     let may = |action: &str| actions.iter().any(|one| one == action);
     if !may("view") {
         return Err(Error::not_found());
@@ -81,10 +123,10 @@ pub fn exists_any() -> Result<bool> {
     Ok(found.is_some())
 }
 
-fn not_yours() -> Error {
+pub fn not_yours() -> Error {
     refuse(
         "You may not change this position",
-        "Diese Position darfst du nicht ändern",
+        "Diese Stelle darfst du nicht ändern",
     )
 }
 

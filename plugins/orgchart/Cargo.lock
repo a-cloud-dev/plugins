@@ -575,6 +575,8 @@ dependencies = [
  "calamine",
  "csv",
  "encoding_rs",
+ "postgres",
+ "zip",
 ]
 
 [[package]]

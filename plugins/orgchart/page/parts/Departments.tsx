@@ -35,5 +35,5 @@ export function Departments({ chart, frame }: { chart: Chart; frame: Frame }) {
     setFilter({ department: id === '-' ? ' ' : id.slice(1), place: '', open: false })
     void visit('get', boardPath(frame.id, 'people'))
   }
-  return <Table label={t('nav.departments')} columns={columns} rows={rows} sort={sort} onSort={setSort} onPress={press} />
+  return <Table label={t('departments')} columns={columns} rows={rows} sort={sort} onSort={setSort} onPress={press} />
 }

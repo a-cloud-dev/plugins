@@ -8,7 +8,7 @@ use crate::state::{Look, Sitting};
 use crate::tables::Chart;
 
 const PEOPLE: &str = r#"SELECT "person", "name" FROM "holder"
-    WHERE "chart" = $1 AND "person" > $2 ORDER BY "person" LIMIT 2000"#;
+    WHERE "chart" = $1 AND "person" > $2 ORDER BY "person" LIMIT 500"#;
 const RENAME: &str = r#"UPDATE "holder" SET "name" = n."name"
     FROM (SELECT "one"->>'person' AS "person", "one"->>'name' AS "name"
       FROM jsonb_array_elements($2) AS "one") AS n

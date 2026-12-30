@@ -9,6 +9,9 @@ use crate::tables::Chart;
 use crate::{find, keep, tree};
 
 pub const MOST_SEATS: usize = 6_000;
+const MOST_PEOPLE: i64 = 8_000;
+const OTHERS: &str = r#"SELECT count(*) FROM "holder" WHERE "chart" = $1
+    AND "seat" NOT IN (SELECT jsonb_array_elements_text($2)::bigint)"#;
 const LOCK: &str = r#"SELECT "id" FROM "chart" WHERE "id" = $1 FOR UPDATE"#;
 const TAKEN: &str = r#"SELECT "name" FROM "holder" WHERE "chart" = $1
     AND "person" IN (SELECT jsonb_array_elements_text($2))
@@ -86,7 +89,7 @@ pub fn check(chart: &Chart, changes: &[Wanted]) -> Result<()> {
     if leads.len() > MOST_SEATS {
         return Err(refuse(
             "A chart holds at most 6,000 positions",
-            "Ein Organigramm fasst höchstens 6.000 Positionen",
+            "Ein Organigramm fasst höchstens 6.000 Stellen",
         ));
     }
     if leads
@@ -96,7 +99,7 @@ pub fn check(chart: &Chart, changes: &[Wanted]) -> Result<()> {
     {
         return Err(refuse(
             "The lead of this position is no longer in the chart",
-            "Die Leitung dieser Position steht nicht mehr im Organigramm",
+            "Die Leitung dieser Stelle steht nicht mehr im Organigramm",
         ));
     }
     let moved = changes.iter().map(|one| one.seat);
@@ -106,7 +109,24 @@ pub fn check(chart: &Chart, changes: &[Wanted]) -> Result<()> {
             "Niemand kann sich selbst leiten, auch nicht über andere",
         ));
     }
+    crowd(chart, changes)?;
     once_each(chart, changes)
+}
+
+fn crowd(chart: &Chart, changes: &[Wanted]) -> Result<()> {
+    let seats: Vec<i64> = changes.iter().map(|one| one.seat).collect();
+    let others: Option<(i64,)> = db::statement(OTHERS)
+        .bind(chart.id)
+        .bind(Json(seats))
+        .one()?;
+    let here: usize = changes.iter().map(|one| one.look.holders.len()).sum();
+    if others.map_or(0, |(count,)| count) + i64::try_from(here)? > MOST_PEOPLE {
+        return Err(refuse(
+            "A chart holds at most 8,000 people",
+            "Ein Organigramm fasst höchstens 8.000 Personen",
+        ));
+    }
+    Ok(())
 }
 
 fn once_each(chart: &Chart, changes: &[Wanted]) -> Result<()> {
@@ -115,7 +135,7 @@ fn once_each(chart: &Chart, changes: &[Wanted]) -> Result<()> {
             "{name} {}",
             crate::language::say(
                 "already has a position in this chart",
-                "hat schon eine Position in diesem Organigramm"
+                "hat schon eine Stelle in diesem Organigramm"
             )
         ))
     };

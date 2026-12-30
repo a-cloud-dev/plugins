@@ -12,7 +12,7 @@ import { chartOf, search, type Seat } from '../shared/chart.ts'
 import { DeedsTold, useDeeds } from '../shared/deeds.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useMoves } from '../shared/moves.ts'
-import { boardPath, exportPath, mayLead, mayMove, type Board as BoardData } from '../shared/types.ts'
+import { boardPath, exportPath, mayMove, type Board as BoardData } from '../shared/types.ts'
 
 type Asked = Editing | { kind: 'move' | 'own'; seat: Seat }
 
@@ -33,13 +33,12 @@ export function Board({ frame, show, at, columns, card }: BoardData) {
   const hits = useMemo(() => search(chart.seats, typed), [chart, typed])
   const shown = hits.slice(0, HITS).map((seat) => ({ id: String(seat.id), label: seat.label, note: [seat.people.length === 0 ? t('open') : seat.title, seat.department].filter(Boolean).join(' · ') }))
   const chosen = at === null ? undefined : chart.byId.get(at)
-  const canAdd = frame.may_edit || (frame.part === 'below' && frame.own !== null)
-  const begin = () => ask({ kind: 'add', seat: chosen && mayLead(frame, chosen) ? chosen : frame.part === 'below' && frame.own !== null ? chart.byId.get(frame.own) : undefined })
+  const begin = () => ask({ kind: 'add', seat: chosen })
   const tell = (type: string, id: number) => {
     const seat = chart.byId.get(id)
     if (!seat) return
     if (type === 'export') void visit('get', exportPath(frame.id, id))
-    if (type === 'add' && mayLead(frame, seat)) ask({ kind: 'add', seat })
+    if (type === 'add' && frame.may_edit) ask({ kind: 'add', seat })
     if (type === 'edit' && mayMove(frame, seat.isMine)) ask({ kind: 'edit', seat })
     if (type === 'moveTo' && mayMove(frame, seat.isMine)) ask({ kind: 'move', seat })
   }
@@ -73,7 +72,7 @@ export function Board({ frame, show, at, columns, card }: BoardData) {
       {asked?.kind === 'own' && card ? <OwnDetails card={card} deeds={deeds} onClose={close} /> : null}
       <DeedsTold deeds={deeds} onShow={(seat) => open(seat)} />
       <Hotkey keys="mod+p" label={t('export.print')} onPress={() => void visit('get', `/c/${frame.id}/export`)} />
-      {canAdd && !isEmpty ? <NavAction label={t('seat.new')} icon="plus" onPress={begin} /> : null}
+      {frame.may_edit && !isEmpty ? <NavAction label={t('seat.new')} icon="plus" onPress={begin} /> : null}
     </Frame>
   )
 }

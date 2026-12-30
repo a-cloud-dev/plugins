@@ -101,27 +101,27 @@ mod handlers {
 
     #[post("/c/{id}/seats")]
     fn add_seat(id: Id, input: Json<Input>) -> Result<Answer> {
-        told(edit::create(&access::open(id)?, &input)?)
+        told(edit::create(&access::locked(id)?, &input)?)
     }
 
     #[put("/c/{id}/seats/{seat}")]
     fn change_seat(id: Id, seat: i64, input: Json<Input>) -> Result<Answer> {
-        told(edit::change(&access::open(id)?, seat, &input)?)
+        told(edit::change(&access::locked(id)?, seat, &input)?)
     }
 
     #[delete("/c/{id}/seats/{seat}")]
     fn remove_seat(id: Id, seat: i64) -> Result<Answer> {
-        told(edit::remove(&access::open(id)?, seat)?)
+        told(edit::remove(&access::locked(id)?, seat)?)
     }
 
     #[put("/c/{id}/me")]
     fn my_details(id: Id, input: Json<OwnInput>) -> Result<Answer> {
-        told(edit::own_details(&access::open(id)?, &input)?)
+        told(edit::own_details(&access::locked(id)?, &input)?)
     }
 
     #[post("/c/{id}/undo")]
     fn undo(id: Id, input: Json<StepInput>) -> Result<Answer> {
-        history::undo(&access::open(id)?, &input.step)?;
+        history::undo(&access::locked(id)?, &input.step)?;
         Ok(done())
     }
 
@@ -148,7 +148,7 @@ mod handlers {
 
     #[delete("/c/{id}/planned/{row}")]
     fn cancel(id: Id, row: Id) -> Result<Answer> {
-        planned::cancel(&access::open(id)?, row)?;
+        planned::cancel(&access::locked(id)?, row)?;
         Ok(done())
     }
 
@@ -220,13 +220,13 @@ mod handlers {
 
     #[post("/c/{id}/import/{row}")]
     fn take_over(id: Id, row: Id) -> Result<Answer> {
-        import::take_over(&access::open(id)?, row)?;
+        import::take_over(&access::locked(id)?, row)?;
         Ok(redirect(format!("/c/{id}/import/{row}")))
     }
 
     #[delete("/c/{id}/import/{row}")]
     fn drop_import(id: Id, row: Id) -> Result<Answer> {
-        import::drop_mine(&access::open(id)?, row)?;
+        import::drop_mine(&access::locked(id)?, row)?;
         Ok(redirect(format!("/c/{id}/import")))
     }
 
@@ -246,13 +246,13 @@ mod handlers {
 
     #[put("/c/{id}/settings")]
     fn set(id: Id, input: Json<SettingsInput>) -> Result<Answer> {
-        charts::set(access::open(id)?, &input)?;
+        charts::set(access::locked(id)?, &input)?;
         Ok(done())
     }
 
     #[delete("/c/{id}")]
     fn delete_chart(id: Id, input: Json<NameInput>) -> Result<Answer> {
-        charts::delete(&access::open(id)?, &input)?;
+        charts::delete(&access::locked(id)?, &input)?;
         Ok(redirect("/"))
     }
 
@@ -263,7 +263,7 @@ mod handlers {
 
     #[put("/c/{id}/access")]
     fn let_in(id: Id, input: Json<AccessInput>) -> Result<Answer> {
-        charts::let_in(&access::open(id)?, &input)?;
+        charts::let_in(&access::locked(id)?, &input)?;
         Ok(done())
     }
 }

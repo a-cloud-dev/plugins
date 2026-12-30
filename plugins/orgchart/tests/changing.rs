@@ -77,7 +77,7 @@ fn the_name_of_an_account_comes_from_the_cloud() {
 }
 
 #[test]
-fn title_and_department_of_an_account_are_the_same_in_every_chart() {
+fn a_chart_never_changes_what_another_chart_says_of_a_person() {
     let mut kit = Kit::start();
     let seat = kit.account("2", "Mechanic", None);
     kit.changed(seat, json!({"department": "Workshop"}));
@@ -86,9 +86,16 @@ fn title_and_department_of_an_account_are_the_same_in_every_chart() {
         panic!("a second chart")
     };
     kit.chart = path[3..].parse().expect("an id");
-    kit.account("2", "Head of Workshop", None);
-    kit.chart = first;
+    let other = kit.account("2", "Head of Workshop", None);
+    let step = kit.changed(other, json!({"title": "Chair", "department": "Board"}));
+    assert_eq!(kit.undo(&step), Answer::Done);
     assert_eq!(kit.named("Ben Cole").title, "Head of Workshop");
+    kit.chart = first;
+    let here = kit.named("Ben Cole");
+    assert_eq!(
+        (here.title.as_str(), here.department.as_str()),
+        ("Mechanic", "Workshop")
+    );
 }
 
 #[test]

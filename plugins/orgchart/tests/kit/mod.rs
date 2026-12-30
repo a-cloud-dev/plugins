@@ -82,6 +82,8 @@ impl Kit {
             for (id, name) in [("1", "Ada Berg"), ("2", "Ben Cole"), ("3", "Cleo Diaz")] {
                 held.add_person(id, name);
             }
+            held.add_person("4", "Gil Guest");
+            held.add_group("10", "All staff", &["1", "2", "3"]);
             held.make_administrator("1");
             held.confirm_address("2", "ben.cole@example.org");
         }
@@ -90,6 +92,12 @@ impl Kit {
     }
 
     pub fn start() -> Self {
+        let mut kit = Self::private();
+        kit.let_in("group:10", Some("view"));
+        kit
+    }
+
+    pub fn private() -> Self {
         let mut kit = Self::empty();
         kit.chart = match kit.post("/charts", json!({"name": "Harbour works"})) {
             Answer::Redirect(path) => number(&path),
@@ -110,6 +118,11 @@ impl Kit {
 
     pub fn cleo(&mut self) -> &mut Self {
         self.app.sign_in("3", "Cleo Diaz");
+        self
+    }
+
+    pub fn guest(&mut self) -> &mut Self {
+        self.app.sign_in("4", "Gil Guest");
         self
     }
 

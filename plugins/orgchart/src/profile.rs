@@ -5,13 +5,13 @@ use acloud::prelude::*;
 
 use crate::tables::Profile;
 
-const AT_ONCE: usize = 500;
+const AT_ONCE: usize = 250;
 const READ: &str = r#"SELECT "person", "title", "department" FROM "profile"
-    WHERE "person" IN (SELECT jsonb_array_elements_text($1))"#;
-const WRITE: &str = r#"INSERT INTO "profile" ("person", "title", "department")
-    SELECT "one"->>'person', "one"->>'title', "one"->>'department'
-    FROM jsonb_array_elements($1) AS "one"
-    ON CONFLICT ("tenant", "person")
+    WHERE "chart" = $1 AND "person" IN (SELECT jsonb_array_elements_text($2))"#;
+const WRITE: &str = r#"INSERT INTO "profile" ("chart", "person", "title", "department")
+    SELECT $1, "one"->>'person', "one"->>'title', "one"->>'department'
+    FROM jsonb_array_elements($2) AS "one"
+    ON CONFLICT ("tenant", "chart", "person")
     DO UPDATE SET "title" = excluded."title", "department" = excluded."department""#;
 const GONE: &str = r#"DELETE FROM "profile"
     WHERE "id" IN (SELECT jsonb_array_elements_text($1)::bigint)"#;
@@ -24,10 +24,10 @@ pub struct Position {
     pub department: String,
 }
 
-pub fn of(people: &[String]) -> Result<HashMap<String, Position>> {
+pub fn of(chart: Id, people: &[String]) -> Result<HashMap<String, Position>> {
     let mut found = HashMap::with_capacity(people.len());
     for part in people.chunks(AT_ONCE) {
-        let rows = db::statement(READ).bind(Json(part.to_vec()));
+        let rows = db::statement(READ).bind(chart).bind(Json(part.to_vec()));
         for (person, title, department) in rows.rows::<(String, String, String)>()? {
             let position = Position {
                 person: person.clone(),
@@ -40,9 +40,12 @@ pub fn of(people: &[String]) -> Result<HashMap<String, Position>> {
     Ok(found)
 }
 
-pub fn set(positions: Vec<Position>) -> Result<()> {
+pub fn set(chart: Id, positions: Vec<Position>) -> Result<()> {
     for part in positions.chunks(AT_ONCE) {
-        db::statement(WRITE).bind(Json(part.to_vec())).execute()?;
+        db::statement(WRITE)
+            .bind(chart)
+            .bind(Json(part.to_vec()))
+            .execute()?;
     }
     Ok(())
 }

@@ -6,9 +6,23 @@ type Props = { frame: Frame; holders: Sitting[]; onChange: (holders: Sitting[], 
 const MOST = 20
 const keyOf = (one: Sitting, at: number) => one.person ?? `typed ${at} ${one.name}`
 
-export function Holders({ frame, holders, onChange, onDetail }: Props) {
+export function Details({ holders, onDetail, all }: Pick<Props, 'holders' | 'onDetail'> & { all: boolean }) {
   const t = useT()
   const { fill } = useFormat()
+  return holders.map((one, at) => (
+    <Section key={keyOf(one, at)} title={fill('details.of', { name: one.name })} open={holders.length === 1}>
+      <Stack gap={3} columns={2}>
+        {all ? <TextField label={t('address')} value={one.address} maxLength={120} onChange={(address) => onDetail(at, { address })} /> : null}
+        <TextField label={t('phone')} value={one.phone} maxLength={50} onChange={(phone) => onDetail(at, { phone })} />
+        <TextField label={t('place')} value={one.place} maxLength={120} onChange={(place) => onDetail(at, { place })} />
+        {all ? <DateField label={t('since')} value={one.since} onChange={(since) => onDetail(at, { since })} /> : null}
+      </Stack>
+    </Section>
+  ))
+}
+
+export function Holders({ frame, holders, onChange, onDetail }: Props) {
+  const t = useT()
   const act = useAct()
   const { found, onSearch } = useFound(async (query: string) => {
     const candidates = await act.ask<Candidate[]>('get', `/c/${frame.id}/people?q=${encodeURIComponent(query)}`)
@@ -33,16 +47,7 @@ export function Holders({ frame, holders, onChange, onDetail }: Props) {
         onSearch={onSearch}
         onChange={change}
       />
-      {holders.map((one, at) => (
-        <Section key={keyOf(one, at)} title={fill('details.of', { name: one.name })} open={holders.length === 1}>
-          <Stack gap={3} columns={2}>
-            <TextField label={t('address')} value={one.address} maxLength={120} onChange={(address) => onDetail(at, { address })} />
-            <TextField label={t('phone')} value={one.phone} maxLength={50} onChange={(phone) => onDetail(at, { phone })} />
-            <TextField label={t('place')} value={one.place} maxLength={120} onChange={(place) => onDetail(at, { place })} />
-            <DateField label={t('since')} value={one.since} onChange={(since) => onDetail(at, { since })} />
-          </Stack>
-        </Section>
-      ))}
+      <Details holders={holders} onDetail={onDetail} all />
     </Stack>
   )
 }

@@ -35,15 +35,32 @@ fn put(field: &mut String, wanted: &str, most: usize) {
     }
 }
 
-pub fn make(rows: &[Row], current: &Looks, accounts: &HashMap<String, (String, String)>) -> Plan {
+type Accounts = HashMap<String, (String, String)>;
+
+struct Before<'a> {
+    current: &'a Looks,
+    accounts: &'a Accounts,
+    open: HashMap<i32, i64>,
+}
+
+pub fn make(rows: &[Row], current: &Looks, accounts: &Accounts) -> Plan {
     let mut plan = Plan::default();
     let mut known = Known::of(current);
+    let person = |row: &Row| {
+        let found = accounts.get(&text::key(&row.address));
+        found.map(|(person, _)| person.clone())
+    };
+    let before = Before {
+        current,
+        accounts,
+        open: known.open_ones(rows, person),
+    };
     let mut placed = Vec::with_capacity(rows.len());
     let first = -i64::try_from(rows.len()).unwrap_or(i64::MAX);
     for (row, fresh) in rows.iter().zip(first..) {
-        match place(&mut plan, &known, row, fresh, current, accounts) {
+        match place(&mut plan, &known, row, fresh, &before) {
             Ok(seat) => {
-                known.add(row, seat);
+                known.add(row, person(row), seat);
                 plan.lines.insert(seat, row.line);
                 placed.push(Placed { row, seat });
             }
@@ -72,18 +89,20 @@ fn place(
     known: &Known,
     row: &Row,
     fresh: i64,
-    current: &Looks,
-    accounts: &HashMap<String, (String, String)>,
+    before: &Before<'_>,
 ) -> Result<i64, &'static str> {
     if row.name.is_empty() && row.title.is_empty() {
         return Err("empty");
     }
-    let account = accounts.get(&text::key(&row.address));
+    let current = before.current;
+    let account = before.accounts.get(&text::key(&row.address));
     let found = known.of_row(row, account.map(|(person, _)| person.as_str()));
     let beside = known.beside(row);
     let is_taken = |seat: &i64| plan.looks.contains_key(seat) && beside != Some(*seat);
     let found = found.filter(|seat| !(is_namesake(row) && is_taken(seat)));
-    let seat = found.or(beside).unwrap_or(fresh);
+    let open = before.open.get(&row.line).copied();
+    let open = open.filter(|seat| !plan.looks.contains_key(seat));
+    let seat = found.or(beside).or(open).unwrap_or(fresh);
     let is_shared = beside == Some(seat) || shares(current, seat, row);
     if plan.looks.contains_key(&seat) && !is_shared {
         return Err("twice");
@@ -124,8 +143,9 @@ fn shares(current: &Looks, seat: i64, row: &Row) -> bool {
 fn sit(look: &mut Look, row: &Row, account: Option<&(String, String)>) {
     let address = text::key(&row.address);
     let name = text::key(&row.name);
-    let is_same = |one: &mut Sitting| match account {
-        Some((person, _)) if one.person.as_ref() == Some(person) => true,
+    let is_same = |one: &mut Sitting| match (&one.person, account) {
+        (Some(held), Some((person, _))) => held == person,
+        (Some(_), None) if !address.is_empty() => text::key(&one.address) == address,
         _ if !address.is_empty() && !one.address.is_empty() => text::key(&one.address) == address,
         _ => text::key(&one.name) == name,
     };

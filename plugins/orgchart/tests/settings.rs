@@ -16,11 +16,39 @@ fn a_chart_is_deleted_only_with_its_name() {
 }
 
 #[test]
-fn everybody_only_ever_sees() {
+fn a_new_chart_is_seen_by_nobody_else() {
+    let mut kit = Kit::private();
+    kit.person("Mara Lindqvist", "Director", None);
+    let path = kit.at("");
+    assert_eq!(kit.ben().get(&path), Answer::NotFound);
+    assert_eq!(kit.guest().get(&path), Answer::NotFound);
+}
+
+#[test]
+fn a_guest_sees_a_chart_only_when_it_is_shared_with_them() {
     let mut kit = Kit::start();
+    let seat = kit.person("Mara Lindqvist", "Director", None);
+    let entry = format!("seat-{seat}");
+    let paths = ["", "/changes", "/export"].map(|path| kit.at(path));
+    for path in &paths {
+        assert_eq!(kit.guest().get(path), Answer::NotFound, "{path}");
+    }
+    let told = kit.app.tool("who_leads", &json!({"person": "Mara"}));
+    assert!(told.expect("an answer").text.contains("Nobody"));
+    assert!(!kit.app.stand_ins().finds("4", &entry));
+    assert!(kit.app.stand_ins().finds("2", &entry));
+    kit.ada().let_in("user:4", Some("view"));
+    assert_eq!(kit.guest().named("Mara Lindqvist").id, seat);
+}
+
+#[test]
+fn everyone_is_not_offered_while_guests_cannot_be_left_out() {
+    let mut kit = Kit::private();
     let path = kit.at("/access");
-    let input = json!({"id": "everyone", "role": "edit"});
-    assert!(matches!(kit.put(&path, input), Answer::Invalid(_)));
+    let input = json!({"id": "everyone", "role": "view"});
+    assert!(reason(kit.put(&path, input)).contains("guests"));
+    let asked = kit.at("/access?q=every");
+    assert_eq!(crate::kit::value(kit.get(&asked)), json!([]));
     let input = json!({"id": "user:1", "role": "view"});
     assert_eq!(reason(kit.put(&path, input)), "The owner always has access");
 }
@@ -41,7 +69,7 @@ fn a_manager_shares_and_people_are_found_for_it() {
         .flatten()
         .map(|one| (one["id"].clone(), one["role"].clone()))
         .collect();
-    assert_eq!(roles[0], (json!("everyone"), json!("view")));
+    assert!(roles.contains(&(json!("group:10"), json!("view"))));
     assert!(roles.contains(&(json!("user:3"), json!("edit"))));
 }
 

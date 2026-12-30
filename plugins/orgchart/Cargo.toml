@@ -16,9 +16,11 @@ acloud = { path = "../../.sdk/crates/acloud" }
 calamine = "0.35"
 csv = "1.4"
 encoding_rs = "0.8"
+zip = { version = "7.4", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 acloud = { path = "../../.sdk/crates/acloud", features = ["testing"] }
+postgres = "0.19"
 
 [lints.clippy]
 duplicated_attributes = "allow"

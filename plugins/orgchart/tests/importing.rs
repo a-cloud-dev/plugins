@@ -1,7 +1,7 @@
 use acloud::pages::Answer;
 use acloud::serde_json::json;
 
-use crate::kit::{COMPANY, Kit, WORKBOOK, reason};
+use crate::kit::{COMPANY, Kit, WORKBOOK, holder, reason};
 
 #[test]
 fn a_company_of_sixty_is_shown_first_and_then_taken() {
@@ -165,4 +165,68 @@ fn a_file_left_lying_is_let_go_after_a_day() {
     aged.expect("aged");
     kit.app.run_job("tidy", "").expect("the job runs");
     assert_eq!(kit.ada().get(&path), Answer::NotFound);
+}
+
+#[test]
+fn a_row_never_lands_on_another_account_of_the_same_name() {
+    let mut kit = Kit::start();
+    let seat = kit.account("2", "Mechanic", None);
+    kit.app.stand_ins().add_person("5", "Ben Cole");
+    kit.app
+        .stand_ins()
+        .confirm_address("5", "other.cole@example.org");
+    kit.import(
+        "a.csv",
+        b"name,email,title\nBen Cole,other.cole@example.org,Driver\nBen Cole,third.cole@example.org,Cook\n",
+    );
+    let card = kit.card(seat);
+    assert_eq!(
+        (&card["title"], &card["holders"][0]["person"]),
+        (&json!("Mechanic"), &json!("2"))
+    );
+    let titles: Vec<String> = kit.places().into_iter().map(|one| one.title).collect();
+    assert_eq!(titles, ["Mechanic", "Driver", "Cook"]);
+}
+
+#[test]
+fn an_address_typed_by_hand_does_not_hand_a_position_to_its_true_owner() {
+    let mut kit = Kit::start();
+    let mut one = holder("");
+    one["person"] = json!("3");
+    one["address"] = json!("ben.cole@example.org");
+    let seat = kit.add(json!({"title": "Clerk", "holders": [one]}));
+    kit.import(
+        "a.csv",
+        b"name,email,title\nBen Cole,ben.cole@example.org,Driver\n",
+    );
+    assert_eq!(kit.card(seat)["holders"][0]["person"], "3");
+    assert_eq!(kit.named("Ben Cole").title, "Driver");
+}
+
+#[test]
+fn open_positions_are_matched_one_to_one() {
+    let mut kit = Kit::start();
+    let list = b"name,title,department\n,Clerk,Sales\n,Clerk,Sales\n,Clerk,Sales\n";
+    kit.import("a.csv", list);
+    assert_eq!(kit.places().len(), 3);
+    let path = kit.bring("a.csv", list);
+    let preview = kit.preview(&path);
+    assert_eq!(
+        (&preview["same_count"], &preview["problem_count"]),
+        (&json!(3), &json!(0))
+    );
+}
+
+#[test]
+fn somebody_who_left_does_not_come_back_beside_their_old_position() {
+    let mut kit = Kit::start();
+    let list =
+        b"name,email,title,department\nBen Cole,ben.cole@example.org,Clerk,Sales\n,,Clerk,Sales\n";
+    kit.import("a.csv", list);
+    let seat = kit.named("Ben Cole").id;
+    kit.changed(seat, json!({"holders": []}));
+    kit.import("a.csv", list);
+    let all = kit.places();
+    assert_eq!(all.len(), 2);
+    assert_eq!(all.iter().filter(|one| one.name == "Ben Cole").count(), 1);
 }

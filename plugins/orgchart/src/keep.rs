@@ -8,6 +8,7 @@ use crate::state::{Look, Looks};
 use crate::write::{Deed, Wanted};
 
 const AT_ONCE: usize = 500;
+const MOST_BYTES: usize = 400_000;
 const FRESH: &str = r#"INSERT INTO "seat"
     ("chart", "title", "department", "place", "roles", "gone")
     SELECT $1, '', '', '', jsonb_build_array(), false FROM jsonb_array_elements($2) RETURNING "id""#;
@@ -26,12 +27,13 @@ const SEATS: &str = r#"UPDATE "seat" SET "title" = n."title", "department" = n."
     WHERE "seat"."id" = n."id" AND "seat"."chart" = $1"#;
 const HOLDERS: &str = r#"INSERT INTO "holder"
     ("chart", "seat", "rank", "person", "name", "address", "phone", "place", "since")
-    SELECT $1, n."seat", row_number() OVER (PARTITION BY n."seat"), n."who"->>'person',
+    SELECT $1, n."seat", n."rank", n."who"->>'person',
       n."who"->>'name', n."who"->>'address', n."who"->>'phone', n."who"->>'place',
       n."who"->>'since'
-    FROM (SELECT ("one"->>'seat')::bigint AS "seat",
-        jsonb_array_elements("one"->'after'->'holders') AS "who"
-      FROM jsonb_array_elements(($2::text)::jsonb) AS "one") AS n"#;
+    FROM (SELECT ("one"->>'seat')::bigint AS "seat", "held"."who", "held"."rank"
+      FROM jsonb_array_elements(($2::text)::jsonb) AS "one",
+        jsonb_array_elements("one"->'after'->'holders') WITH ORDINALITY AS "held"("who", "rank"))
+      AS n ORDER BY n."seat", n."rank""#;
 const CHANGES: &str = r#"INSERT INTO "change"
     ("chart", "step", "action", "by", "by_name", "at", "undone", "seat", "before", "after")
     SELECT $1, $3, $4, $5, $6, $7, false, ("one"->>'seat')::bigint,
@@ -68,21 +70,35 @@ pub fn fresh(chart: Id, changes: &mut [Wanted]) -> Result<Vec<i64>> {
     Ok(made)
 }
 
+fn parts(lines: impl Iterator<Item = Line>) -> Result<Vec<String>> {
+    let mut parts: Vec<String> = Vec::new();
+    let mut open = String::new();
+    for (at, line) in lines.enumerate() {
+        let line = acloud::serde_json::to_string(&line)
+            .map_err(|_| Error::internal("a position cannot be written down"))?;
+        if open.len() + line.len() > MOST_BYTES || (at % AT_ONCE == 0 && at > 0) {
+            parts.push(format!("[{open}]"));
+            open.clear();
+        }
+        if !open.is_empty() {
+            open.push(',');
+        }
+        open.push_str(&line);
+    }
+    parts.push(format!("[{open}]"));
+    parts.retain(|part| part != "[]");
+    Ok(parts)
+}
+
 pub fn store(chart: Id, deed: &Deed, mut before: Looks, after: Vec<Wanted>) -> Result<()> {
     let positions = positions(&after);
-    let mut lines = after.into_iter().map(|one| Line {
+    let lines = after.into_iter().map(|one| Line {
         before: before.remove(&one.seat),
         seat: one.seat,
         after: one.look,
     });
     let at = Timestamp::now();
-    loop {
-        let part: Vec<Line> = lines.by_ref().take(AT_ONCE).collect();
-        if part.is_empty() {
-            return profile::set(positions);
-        }
-        let part = acloud::serde_json::to_string(&part)
-            .map_err(|_| Error::internal("a position cannot be written down"))?;
+    for part in parts(lines)? {
         for statement in [LEAVE, SEATS, HOLDERS] {
             db::statement(statement)
                 .bind(chart)
@@ -99,6 +115,7 @@ pub fn store(chart: Id, deed: &Deed, mut before: Looks, after: Vec<Wanted>) -> R
             .bind(at)
             .execute()?;
     }
+    profile::set(chart, positions)
 }
 
 fn positions(after: &[Wanted]) -> Vec<Position> {

@@ -60,7 +60,7 @@ pub fn roles(wanted: impl Iterator<Item = impl AsRef<str>>) -> Result<Vec<String
     if found.len() > MOST_ROLES {
         return Err(refuse(
             "One position holds at most 10 roles",
-            "Eine Position hat höchstens 10 Rollen",
+            "Eine Stelle hat höchstens 10 Rollen",
         ));
     }
     Ok(found)

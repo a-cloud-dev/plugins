@@ -7,9 +7,13 @@ use crate::tables::{Chart, Holder};
 use crate::{filed, find, import, offered, profile};
 
 const KIND: &str = "chart";
-const NOTED: &str = r#"SELECT "id", "before", "after" FROM "change"
-    WHERE "id" > $1 AND ("before"::text LIKE $2 OR "after"::text LIKE $2)
-    ORDER BY "id" LIMIT 100"#;
+const NOTED: &str = r#"SELECT "id", "before", "after" FROM
+    (SELECT *, sum(100 + coalesce(octet_length("before"::text), 0) + octet_length("after"::text))
+       OVER (ORDER BY "id") AS "size"
+     FROM (SELECT "id", "before", "after" FROM "change"
+       WHERE "id" > $1 AND ("before"::text LIKE $2 OR "after"::text LIKE $2)
+       ORDER BY "id" LIMIT 100) AS "next") AS "sized"
+    WHERE "size" <= 400000 ORDER BY "id""#;
 const CLEANED: &str = r#"UPDATE "change" SET "before" = $2, "after" = $3 WHERE "id" = $1"#;
 const VACATED: &str = r#"UPDATE "seat" SET "place" = CASE WHEN "place" = '' THEN $2 ELSE "place" END,
     "title" = $3, "department" = $4 WHERE "id" = $1"#;
@@ -27,30 +31,37 @@ pub fn farewell(gone: &Farewell) -> Result<()> {
 }
 
 fn vacate(person: &str) -> Result<()> {
-    let held = Holder::query()
-        .filter(Holder::PERSON.eq(person.to_owned()))
-        .page(Page::default())
-        .all()?;
-    for holder in held {
-        let chart = Chart::get(holder.chart)?;
-        let seat = holder.seat.get();
-        let look = state::one(chart.id, seat)?;
-        let title = if look.title.is_empty() {
-            "?".to_owned()
-        } else {
-            look.title
-        };
-        db::statement(VACATED)
-            .bind(holder.seat)
-            .bind(holder.place.clone())
-            .bind(title)
-            .bind(look.department)
-            .execute()?;
-        Holder::delete(holder.id)?;
-        find::renew(&chart, &state::some(chart.id, &[seat])?)?;
-        live::changed(&chart)?;
+    loop {
+        let held = Holder::query()
+            .filter(Holder::PERSON.eq(person.to_owned()))
+            .order_by("id")
+            .page(Page::default())
+            .all()?;
+        if held.is_empty() {
+            return Ok(());
+        }
+        held.into_iter().try_for_each(leave)?;
     }
-    Ok(())
+}
+
+fn leave(holder: Holder) -> Result<()> {
+    let chart = Chart::get(holder.chart)?;
+    let seat = holder.seat.get();
+    let look = state::one(chart.id, seat)?;
+    let title = if look.title.is_empty() {
+        "?".to_owned()
+    } else {
+        look.title
+    };
+    db::statement(VACATED)
+        .bind(holder.seat)
+        .bind(holder.place)
+        .bind(title)
+        .bind(look.department)
+        .execute()?;
+    Holder::delete(holder.id)?;
+    find::renew(&chart, &state::some(chart.id, &[seat])?)?;
+    live::changed(&chart)
 }
 
 fn without(look: &mut Look, person: &str) {
