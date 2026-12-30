@@ -20,9 +20,9 @@ const iconOf = ({ kind, path }: Entry): IconName => {
   return kind === 'text' ? 'note' : 'file'
 }
 
-type Props = { filing: Filing; onOpen: () => void }
+type Props = { filing: Filing; onOpen: () => void; onFind: () => void }
 
-export function Tree({ filing, onOpen }: Props) {
+export function Tree({ filing, onOpen, onFind }: Props) {
   const around = useAround()
   const { work } = around
   const say = useWords()
@@ -90,6 +90,9 @@ export function Tree({ filing, onOpen }: Props) {
             <Key icon="open" words={['Take from Files', 'Aus Dateien nehmen']} onPress={() => work.surface.send('pick', folderOf(marked))} />
           </>
         ) : null}
+        <span className="slim">
+          <Key icon="search" words={['Search in all files', 'In allen Dateien suchen']} onPress={onFind} />
+        </span>
         <Key icon="download" words={['Download everything as zip', 'Alles als Zip herunterladen']} onPress={() => void zip(around)} />
         <input ref={input} type="file" multiple hidden onChange={({ target }) => (void filing.bring([...(target.files ?? [])], folderOf(marked)), (target.value = ''))} />
       </header>

@@ -4,6 +4,7 @@ import { useWords } from '../core/words.ts'
 import type { Workspace } from '../core/workspace.ts'
 import { factsOf } from '../editor/scan.ts'
 import { useAround } from './around.ts'
+import { Key } from './Key.tsx'
 
 type Item = { path: string; line: number; level: number; title: string }
 
@@ -21,7 +22,7 @@ function itemsOf(work: Workspace, path: string, seen: ReadonlySet<string>): Item
   return parts.toSorted((one, other) => one.line - other.line).flatMap(({ items }) => items)
 }
 
-export function Outline({ onOpen }: { onOpen: () => void }) {
+export function Outline({ onOpen, onCount }: { onOpen: () => void; onCount: () => void }) {
   const { work } = useAround()
   const say = useWords()
   const { main } = useStore(work.seen)
@@ -31,6 +32,8 @@ export function Outline({ onOpen }: { onOpen: () => void }) {
     <section className="outline" aria-label={say(['Outline', 'Gliederung'])}>
       <header className="strip">
         <h2>{say(['Outline', 'Gliederung'])}</h2>
+        <span className="room" />
+        <Key icon="sum" words={['Count words', 'Wörter zählen']} onPress={onCount} />
       </header>
       <ul className="ac-scroll">
         {items.map(({ path, line, level, title }) => (

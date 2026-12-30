@@ -94,13 +94,14 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     if (type === 'home') void visit('get', get('/'))
     if (type === 'here') setHere(hereIn(data))
     if (type === 'rich') void call('put', put('/rich'), { on: data === true })
+    if (type === 'keep') drive.keep()
+    if (type === 'apart') setOpen('pages')
     if (type === 'left') say(t('left.late'))
     if (type === 'news') show(newsIn(data))
   }
   const run = (action: string) => {
-    if (action === 'share' || action === 'settings' || action === 'pages') setOpen(action)
+    if (action === 'share' || action === 'settings') setOpen(action)
     else if (action === 'write') void visit('get', get(`/projects/${id}`))
-    else if (action === 'keep') drive.keep()
     else surface.send('run', action)
   }
   const close = () => (setOpen(null), surface.focus())
@@ -114,7 +115,7 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
       {drive.view}
       <Linked project={id} entry={entries.find((entry) => String(entry.id) === linked)} mayWrite={mayWrite} onClose={() => (setLinked(''), surface.focus())} tell={say} />
       <Sharing project={id} sharing={sharing} isOpen={open === 'share'} onClose={close} />
-      {open === 'settings' ? <Settings main={main} program={program} texts={entries.flatMap(({ kind, path }) => (kind === 'text' ? [path] : []))} onClose={close} onSave={(wanted) => (close(), void set(wanted))} /> : null}
+      {open === 'settings' ? <Settings main={main} program={program} texts={entries.flatMap(({ kind, path }) => (kind === 'text' ? [path] : []))} told={told} mayWrite={mayWrite} onClose={close} onSet={(wanted) => void set(wanted)} onRun={(way) => surface.send('run', way)} onLetters={(size) => surface.send('do', { id: 'letters', value: size })} /> : null}
       {open === 'pages' ? <Apart id={id} onClose={close} /> : null}
       {news ? <Toast key={news.turn} message={news.words} {...(news.undo ? { action: t('undo'), onAction: () => (surface.send('undo'), setNews(null)) } : {})} /> : null}
     </Page>

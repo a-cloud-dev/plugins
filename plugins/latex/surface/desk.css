@@ -15,6 +15,8 @@ body { font-family: var(--font-sans); font-size: var(--text-sm); line-height: va
 .divider[data-of='--view'] { grid-area: two; }
 
 .strip { display: flex; flex: none; align-items: center; gap: var(--spacing); min-height: calc(var(--spacing) * 10); padding: 0 calc(var(--spacing) * 2) 0 calc(var(--spacing) * 3); }
+.wide { display: contents; }
+.slim { display: none; }
 .strip h2 { font-size: var(--text-sm); line-height: var(--text-sm--line-height); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .room { flex: 1; }
 .quiet { padding: calc(var(--spacing) * 3); color: var(--muted-foreground); text-wrap: pretty; }
@@ -91,6 +93,8 @@ mark { color: inherit; background: color-mix(in oklab, var(--signal-amber) 40%, 
 @media (max-width: 760px) {
   .desk, .desk[data-side='none'] { grid-template: 'here' minmax(0, 1fr) / minmax(0, 1fr); padding-bottom: var(--foot-room, 0px); }
   .side, .writing, .view { grid-area: here; }
+  .wide { display: none; }
+  .slim { display: contents; }
   .divider { display: none; }
   .desk .side { visibility: visible; }
   .desk:is([data-pane='files'], [data-pane='remarks']) :is(.writing, .view), .desk[data-pane='text'] :is(.side, .view), .desk[data-pane='page'] :is(.side, .writing) { visibility: hidden; }

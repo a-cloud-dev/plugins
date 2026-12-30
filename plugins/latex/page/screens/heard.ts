@@ -12,7 +12,7 @@ export function toldIn(data: unknown): Told {
   const flag = (name: 'busy' | 'undo' | 'redo' | 'auto' | 'draft' | 'halt' | 'check' | 'losing' | 'suggesting' | 'rich') => (typeof given[name] === 'boolean' ? given[name] : UNTOLD[name])
   return {
     state: oneOf(given.state, ['saved', 'saving', 'offline', 'read', 'long', 'refused'], UNTOLD.state),
-    busy: flag('busy'), undo: flag('undo'), redo: flag('redo'), auto: flag('auto'), draft: flag('draft'), halt: flag('halt'), check: flag('check'), losing: flag('losing'), suggesting: flag('suggesting'), rich: flag('rich'),
+    busy: flag('busy'), undo: flag('undo'), redo: flag('redo'), auto: flag('auto'), draft: flag('draft'), halt: flag('halt'), check: flag('check'), losing: flag('losing'), suggesting: flag('suggesting'), rich: flag('rich'), letters: typeof given.letters === 'number' ? given.letters : UNTOLD.letters,
   }
 }
 

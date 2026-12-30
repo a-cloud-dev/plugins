@@ -61,9 +61,9 @@ function useNear(count: number) {
   return { box, near, current }
 }
 
-type Props = { onDownload: () => void; onShow: () => void; onPlace: (page: number, x: number, y: number) => void }
+type Props = { onDownload: () => void; onKeep?: () => void; onApart?: () => void; onShow: () => void; onPlace: (page: number, x: number, y: number) => void }
 
-export function View({ onDownload, onShow, onPlace }: Props) {
+export function View({ onDownload, onKeep, onApart, onShow, onPlace }: Props) {
   const { work, runner } = useAround()
   const say = useWords()
   const { pdf, spots, isOld } = useStore(runner.state)
@@ -97,6 +97,12 @@ export function View({ onDownload, onShow, onPlace }: Props) {
         </button>
         <Key icon="zoom-in" words={['Larger', 'Größer']} off={!pdf} onPress={zoom.closer} />
         <Key icon="download" words={['Download PDF', 'PDF herunterladen']} off={!pdf} onPress={onDownload} />
+        {onKeep ? <Key icon="folder" words={['Save PDF to Files', 'PDF in Dateien speichern']} off={!pdf} onPress={onKeep} /> : null}
+        {onApart ? (
+          <span className="wide">
+            <Key icon="open" words={['Pages in their own window', 'Seiten im eigenen Fenster']} onPress={onApart} />
+          </span>
+        ) : null}
       </header>
       <div ref={box} className="pages ac-scroll" tabIndex={0}>
         {pages.map((page, at) => (

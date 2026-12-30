@@ -1,5 +1,5 @@
-import { Access, Button, Dialog, Select, Text, Toast, useCall, useFound, useState, useT, useVisit } from '@a-cloud/ui'
-import { get, put, type Desk } from '../generated.ts'
+import { Access, Dialog, Text, Toast, useCall, useFound, useState, useT, useVisit } from '@a-cloud/ui'
+import { get, put as change, type Desk } from '../generated.ts'
 import { peopleIn, type Person } from './heard.ts'
 
 type Given = NonNullable<Desk['sharing']>
@@ -8,6 +8,7 @@ type Role = 'view' | 'comment' | 'edit'
 type Found = { query: string; people: Person[] }
 
 const ROLES: Role[] = ['view', 'comment', 'edit']
+const roleIn = (value: string | undefined): Role | 'owner' => (value === 'owner' ? 'owner' : (ROLES.find((role) => role === value) ?? 'edit'))
 
 export function Sharing({ project, sharing, isOpen, onClose }: Props) {
   const t = useT()
@@ -19,14 +20,20 @@ export function Sharing({ project, sharing, isOpen, onClose }: Props) {
     const { data } = await call('get', get('/people'), { q: query })
     return { query, people: peopleIn(data) }
   })
-  const set = async (id: string, role: string | null) => {
-    const errors = await visit('put', put(`/projects/${project}/sharing`), { id, role }, { only: ['sharing'] })
-    setWrong(Object.values(errors)[0] ?? null)
+  const put = async (id: string, role: Role | null): Promise<boolean> => {
+    const [problem = null] = Object.values(await visit('put', change(`/projects/${project}/sharing`), { id, role }, { only: ['sharing'] }))
+    setWrong(problem)
+    return problem === null
   }
-  const writers = (sharing?.entries ?? []).filter(({ id, role }) => id.startsWith('user:') && role === 'edit')
-  const chosen = writers.find(({ id }) => id === heir)
+  const chosen = sharing?.entries.find(({ id }) => id === heir)
+  const set = async (id: string, role: Role | 'owner') => {
+    if (role !== 'owner') return void (await put(id, role))
+    if (!id.startsWith('user:')) return setWrong(t('give.group'))
+    if (sharing?.entries.some((one) => one.id === id) || (await put(id, 'edit'))) setHeir(id)
+  }
   const give = async () => {
-    const errors = await visit('put', put(`/projects/${project}/owner`), { id: heir ?? '' })
+    if (chosen?.role !== 'edit' && !(await put(heir ?? '', 'edit'))) return setHeir(null)
+    const errors = await visit('put', change(`/projects/${project}/owner`), { id: heir ?? '' })
     setHeir(null)
     const problem = Object.values(errors)[0]
     if (problem === undefined) onClose()
@@ -39,20 +46,18 @@ export function Sharing({ project, sharing, isOpen, onClose }: Props) {
           <Access
             autoFocus
             first="edit"
-            roles={ROLES.map((role) => ({ value: role, label: t(`role.${role}`) }))}
+            roles={[...ROLES.map((role) => ({ value: role, label: t(`role.${role}`) })), { value: 'owner', label: t('give') }]}
             owner={{ id: sharing.owner.id, title: sharing.owner.title }}
             entries={sharing.entries.map(({ id, title, group, role }) => ({ id, title, group, role: role ?? 'view' }))}
             found={found}
             onSearch={onSearch}
-            onAdd={({ id, role }) => void set(id, role ?? 'edit')}
-            onRole={({ id, role }) => void set(id, role)}
-            onRemove={(id) => void set(id, null)}
+            onAdd={({ id, role }) => void set(id, roleIn(role))}
+            onRole={({ id, role }) => void set(id, roleIn(role))}
+            onRemove={(id) => void put(id, null)}
           />
         ) : null}
-        {writers[0] ? <Button variant="quiet" onPress={() => setHeir(writers[0]?.id ?? null)}>{t('give')}</Button> : null}
       </Dialog>
-      <Dialog title={t('give.title')} open={isOpen && heir !== null} onClose={() => setHeir(null)} confirm={{ label: t('give.do') }} onConfirm={() => void give()}>
-        <Select label={t('give.to')} value={heir ?? ''} options={writers.map(({ id, title }) => ({ value: id, label: title }))} onChange={setHeir} />
+      <Dialog title={t('give.title')} open={isOpen && chosen !== undefined} onClose={() => setHeir(null)} confirm={{ label: t('give.do') }} onConfirm={() => void give()}>
         <Text>{t('give.about').replaceAll('{name}', chosen?.title ?? '')}</Text>
       </Dialog>
       {wrong ? <Toast key={wrong} message={wrong} /> : null}
