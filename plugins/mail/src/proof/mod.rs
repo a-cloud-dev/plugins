@@ -1,10 +1,10 @@
-mod canon;
+pub mod canon;
 mod dkim;
-mod dmarc;
+pub mod dmarc;
 mod internet;
 mod macros;
-mod spf;
-mod tags;
+pub mod spf;
+pub mod tags;
 mod witness;
 
 use std::future::Future;
@@ -12,8 +12,9 @@ use std::net::IpAddr;
 
 use acloud::prelude::*;
 
+pub use dkim::sealed;
 pub use internet::Internet;
-pub use witness::{Seen, Witness};
+pub use witness::{Seen, Witness, fields};
 
 pub trait Names {
     fn txt(&self, name: &str) -> impl Future<Output = Result<Vec<String>>>;

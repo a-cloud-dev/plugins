@@ -24,6 +24,8 @@ sha2 = { version = "0.10", default-features = false, features = ["oid"] }
 
 [dev-dependencies]
 acloud = { path = "../../.sdk/crates/acloud", features = ["testing"] }
+mail-auth = { version = "0.17", default-features = false, features = ["dns-hickory", "rust-crypto"] }
+rsa = { version = "0.9", default-features = false, features = ["getrandom"] }
 
 [lints.clippy]
 unwrap_used = "deny"

@@ -27,6 +27,10 @@ pub struct Words {
     pub level: String,
     #[serde(skip)]
     pub mentions: Vec<String>,
+    #[serde(default)]
+    pub nodes: Vec<String>,
+    #[serde(default)]
+    pub copies: Vec<String>,
     pub key: String,
 }
 
@@ -65,30 +69,37 @@ fn checked(words: &Words, has_files: bool) -> Result<()> {
     urgency::known(&words.level)
 }
 
+fn carrying(room: &str, words: &Words, files: &[Blob]) -> Vec<Message> {
+    let caption = |at: usize| if at == 0 { words.text.trim() } else { "" };
+    let key = |at: usize| format!("{}-{at}", words.key);
+    let sent = files.iter().enumerate();
+    let sent = sent.map(|(at, file)| (at, Message::file(room, file, caption(at), key(at))));
+    let linked = words.nodes.iter().zip(files.len()..);
+    let linked = linked.map(|(node, at)| (at, Message::linked(room, node, caption(at), key(at))));
+    sent.chain(linked)
+        .map(|(at, mut made)| {
+            if at == 0 {
+                made.mentions.clone_from(&words.mentions);
+            }
+            placed(made, words)
+        })
+        .collect()
+}
+
 pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result<Outcome> {
-    checked(words, !files.is_empty())?;
+    let has_files = !files.is_empty() || !words.nodes.is_empty();
+    checked(words, has_files)?;
     let details = chat::open(caller, room)?;
     let members = &details.members;
     let mut words = words.clone();
     let called = mentions::called(room, &words, members)?;
     words.mentions = called.people.clone();
     let words = &words;
-    let mut messages: Vec<Message> = files
-        .iter()
-        .enumerate()
-        .map(|(at, file)| {
-            let caption = if at == 0 { words.text.trim() } else { "" };
-            let mut made = Message::file(room, file, caption, format!("{}-{at}", words.key));
-            if at == 0 {
-                made.mentions.clone_from(&words.mentions);
-            }
-            placed(made, words)
-        })
-        .collect();
-    if files.is_empty() {
+    let mut messages = carrying(room, words, files);
+    if !has_files {
         messages.push(placed(message(room, words, words.key.clone()), words));
     }
-    if words.everywhere && words.thread.is_some() && files.is_empty() {
+    if words.everywhere && words.thread.is_some() && !has_files {
         let mut again = message(room, words, format!("{}-all", words.key));
         again.reply_to = words.thread.clone();
         messages.push(again);

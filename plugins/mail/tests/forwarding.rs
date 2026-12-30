@@ -14,7 +14,7 @@ fn first(post: &mut Post) -> Value {
     post.page("/settings?tab=filters")["forwards"][0].clone()
 }
 
-fn agreed(post: &mut Post, address: &str) -> String {
+pub fn agreed(post: &mut Post, address: &str) -> String {
     post.post("/forwards", json!({"address": address}));
     let path = format!("/forwards/{}", first(post)["id"]);
     let code = code(post);

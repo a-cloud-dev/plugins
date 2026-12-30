@@ -63,10 +63,9 @@ function Tools({ data, frame, act, onHere }: Omit<Props, 'onNewKey' | 'station'>
     else if (id === 'search') onHere()
     else if (id === 'about' || id === 'pins') open(id)
   }
-  const count = head.members.filter((member) => member.membership === 'join').length
   return (
     <>
-      <IconButton icon="people" label={t('panel.members')} count={count} pressed={data.panel === 'members'} onPress={() => open('members')} />
+      <IconButton icon="people" label={t('panel.members')} count={head.people} pressed={data.panel === 'members'} onPress={() => open('members')} />
       <Menu icon="more" label={t('more')} items={items} onChoose={choose} />
     </>
   )

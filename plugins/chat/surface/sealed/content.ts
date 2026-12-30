@@ -83,7 +83,7 @@ export function readable(messages: MessageView[], opened: ReadonlyMap<string, Op
     const event = idOf(content.relation?.answers)
     if (event === '') return null
     const about = known.get(event)
-    return { event, name: about?.message.name ?? '', words: about ? textOf(about).slice(0, MOST_QUOTED) : '' }
+    return { event, name: about?.message.name ?? '', words: about ? textOf(about).slice(0, MOST_QUOTED) : '', carries: false }
   }
   const shown = messages.map((message): MessageView => {
     const one = known.get(message.id)

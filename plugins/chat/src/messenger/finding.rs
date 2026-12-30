@@ -16,7 +16,7 @@ const FOUND: &str = r#"SELECT s."id", s."event" FROM "said" s
         AND (($6::jsonb IS NULL AND NOT $12) OR ($12 AND s."person" = $1)
             OR s."person" = ANY(ARRAY(SELECT DISTINCT n."person" FROM "membership" n
                 WHERE n."name" ILIKE ANY(ARRAY(SELECT jsonb_array_elements_text($6::jsonb))))))
-        AND ($7::text IS NULL OR s."room" = $7) AND (NOT $8 OR s."blob" IS NOT NULL)
+        AND ($7::text IS NULL OR s."room" = $7) AND (NOT $8 OR s."blob" IS NOT NULL OR s."node" IS NOT NULL)
         AND ($9::timestamptz IS NULL OR s."at" >= $9) AND ($10::timestamptz IS NULL OR s."at" < $10)
         AND s."position" >= (SELECT m."since" FROM "membership" m
             WHERE m."room" = s."room" AND m."person" = $1 AND m."state" = 'join')

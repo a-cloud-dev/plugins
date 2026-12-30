@@ -20,7 +20,7 @@ pub struct Seen {
     pub signatures: Vec<(Signature, (Hash, u64))>,
 }
 
-fn fields(head: &[u8]) -> Vec<&[u8]> {
+pub fn fields(head: &[u8]) -> Vec<&[u8]> {
     let mut all = Vec::new();
     let (mut start, mut place) = (0, 0);
     for line in head.split_inclusive(|byte| *byte == b'\n') {

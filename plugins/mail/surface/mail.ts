@@ -3,6 +3,7 @@ import './look.css'
 import './mail.css'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { drawBlocks, hasOwnLook, type Hands } from './mail/blocks.ts'
+import { printer } from './mail/paper.ts'
 import type { MailData } from './mail/types.ts'
 import { isKey, markWithin } from './list/parts.ts'
 
@@ -34,7 +35,9 @@ export default function draw(surface: SurfaceArea<MailData>): void {
     follow: (address) => (/^mailto:/i.test(address) ? surface.send('write', address) : void surface.open(address)),
     keyOf: (number) => surface.data.pictures[String(number)] ?? '',
   }
-  const drawAll = (data: MailData) => {
+  const print = printer(surface, sourceOf)
+  const drawAll = ({ paper, ...data }: MailData) => {
+    void print(paper)
     const text = JSON.stringify(data)
     if (text === shown) return
     shown = text

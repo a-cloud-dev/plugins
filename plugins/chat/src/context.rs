@@ -16,6 +16,13 @@ pub fn caller() -> Result<Caller> {
     })
 }
 
+pub fn within(text: &str, bytes: usize) -> String {
+    if text.len() <= bytes {
+        return text.to_owned();
+    }
+    format!("{}…", text[..text.floor_char_boundary(bytes)].trim_end())
+}
+
 pub fn shortened(text: &str, most: usize) -> String {
     let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if line.chars().count() <= most {

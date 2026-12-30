@@ -38,6 +38,10 @@ mod inbox;
 #[cfg(test)]
 mod invitations;
 #[cfg(test)]
+mod judge;
+#[cfg(test)]
+mod keeping;
+#[cfg(test)]
 mod kit;
 #[cfg(test)]
 mod leaving;
@@ -69,9 +73,13 @@ mod reading;
 #[cfg(test)]
 mod rounds;
 #[cfg(test)]
+mod sealing;
+#[cfg(test)]
 mod search;
 #[cfg(test)]
 mod sent;
+#[cfg(test)]
+mod signing;
 #[cfg(test)]
 mod slow;
 #[cfg(test)]
@@ -88,6 +96,8 @@ mod tidying_cures;
 mod tidying_drafts;
 #[cfg(test)]
 mod tidying_hard;
+#[cfg(test)]
+mod unsigned;
 #[cfg(test)]
 mod waiting;
 #[cfg(test)]

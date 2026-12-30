@@ -4,6 +4,7 @@ pub mod house;
 mod keys;
 mod marks;
 mod names;
+mod purse;
 mod rooms;
 mod rules;
 mod saying;

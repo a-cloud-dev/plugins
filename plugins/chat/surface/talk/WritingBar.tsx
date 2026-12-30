@@ -7,6 +7,7 @@ import { keepFocus, writeIn } from './ready.ts'
 import type { Writing } from './useWriting.ts'
 
 const TEXT: [Format, IconName][] = [['bold', 'bold'], ['italic', 'italic'], ['strike', 'strike'], ['code', 'code'], ['bullet', 'bullet'], ['number', 'number'], ['quote', 'quote']]
+export const NARROW = 600
 type Field = RefObject<HTMLDivElement | null>
 
 export const within = (field: Field, does: (node: HTMLElement) => void) => {
@@ -16,7 +17,7 @@ export const within = (field: Field, does: (node: HTMLElement) => void) => {
   does(node)
 }
 
-type Props = { field: Field; writing: Writing; asks: boolean; asPost: boolean; on: Format[]; onChange: (on: Format[]) => void; formats: boolean; isMarked: boolean; onFormats: () => void; large: boolean; onLarge: () => void; onSend: () => void }
+type Props = { thread: string | null; field: Field; writing: Writing; asks: boolean; asPost: boolean; on: Format[]; onChange: (on: Format[]) => void; formats: boolean; isMarked: boolean; onFormats: () => void; large: boolean; onLarge: () => void; onSend: () => void }
 
 function TextTools({ field, on, onChange }: Pick<Props, 'field' | 'on' | 'onChange'>) {
   const { t } = useLink()
@@ -31,7 +32,7 @@ function TextTools({ field, on, onChange }: Pick<Props, 'field' | 'on' | 'onChan
   )
 }
 
-function Adding({ field, writing, asks, asPost, large, onLarge }: Pick<Props, 'field' | 'writing' | 'asks' | 'asPost' | 'large' | 'onLarge'>) {
+function Adding({ thread, field, writing, asks, asPost, large, onLarge }: Pick<Props, 'thread' | 'field' | 'writing' | 'asks' | 'asPost' | 'large' | 'onLarge'>) {
   const { t, tell, emoji, data, begins } = useLink()
   const isSealed = data.encrypted || begins?.sealed === true
   const menu = useMenu()
@@ -40,8 +41,10 @@ function Adding({ field, writing, asks, asPost, large, onLarge }: Pick<Props, 'f
     const sign = await emoji({ at })
     if (sign !== null) within(field, () => typeIn(`${sign} `))
   }
+  const fromFiles = () => tell('fromFiles', thread ?? '')
   const choose = (id: string) => {
-    if (id === 'poll') tell('key', 'poll')
+    if (id === 'files') fromFiles()
+    else if (id === 'poll') tell('key', 'poll')
     else if (id === 'large') onLarge()
     else writing.setLevel(id === NORMAL ? '' : id)
   }
@@ -49,8 +52,9 @@ function Adding({ field, writing, asks, asPost, large, onLarge }: Pick<Props, 'f
     <>
       {begins?.sealed ? null : <span className="attach"><input ref={input} type="file" multiple hidden onChange={(event) => { writing.chosen.add(event.target.files ?? []); event.target.value = '' }} /></span>}
       {begins?.sealed ? null : <Tool icon="attach" label={t('write.attach')} onPress={() => input.current?.click()} />}
+      {isSealed ? null : <span className="wide"><Tool icon="folder" label={t('write.fromFiles')} onPress={fromFiles} /></span>}
       <Tool icon="smile" label={t('write.emoji')} opens onPress={(event) => void pick(event.currentTarget)} />
-      <Tool icon="more" label={t('more')} opens onPress={(event) => void menu(t('more'), writingEntries({ isSealed, asks: asks && !isSealed, asPost, isLarge: large, level: writing.level }, t), event.currentTarget, choose)} />
+      <Tool icon="more" label={t('more')} opens onPress={(event) => void menu(t('more'), writingEntries({ isSealed, isNarrow: innerWidth < NARROW, asks: asks && !isSealed, asPost, isLarge: large, level: writing.level }, t), event.currentTarget, choose)} />
     </>
   )
 }

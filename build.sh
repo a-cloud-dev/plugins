@@ -3,6 +3,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")" && pwd)
 apps=(calendar chat contacts mail office pdf projects wiki)
+coming=(latex)
 sdk=$root/.sdk
 source_of_sdk=https://github.com/a-cloud-dev/sdk.git
 
@@ -10,7 +11,7 @@ usage() {
   echo "usage: ./build.sh <app>|all        makes the package of an app" >&2
   echo "       ./build.sh test <app>|all   runs its tests and checks" >&2
   echo "       ./build.sh lock <app>|all   brings its Cargo.lock up to date" >&2
-  echo "apps: ${apps[*]}" >&2
+  echo "apps: ${apps[*]} ${coming[*]}" >&2
   exit 2
 }
 
@@ -42,6 +43,7 @@ page_packages() {
 
 engine_of_app() {
   if [ "$app" = office ]; then "$root/kit/office/engine.sh"; fi
+  if [ "$app" = latex ]; then "$root/plugins/latex/engine/take.sh"; fi
 }
 
 build_app() {
@@ -82,7 +84,8 @@ if [ "$action" = test_app ] && [ -z "${DATABASE_URL:-}" ]; then
 fi
 if [ "$1" = all ]; then
   chosen=("${apps[@]}")
-elif [[ " ${apps[*]} " == *" $1 "* ]]; then
+  [ "$action" = build_app ] || chosen+=("${coming[@]}")
+elif [[ " ${apps[*]} ${coming[*]} " == *" $1 "* ]]; then
   chosen=("$1")
 else
   usage

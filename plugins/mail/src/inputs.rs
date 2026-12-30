@@ -129,8 +129,13 @@ pub struct RespondInput {
 #[data]
 pub struct KeepInput {
     pub message: String,
-    pub index: u32,
+    pub files: Vec<u32>,
     pub folder: String,
+}
+
+#[data]
+pub struct ChosenInput {
+    pub id: String,
 }
 
 #[data]

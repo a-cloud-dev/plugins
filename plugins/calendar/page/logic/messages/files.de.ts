@@ -1,0 +1,17 @@
+export const deFiles = {
+  'cal.files.save': 'In Dateien speichern',
+  'cal.files.saved': 'In Dateien gespeichert: {name}',
+  'cal.files.hidden': 'Eine Datei, die nicht für dich freigegeben ist',
+  'cal.files.guests': 'Gäste außerhalb dieser Cloud bekommen die Dateien nicht. Gäste hier öffnen sie nur, wenn sie für sie freigegeben sind.',
+  'cal.attach.folder': 'Ordner für Hochgeladenes',
+  'cal.attach.folder.choose': 'Ordner für Hochgeladenes wählen',
+  'cal.attach.folder.change': 'Ordner ändern',
+  'cal.attach.folder.into': 'Hochgeladenes kommt nach „{name}“ in Dateien.',
+  'cal.attach': 'Dateien anhängen',
+  'cal.attach.hint': 'Die Datei wird verknüpft, nicht kopiert. Wer den Termin sieht, öffnet sie nur, wenn sie für ihn freigegeben ist.',
+  'cal.attach.sending': 'Wird angehängt …',
+  'cal.attach.files': 'Von diesem Gerät',
+  'cal.attach.choose': 'Aus Dateien wählen',
+  'cal.attach.add': 'Datei anhängen',
+  'cal.attach.failed': 'Die Dateien ließen sich nicht anhängen. Versuch es noch einmal.',
+} as const

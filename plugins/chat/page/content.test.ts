@@ -15,7 +15,7 @@ test('opened messages read like any other, with the words they answer', () => {
   const opened = new Map([['one', said(wordsOf('The rope is in the boat', null))], ['two', said(wordsOf('Thanks', 'one'))]])
   const { messages, marks } = readable([message('one'), message('two', { person: 'ada', name: 'Ada' })], opened)
   expect(messages.map(({ kind, text }) => [kind, text])).toEqual([['text', 'The rope is in the boat'], ['text', 'Thanks']])
-  expect(messages[1]?.quote).toEqual({ event: 'one', name: 'Ben', words: 'The rope is in the boat' })
+  expect(messages[1]?.quote).toEqual({ event: 'one', name: 'Ben', words: 'The rope is in the boat', carries: false })
   expect(marks.size).toBe(0)
 })
 
@@ -63,7 +63,7 @@ test('what a message answers or changes counts only from inside the encryption',
   expect(readable([message('two'), message('one', { sealed: outside })], opened).messages[1]?.quote).toBeNull()
   expect(readable([message('one', { change: changing('new') })], opened).stale.has('one')).toBe(true)
   for (const event of eventsOf(message('one', { sealed: outside, change: changing('new') }), '!quay:cloud.example')) expect(event.content).not.toHaveProperty(['m.relates_to'])
-  const quote = { event: 'two', name: 'Ben', words: 'Shall I pay?' }
+  const quote = { event: 'two', name: 'Ben', words: 'Shall I pay?', carries: false }
   expect(readable([message('one', { quote })], new Map([['one', 'noKey']])).messages[0]?.quote).toBeNull()
 })
 
@@ -82,7 +82,7 @@ test('only a device that comes later is told, and only once its person vouched f
 })
 
 test('a file carries its name inside the encryption and nothing for the server', () => {
-  const sent = { address: 'b7', name: 'sealed', media_type: 'application/octet-stream', size: 9, ready: true }
+  const sent = { address: 'b7', name: 'sealed', media_type: 'application/octet-stream', size: 9, ready: true, node: null, way: '', hidden: false }
   const attachment = { name: 'Harbour plan.png', type: 'image/png', size: 9, opens: { v: 'v2', iv: 'aa' }, url: 'mxc://cloud.example.org/b7' }
   const opened = new Map([['one', said(contentOf(attachment))], ['two', said(contentOf({ ...attachment, url: 'mxc://cloud.example.org/other' }))], ['three', said(contentOf({ ...attachment, name: 'page.svg', type: 'image/svg+xml' }))]])
   const { messages, opens } = readable([message('one', { file: sent }), message('two', { file: sent }), message('three', { file: sent })], opened)

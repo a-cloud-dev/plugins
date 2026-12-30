@@ -262,3 +262,25 @@ fn a_guest_puts_the_event_into_another_calendar_and_moves_it_in_one_save() {
     assert_eq!(w.all_of(BEN).len(), 1);
     assert_eq!(w.one_of(ANNA)["start"], copy["start"]);
 }
+
+#[test]
+fn a_first_calendar_made_by_an_invitation_takes_the_name_its_owner_reads() {
+    let mut w = World::new();
+    let own = w.own();
+    let wanted = with_guests(&mut w, "Planning", &[BEN.0]);
+    w.create(&own, wanted, json!([]));
+
+    w.act(BEN);
+    w.app.set_language("de");
+    let calendars = w.read("/calendars");
+
+    let names: Vec<&str> = calendars
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|one| one["isDefault"] == true)
+        .map(|one| one["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["Persönlich"]);
+    assert_eq!(w.all_of(BEN).len(), 1);
+}

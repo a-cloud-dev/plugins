@@ -77,6 +77,7 @@ fn write(person: &str, own: &[Contact], note: Note) -> Result<()> {
         text: note.text,
         parent: None,
         is_automatic: false,
+        is_signed: false,
     })
 }
 

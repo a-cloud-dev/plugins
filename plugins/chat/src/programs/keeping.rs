@@ -214,10 +214,11 @@ pub fn bearer(blob: &str) -> Result<Option<String>> {
 }
 
 pub fn forget(person: &str) -> Result<()> {
-    let left: Vec<(String,)> =
-        acloud::db::statement(r#"DELETE FROM "brought" WHERE "person" = $1 RETURNING "blob""#)
-            .bind(person.to_owned())
-            .rows()?;
+    let left: Vec<(String,)> = acloud::db::statement(
+        r#"DELETE FROM "brought" WHERE "person" = $1 AND "event" IS NULL RETURNING "blob""#,
+    )
+    .bind(person.to_owned())
+    .rows()?;
     give_back(left)?;
     for forgotten in [
         r#"DELETE FROM "reader" WHERE "person" = $1"#,

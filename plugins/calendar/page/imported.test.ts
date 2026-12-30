@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { home, nothing, open } from './opened.ts'
 
-const why = { broken: 0, nameless: 0, large: 0, full: 0, hidden: 0 }
+const why = { broken: 0, nameless: 0, large: 0, full: 0, hidden: 0, other: 0 }
 type Page = Awaited<ReturnType<typeof open>>
 
 async function importing(steps: object[]) {

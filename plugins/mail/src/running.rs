@@ -6,13 +6,16 @@ use acloud::service::{News, SignedIn, within};
 
 use crate::abroad::{Fate, Internet, Load, Source, carry};
 use crate::connected::{Outcome, Task};
+use crate::farewell;
 use crate::foreign;
 use crate::gate::ports;
 use crate::posting::{self, Departing};
 use crate::proof::{self, Claim, Proof, Seen};
+use crate::signing;
 use crate::smtp::{Desk, Handed, Reach, Reply};
 
 pub const AT_ONCE: u32 = 256 * 1024;
+const LOOK_AGAIN: Duration = Duration::from_secs(60);
 const LONGEST_ERRAND: Duration = Duration::from_secs(50 * 60);
 
 pub struct Counter;
@@ -81,6 +84,34 @@ pub async fn post(news: &News) -> Result<()> {
         };
         let posted = posting::hand_in(&parting, &Posted(news, &parting)).await;
         ports::posted(parting, posted).await?;
+    }
+    Ok(())
+}
+
+pub async fn rounds(
+    mut news: News,
+    name: &str,
+    work: impl AsyncFn(&News) -> Result<()>,
+) -> Result<()> {
+    news.listen(name)?;
+    while news.next(LOOK_AGAIN).await? {
+        work(&news).await?;
+    }
+    Ok(())
+}
+
+pub async fn part(_: &News) -> Result<()> {
+    while let Some(one) = ports::goodbye().await? {
+        let reply = farewell::call(&farewell::Internet, &one.link).await;
+        ports::parted(one.id, reply).await?;
+    }
+    Ok(())
+}
+
+pub async fn look_up(_: &News) -> Result<()> {
+    while let Some(asked) = ports::records().await? {
+        let found = signing::look(&proof::Internet, &asked).await;
+        ports::records_found(asked.domain, found).await?;
     }
     Ok(())
 }

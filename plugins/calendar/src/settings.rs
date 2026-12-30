@@ -20,6 +20,7 @@ const MOST_CLOCKS: usize = 10;
 const MOST_SPANS: usize = 21;
 const EVENT_MINUTES: [u16; 9] = [10, 15, 20, 30, 45, 60, 90, 120, 180];
 const HOUR_HEIGHTS: RangeInclusive<u16> = 24..=120;
+const LONGEST_FOLDER: usize = 40;
 const LONGEST_NOTE: usize = 500;
 const MOST_HIDDEN: usize = 200;
 
@@ -81,6 +82,9 @@ pub struct Settings {
     pub default_view: String,
     pub phone_view: String,
     pub clock: String,
+    pub task_lists: Vec<String>,
+    pub task_by_date: Vec<String>,
+    pub file_folder: String,
 }
 
 impl Default for Settings {
@@ -107,6 +111,9 @@ impl Default for Settings {
             default_view: "week".to_owned(),
             phone_view: "3days".to_owned(),
             clock: "auto".to_owned(),
+            task_lists: Vec::new(),
+            task_by_date: Vec::new(),
+            file_folder: String::new(),
         }
     }
 }
@@ -170,6 +177,12 @@ impl Settings {
             || !HOURS.contains(&self.clock.as_str())
         {
             return refused("unknown view or clock");
+        }
+        if self.file_folder.len() > LONGEST_FOLDER {
+            return refused("unknown folder");
+        }
+        if self.task_lists.len().max(self.task_by_date.len()) > MOST_HIDDEN {
+            return refused("too many lists");
         }
         ical::check_zone(self.second_zone.as_deref())
     }

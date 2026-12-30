@@ -8,6 +8,7 @@ use super::house::{House, Kept, Member, Receipt, Room, Said, Session, Span, Stan
 use super::keys;
 use super::marks::{Marks, Seen, boundary, is_changed, marked, noted, remembered, unknown};
 use super::names;
+use super::purse::Purse;
 use super::wire::{Answered, Ask, Refusal, Reply};
 
 const USUAL: u32 = 20;
@@ -45,11 +46,19 @@ pub struct Round<'a> {
     pub server: &'a str,
     pub me: &'a Session,
     pub filter: Filter,
+    pub purse: &'a Purse,
 }
 
 pub struct Slice {
     pub said: Vec<Said>,
     pub limited: bool,
+}
+
+impl Slice {
+    pub fn start(&self, room: &Room) -> Option<i64> {
+        let first = self.said.first().map(|said| said.position);
+        first.or(self.limited.then_some(room.last + 1))
+    }
 }
 
 pub fn receipts(server: &str, found: &[Receipt]) -> Value {
@@ -66,7 +75,7 @@ pub fn receipts(server: &str, found: &[Receipt]) -> Value {
 
 impl Round<'_> {
     pub fn slice(&self, room: &Room, seen: Option<&Seen>) -> Answered<Slice> {
-        let limit = self.filter.limit;
+        let limit = self.purse.left(self.filter.limit);
         if let Some(seen) = seen {
             if room.last <= seen.last {
                 return Ok(Slice {
@@ -178,10 +187,11 @@ impl Round<'_> {
                 .collect();
             brief.push(json!({ "type": "m.typing", "content": { "user_ids": people } }));
         }
-        let mut timeline =
-            json!({ "events": events::events(&place, &slice.said), "limited": slice.limited });
-        if let Some(first) = slice.said.first() {
-            timeline["prev_batch"] = json!(boundary(first.position));
+        let events = events::events(&place, &slice.said);
+        self.purse.spend(&events);
+        let mut timeline = json!({ "events": events, "limited": slice.limited });
+        if let Some(from) = slice.start(room) {
+            timeline["prev_batch"] = json!(boundary(from));
         }
         let whole = seen.is_none() || slice.limited;
         let mut told = json!({
@@ -324,11 +334,13 @@ pub fn sync(house: &dyn House, me: &Session, ask: &Ask) -> Answered {
     };
     let is_full = asked.get("full_state").is_some_and(|text| text == "true");
     let server = house.server();
+    let purse = Purse::default();
     let round = Round {
         house,
         server: &server,
         me,
         filter: Filter::read(house, asked.get("filter"))?,
+        purse: &purse,
     };
     let rooms = house.rooms()?;
     let base = since.as_ref().filter(|_| !is_full);

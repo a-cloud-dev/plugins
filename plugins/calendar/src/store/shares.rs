@@ -6,7 +6,9 @@ use acloud::sharing::{self, Grantee};
 use super::Access;
 use super::fault::{Fault, Outcome};
 use super::listed;
+use super::orphans;
 use super::roles::Role;
+use super::searching;
 
 pub struct Share {
     pub id: i64,
@@ -85,6 +87,8 @@ pub fn grant(access: &Access, grantee: &Grantee, role: Role) -> Outcome<()> {
     }
     let resource = access.calendar.resource();
     resource.share(grantee, role.actions())?;
+    searching::mirror(access.calendar.id, grantee, Some(role))?;
+    orphans::welcomed(access.calendar.id, grantee, role.can_manage())?;
     Ok(())
 }
 
@@ -96,10 +100,12 @@ pub fn revoke(access: &Access, share: i64) -> Outcome<()> {
     if !matches!(&found.grantee, Grantee::User(id) if *id == me) {
         may_change(access, found.role)?;
     }
+    searching::mirror(access.calendar.id, &found.grantee, None)?;
     sharing::revoke(share)?;
     if found.grantee == Grantee::Everyone {
         listed::close_to_all(&access.calendar)?;
     }
+    settled_later(access.calendar.id, &found.grantee)?;
     Ok(())
 }
 
@@ -112,14 +118,27 @@ pub fn leave(access: &Access) -> Outcome<()> {
         return Ok(listed::drop_mine(&access.calendar)?);
     }
     let myself = Grantee::User(me()?.id);
+    withdraw(access, &myself, through_others)?;
+    searching::unmirror_own(access.calendar.id, &myself)?;
+    Ok(settled_later(access.calendar.id, &myself)?)
+}
+
+fn settled_later(calendar: Id, grantee: &Grantee) -> acloud::Result<()> {
+    match orphans::left(calendar, grantee)? {
+        true => crate::orphaned::queue(calendar),
+        false => Ok(()),
+    }
+}
+
+fn withdraw(access: &Access, myself: &Grantee, through_others: Fault) -> Outcome<()> {
     if access.role.can_manage() {
         let held = shares(access)?;
-        let own = held.iter().find(|share| share.grantee == myself);
+        let own = held.iter().find(|share| share.grantee == *myself);
         sharing::revoke(own.ok_or(through_others)?.id)?;
         return Ok(());
     }
     let resource = access.calendar.resource();
-    match resource.share(&myself, Role::Busy.actions()) {
+    match resource.share(myself, Role::Busy.actions()) {
         Ok(own) => Ok(sharing::revoke(own.id)?),
         Err(error) if error.kind() == ErrorKind::Denied => Err(through_others),
         Err(error) => Err(error.into()),

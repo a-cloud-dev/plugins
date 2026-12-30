@@ -40,6 +40,7 @@ pub struct Calendar {
     pub owner_name: String,
     pub is_default: bool,
     pub is_fed: bool,
+    pub holds_events: bool,
 }
 
 impl Calendar {
@@ -51,6 +52,7 @@ impl Calendar {
         let calendar = access.calendar;
         Self {
             id: calendar.id.to_string(),
+            holds_events: calendar.components.0.iter().any(|held| held == "VEVENT"),
             is_default: access.role == Role::Owner && calendar.is_default(),
             details: Details {
                 name: calendar.title,

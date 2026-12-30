@@ -1,5 +1,5 @@
 {
-  "migration": 16,
+  "migration": 19,
   "floor": 6,
   "tables": [
     {
@@ -633,6 +633,34 @@
       ]
     },
     {
+      "name": "orphan",
+      "columns": [
+        {
+          "name": "calendar",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "calendar",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "grantee",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "calendar",
+          "grantee"
+        ]
+      ]
+    },
+    {
       "name": "preference",
       "columns": [
         {
@@ -675,6 +703,52 @@
         {
           "name": "addresses",
           "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "searched",
+      "columns": [
+        {
+          "name": "calendar",
+          "type": "i64",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": "calendar",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "seq",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "event",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "gone",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "gone_name",
+          "type": "text",
           "nullable": false,
           "unique": false,
           "index": false,

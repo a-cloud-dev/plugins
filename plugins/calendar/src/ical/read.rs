@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use super::address::plain;
+use super::membership;
 use super::model::{
     AlertOffset, EventFields, EventKind, EventPatch, EventStatus, EventView, FreeBusyStatus, Link,
     LinkKind, Participant, ParticipantKind, ParticipantRole, ParticipationStatus, Privacy,
@@ -115,6 +116,8 @@ pub fn participant(prop: &Prop, is_organizer: bool) -> Participant {
             _ => ParticipantKind::Individual,
         },
         note: word.note,
+        member_of: membership::groups(prop),
+        invited_alone: membership::is_alone(prop),
         proposed: word.proposed,
         is_here: super::is_mail(&plain(&prop.value))
             && prop.param("SCHEDULE-STATUS") == Some(TOLD_HERE),

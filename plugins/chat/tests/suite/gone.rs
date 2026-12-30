@@ -1,0 +1,118 @@
+use acloud::db;
+use acloud::events::platform::PERSON_REMOVED;
+use acloud::farewell::GivenTo;
+use acloud::pages::Answer;
+use acloud::serde_json::json;
+
+use crate::kit::{Office, go, texts};
+
+impl Office {
+    fn farewell(&mut self, person: &str, to: GivenTo) {
+        self.app.stand_ins().remove_person(person, to);
+        let heard = self.app.deliver(PERSON_REMOVED, person);
+        heard.expect("it is heard");
+        while self.app.run_jobs().expect("jobs run") > 0 {}
+    }
+
+    fn rows(&mut self, count: &'static str) -> i64 {
+        let found = self.app.run(|| db::statement(count).one::<(i64,)>());
+        found.expect("a number").map_or(0, |(count,)| count)
+    }
+}
+
+const SAID: &str = r#"SELECT count(*) FROM "said""#;
+const CHATS: &str = r#"SELECT count(*) FROM "conversation""#;
+const LEADS: &str =
+    r#"SELECT count(*) FROM "membership" WHERE "person" = 'cleo' AND "power" = 100"#;
+
+#[test]
+fn a_chat_others_use_goes_on_with_all_its_messages() {
+    let mut office = Office::start();
+    let event = office.heard("ada", "Bring the oars");
+    office.farewell("ada", GivenTo::Nobody);
+    let shown = office.be("ben").talk();
+    assert_eq!(texts(&shown["messages"]), ["Bring the oars"]);
+    assert_eq!(
+        office.act(
+            "settings",
+            json!({"name": "Pier", "topic": "", "listed": false})
+        ),
+        Answer::Done
+    );
+    assert!(office.app.stand_ins().finds("ben", &event));
+}
+
+#[test]
+fn who_the_administrator_chose_leads_a_chat_that_lost_its_only_lead() {
+    let mut office = Office::start();
+    office.harbour = office.room("pier", &["ada", "ben", "cleo", "dario"]);
+    office.farewell("ada", GivenTo::Person("cleo".to_owned()));
+    assert_eq!(office.rows(LEADS), 1);
+}
+
+#[test]
+fn a_chat_goes_only_with_the_last_person_who_had_it() {
+    let mut office = Office::start();
+    office.heard("ada", "Bring the oars");
+    office.be("ben").does("leave", json!({}));
+    office.farewell("ada", GivenTo::Nobody);
+    assert_eq!(office.rows(CHATS), 1);
+    assert!(office.rows(SAID) > 0);
+    office.farewell("ben", GivenTo::Nobody);
+    assert_eq!((office.rows(CHATS), office.rows(SAID)), (0, 0));
+}
+
+#[test]
+fn a_long_chat_nobody_has_is_cleared_in_small_steps() {
+    let mut office = Office::start();
+    for number in 0..5 {
+        office.heard("ada", &format!("Line {number}"));
+    }
+    let filled = office.app.run(|| {
+        db::statement(
+            r#"INSERT INTO "said" ("position", "event", "room", "person", "kind", "emote", "text", "shown", "replies", "edited", "redacted", "at")
+                SELECT 1000 + n, 'old-' || n, "room", 'ada', 'message', false, 'Old', true, 0, false, false, now()
+                FROM "conversation", (SELECT jsonb_array_elements_text($1::jsonb)::bigint AS n) numbers"#,
+        )
+        .bind(acloud::prelude::Json((1..=1_000).collect::<Vec<i64>>()))
+        .execute()
+        .map(drop)
+    });
+    filled.expect("the messages are there");
+    office.farewell("ada", GivenTo::Nobody);
+    assert!(office.rows(SAID) > 1_000);
+    office.farewell("ben", GivenTo::Nobody);
+    assert_eq!((office.rows(CHATS), office.rows(SAID)), (0, 0));
+}
+
+#[test]
+fn a_team_that_lost_its_only_owner_gets_another_one() {
+    let mut office = Office::start();
+    let people = json!([{"id": "ben", "name": "ben"}, {"id": "cleo", "name": "cleo"}]);
+    let team =
+        json!({"name": "Crew", "about": "", "general": "General", "people": people, "key": "crew"});
+    let way = go(office.post("/teams", team));
+    way.trim_start_matches("/c/")
+        .clone_into(&mut office.harbour);
+    office.farewell("ada", GivenTo::Person("cleo".to_owned()));
+    let owners = r#"SELECT count(*) FROM "teammate" WHERE "owner" AND "person" = 'cleo'"#;
+    assert_eq!(office.rows(owners), 1);
+    let left = r#"SELECT count(*) FROM "teammate" WHERE "person" = 'ada'"#;
+    assert_eq!(office.rows(left), 0);
+}
+
+#[test]
+fn a_file_in_a_message_stays_for_the_others_and_an_unsent_one_goes() {
+    let mut office = Office::start();
+    let filled = office.app.run(|| {
+        db::statement(
+            r#"INSERT INTO "brought" ("blob", "person", "at", "event") VALUES ('sent', 'ada', now(), 'event-1')"#,
+        )
+        .execute()
+        .map(drop)
+    });
+    filled.expect("the file is there");
+    office.farewell("ada", GivenTo::Nobody);
+    let kept = r#"SELECT count(*) FROM "brought""#;
+    assert_eq!(office.rows(kept), 1);
+}

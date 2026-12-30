@@ -31,7 +31,15 @@ fn key(device: &str, transaction: &str) -> String {
     format!("y{:016x}{:016x}", mixed(transaction), mixed(&whole))
 }
 
+fn pointed(line: &Line) -> Option<String> {
+    line.node.as_ref()?;
+    let cloud = acloud::cloud_address().ok()?;
+    let way = format!("{cloud}/apps/chat/c/{}?at={}", line.room, line.event);
+    Some(format!("{}\n{way}", line.text).trim().to_owned())
+}
+
 fn what(line: Line) -> What {
+    let linked = pointed(&line);
     let about = line.about.unwrap_or_default();
     if line.redacted {
         let by = line.removed.map_or(
@@ -86,7 +94,7 @@ fn what(line: Line) -> What {
                 caption: line.text,
             },
             None => What::Text {
-                text: line.text,
+                text: linked.unwrap_or(line.text),
                 emote: line.emote,
             },
         },
@@ -226,6 +234,8 @@ impl Log for Desk {
             everywhere: false,
             level: String::new(),
             mentions: letter.mentions.clone(),
+            nodes: Vec::new(),
+            copies: Vec::new(),
             key,
         };
         let is_emote = matches!(letter.words, Words::Text { emote: true, .. });

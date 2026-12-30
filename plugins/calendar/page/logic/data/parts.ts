@@ -8,10 +8,10 @@ const wrap = (zones: string, events: string) => `BEGIN:VCALENDAR\r\nVERSION:2.0\
 
 const uidOf = (event: string) => /^UID[^:\r\n]*:(.*(?:\r?\n[ \t].*)*)/m.exec(event)?.[1]?.replace(/\r?\n[ \t]/g, '').trim() ?? ''
 
-export const NOTHING: ImportResult = { added: 0, updated: 0, skipped: 0, why: { broken: 0, nameless: 0, large: 0, full: 0, hidden: 0 } }
+export const NOTHING: ImportResult = { added: 0, updated: 0, skipped: 0, why: { broken: 0, nameless: 0, large: 0, full: 0, hidden: 0, other: 0 } }
 
 export function plus(one: ImportResult, other: ImportResult): ImportResult {
-  const why = { broken: one.why.broken + other.why.broken, nameless: one.why.nameless + other.why.nameless, large: one.why.large + other.why.large, full: one.why.full + other.why.full, hidden: one.why.hidden + other.why.hidden }
+  const why = { broken: one.why.broken + other.why.broken, nameless: one.why.nameless + other.why.nameless, large: one.why.large + other.why.large, full: one.why.full + other.why.full, hidden: one.why.hidden + other.why.hidden, other: one.why.other + other.why.other }
   return { added: one.added + other.added, updated: one.updated + other.updated, skipped: one.skipped + other.skipped, why }
 }
 

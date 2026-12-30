@@ -6,7 +6,7 @@ import { plainOf, richOf } from '../text/rich'
 import type { Interval } from '@/schedule/types'
 import { choiceForRule, type RepeatChoice } from './repeat'
 
-export type Guest = { id: string; name: string; email: string; optional?: boolean; isHere?: boolean }
+export type Guest = { id: string; name: string; email: string; optional?: boolean; isHere?: boolean; isGroup?: boolean; memberOf?: string[]; alone?: boolean }
 
 export type EditorDraft = {
   occurrenceId: string | null
@@ -92,7 +92,7 @@ function intervalIn(occurrence: Occurrence, zone: string): Interval {
 function guestsAmong(participants: Record<string, Participant>, isGuest: (participant: Participant) => boolean): Guest[] {
   return Object.entries(participants)
     .filter(([, participant]) => isGuest(participant))
-    .map(([id, { name, email, roles, isHere }]) => ({ id, name, email, optional: roles.includes('optional'), isHere: isHere === true }))
+    .map(([id, { name, email, roles, isHere, kind, memberOf, invitedAlone }]) => ({ id, name, email, optional: roles.includes('optional'), isHere: isHere === true, ...(kind === 'group' ? { isGroup: true } : {}), ...(memberOf ? { memberOf, ...(invitedAlone ? { alone: true } : {}) } : {}) }))
 }
 
 export function draftFromOccurrence(occurrence: Occurrence, displayZone: string): EditorDraft {
@@ -197,6 +197,8 @@ export function timesOf(interval: Interval, zone: string, endZone: string | null
   return { start: formatLocal(table.instantToLocal(startMs)), duration: formatDuration({ days: 0, ms: Math.max(0, endMs - startMs) }), showWithoutTime: false, timeZone: zone, endTimeZone: endZone }
 }
 
+const untied = ({ memberOf: _groups, invitedAlone: _alone, ...participant }: Participant): Participant => participant
+
 export function participantsFor(guests: readonly Guest[], previous: Record<string, Participant>, me: Myself): Record<string, Participant> {
   if (guests.length === 0 && Object.keys(previous).length <= 1) return {}
   const found = (email: string) => Object.entries(previous).find(([, participant]) => participant.email.toLowerCase() === email.toLowerCase())
@@ -205,10 +207,12 @@ export function participantsFor(guests: readonly Guest[], previous: Record<strin
     [owner?.[0] ?? 'me']: owner?.[1] ?? { name: me.name, email: me.email, roles: ['owner'], participationStatus: 'accepted', kind: 'individual' },
   }
   for (const guest of guests) {
-    const [key, known] = found(guest.email) ?? [guest.id, null]
+    const isTaken = guest.id in result || guest.id in previous
+    const [key, known] = found(guest.email) ?? [isTaken ? guest.email : guest.id, null]
     const roles: Participant['roles'] = [guest.optional ? 'optional' : 'attendee']
     if (key in result) continue
-    result[key] = known ? { ...known, roles } : { name: guest.name, email: guest.email, roles, participationStatus: 'needs-action', kind: 'individual' }
+    const tie = guest.memberOf ? { memberOf: guest.memberOf, ...(guest.alone ? { invitedAlone: true } : {}) } : {}
+    result[key] = known ? { ...untied(known), roles, ...tie } : { name: guest.name, email: guest.email, roles, participationStatus: 'needs-action', kind: guest.isGroup ? 'group' : 'individual', ...tie }
   }
   return result
 }

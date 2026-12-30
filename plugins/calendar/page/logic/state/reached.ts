@@ -1,4 +1,5 @@
 import { isMe } from '../engine/identity'
+import { isOnePerson } from '../engine/model'
 import type { CalendarEvent, Participant } from '../engine/model'
 import type { EntityChange } from '../engine/series'
 import { isMailAddress } from './named'
@@ -15,7 +16,7 @@ export function isLedBy({ participants }: Pick<CalendarEvent, 'participants'>, a
 
 const isInHouse = ({ email, isHere }: Participant) => isHere === true || !isMailAddress(email)
 
-const isGuest = (guest: Participant, addresses: Addresses) => !isOwner(guest) && !isMe(addresses, guest.email)
+const isGuest = (guest: Participant, addresses: Addresses) => isOnePerson(guest) && !isOwner(guest) && !isMe(addresses, guest.email)
 
 const peopleIn = (events: readonly CalendarEvent[], isCounted: (guest: Participant) => boolean) => new Set(events.flatMap(({ participants }) => Object.values(participants)).filter(isCounted).map(({ email }) => email.toLowerCase())).size
 

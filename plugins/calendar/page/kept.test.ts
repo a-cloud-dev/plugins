@@ -88,7 +88,7 @@ test('a quick entry that was saved or opened in full is not called discarded', a
 })
 
 test('the name and the text of a task are unsaved from the first letter on', async () => {
-  const page = await open(nothing, true, { tasks: [{ calendarId: 'work', uid: 'paint', title: 'Paint the hull', text: '', due: null, rules: [], doneAt: null }] })
+  const page = await open(nothing, true, { tasks: [{ calendarId: 'work', uid: 'paint', title: 'Paint the hull', text: '', due: null, rules: [], doneAt: null, isStarred: false, order: 0, parent: null }] })
   await press(page, 'q')
   await page.press(page.find('ListItem', 'Paint the hull'))
   const isUnsaved = () => page.find('Page').props.unsaved
@@ -104,7 +104,7 @@ test('the name and the text of a task are unsaved from the first letter on', asy
 })
 
 test('a task that is left while its text is being written is saved', async () => {
-  const page = await open(nothing, true, { tasks: [{ calendarId: 'work', uid: 'paint', title: 'Paint the hull', text: '', due: null, rules: [], doneAt: null }] })
+  const page = await open(nothing, true, { tasks: [{ calendarId: 'work', uid: 'paint', title: 'Paint the hull', text: '', due: null, rules: [], doneAt: null, isStarred: false, order: 0, parent: null }] })
   await press(page, 'q')
   await page.press(page.find('ListItem', 'Paint the hull'))
   await page.change(page.find('TextField', 'Description'), 'Two coats')

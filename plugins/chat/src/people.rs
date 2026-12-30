@@ -106,29 +106,3 @@ pub fn set_presence(caller: &Caller, presence: &str) -> Result<()> {
     change(caller, |profile| presence.clone_into(&mut profile.presence))?;
     crate::lookout::seen(caller)
 }
-
-pub fn forget(person: &str) -> Result<()> {
-    crate::messenger::forget(person)?;
-    crate::programs::forget(person)?;
-    crate::stations::forget(person)?;
-    crate::lookout::forget(person)?;
-    for forgotten in [
-        r#"DELETE FROM "profile" WHERE "person" = $1"#,
-        r#"DELETE FROM "pulse" WHERE "person" = $1"#,
-        r#"DELETE FROM "placement" WHERE "person" = $1"#,
-        r#"DELETE FROM "shelf" WHERE "person" = $1"#,
-        r#"DELETE FROM "saved" WHERE "person" = $1"#,
-        r#"DELETE FROM "follow" WHERE "person" = $1"#,
-        r#"DELETE FROM "draft" WHERE "person" = $1"#,
-        r#"DELETE FROM "wish" WHERE "person" = $1"#,
-        r#"DELETE FROM "notice" WHERE "person" = $1"#,
-        r#"DELETE FROM "teammate" WHERE "person" = $1"#,
-        r#"DELETE FROM "seat" WHERE "person" = $1"#,
-        r#"DELETE FROM "unheard" WHERE "person" = $1"#,
-    ] {
-        acloud::db::statement(forgotten)
-            .bind(person.to_owned())
-            .execute()?;
-    }
-    Ok(())
-}

@@ -21,6 +21,7 @@ pub struct Conversation {
     pub heard: Timestamp,
     #[unique]
     pub pair: Option<String>,
+    #[person(stays)]
     pub person: String,
     pub key: String,
     pub made_at: Timestamp,
@@ -34,14 +35,18 @@ pub struct Said {
     #[unique]
     pub event: String,
     pub room: String,
+    #[person(stays)]
     pub person: String,
     pub kind: String,
     pub emote: bool,
+    #[person(stays)]
     pub whom: Option<String>,
     pub text: String,
     pub file: Option<Json<Blob>>,
     #[index]
     pub blob: Option<String>,
+    #[index]
+    pub node: Option<String>,
     pub shown: bool,
     #[index]
     pub root: Option<String>,
@@ -61,6 +66,7 @@ pub struct Mention {
     pub id: Id,
     pub event: String,
     pub room: String,
+    #[person(goes)]
     pub person: String,
     pub position: i64,
 }
@@ -71,6 +77,7 @@ pub struct Parting {
     #[unique]
     pub event: String,
     pub room: String,
+    #[person(stays)]
     pub person: String,
     pub key: String,
     #[index]
@@ -84,6 +91,7 @@ pub struct Parting {
 pub struct Membership {
     pub id: Id,
     pub room: String,
+    #[person(stays)]
     pub person: String,
     pub name: String,
     pub state: String,
@@ -100,6 +108,7 @@ pub struct Membership {
 pub struct Typing {
     pub id: Id,
     pub room: String,
+    #[person(goes)]
     pub person: String,
     pub until: Timestamp,
 }
@@ -120,4 +129,64 @@ pub struct Filed {
     #[references(Folder, on_delete = cascade)]
     #[index]
     pub folder: Id,
+}
+
+#[acloud::resource("view", "share")]
+#[derive(Table)]
+pub struct Searched {
+    pub id: Id,
+    #[unique]
+    pub room: String,
+    pub upto: i64,
+    pub open: bool,
+    pub settled: bool,
+    pub takes: bool,
+    #[person(goes)]
+    #[index]
+    pub stirred: String,
+    pub tried: Option<Timestamp>,
+    pub refused: Option<Timestamp>,
+    pub crowded: bool,
+}
+
+impl Searched {
+    pub fn is_exposed(&self) -> bool {
+        self.takes && self.open
+    }
+}
+
+#[acloud::resource("view", "share")]
+#[derive(Table)]
+#[table(unique(room, begins))]
+pub struct Circle {
+    pub id: Id,
+    pub room: String,
+    pub begins: i64,
+    pub open: bool,
+}
+
+#[derive(Table)]
+#[table(unique(room, person))]
+pub struct Away {
+    pub id: Id,
+    pub room: String,
+    #[person(goes)]
+    #[index]
+    pub person: String,
+}
+
+#[derive(Table)]
+pub struct Owed {
+    pub id: Id,
+    pub kind: String,
+    pub thing: String,
+    pub step: String,
+    #[index]
+    pub room: String,
+    #[person(goes)]
+    #[index]
+    pub person: String,
+    pub people: Json<Vec<String>>,
+    pub tried: Option<Timestamp>,
+    pub since: Timestamp,
 }
