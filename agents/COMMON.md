@@ -67,3 +67,7 @@ The lead reads it, merges it, and starts the release. Publishing runs through th
 - An app must be complete without the fields of another app: no empty line, no hint, no error when they are missing.
 - Ask of everything you add: would a family see this for nothing? Then it is hidden until somebody switches it on.
 - If your app needs a field of people, write it into your status under "Fields of people": name, kind of value, who sees it, who changes it. The interface is drawn from these lists.
+
+## a.cloud 0.8.4 is published (30 December)
+
+The SDK of it is `421c95cb9cb5385f08b9b0ed2321c4e1942712be`, kit 0.145.0. Raise `sdk.commit` to it at the next good moment and run your own tests once. New: reading all files of a kind with the person's consent (Documents, Photos), files that a package brings, "Begin something there", things left to administrators when a person goes. A `Denied` from Files is never "gone": hide and keep, delete only on `NotFound`.
