@@ -1,0 +1,91 @@
+import { Banner, Button, Callout, Image, ProgressBar, Row, Stack, Text, TitleField, useFormat, useLocale, useState, useT } from '@a-cloud/ui'
+import type { Shown } from '../shared/node.ts'
+import type { Head, Item } from '../shared/types.ts'
+import { filledIn, partsOf, walk } from './flow.ts'
+import { Question } from './Question.tsx'
+import type { Values } from './value.ts'
+import { canonicalAll, useWrong } from './words.ts'
+
+type Props = {
+  head: Head
+  items: Item[]
+  values: Values
+  at: number
+  mixing: number
+  left: Record<string, number>
+  wrong: Record<string, string>
+  progress: boolean
+  busy: boolean
+  sendWords: string
+  told?: Shown
+  onValues: (values: Values) => void
+  onAt: (at: number) => void
+  onSend: (values: Values) => void
+}
+
+export function Cover({ head }: { head: Head }) {
+  if (head.picture !== null) return <Banner file={`picture-${head.picture}`} alt="" position={head.position} />
+  return head.colour === '' ? null : <Banner colour={head.colour} />
+}
+
+function Opening({ head, told, needs }: { head: Head; told: Shown; needs: boolean }) {
+  const t = useT()
+  return (
+    <Stack gap={3}>
+      {head.logo === null ? null : <Row><Image file={`picture-${head.logo}`} alt="" /></Row>}
+      <TitleField label={t('form.title')} value={head.title || t('form.untitled')} readOnly />
+      {head.intro === '' ? null : <Text>{head.intro}</Text>}
+      {told}
+      {needs ? <Text tone="muted" size="small">{t('ask.star')}</Text> : null}
+    </Stack>
+  )
+}
+
+export function Filling({ head, items, values, at, mixing, left, wrong, progress, busy, sendWords, told, onValues, onAt, onSend }: Props) {
+  const t = useT()
+  const { fill } = useFormat()
+  const locale = useLocale()
+  const check = useWrong()
+  const [found, setFound] = useState<Record<string, string>>({})
+  const spoken = canonicalAll(items, values, locale)
+  const walked = walk(items, spoken)
+  const now = Math.min(at, walked.length - 1)
+  const part = walked[now] ?? { section: null, items: [] }
+  const isLast = now === walked.length - 1
+  const count = partsOf(items).length
+  const say = (text: string) => filledIn(text, items, spoken)
+  const shown = { ...wrong, ...found }
+  const isWrong = part.items.some(({ id }) => shown[id] !== undefined)
+  const change = (id: string, value: Values[string]) => {
+    setFound(({ [id]: _, ...rest }) => rest)
+    onValues({ ...values, [id]: value })
+  }
+  const go = () => {
+    const problems = check(part.items, values)
+    setFound(problems)
+    if (Object.keys(problems).length > 0) return
+    if (isLast) onSend(canonicalAll(walked.flatMap((one) => one.items), values, locale))
+    else onAt(now + 1)
+  }
+  return (
+    <Stack gap={6}>
+      <Cover head={head} />
+      {now === 0 ? <Opening head={head} told={told} needs={items.some(({ needed }) => needed)} /> : null}
+      {progress && count > 1 ? <ProgressBar value={now / count} label={fill('ask.page', { n: now + 1 })} /> : null}
+      {part.section === null ? null : (
+        <Stack gap={2}>
+          <Text size="large">{say(part.section.title) || t('ask.section')}</Text>
+          {part.section.hint === '' ? null : <Text>{say(part.section.hint)}</Text>}
+        </Stack>
+      )}
+      {part.items.map((item) => (
+        <Question key={item.id} item={item} value={values[item.id]} wrong={shown[item.id]} mixing={mixing} left={left} say={say} onChange={(value) => change(item.id, value)} />
+      ))}
+      {isWrong ? <Callout tone="danger">{t('ask.look')}</Callout> : null}
+      <Row gap={2}>
+        {now > 0 ? <Button variant="outlined" onPress={() => onAt(now - 1)}>{t('ask.back')}</Button> : null}
+        <Button variant="filled" disabled={busy} onPress={go}>{isLast ? sendWords : t('ask.next')}</Button>
+      </Row>
+    </Stack>
+  )
+}

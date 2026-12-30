@@ -118,3 +118,13 @@ The person who ordered the app asks for three things. They are part of the plan 
 - What: a page background and a choice of a few typefaces. Where: page for answering. Other app: wiki, for its public front pages.
 
 **Proposal where nothing was decided:** everybody may make a brand and share it; only administrators make one the standard for the whole cloud.
+
+## State on 30 December, evening
+
+| Step | State |
+|---|---|
+| 1 Make a form | all 16 kinds of parts, checks, moving, copying, undo and redo, saving by itself, six templates, colour, picture and logo on top, preview. Missing: README, listing, pictures, the commit that registers the app |
+| 2 Answer it | the page for answering exists and is used by the preview. Nothing can be sent yet, and the tabs Answers and Settings lead nowhere yet |
+| 3 to 7, brands | not begun |
+
+Checked: 13 tests of the server on real PostgreSQL, 73 tests of the page, looked at in a running a.cloud at 1440 px light and 390 px light and dark, in English. **Not checked:** German on the screen, dragging with the mouse, a screen reader, the full `./build.sh test forms`.

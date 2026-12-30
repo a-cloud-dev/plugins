@@ -1,0 +1,11 @@
+mod change;
+mod editing;
+mod forms;
+mod language;
+mod paper;
+mod pictures;
+mod rights;
+mod screens;
+mod starters;
+mod tables;
+mod views;
