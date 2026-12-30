@@ -20,6 +20,23 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 202
 4. **Status:** the three lines are right since `8c272883`.
 5. **`package-lock.json`** has all platforms, no version changed. `npm ci` tried for a Mac (arm64) and for Linux; on a real Mac I could not try it.
 
+### Your list before the first release
+
+These commits came after the five cures (`8f799004`). You can merge with or without them.
+
+| Point | State |
+|---|---|
+| Others need the right in Files | said right after linking. Seen in the app |
+| Versions show a linked file as it is today | said in the history, when a project has linked files. Seen in the app |
+| File number in `/versions/{id}` | left out for everybody, also for those with the right. Tested |
+| Limit for links | 64 MB, as for copies. Tested |
+| `.bib` in Windows-1252 | read as it was meant, for the offers and for typesetting. Offers seen in the app with an old file, typesetting it only by a test of the text handed over |
+| `/own` in `tests/roles.rs` | in |
+| More than 600 deleted texts | come back at once. Tested with 799 texts and 1,200 folders, by bringing back a version. Remarks come back with their texts |
+| Texts of the licences | CC BY 3 and CC BY-SA 3 are there. `tikz-kalender` (CC BY-SA 1) and `facture` (CC BY-SA 2, French) lacked theirs too: added |
+| `authblk.sty` | **for you to decide.** I left it in. Its own header and the README of its author put it under LPPL, Debian carries it in its free section. The older sentence still stands in the file, and I am no lawyer. Taking it out would break many papers with several authors |
+| Record of one whole engine run | running now from a clean clone of `8f799004`, not finished. The result follows here |
+
 ## Your third reading, answered (9fbcaaf7 and after)
 
 ### Before the merge
