@@ -58,8 +58,8 @@ test('a file is moved into a folder that is chosen from a list', async () => {
 
 test('a list sorted by name says that it covers only the newest files', async () => {
   const said = async (partly: boolean) => JSON.stringify((await open({ ...view, sort: 'name', partly })).all('Text').map((one) => one.children))
-  expect(await said(true)).toContain('only the newest files')
-  expect(await said(false)).not.toContain('only the newest files')
+  expect(await said(true)).toContain('Only the newest files are sorted')
+  expect(await said(false)).not.toContain('Only the newest files are sorted')
 })
 
 test('who may not write here can neither add nor move', async () => {

@@ -198,6 +198,19 @@ fn what_the_platform_refuses_to_take_away_gets_a_new_place() {
 }
 
 #[test]
+fn who_cannot_repair_the_search_leaves_the_turn_to_somebody_who_can() {
+    let mut office = Office::start();
+    let event = office.heard("ada", "Bring the oars");
+    office.loses_its_share("ben");
+    assert!(!office.sees("ben", &event));
+    office.change(r#"UPDATE "searched" SET "settled" = false, "tried" = NULL"#);
+    office.pulse("ben");
+    assert!(!office.sees("ben", &event));
+    office.pulse("ada");
+    assert!(office.sees("ben", &event));
+}
+
+#[test]
 fn hearing_twice_that_a_person_is_gone_leaves_the_others_their_search() {
     let mut office = Office::start();
     let event = office.heard("ada", "Bring the oars");

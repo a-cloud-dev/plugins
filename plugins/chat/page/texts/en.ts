@@ -200,7 +200,7 @@ export const en = {
   'files.copy': 'Replace by a copy',
   'files.copied': 'Replaced. Everybody in this conversation can open the copy.',
   'files.newest': 'Newest first',
-  'files.partly': 'In this order only the newest files are shown. Sort by time to see all of them.',
+  'files.partly': 'Only the newest files are sorted here. Sort by time to find all of them.',
   'problem.folder': 'This folder cannot be used any more. Choose another one.',
   'channel.team': 'Team',
   'channel.noTeam': 'No team',

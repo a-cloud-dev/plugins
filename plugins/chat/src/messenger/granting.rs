@@ -31,6 +31,13 @@ fn user(person: &str) -> Grantee {
     Grantee::User(person.to_owned())
 }
 
+pub fn may_give(thing: &Resource) -> Result<bool> {
+    match thing.can("share") {
+        Err(why) if is_refused(&why) => Ok(false),
+        answer => answer,
+    }
+}
+
 pub fn trim(thing: &Resource, wanted: &HashSet<&str>, me: &str) -> Result<Held> {
     let shares = match thing.shares() {
         Err(why) if is_refused(&why) => return Ok(Held::Refused),

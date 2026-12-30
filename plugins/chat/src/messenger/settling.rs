@@ -13,7 +13,8 @@ use crate::work;
 
 const MOST_PEOPLE: i64 = 200;
 const FEW_ENOUGH: i64 = 190;
-const ROOMS_AT_ONCE: i64 = 5;
+const ROOMS_AT_ONCE: usize = 5;
+const ROOMS_ASKED: i64 = 50;
 const EMPTIED_AT_ONCE: i64 = 900;
 const MOST_ROUNDS: usize = 60;
 const PAUSE: Duration = Duration::from_secs(300);
@@ -205,15 +206,40 @@ pub fn even_out_some(caller: &Caller) -> Result<()> {
     )
     .bind(caller.id.clone())
     .bind(Timestamp::now().minus(PAUSE))
-    .bind(ROOMS_AT_ONCE)
+    .bind(ROOMS_ASKED)
     .rows()?;
+    let mut turns = 0;
     for (room,) in waiting {
+        if !is_able(&room)? {
+            continue;
+        }
         tried(&room)?;
+        turns += 1;
         done = done.and(settle(caller, &room));
+        if turns == ROOMS_AT_ONCE {
+            break;
+        }
     }
     owing::pay_again(caller, PAUSE)?;
     owing::pay_old(caller)?;
     done
+}
+
+fn is_able(room: &str) -> Result<bool> {
+    let Some(gate) = gate(room)? else {
+        return Ok(true);
+    };
+    let now = Timestamp::now();
+    if gate.refused.is_some_and(|at| at.plus(PATIENCE) < now) || circles::are_held(&gate)? {
+        return Ok(true);
+    }
+    acloud::db::statement(
+        r#"UPDATE "searched" SET "refused" = coalesce("refused", $2) WHERE "room" = $1"#,
+    )
+    .bind(room.to_owned())
+    .bind(now)
+    .execute()?;
+    Ok(false)
 }
 
 fn tried(room: &str) -> Result<()> {

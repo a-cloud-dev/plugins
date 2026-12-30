@@ -1,8 +1,8 @@
 use acloud::prelude::*;
 use acloud::sharing::Resource;
 
-use super::owing;
 use super::tables::{Circle, Membership, NewCircle, Searched};
+use super::{granting, owing};
 
 const MOST_CIRCLES: usize = 50;
 
@@ -88,6 +88,15 @@ pub fn closing(gate: &Searched) -> Result<Vec<Place>> {
     let all = circles(&gate.room)?;
     let all = all.iter().map(|circle| at_circle(circle, Vec::new()));
     Ok([at_gate(gate, Vec::new())].into_iter().chain(all).collect())
+}
+
+pub fn are_held(gate: &Searched) -> Result<bool> {
+    for place in closing(gate)?.iter().filter(|place| place.is_open) {
+        if !granting::may_give(&place.thing)? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 pub fn wanted(gate: &Searched, inside: &[Membership]) -> Result<Vec<Place>> {

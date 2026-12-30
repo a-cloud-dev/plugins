@@ -202,7 +202,7 @@ export const de: Record<keyof typeof en, string> = {
   'files.copy': 'Durch eine Kopie ersetzen',
   'files.copied': 'Ersetzt. Alle in dieser Unterhaltung können die Kopie öffnen.',
   'files.newest': 'Neueste zuerst',
-  'files.partly': 'So sortiert sind nur die neuesten Dateien zu sehen. Alle siehst du nach Zeit sortiert.',
+  'files.partly': 'Hier sind nur die neuesten Dateien sortiert. Alle findest du nach Zeit sortiert.',
   'problem.folder': 'Dieser Ordner geht nicht mehr. Wähle einen anderen.',
   'channel.team': 'Team',
   'channel.noTeam': 'Kein Team',
