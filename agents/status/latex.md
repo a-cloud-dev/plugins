@@ -1,16 +1,122 @@
 # LaTeX: status
 
-Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Handed over for the merge.** All five steps, the 20 templates, the engine script from nothing, `main` with the SDK of a.cloud 0.8.3, people who are gone, and the first load. Newest section first.
+Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 2026-12-30. **Handed over for the merge again, after three readings.** All five steps, the 20 templates, the findings of the readings, pictures and `.bib` linked from Files, `main` with the SDK of a.cloud 0.8.3. Newest section first.
 
 ## To decide by the lead
 
-1. **Size** is decided: 50 MB for the first release. The package has 49.8 MB (49,755,274 bytes). Chinese, LuaLaTeX and more font families come later as data beside the app.
+1. **Size** is decided: 50 MB for the first release. The package has 49.7 MB (49,745,494 bytes). Chinese, LuaLaTeX and more font families come later as data beside the app.
 2. **Name.** My proposal is the first.
    - **LaTeX**: says what it is, like "PDF" and "Wiki" in the suite.
    - **Typeset** / **Satz**
    - **Papers**
 3. `pplib` is out, see the answers of the evening. Nothing to decide unless you accept what Debian says.
 4. `.release-please-manifest.json` has no line for `latex`. It is outside what I may change.
+
+## Your third reading, answered (9fbcaaf7 and after)
+
+### Before the merge
+
+1. **Closing between two pieces.** `room.ts` now tells the platform what is still unsent right after each `send` began and again after its answer. Closing asks first whenever something is unsent that would not fit into the last message of the browser, was refused, or has no connection. **One difference from what you wrote:** for a few letters that do fit it does not ask, as they are sent while closing. Otherwise everybody who closes within half a second after typing would get a question about nothing. `surface/tests/room.test.ts` closes at 53 moments of a paste of 125,000 letters, against a stand-in of the cloud that answers late and refuses above 64 KiB: each time the words are whole or it asks. The old code fails that test. The stand-in follows `remote/surface/rooms.ts`; I did not close a real tab in the middle of a paste.
+2. **A large suggestion.** At most 45,000 bytes as they are sent, checked by the server, with plain words. If the room refuses one all the same, that one is put back with a sentence and the next goes on. For the writer too, one that is too long no longer holds back the others; the bar then says "Not saved yet".
+3. **Licences and engine script:** below, pushed.
+
+### Before the first release, done as well
+
+- **Half a new text.** Typesetting and zip wait for the whole, 30 s at most. Then typesetting goes on without it and starts again when it is there; the zip says so. Nobody can type into it until then.
+- **A large replacement** puts the new text in first and deletes the old one with the last piece. So for some seconds others see both, never half. A text of more than 1 MB that is replaced by one as large may meanwhile say "longer than 2 MB".
+- **`left()`** no longer cuts through an emoji.
+- **Versions of many texts.** You were right: 800 changed texts went over the 10,000 calls. Bringing back now writes only what differs and needs fewer calls for each, and a project holds at most 800 texts among its 2,000 files. Tested with 800 texts that all differ, bringing back and copying.
+
+**Checked before this hand-over:** 82 tests of the server and 111 of the page and surface, clippy, formatting, `acloud-plugin check` and `package`. I ran them one by one, as `./build.sh test latex` refuses until `latex` is in its list. **Not checked:** Safari, Firefox, a real phone, a screen reader, a real export of Overleaf, an update from one release to the next.
+
+**Next:** the list "So next" below, picture from the clipboard first. Steps 2 and 3 of the folder wait for the platform.
+
+### Step 1 of the folder: files are linked, not copied
+
+A picture (PNG, JPEG, PDF, EPS) or `.bib` taken from Files is linked. Other texts are still copied, as they are written here.
+
+| | |
+| --- | --- |
+| Changed in Files | changed here, for everybody who has the project open |
+| Renamed or moved there | stays linked. Its name *here* stays, as the text says `\includegraphics{quay.png}`; a press on it tells its name in Files |
+| Gone, or not shared with me | marked in the list, and named under the text where it is needed: "lies in Files, and you may not see it there, or it is gone" |
+| Rights | those of Files, asked for each person each time. Who may not see the file learns only the name it has in the project, no size and no address |
+| A copy instead | press on the file, "Copy into the project" |
+| `.bib` | `\cite` offers its sources; it is changed in Files, not here |
+| Versions, copies of a project | keep the link, not the content. An old version therefore shows today's picture |
+| Zip | holds linked files the person may see. and names those that are missing |
+
+![Linked picture](latex/linked.webp)
+![Somebody without the right in Files](latex/linked-hidden.webp)
+![Phone](latex/linked-phone.webp)
+
+**Tried in the running app with two people:** link, typeset, missing for the second, shared in Files and there, renamed, put into the bin and taken back; a linked `.bib` typeset and offered. A changed content only in the tests of the server (`tests/links.rs`).
+
+**I was wrong about one thing below:** a file that one person gave to the app can be read by everybody who has a share of it in Files, without giving it again. Corrected there.
+
+## Your two readings before, answered (c47faeeb and after)
+
+**All four points of the second reading and all fifteen of the first are done**, except what waits for others: the names of the groups on the phone (kit) and `leave` (0.8.4). One commit for each point, from `d336d8fa` on.
+
+### Second reading
+
+1. **Edits over 64 KB.** They go out in pieces below the limit. What the room still refuses goes out again at half the size, the bar says "Not saved yet, your text is kept here", and later words are never stuck behind it. Tested with 200 KB; in the app with 780,000 letters. *New texts* have the same limit, which nobody had noticed: a large file put into an open project now comes in pieces as well, and until the last one is there it is marked as incomplete, so that no half text is written to the database. If the browser that brings it closes, the server puts the text in after ten seconds.
+2. **Projects over 512 KB.** The server lists files without their texts and reads each text by itself, in parts. `tests/large.rs`: a project of 2 MB with one text of 1.6 MB through keeping, naming, comparing, deleting, bringing back one and all, copying and the search; and 2,000 files with long names through a version. A project now holds 2,000 files, as at Overleaf, no longer 4,000 (since the third reading 800 of them texts): the list of a version is one row, and above that it would break the same limit.
+3. **Thinning.** What was kept before deleting, replacing or bringing back has a reason and stays.
+4. **Licences and engine:** below.
+
+Also: copying locks the project, so its owner cannot delete it meanwhile. Who only joined is not named as the one who wrote, neither in a version nor as the last writer who inherits. The marked line of an error and the raw "Fatal error" are mended.
+
+### First reading
+
+| | What is there now |
+| --- | --- |
+| 1 A file taken again | The new text goes into the room as an edit, a version is kept first, the server alone decides what is a text. Tried with two people while one of them typed: 120 words kept, the new file in for both, still there after loading again |
+| 2 `pdf.js` | out of git, built |
+| 3 A person gone | deleted only for "nobody"; otherwise kept |
+| 4 "Unchanged" | said what was changed, in `licences/list.toml`, `packages.txt` and here; full TECkit text |
+| 5 Engine from nothing | see below |
+| 6 Heirs | A shared project goes to the person who edited last, no list. For this editors hold the right `share` of the platform; the app itself still lets only the owner share |
+| 7 Copy in the database | At the latest every 10 s. Measured while typing without a pause: at most 10.8 s between two copies, seen from outside. Who joins brings it up to date. Deleting a file under somebody's hands keeps their words in a version, and what they type on goes nowhere else (it did: into `main.tex`) |
+| 8 Comments of a deleted file | come back with it |
+| 9 Texts over 2 MB | "Not saved: a text is longer than 2 MB", until it is shorter again |
+| 10 Storage | Pictures nobody names any more are freed. Versions: all of the last day, then one for each hour up to 30 days, then one for each day. Named ones, the first, last words and those before a deletion stay |
+| 11 Time | 2 minutes by itself, 15 after a press; the listing says so |
+| 12 Tests for viewer, commenter, stranger | for every address of the app, `tests/roles.rs` |
+| 13 Small | CP437, leading "/", names that differ in case, `writers` by the server, marks in JSON, line of an error, "Fatal error": done. The tools of the readable view are closed on a phone until asked for, then take about a quarter. Group names: kit |
+| 14 Licences | below |
+| 15 Loading at 10 Mbit/s | measured, see "Your answer to abbf22fe" |
+
+![A text over 2 MB says so](latex/too-long.webp)
+![Phone: the tools only when asked for](latex/tools-phone.webp)
+
+**How long it takes.** A text of 780,000 letters put into an open project is there for the other person after about 10 s, one taken again after about 30 s. These are single runs on this machine; usual `.bib` files are far smaller.
+
+### Licences
+
+147 packages were "other-free", "collection" or "stated in its files". I read them all: `plugins/latex/licences/read.md` has the list with what each says.
+- **Out, no licence found:** annotate, cv4tw, kixfont, psfrag with psfragx, five files of ltxmisc, one of fragments, the hyphenation of Romanian and of one Mongolian encoding, two files of pb-diagram.
+- **Out, the files forbid selling or changing although CTAN says otherwise:** begingreek, imac, nonfloat, permute, trfsigns, struktex, one file of ltxmisc.
+- **What people notice:** Romanian is set without hyphenation. `trfsigns`, `nonfloat` and `psfrag` are asked for by older documents; psfrag never worked with these programs, and packages that load it still run.
+- **To look at once more:** `preprint` says LPPL in its header and README, but one of its files repeats an older sentence, "non-profit purposes". I kept it.
+- **Not read:** the 3,000 packages for which CTAN names a licence. I only searched their whole text for words that forbid selling or changing.
+
+### The engine from nothing
+
+**All steps passed; the last line of the script did not, because of my copy.** Empty folder, all sources fetched again: 69 minutes in all, 6 of them for packing. The very last line, which bundles our own page scripts, stopped as my copy lacked the folder `.sdk` with `esbuild`; with it there, that step passed and gave the same bytes as here. Said openly: the files in `engine/shelves` got their last change (psfrag) while the programs were still being built, before the shelves were made.
+
+- **It trusts nothing that lies there.** Unpacked sources are thrown away and made anew from archives whose checksums are tested, the recipe has to be at its commit and clean, the tools for Biber come from the state of Ubuntu's archive of 2026-12-28.
+- **What it leaves in `release/`:**
+
+| File | Size | SHA-256 |
+| --- | --- | --- |
+| `latex-engine.tar.xz` | 47,424,384 | `7d2cb9c1a7f43260b3b1e399ceb2d8405a191ba4c43fa8855738ad85587cc2c5` |
+| `latex-engine-sources.tar.xz` | 461,703,468 | `9be80c128dd739f4661b70b2638c8a2ee89ef2d403a6bed8f97eaca929e44b88` |
+
+`files.txt` beside them has the checksum of each of the 207 files.
+
+- **How you take it.** Unpack `latex-engine.tar.xz` in `plugins/latex/surface/assets` (it holds the folder `tex`), then `./engine/bundle.sh`. Made with `LATEX_ENGINE=<empty folder> ./engine/engine.sh`; it needs Docker, Node and about 70 minutes on this machine. **Both archives have to be put beside the release**, the second because of the GPL: it holds the sources of the programs, our changes, the scripts and the sources of the packages. The archives of the Perl modules are among them. They lie only on this machine now; tell me where to put them, or run the script.
+- **Checked with this result:** my four documents, one that asks for psfrag, and the 20 templates: the same outcome as before for each. The programs differ in some bytes from one build to the next, so your own run will have other checksums.
 
 ## A project as a folder in Files
 
@@ -22,18 +128,18 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29. **Handed over fo
 | --- | --- | --- |
 | Writing at the same time | A sync client saves whole files, minutes late. The room here saves letters. The later one would wipe out the other. | The room stays the truth while a text is open. A file changed in Files is compared with the state both had last and only the differences go into the room, as if that person had typed them. Where both changed the same line, the text here stays, and the other becomes a version "Changed in Files" that can be compared and brought back. Nothing is asked, nothing is lost. |
 | Rights | A folder knows read and change. A project knows also "comment", and has its own sharing. Two lists for one thing drift apart. | One list: a project in a folder is shared by its folder. Who may read it there reads here and may comment; who may change it there writes here. The share dialog of the app then leads to that of Files. |
-| Many small files | A project may have 4,000 entries, a request opens 64 files. Every save makes a version in Files. | Compare by the `version` of each entry, which a listing gives for 200 at once, and read only what changed. Texts go out with `autosave`, a few seconds after the last letter, so Files has one version for 15 minutes and not hundreds. Pictures are not copied at all: they are read from the folder. |
+| Many small files | A project may have 2,000 entries, a request opens 64 files. Every save makes a version in Files. | Compare by the `version` of each entry, which a listing gives for 200 at once, and read only what changed. Texts go out with `autosave`, a few seconds after the last letter, so Files has one version for 15 minutes and not hundreds. Pictures are not copied at all: they are read from the folder. |
 | Moved, renamed, deleted | Renaming a folder in a sync client may come as "deleted" and "new", and comments hang on the file. | Files are followed by their id. A deleted text goes to the history first. More than half of the files gone at once changes nothing here before somebody says yes. |
 | Helper files | `.aux`, `.log`, `.bbl` would fill the folder and sync for ever. | They never go there. The PDF does if wanted, as one file that is replaced. |
 
 **How it would look.** "New project" asks for nothing more than today. In the menu: "Keep in Files", which asks for a folder. In Files, "Open with LaTeX" on a folder makes it a project without copying. Under the name stands where it lies. Taking it out of Files again leaves both as they are.
 
-**In steps, each usable alone:** (1) pictures and `.bib` taken from Files are *linked*: changed there, changed here at the next typesetting, gone there, named as missing here. This needs nothing new and comes first. (2) A folder in Files becomes a project, changes from there come in. (3) Changes from here go out.
+**In steps, each usable alone:** (1) pictures and `.bib` taken from Files are *linked*: changed there, changed here at the next typesetting, gone there, named as missing here. **Done, see the top.** (2) A folder in Files becomes a project, changes from there come in. (3) Changes from here go out.
 
 **What the platform lacks for it.** Steps 2 and 3 wait for this, I will not build around it:
 - An app can create and replace *files* in a folder, but not create, rename, move or bin *folders*, nor rename or bin files.
 - Jobs and event handlers may only read. The text that is still in the room when the last person closes the page could then not be written out. Smallest form: a job may write with the right of the person who caused it.
-- Every person has to give the app the same folder once more. For a project of five people that is five questions for one folder. Smallest form: a thing of an app can take its rights from a folder ("who may read this folder may view this project").
+- A project cannot take its rights from a folder. Smallest form: "who may read this folder may view this project". (I wrote here that every person has to give the app the folder again. Tried since, with a file: one is enough, the others need only their share in Files.)
 
 **Your decision:** is the project's own sharing given up for projects in a folder, as I propose, or do both lists stay? Everything else follows from it.
 
@@ -44,7 +150,7 @@ From its public documentation, read on 2026-12-29 (docs.overleaf.com: premium fe
 | Function there | Here | If not |
 | --- | --- | --- |
 | Source left, page right, typeset by key or by itself | yes | |
-| Time for a run: 10 s free, 240 s paid | yes, ends after 15 minutes | |
+| Time for a run: 10 s free, 240 s paid | yes: 2 minutes by itself, 15 after a press | |
 | pdfLaTeX, XeLaTeX | yes | |
 | LuaLaTeX, LaTeX with DVI | no | later: LuaLaTeX as data beside the app. DVI: left out, hardly needed |
 | Errors at the line, raw log | yes, in plain words | |
@@ -89,9 +195,23 @@ From its public documentation, read on 2026-12-29 (docs.overleaf.com: premium fe
 | Send to journals | left out: contracts of that company. The zip and the PDF do it | |
 | Writing help by AI | left out: belongs to an assistant of the platform, not to one app | |
 | Years of TeX Live to choose from | no | later, see above |
-| Limits: 2,000 files, 7 MB of text, 2 MB for each text, 50 MB for each upload | 4,000 entries, 6 MiB, 1 MiB, 64 MiB | texts: to 7 MB and 2 MB next, so that nothing from there is refused |
+| Limits: 2,000 files, 7 MB of text, 2 MB for each text, 50 MB for each upload | 2,000 entries, 800 of them texts, 6 MiB, 2 MiB, 64 MiB | text in all: to 7 MB later; a room of the platform holds 8 MiB |
 
-**So next, in this order:** files from Files linked and not copied; picture from the clipboard; larger texts; stop at the first error; checking while typing; tags and archive; another owner; a version as zip; symbols; the page in a window of its own.
+**So next, in this order:** picture from the clipboard; stop at the first error; checking while typing; tags and archive; another owner; a version as zip; symbols; the page in a window of its own.
+
+### What we would offer other apps
+
+Nothing here is built, as there is no fixed way from app to app yet. Which buttons, and what would happen:
+
+| Button | Where | What it does |
+| --- | --- | --- |
+| "Attach to an issue" | LaTeX, menu beside "PDF to Files" | Asks for the issue, saves the PDF to Files and links that file there. Typeset again, the issue shows the new one |
+| "Send by mail" | LaTeX, the same menu | Opens a new mail with the PDF attached and the name of the project as its subject. Nothing is sent by itself |
+| "Make a LaTeX project" | Wiki, menu of a page | A new project out of the page: headings, lists, tables, formulas and pictures; the page stays as it is and is named at the top of the source |
+| "Put into the wiki" | LaTeX, the same menu | A page with the PDF shown in it, linked and not copied |
+| "Open with LaTeX" | Files, on a folder | see the folder section above |
+
+**What it needs:** an app names what it can take ("a file", "a page as text") and the others show it as a choice. That is one general form for all four.
 
 ## Your answer to abbf22fe: ready for the merge
 
@@ -117,7 +237,7 @@ The text can be read and changed after 2 s in each case. One run each, on this m
 ![On a phone, German](latex/loading-phone.webp)
 
 **3. People who are gone.** `main` is taken in. Projects go to the person the administrator chose. If nobody is chosen: a project nobody else has goes with the person, all others stay for those who work in them. Stars, own settings, the place of the PDF and the notes who was told of a mention go; comments and the history stay, with "Somebody who left" as the name.
-   *Different from what you wrote:* "or to somebody who still works in it" is not possible for the app. The platform lets it hand over only to the chosen person or to one who may already share, and in this app only the owner may share. Such a project waits in the list of the administrators. When they name somebody, that person is the owner here too as soon as they open it. If the chosen person cannot get a project (a disabled account), the rows of a project nobody else has stay in the tables, seen by nobody.
+   *Different from what you wrote:* "or to somebody who still works in it" is not possible for the app. The platform lets it hand over only to the chosen person or to one who may already share, and in this app only the owner may share. *Since then: such a project goes to the person who edited last, see the top.* If the chosen person cannot get a project (a disabled account), the rows of a project nobody else has stay in the tables, seen by nobody.
 
 **4. An older year of TeX Live: only noted.** It would be quick to build and would promise what it does not hold. I tried `latexrelease` with ten templates that work today: with 2020 seven of them break, with 2022 four, as the packages of 2026 refuse the older LaTeX. Whoever needs it can write `\RequirePackage[2020-02-02]{latexrelease}` in the first line; latexcv comes out right that way. A true older year means its packages too, so data beside the app.
 
@@ -230,7 +350,7 @@ The list was fixed before the first try: well-known templates with a clear licen
 
 ## Where the points of your list stand
 
-Done: 1 to 5, 7 to 13 and 15. **7:** the app runs against the program of the public image of a.cloud 0.8.2 with the unmodified tool of this repository; the private copy is not used any more. The pinned tool itself still names the image of 0.8.1. **6:** the programs of TeX Live now build with the script; differences to the earlier files are a few bytes. Two more faults came up and are mended (a variable the container does not pass on, and the step that packs the formats still handed over memory the old way). A run of the whole script from an empty folder, with Biber, is under way in a separate checkout; only the downloaded archives are kept, checked by their sums.
+Done: 1 to 5, 7 to 13 and 15. **7:** the app runs against the program of the public image of a.cloud 0.8.2 with the tool of this repository as it is; the private copy is not used any more. The pinned tool itself still names the image of 0.8.1. **6:** the programs of TeX Live now build with the script; differences to the earlier files are a few bytes. Two more faults came up and are mended (a variable the container does not pass on, and the step that packs the formats still handed over memory the old way). A run of the whole script from an empty folder, with Biber, is under way in a separate checkout; only the downloaded archives are kept, checked by their sums.
 
 ## Your answers to 68ad58e3 and 1f4b1d43
 
@@ -379,7 +499,7 @@ Chromium, app served by a.cloud 0.8.1 on the same machine, one run each, from th
 ### Known gaps
 
 - Links inside the PDF lead to the source line, not to their target.
-- **Left out.** Without a stated licence: cweb-old, euxm, garuda-c90, norasi-c90, gustlib, pdfwin, qpxqtx, cmexb, eijkhout, gothic, was. For size: Fira, Libertinus, STIX Two, PX fonts, CM Bright, mathabx, TeX Gyre Schola; Chinese, Japanese and Persian; the preview copies of LaTeX; tudscr, doclicense, pgfornament, ucs; and about 190 packages for few people, among them many classes of single universities. A class can be put into the project as a file. All names are in `engine/shelves/left-out.txt`. The licence of each of the 3,165 packages that stayed is listed in `licences/tex/packages.txt` as CTAN names it; I did not read each package.
+- **Left out.** Without a stated licence: cweb-old, euxm, garuda-c90, norasi-c90, gustlib, pdfwin, qpxqtx, cmexb, eijkhout, gothic, was. For size: Fira, Libertinus, STIX Two, PX fonts, CM Bright, mathabx, TeX Gyre Schola; Chinese, Japanese and Persian; the preview copies of LaTeX; tudscr, doclicense, pgfornament, ucs; and about 190 packages for few people, among them many classes of single universities. A class can be put into the project as a file. All names are in `engine/shelves/left-out.txt`. The licence of each package that stayed is listed in `licences/tex/packages.txt` as CTAN names it; which were read is in `licences/read.md`.
 - With XeLaTeX some sizes of Latin Modern are the 8 or 10 point design, scaled. Before this, footnotes failed there.
 
 **Next:** step 2, Together: cursors of others, comments, suggested changes.
@@ -401,9 +521,9 @@ From the public documentation of Overleaf. The order is my reading of it (first 
 
 What disturbs people there: the free plan stops a run after 10 seconds and allows one other person; track changes and older history cost money; a zip holds at most 180 files per upload.
 
-## The decision: unmodified TeX Live programs, in the browser
+## The decision: the programs of TeX Live, in the browser
 
-pdfTeX, XeTeX, xdvipdfmx, BibTeX and MakeIndex from **TeX Live 2026**, compiled to WebAssembly without a change to their sources, and the **real Biber**. They run in a worker of the surface. The server never typesets.
+pdfTeX, XeTeX, xdvipdfmx, BibTeX and MakeIndex from **TeX Live 2026**, compiled to WebAssembly, and the **real Biber**. Changed is this: XeTeX reads no PDF as a picture, a small stand-in finds the fonts in place of fontconfig, ICU carries a smaller set of data, and paper sizes are fixed. They run in a worker of the surface. The server never typesets.
 
 ![Pages set by the chosen engine: article with pdfLaTeX and XeLaTeX, TikZ, slides, thesis](latex/engine.png)
 
@@ -462,11 +582,15 @@ Fonts and packages above a size are left out (the build writes the list, `packag
 
 ## Needs from the core
 
+- **A word when rights in Files change.** What: an event, or a new asking of the page, when a given file is shared with somebody, no longer shared, or taken back out of the bin. Why: a removed file arrives at once, sharing and taking back did not when I tried (no longer sharing I did not try); a linked picture shows up only on loading again. Smallest form: `FILE_CHANGED` for these too. Meanwhile the app asks again when the person comes back to its tab or presses the file.
+- **The limits of a room belong in the guide.** What: `send` takes about 64 KiB for one batch and answers more with 422, a state holds 8 MiB. Neither stands in the guide, and the refusal reaches the app only as the words "Request failed with status 422", which it must read out of a sentence. Why: this app sent the same batch for ever and said "No connection"; Office cuts below a limit it found by itself. Smallest form: both numbers in the guide, and an outcome `refused` beside `stored`, `behind` and `full`.
+
 - **A cache for the assets of a surface.** What: files from `surface/assets/` are loaded once for each version, not at each visit. Why: the frame has no origin, and Chromium keeps nothing for such frames, although the answers say `immutable`. It concerns every app with an engine, so I expect Office as well; I did not measure it. Smallest form: the page around the surface fetches them and hands them in, or the kit does with `surface.store` what this app does now (`surface/tex/pantry.ts`).
 - **`surface.store` fails for large values.** In Chromium with a profile on disk, `get` of a value of 1 MiB answers `unavailable` ("Failed to read the 'result' property from 'IDBRequest': The request has not finished"), each time, though the guide allows 1 MiB. In a private window it works, so a test there does not show it. Smallest form: take each result in the `success` of its own request, not at the end of the transaction. Parts of 60,000 bytes work, and I keep to them until then; where between the two it begins I did not look for.
 - **Large data beside an app.** What: files of an app that are delivered apart from its package and can be added later by an administrator (for example more fonts, LuaLaTeX, languages). Why: the package limit of 64 MiB is nearly used up. Smallest form: a second package of the kind "data" which adds assets under a folder of an app.
 
 ## Needs from the kit
 
+- **One tab alone.** The readable view has one group of tools, "Write", and the ribbon draws a row with one tab for it. Smallest form: no row of tabs when there is only one.
 - **Ribbon on the phone.** The names of the groups ("Insert", "Point to") stand directly under the names of the tools and read as one text. Smallest form: a little space between, or no group names in the narrow form. See `latex/rich-phone.webp`.
 - `build.sh` has a fixed list of apps and a function that builds the engine of an app. It needs `latex` in both.
