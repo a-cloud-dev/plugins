@@ -174,6 +174,13 @@ export class Runner {
     return this.typesetter.lists()
   }
 
+  async made(): Promise<[string, Uint8Array][]> {
+    const { isBusy, log } = this.state.get()
+    if (isBusy || !log) return []
+    const files = (await this.typesetter.made().catch(() => null)) ?? []
+    return [...files.filter(([path]) => !/\.(log|pdf|xdv)$/.test(path)), [this.work.seen.get().main.replace(/\.\w+$/, '') + '.log', new TextEncoder().encode(log)]]
+  }
+
   place(page: number, x: number, y: number): Promise<Place | null> {
     return this.typesetter.line(page, x, y).catch(() => null)
   }

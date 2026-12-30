@@ -51,6 +51,10 @@ export class Desk {
     return { left: this.left, seen: this.helpers.kept, room: this.room, last: this.last }
   }
 
+  get made(): [string, Uint8Array][] {
+    return [...this.left]
+  }
+
   get lists(): [string, Uint8Array][] {
     return [...this.left].filter(([path]) => LISTS.test(path))
   }
