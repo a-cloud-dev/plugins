@@ -9,7 +9,7 @@
 .code { flex: 1; min-height: 0; }
 .cm-editor { height: 100%; color: var(--foreground); background: var(--background); }
 .cm-editor.cm-focused { outline: none; }
-.cm-editor .cm-scroller { font-family: var(--font-mono); font-size: 14px; line-height: 1.6; scrollbar-width: thin; }
+.cm-editor .cm-scroller { font-family: var(--font-mono); font-size: calc(14px * var(--letters, 1)); line-height: 1.6; scrollbar-width: thin; }
 .cm-editor .cm-content { padding-block: calc(var(--spacing) * 3); caret-color: var(--foreground); }
 .cm-editor .cm-line { padding-inline: calc(var(--spacing) * 2) calc(var(--spacing) * 4); }
 .cm-editor .cm-gutters { color: var(--muted-foreground); background: var(--background); border: 0; }
@@ -52,7 +52,7 @@
 .cm-editor .cm-lint-marker-warning { background: var(--signal-amber); }
 
 @media (max-width: 760px) {
-  .cm-editor .cm-scroller { font-size: 16px; }
+  .cm-editor .cm-scroller { font-size: calc(16px * max(1, var(--letters, 1))); }
   .cm-editor :is(.cm-foldGutter, .cm-gutter-lint) { display: none !important; }
   .cm-editor .cm-panel :is(.cm-button, .cm-textfield) { min-height: 44px; }
 }

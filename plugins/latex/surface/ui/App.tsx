@@ -18,6 +18,7 @@ import { Pasting } from './pasting.ts'
 import { Outline } from './Outline.tsx'
 import { Problems, type Shown } from './Problems.tsx'
 import { Remarks } from './Remarks.tsx'
+import { Letters } from './size.ts'
 import { Symbols } from './Symbols.tsx'
 import { Tools } from './tools.ts'
 import { Tree } from './Tree.tsx'
@@ -80,6 +81,7 @@ function Desk({ filing }: { filing: Filing }) {
   const say = useWords()
   const pasting = useMemo(() => new Pasting(around, filing), [around, filing])
   const tools = useMemo(() => new Tools(around), [around])
+  const letters = useMemo(() => new Letters(work.surface, () => work.editor?.requestMeasure()), [work])
   const [side, setSide] = useState<Side>('files')
   const [pane, setPane] = useState<Pane>('text')
   const [shown, setShown] = useState<Shown>(null)
@@ -121,6 +123,8 @@ function Desk({ filing }: { filing: Filing }) {
       count: () => void tools.run('count', ''),
       suggest: () => void work.turnSuggesting(),
       draft: () => runner.turn('isDraft'),
+      larger: () => letters.turn(1),
+      smaller: () => letters.turn(-1),
       halt: () => runner.turn('isHalting'),
       check: () => runner.turn('isChecking'),
     }
@@ -130,7 +134,7 @@ function Desk({ filing }: { filing: Filing }) {
       if (type === 'find') find(String(data))
       if (type === 'pane') turnTo(PANES.find((one) => one === data) ?? 'text')
     })
-  }, [work, runner, find, tools, filing])
+  }, [work, runner, find, tools, filing, letters])
   useEffect(() => work.onMoved(tools.tellHere), [work, tools])
   useEffect(() => work.talk.onWanted(() => (setSide('remarks'), setPane('remarks'))), [work])
   useLanding()

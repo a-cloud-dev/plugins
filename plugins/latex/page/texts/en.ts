@@ -82,6 +82,8 @@ export const en = {
   'apart.open': 'Open the pages alone',
   'apart.copy': 'Copy the link',
   'bar.write': 'Back to the text',
+  'bar.larger': 'Larger letters',
+  'bar.smaller': 'Smaller letters',
   'bar.symbols': 'Symbols',
   'bar.find': 'Search in all files',
   'bar.log': 'Raw log',

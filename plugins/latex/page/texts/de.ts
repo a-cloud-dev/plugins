@@ -84,6 +84,8 @@ export const de: Record<keyof typeof en, string> = {
   'apart.open': 'Nur die Seiten öffnen',
   'apart.copy': 'Link kopieren',
   'bar.write': 'Zurück zum Text',
+  'bar.larger': 'Größere Buchstaben',
+  'bar.smaller': 'Kleinere Buchstaben',
   'bar.symbols': 'Symbole',
   'bar.find': 'In allen Dateien suchen',
   'bar.log': 'Rohes Protokoll',

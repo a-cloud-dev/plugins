@@ -1,4 +1,4 @@
-.cm-editor.rich .cm-scroller { font-family: var(--font-sans); font-size: 16px; line-height: 1.7; }
+.cm-editor.rich .cm-scroller { font-family: var(--font-sans); font-size: calc(16px * var(--letters, 1)); line-height: 1.7; }
 .cm-editor.rich .cm-content { width: 100%; max-width: 760px; margin-inline: auto; padding: calc(var(--spacing) * 6) calc(var(--spacing) * 6) 30vh; }
 .cm-editor.rich .cm-line { padding-inline: 0; }
 .cm-editor.rich .cm-activeLine { background: transparent; }
@@ -67,3 +67,4 @@
   .rich-table-tools { opacity: 1; }
 }
 @media (hover: none) { .rich-table-tools { opacity: 1; } }
+@media (max-width: 760px) { .cm-editor.rich .cm-scroller { font-size: calc(16px * max(1, var(--letters, 1))); } }
