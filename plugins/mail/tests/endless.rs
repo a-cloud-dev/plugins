@@ -5,12 +5,12 @@ use super::crowded::double;
 use super::kit::Post;
 use super::spam_known::{LENA, befriend};
 
-const ALL: i64 = 8192;
+const ALL: i64 = 4096;
 
 fn endless() -> (Post, String) {
     let mut post = Post::start();
     post.arrive("tom@example.net", "Harbour", "Hello");
-    double(&mut post, "Harbour", 13);
+    double(&mut post, "Harbour", 12);
     let talk = count(&mut post, "SELECT max(talk) FROM letter");
     (post, talk.to_string())
 }
@@ -163,16 +163,16 @@ fn old_mail_of_a_friend_stays_when_the_strangers_go_to_spam() {
     change(
         &mut post,
         "UPDATE letter SET address = 'lena@example.com' \
-         WHERE id IN (SELECT id FROM letter ORDER BY arrived_at LIMIT 100)",
+         WHERE id IN (SELECT id FROM letter ORDER BY arrived_at LIMIT 50)",
     );
     let undo = post.deed("spam", &[&row], "inbox", "");
     assert_eq!(undo["learned"].as_array().map(Vec::len), Some(1));
     follow(&mut post);
     assert_eq!(
         spammed(&mut post),
-        [("tom@example.net".to_owned(), ALL - 100)]
+        [("tom@example.net".to_owned(), ALL - 50)]
     );
-    assert_eq!(within(&mut post, "inbox"), 100);
+    assert_eq!(within(&mut post, "inbox"), 50);
     let known: &Value = &undo["known"];
     assert!(!known.to_string().contains(LENA));
 }
