@@ -42,7 +42,7 @@ Files has no preview for Office files, so each such row asks for one, gets a 404
 | Kind, of 59 | 45 | 46 |
 
 - **One more amount is proposed where none belongs.** That is the price of finding five more.
-- On the 60 letters I worked on it is 40 of 40, before 26; that number is flattering. The 120 older letters did not get worse against what is noted below, except for single ones: 24 of 27, 22 of 24 and 21 of 23 now.
+- On the 60 letters I worked on it is 40 of 40, before 26; that number is flattering. On the last 40 of the older letters 21 of 22 are found, as many as noted below; for the other 80 I have no number from before to compare with.
 - The earlier 13 of 22 came from other letters and cannot be compared.
 - New: labels and sums that were torn apart into two blocks find each other; what is left to pay wins over the whole; a sum that adds up from the lines above counts more; amounts in brackets, prices per piece and "from 48 to 55 €" no longer count.
 - Senders are the weakest now: 41 of 60, with upper and lower case taken as equal.
