@@ -3,14 +3,14 @@ use acloud::pages::{Answer, Presentation, show};
 use acloud::prelude::*;
 
 use crate::albums::{self, AlbumRow};
+use crate::asking::Asked;
 use crate::consent;
 use crate::days::{self, DAY};
+use crate::finding;
+use crate::narrowing::{self, View};
 use crate::people::{self, Known, PersonRow};
 use crate::sight::{self, InSight};
 use crate::sources::{self, Place, Reach};
-
-const MOST_DAYS: i64 = 5_000;
-const MOST_CHOSEN: i64 = 5_000;
 
 macro_rules! seen {
     ($before:literal, $after:literal) => {
@@ -37,9 +37,8 @@ pub enum Lens {
     Album,
     Person,
     Folder,
+    Search,
 }
-
-type View = (Lens, Option<i64>);
 
 #[data]
 #[derive(Clone)]
@@ -79,6 +78,7 @@ pub struct Timeline {
     pub others: Vec<Known>,
     pub folder: Option<Place>,
     pub faces: bool,
+    pub query: String,
 }
 
 struct Part {
@@ -90,122 +90,21 @@ struct Part {
 }
 
 impl Lens {
-    fn archived(self) -> bool {
+    pub fn archived(self) -> bool {
         self == Self::Archive
     }
 
-    fn favourites(self) -> bool {
+    pub fn favourites(self) -> bool {
         self == Self::Favourites
     }
 
-    fn days(self) -> Result<Json<Vec<i64>>> {
+    pub fn days(self) -> Result<Json<Vec<i64>>> {
         Ok(Json(if self == Self::Memories {
             days::years_ago(days::today()?)
         } else {
             Vec::new()
         }))
     }
-}
-
-fn days((lens, one): View, lost: &[i64]) -> Result<Vec<(i64, i64)>> {
-    let mut all = Vec::new();
-    let mut before = i64::MAX;
-    loop {
-        let page: Vec<(i64, i64)> = statement(seen!(
-            r#"SELECT ("taken" - mod(mod("taken", $6) + $6, $6)) / $6 AS "day", count(*)"#,
-            r#"AND ($9 = 0 OR CASE WHEN $10
-               THEN "id" IN (SELECT "photo" FROM "within" WHERE "source" = $9)
-               ELSE "id" IN (SELECT "photo" FROM "face" WHERE "someone" = $9) END)
-           AND "archived" = $3 AND ("favourite" OR NOT $4) AND "taken" < $5
-               AND (jsonb_array_length($8) = 0 OR ("taken" - mod(mod("taken", $6) + $6, $6)) / $6 IN (
-                   SELECT cast(jsonb_array_elements_text($8) AS bigint)))
-               GROUP BY "day" ORDER BY "day" DESC LIMIT $7"#
-        ))
-        .bind(me()?.id)
-        .bind(Json(lost.to_vec()))
-        .bind(lens.archived())
-        .bind(lens.favourites())
-        .bind(before)
-        .bind(DAY)
-        .bind(MOST_DAYS)
-        .bind(lens.days()?)
-        .bind(one.unwrap_or_default())
-        .bind(lens == Lens::Folder)
-        .rows()?;
-        let is_last = i64::try_from(page.len()).unwrap_or(i64::MAX) < MOST_DAYS;
-        before = page.last().map_or(before, |(day, _)| day * DAY);
-        all.extend(page);
-        if is_last {
-            return Ok(all);
-        }
-    }
-}
-
-type Row = (Id, String, String, String, String, i32, i64, bool, String);
-
-fn cells((lens, one): View, lost: &[i64], (start, most): (i64, i64)) -> Result<Vec<Cell>> {
-    let rows: Vec<Row> = statement(seen!(
-        r#"SELECT "id", "file", "version", "name", "media_type", "seconds", "taken", "favourite", "glance""#,
-        r#"AND ($9 = 0 OR CASE WHEN $10
-               THEN "id" IN (SELECT "photo" FROM "within" WHERE "source" = $9)
-               ELSE "id" IN (SELECT "photo" FROM "face" WHERE "someone" = $9) END)
-           AND "archived" = $3 AND ("favourite" OR NOT $4)
-           AND (jsonb_array_length($8) = 0 OR ("taken" - mod(mod("taken", $7) + $7, $7)) / $7 IN (
-               SELECT cast(jsonb_array_elements_text($8) AS bigint)))
-           ORDER BY "taken" DESC, "id" DESC OFFSET $5 LIMIT $6"#
-    ))
-    .bind(me()?.id)
-    .bind(Json(lost.to_vec()))
-    .bind(lens.archived())
-    .bind(lens.favourites())
-    .bind(start)
-    .bind(most)
-    .bind(DAY)
-    .bind(lens.days()?)
-        .bind(one.unwrap_or_default())
-        .bind(lens == Lens::Folder)
-    .rows()?;
-    Ok(rows
-        .into_iter()
-        .map(
-            |(id, file, version, name, media, seconds, taken, favourite, glance)| Cell {
-                id: id.get(),
-                file,
-                version,
-                name,
-                media,
-                seconds,
-                taken,
-                favourite,
-                glance,
-            },
-        )
-        .collect())
-}
-
-pub fn range((lens, one): View, from: i64, to: i64) -> Result<Vec<i64>> {
-    let rows: Vec<(Id,)> = statement(seen!(
-        r#"SELECT "id""#,
-        r#"AND ($9 = 0 OR CASE WHEN $10
-               THEN "id" IN (SELECT "photo" FROM "within" WHERE "source" = $9)
-               ELSE "id" IN (SELECT "photo" FROM "face" WHERE "someone" = $9) END)
-           AND "archived" = $3 AND ("favourite" OR NOT $4)
-           AND (jsonb_array_length($8) = 0 OR ("taken" - mod(mod("taken", $7) + $7, $7)) / $7 IN (
-               SELECT cast(jsonb_array_elements_text($8) AS bigint)))
-           ORDER BY "taken" DESC, "id" DESC OFFSET $5 LIMIT $6"#
-    ))
-    .bind(me()?.id)
-    .bind(Json(sources::reach()?.lost))
-    .bind(lens.archived())
-    .bind(lens.favourites())
-    .bind(from.max(0))
-    .bind((to - from).clamp(0, MOST_CHOSEN))
-    .bind(DAY)
-    .bind(lens.days()?)
-    .bind(one.unwrap_or_default())
-    .bind(lens == Lens::Folder)
-    .rows()?;
-    Ok(rows.into_iter().map(|(id,)| id.get()).collect())
 }
 
 pub fn album_range(album: i64, from: i64, to: i64) -> Result<Vec<i64>> {
@@ -238,8 +137,8 @@ fn start_of(wanted: &InSight, total: i64) -> i64 {
     }
 }
 
-fn own_part(view: View, reach: &Reach, wanted: &InSight) -> Result<Part> {
-    let days = days(view, &reach.lost)?;
+fn own_part(view: &View, reach: &Reach, wanted: &InSight) -> Result<Part> {
+    let days = narrowing::days(view, &reach.lost)?;
     let total = days.iter().map(|(_, count)| count).sum();
     let start = start_of(wanted, total);
     Ok(Part {
@@ -247,7 +146,7 @@ fn own_part(view: View, reach: &Reach, wanted: &InSight) -> Result<Part> {
         total,
         more: false,
         start,
-        cells: cells(view, &reach.lost, (start, wanted.most))?,
+        cells: narrowing::cells(view, &reach.lost, (start, wanted.most))?,
     })
 }
 
@@ -278,6 +177,15 @@ fn album_part(album: i64, wanted: &InSight) -> Result<Part> {
     })
 }
 
+pub fn view(lens: Lens, one: Option<i64>, words: &str, reach: &Reach) -> Result<View> {
+    let asked = if lens == Lens::Search {
+        finding::asked(words, reach)?
+    } else {
+        Asked::default()
+    };
+    Ok(View { lens, one, asked })
+}
+
 pub fn screen(lens: Lens) -> Result<Answer> {
     shown(lens, Only::Nothing)
 }
@@ -294,8 +202,13 @@ pub fn folder(id: i64) -> Result<Answer> {
     shown(Lens::Folder, Only::Folder(id))
 }
 
+pub fn found(words: &str) -> Result<Answer> {
+    shown(Lens::Search, Only::Words(words.to_owned()))
+}
+
 enum Only {
     Nothing,
+    Words(String),
     Album(i64),
     Person(PersonRow),
     Folder(i64),
@@ -306,7 +219,7 @@ type Parts = (Option<i64>, Option<PersonRow>, Option<Place>);
 impl Only {
     fn parts(self, reach: &Reach) -> Result<Parts> {
         Ok(match self {
-            Self::Nothing => (None, None, None),
+            Self::Nothing | Self::Words(_) => (None, None, None),
             Self::Album(id) => (Some(id), None, None),
             Self::Person(person) => (None, Some(person), None),
             Self::Folder(id) => {
@@ -319,6 +232,10 @@ impl Only {
 
 fn shown(lens: Lens, only: Only) -> Result<Answer> {
     let reach = sources::reach()?;
+    let query = match &only {
+        Only::Words(words) => words.clone(),
+        _ => String::new(),
+    };
     let (album, person, folder) = only.parts(&reach)?;
     let one = person
         .as_ref()
@@ -327,7 +244,7 @@ fn shown(lens: Lens, only: Only) -> Result<Answer> {
     let wanted = sight::kept(album)?;
     let part = match album {
         Some(id) => album_part(id, &wanted)?,
-        None => own_part((lens, one), &reach, &wanted)?,
+        None => own_part(&view(lens, one, &query, &reach)?, &reach, &wanted)?,
     };
     let whole = sight::files_of(&wanted.whole, &reach.lost)?;
     let work = work(&reach)?;
@@ -356,6 +273,7 @@ fn shown(lens: Lens, only: Only) -> Result<Answer> {
         },
         person,
         folder,
+        query,
     })?;
     let answer = part
         .cells

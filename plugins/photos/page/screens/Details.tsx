@@ -19,7 +19,8 @@ export function Details({ picture, onClose }: { picture: Picture; onClose: () =>
     ['camera', picture.camera],
     ['lens', picture.lens],
     ['exposure', picture.exposure],
-    ['place', place],
+    ['place', locale.startsWith('de') ? picture.place_de : picture.place],
+    ['coordinates', place],
   ] as const
   return (
     <SidePanel label={t('details')} onClose={onClose}>

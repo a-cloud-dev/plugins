@@ -2,7 +2,7 @@ import type { SurfaceArea } from '@a-cloud/ui/surface'
 
 export type Cell = { id: number; file: string; version: string; name: string; media: string; seconds: number; taken: number; favourite: boolean; glance: string }
 
-export type Lens = 'all' | 'favourites' | 'archive' | 'memories' | 'album' | 'person'
+export type Lens = 'all' | 'favourites' | 'archive' | 'memories' | 'album' | 'person' | 'folder' | 'search'
 
 export type Words = Record<
   'video' | 'undated' | 'choose' | 'chooseDay' | 'favourite' | 'unfavourite' | 'archive' | 'unarchive' | 'download' | 'details' | 'close' | 'before' | 'after' | 'cannot' | 'cannotHint' | 'onlySmall' | 'months' | 'larger' | 'smaller' | 'preparing' | 'tooMany' | 'failed' | 'ready' | 'archiveName' | 'gather' | 'drop' | 'notHere',

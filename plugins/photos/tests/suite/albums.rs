@@ -30,7 +30,7 @@ fn album_of(app: &mut TestApp, name: &str, ids: &[i64]) -> i64 {
         .unwrap_or_default()
 }
 
-fn share(app: &mut TestApp, album: i64, person: &str, role: &str) {
+pub fn share(app: &mut TestApp, album: i64, person: &str, role: &str) {
     let to = json!({ "party": format!("user:{person}"), "role": role });
     act(app, &format!("/albums/{album}/shares"), &to);
 }

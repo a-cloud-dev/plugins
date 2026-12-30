@@ -8,7 +8,8 @@ Branch `app/photos`. Written 30 December 2026. SDK of a.cloud 0.8.3 (62e178d3) i
 | 1 See everything | usable; deleting is missing because the platform has no way for it (see Needs) |
 | 2 Albums and sharing | usable; a shared picture needs its file shared in Files too (see Needs) |
 | 3 People | usable on the test server behind the switch, with tests for its privacy rules; the open points are listed below |
-| 4 Search, 5 Map | not started |
+| 4 Search | by person, day, camera, place, folder and file name: usable. The same picture twice and similar ones: not started |
+| 5 Map, small corrections | not started |
 
 ![Timeline at 1440 px](../../plugins/photos/assets/timeline.webp)
 ![Large view](../../plugins/photos/assets/large.webp)
@@ -30,7 +31,7 @@ From their public documentation as I know it; Immich's list of functions looked 
 | Upload by itself from the phone | no | belongs to the phone app of the cloud |
 | Find people | yes, behind the switch, not in a published version | decision of the owner |
 | Search by what is in the picture | no | later, quality too low |
-| Search by person, day, camera, place, file name | no | **next** |
+| Search by person, day, camera, place, file name | yes; people only behind the switch | |
 | Favourites, archive | yes | |
 | Delete, bin | partly: the way to the file in Files | needs the core (1) |
 | Albums, shared albums | yes; the file has to be shared too | needs the core (5) |
@@ -166,6 +167,28 @@ a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the mid
 - **Question to you:** what does the phone app do on upload? A preview made there would close the rest, also for pictures nobody has looked at yet. Safari may also turn HEIC into JPEG when a person uploads; I do not know when.
 - Faces are still looked for in JPEG only.
 
+## Search
+![Search](../../plugins/photos/assets/search.webp)
+
+- **One field, all together:** "Canon Munich", "Anna Sommer 2022", "Videos 12.3.2025". German and English, with or without accents: years, months, seasons, days, today, video, photo, favourites; everything else is looked for in person, place, camera, lens, file name and folder, and all words have to fit. A person called May wins over the month. Archived pictures are found too.
+- **While typing** the field offers people, albums, folders, places and cameras; choosing one leads there.
+- **Places without asking anybody:** the app carries 31,850 places (GeoNames, CC BY 4.0) with names in English and German. A position gets the nearest place within 40 km, larger towns reach further. **For you: the data is 0.9 MB in git**, because GeoNames has no fixed versions to fetch; the component grew from 6.6 to 7.8 MB, and 8.4 MB (8 MiB) are allowed. **That leaves little room**; the next larger part needs the package of data (Needs 2).
+- **In the search of the whole cloud** an album is found by its name, by those who have it. Single pictures are not in there: their names are found through Files already, and places and people should not leave the app.
+- Tested on a real PostgreSQL: another person finds nothing of my pictures, places, cameras, folders, people or counts, neither by searching nor in the offers; after a folder is taken back its pictures and places are found no more; names somebody else gave are not found; an album is found in the cloud only by its people, and no more after it is renamed or deleted.
+- Seen in Chromium: 33 pictures with made-up positions and cameras, offers, keyboard, nothing found, details with the place, 390 px dark in German.
+- **Time with 50,028 pictures** (49,995 of them rows added by hand), whole answer of the server, six calls each, other work on the machine:
+
+| | ms |
+| --- | --- |
+| all photos, no search | 104 to 163 |
+| "München", 9,096 found | 157 to 185 |
+| "Canon summer 2023" | 104 to 125 |
+| nothing found | 141 to 168 |
+| five single letters | 199 to 283 |
+
+  My first version took 750 to 2,500 ms: PostgreSQL translated the query into machine code each time (JIT), which took longer than the search itself, 26 to 37 ms (see Needs 14).
+- Not checked: people in the search in the browser (tested on the server only), the search of the whole cloud in the browser, how often the nearest place is the wrong one. A village below 15,000 people gets the name of the next town.
+
 ## Step 1: what was checked
 On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - **Scrolling**, time between frames for about 5 s at each speed. A frame is 16.7 ms.
@@ -223,10 +246,12 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 11. **A picture out of Photos wherever a file is chosen:** the file picker of the cloud could offer views of apps ("Photos: newest, albums, people") beside the folders. Smallest form: an app names a list of its own files by a word, the picker shows it, the file is given as always.
 12. **Buttons for other apps**, once there is a general way: Photos would offer "Send by mail", "Send in a chat" and "Put on a page" for chosen pictures, and take "Add to an album" for a picture in Files, Chat or Mail.
 13. **Files sent to a request in the test kit.** `pages::files()` is always empty in a test, so taking an upload is tested one step below the address.
+14. **PostgreSQL without JIT for apps** (`jit = off` for their role). A query that is guessed to be expensive is translated first: 0.03 s became 0.5 to 0.9 s here. I wrote mine so that it stays below the limit, but every app with a larger list can run into it.
 
 ## Needs from the kit
+- An icon for a place and one for a camera; the search uses a flag and an eye.
 - `surface.preview(file, { size })`: the large view loads the whole file today.
 - `build.sh` lists the apps by name (`apps=…`); `photos` has to be added by the lead.
 
 ## Next
-Search by day, person, camera, place and name, also in the search of the cloud; the same picture twice; turn and crop as a new version; the map without anything from outside. `files::still` as soon as it is there.
+The same picture twice, side by side; turn and crop as a new version; the map without anything from outside. `files::still` as soon as it is there.

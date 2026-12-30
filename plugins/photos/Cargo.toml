@@ -16,6 +16,7 @@ rten = { version = "0.28.0", default-features = false, features = ["onnx_format"
 rten-tensor = "0.28.0"
 sha2 = { version = "0.10", default-features = false }
 thumbhash = "0.1.0"
+unicode-normalization = "0.1.25"
 zune-jpeg = { version = "0.5.19", default-features = false, features = ["std", "scaled"] }
 
 [dev-dependencies]

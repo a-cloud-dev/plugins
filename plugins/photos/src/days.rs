@@ -52,7 +52,7 @@ pub fn today() -> Result<i64> {
         .ok_or_else(|| Error::internal("no day"))
 }
 
-fn civil(day: i64) -> (i64, i64, i64) {
+pub fn civil(day: i64) -> (i64, i64, i64) {
     let shifted = day + 719_468;
     let era = shifted.div_euclid(146_097);
     let of_era = shifted.rem_euclid(146_097);

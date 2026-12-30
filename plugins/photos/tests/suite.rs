@@ -14,6 +14,9 @@ mod kit;
 #[path = "suite/people.rs"]
 mod people;
 #[cfg(test)]
+#[path = "suite/search.rs"]
+mod search;
+#[cfg(test)]
 #[path = "suite/secrets.rs"]
 mod secrets;
 #[cfg(test)]

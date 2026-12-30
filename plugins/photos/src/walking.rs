@@ -5,6 +5,7 @@ use acloud::db::statement;
 use acloud::files::{self, Entry, Listing};
 use acloud::prelude::*;
 
+use crate::fold::fold;
 use crate::tables::{NewWalk, Source, Walk};
 use crate::{kinds, sources};
 
@@ -16,6 +17,7 @@ struct Found {
     file: String,
     version: String,
     name: String,
+    title: String,
     media_type: String,
     size: i64,
     taken: i64,
@@ -27,6 +29,7 @@ impl Found {
             file: entry.id.clone(),
             version: entry.version.clone(),
             name: entry.name.clone(),
+            title: fold(&entry.name),
             media_type: kinds::media_type(entry)?.to_owned(),
             size: i64::try_from(entry.size).unwrap_or(i64::MAX),
             taken: entry.changed_at.unix_seconds(),
@@ -143,13 +146,15 @@ fn put(person: &str, found: Vec<Found>) -> Result<()> {
     statement(
         r#"INSERT INTO "photo" ("person", "file", "version", "name", "media_type", "size", "state",
                 "tries", "due", "taken", "width", "height", "seconds", "camera", "lens", "exposure",
-                "glance", "favourite", "archived")
+                "glance", "favourite", "archived", "title", "place", "place_de", "words")
            SELECT $1, "f" ->> 'file', "f" ->> 'version', "f" ->> 'name', "f" ->> 'media_type',
                 cast("f" ->> 'size' AS bigint), 'new', 0, $2, cast("f" ->> 'taken' AS bigint),
-                0, 0, 0, '', '', '', '', false, false
+                0, 0, 0, '', '', '', '', false, false,
+                "f" ->> 'title', '', '', ''
            FROM jsonb_array_elements($3) AS "f"
            ON CONFLICT ("person", "file") DO UPDATE SET
                 "name" = excluded."name",
+                "title" = excluded."title",
                 "size" = excluded."size",
                 "media_type" = excluded."media_type",
                 "due" = excluded."due",

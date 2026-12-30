@@ -5,6 +5,7 @@ use acloud::sharing;
 
 use crate::open;
 use crate::rights::{self, Role};
+use crate::seeking;
 use crate::sources;
 use crate::tables::Album;
 use crate::timeline::Cell;
@@ -101,13 +102,15 @@ pub fn told_after(album: i64, change: impl FnOnce() -> Result<()>) -> Result<()>
 
 pub fn make(name: &str, ids: &[i64]) -> Result<i64> {
     let person = me()?.id;
+    let name = named(name)?;
     let made: Option<(Id,)> =
         statement(r#"INSERT INTO "album" ("owner", "name") VALUES ($1, $2) RETURNING "id""#)
             .bind(person.clone())
-            .bind(named(name)?)
+            .bind(name.clone())
             .one()?;
     let (id,) = made.ok_or_else(Error::not_found)?;
     Album::item(id).register()?;
+    seeking::put(id.get(), &name)?;
     put(id.get(), ids)?;
     tell(&[person])?;
     Ok(id.get())
@@ -119,15 +122,16 @@ pub fn rename(album: i64, name: &str) -> Result<()> {
     told_after(album, || {
         statement(r#"UPDATE "album" SET "name" = $2 WHERE "id" = $1"#)
             .bind(album)
-            .bind(name)
+            .bind(name.clone())
             .execute()?;
-        Ok(())
+        seeking::put(album, &name)
     })
 }
 
 pub fn remove(album: i64) -> Result<()> {
     rights::require(album, "share")?;
     let people = readers(album)?;
+    seeking::remove(album)?;
     Album::item(Id::from(album)).unregister()?;
     statement(r#"DELETE FROM "album" WHERE "id" = $1"#)
         .bind(album)

@@ -15,7 +15,7 @@ export function Storing({ album, name, tell, onClose }: Props) {
 
   const store = async (folder: string) => {
     setDone(0)
-    const { data } = await call('post', post('/range'), { lens: 'album', album, someone: null, folder: null, from: 0, to: MOST })
+    const { data } = await call('post', post('/range'), { lens: 'album', album, someone: null, folder: null, query: '', from: 0, to: MOST })
     const ids = idsOf(data)
     const failed: number[] = []
     let stored = 0

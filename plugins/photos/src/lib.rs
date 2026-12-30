@@ -1,8 +1,14 @@
 mod albums;
+mod asking;
+#[cfg(test)]
+mod asking_tests;
+mod atlas;
 mod consent;
 mod content;
 mod days;
 mod eyes;
+mod finding;
+mod fold;
 mod following;
 mod gallery;
 mod glance;
@@ -15,12 +21,14 @@ mod looking;
 mod looking_tests;
 mod marks;
 mod movie;
+mod narrowing;
 mod open;
 mod parts;
 mod people;
 mod previews;
 mod reading;
 mod rights;
+mod seeking;
 mod shelf;
 mod sight;
 mod sources;
@@ -30,6 +38,7 @@ mod timeline;
 mod walking;
 
 pub use albums::{AlbumRow, Folder};
+pub use finding::Hint;
 pub use marks::Picture;
 pub use people::{Alike, Known, People, PersonRow};
 pub use rights::{Party, Role, Shared};
@@ -45,14 +54,14 @@ pub use timeline::{Cell, Lens, Timeline, Work};
 const WORK: &str = "work";
 const FACES: &str = "faces";
 
-#[acloud::pages(with = [crate::shelf::handlers, crate::gallery::handlers, crate::storing::handlers])]
+#[acloud::pages(with = [crate::shelf::handlers, crate::gallery::handlers, crate::storing::handlers, crate::finding::handlers])]
 mod screens {
     use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
 
     use crate::sight::{self, InSight};
     use crate::timeline::{self, Lens};
-    use crate::{WORK, marks, parts, previews, sources};
+    use crate::{WORK, finding, marks, narrowing, parts, previews, sources};
 
     #[data]
     struct Folder {
@@ -67,6 +76,7 @@ mod screens {
         album: Option<i64>,
         someone: Option<i64>,
         folder: Option<i64>,
+        query: Option<String>,
         whole: Vec<i64>,
     }
 
@@ -76,6 +86,7 @@ mod screens {
         album: Option<i64>,
         someone: Option<i64>,
         folder: Option<i64>,
+        query: Option<String>,
         from: i64,
         to: i64,
     }
@@ -133,6 +144,7 @@ mod screens {
             album,
             someone,
             folder,
+            query,
             whole,
         } = sight.0;
         sources::forget_lost()?;
@@ -144,6 +156,7 @@ mod screens {
             album,
         })?;
         Ok(match (lens, album.or(someone).or(folder)) {
+            (Lens::Search, _) => redirect(finding::address(&query.unwrap_or_default())),
             (Lens::Folder, Some(id)) => redirect(format!("/folders/{id}")),
             (Lens::Person, Some(id)) => redirect(format!("/people/{id}")),
             (Lens::Album, Some(id)) => redirect(format!("/albums/{id}")),
@@ -161,12 +174,18 @@ mod screens {
             album,
             someone,
             folder,
+            query,
             from,
             to,
         } = range.0;
         data(&match album {
             Some(id) => timeline::album_range(id, from, to)?,
-            None => timeline::range((lens, someone.or(folder)), from, to)?,
+            None => {
+                let reach = sources::reach()?;
+                let words = query.unwrap_or_default();
+                let view = timeline::view(lens, someone.or(folder), &words, &reach)?;
+                narrowing::range(&view, &reach.lost, from, to)?
+            }
         })
     }
 
@@ -201,6 +220,11 @@ mod screens {
         marks::archive(ids, on)?;
         Ok(done())
     }
+}
+
+#[acloud::search_source]
+fn everything(after: Option<String>, limit: u32) -> acloud::Result<acloud::search::Batch> {
+    seeking::everything(after, limit)
 }
 
 #[acloud::events]

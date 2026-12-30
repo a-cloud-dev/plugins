@@ -18,7 +18,7 @@ fn traits(at: usize) -> Vec<u8> {
         .collect()
 }
 
-fn seen(app: &mut TestApp, owner: &str, name: &str, photos: &[i64], at: usize) -> i64 {
+pub fn seen(app: &mut TestApp, owner: &str, name: &str, photos: &[i64], at: usize) -> i64 {
     let made = app.run(|| {
         let made: Option<(i64,)> = statement(
             r#"INSERT INTO "someone" ("owner", "name", "hidden", "count", "middle")

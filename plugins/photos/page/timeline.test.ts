@@ -26,7 +26,7 @@ test('the timeline asks for the part in sight and hands over only what it was gi
   await say(page, 'sight', { start: 40, most: 360, lens: 'all', whole: [] })
 
   expect(Object.keys(page.find('Surface').props.files ?? {})).toEqual(['1', '2'])
-  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 40, most: 360, lens: 'all', album: null, someone: null, folder: null, whole: [] } }])
+  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 40, most: 360, lens: 'all', album: null, someone: null, folder: null, query: '', whole: [] } }])
   page.close()
 })
 
@@ -106,6 +106,30 @@ test('the part in sight of an album is asked for with the album', async () => {
 
   await say(page, 'sight', { start: 0, most: 360, whole: [] })
 
-  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 0, most: 360, lens: 'album', album: 3, someone: null, folder: null, whole: [] } }])
+  expect(page.visits).toEqual([{ method: 'post', path: '/sight', background: true, data: { start: 0, most: 360, lens: 'album', album: 3, someone: null, folder: null, query: '', whole: [] } }])
+  page.close()
+})
+
+test('the words of a search stay in the field, hints lead on, and scrolling keeps the words', async () => {
+  const page = await openPage({ view: 'Timeline', data: { ...full, lens: 'search', query: 'München' } })
+
+  expect(page.find('Page').props.search).toMatchObject({ value: 'München' })
+  await say(page, 'sight', { start: 0, most: 360, whole: [] })
+  expect(page.visits[0]).toMatchObject({ path: '/sight', data: { lens: 'search', query: 'München' } })
+  await page.fire(page.find('Page'), 'search', 'Anna 2024')
+  expect(page.visits[1]).toMatchObject({ method: 'get', path: '/search', data: { q: 'Anna 2024' } })
+  page.close()
+})
+
+test('hints appear while typing and lead to the exact place', async () => {
+  const hints = [{ kind: 'person', label: 'Anna', path: '/people/7', words: '', count: 0 }, { kind: 'place', label: 'München', path: '', words: 'München', count: 12 }]
+  const page = await openPage({ view: 'Timeline', data: full, visit: ({ path }) => (path === '/hints' ? { value: hints } : {}) })
+
+  await page.fire(page.find('Page'), 'searchchange', 'an')
+  expect(page.find('Page').props.search).toMatchObject({ hits: [{ id: '0', label: 'Anna', note: 'Person' }, { id: '1', label: 'München', note: '12 pictures' }] })
+  await page.fire(page.find('Page'), 'command', '0')
+  expect(page.visits.at(-1)).toMatchObject({ path: '/people/7' })
+  await page.fire(page.find('Page'), 'command', '1')
+  expect(page.visits.at(-1)).toMatchObject({ path: '/search', data: { q: 'München' } })
   page.close()
 })

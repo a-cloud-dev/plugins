@@ -2,6 +2,7 @@ import { AppHeader, Button, Dialog, Empty, Menu, Page, Surface, Toast, useCall, 
 import { useTold } from '../acting.ts'
 import { post, type People as Props, type PersonRow } from '../generated.ts'
 import { fieldsOf } from '../picture.ts'
+import { useSearching } from '../searching.ts'
 import { en } from '../texts/en.ts'
 import { Side } from './Side.tsx'
 
@@ -17,6 +18,7 @@ export function People({ offered = false, on = false, ready = true, every = fals
   const call = useCall()
   const canvas = useSurface()
   const { told, tell } = useTold()
+  const searching = useSearching('')
   const [isAsked, setAsked] = useState(false)
   const [isPicking, setPicking] = useState(false)
 
@@ -42,7 +44,7 @@ export function People({ offered = false, on = false, ready = true, every = fals
   ] as const
   const choose = (id: string) => (id === 'off' ? setAsked(true) : void visit('get', id === 'every' ? '/people/everybody' : '/people'))
   return (
-    <Page title={t('people')} fill={on}>
+    <Page title={t('people')} fill={on} {...searching}>
       <AppHeader
         title={t('people')}
         actions={

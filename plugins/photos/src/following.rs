@@ -2,6 +2,7 @@ use acloud::db::statement;
 use acloud::files::{self, Node};
 use acloud::prelude::*;
 
+use crate::fold::fold;
 use crate::{WORK, indexing, kinds, parts, sources, walking};
 
 pub fn changed(node: &Node) -> Result<()> {
@@ -22,17 +23,18 @@ fn follow(node: &Node) -> Result<()> {
         return indexing::forget(file);
     }
     let known = statement(
-        r#"UPDATE "photo" SET "name" = $2, "size" = $3, "due" = $4,
+        r#"UPDATE "photo" SET "name" = $2, "title" = $6, "size" = $3, "due" = $4,
                   "tries" = CASE WHEN "version" = $5 THEN "tries" ELSE 0 END,
                   "state" = CASE WHEN "version" = $5 THEN "state" ELSE 'new' END,
                   "version" = $5
            WHERE "file" = $1"#,
     )
     .bind(file.clone())
-    .bind(entry.name)
+    .bind(entry.name.clone())
     .bind(i64::try_from(entry.size).unwrap_or(i64::MAX))
     .bind(Timestamp::now())
     .bind(entry.version)
+    .bind(fold(&entry.name))
     .execute()?;
     if known > 0 {
         look_again_around(file)

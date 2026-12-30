@@ -5,7 +5,9 @@ use acloud::db::statement;
 use acloud::files;
 use acloud::prelude::*;
 
+use crate::atlas;
 use crate::content::Content;
+use crate::fold::fold;
 use crate::glance;
 use crate::grouping;
 use crate::reading::{self, Facts};
@@ -89,11 +91,25 @@ pub fn glance(id: i64) -> Result<()> {
 fn keep(photo: &Photo, facts: Option<Facts>) -> Result<()> {
     let state = if facts.is_some() { "read" } else { "odd" };
     let facts = facts.unwrap_or_default();
+    let spot = facts
+        .place
+        .and_then(|(latitude, longitude)| atlas::near(latitude, longitude));
+    let spot = spot.unwrap_or_default();
+    let words = [
+        &facts.camera,
+        &facts.lens,
+        &spot.english,
+        &spot.german,
+        &spot.local,
+    ]
+    .map(|part| fold(part))
+    .join("\n");
     statement(
         r#"UPDATE "photo" SET "state" = $1, "taken" = coalesce($2, "taken"), "width" = $3,
                   "height" = $4, "seconds" = $5, "camera" = $6, "lens" = $7, "exposure" = $8,
-                  "latitude" = $9, "longitude" = $10, "glance" = $11
-           WHERE "id" = $12 AND "version" = $13"#,
+                  "latitude" = $9, "longitude" = $10, "glance" = $11,
+                  "place" = $12, "place_de" = $13, "words" = $14
+           WHERE "id" = $15 AND "version" = $16"#,
     )
     .bind(state.to_owned())
     .bind(facts.taken)
@@ -106,6 +122,9 @@ fn keep(photo: &Photo, facts: Option<Facts>) -> Result<()> {
     .bind(facts.place.map(|(latitude, _)| latitude))
     .bind(facts.place.map(|(_, longitude)| longitude))
     .bind(facts.glance.unwrap_or_default())
+    .bind(spot.english)
+    .bind(spot.german)
+    .bind(words)
     .bind(photo.id)
     .bind(photo.version.clone())
     .execute()?;

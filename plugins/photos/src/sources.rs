@@ -3,6 +3,7 @@ use acloud::farewell::Farewell;
 use acloud::files;
 use acloud::prelude::*;
 
+use crate::seeking;
 use crate::tables::Source;
 use crate::{grouping, walking};
 
@@ -158,9 +159,11 @@ pub fn walk_all_again() -> Result<()> {
 pub fn person_gone(gone: &Farewell) -> Result<()> {
     for album in gone.things()? {
         if album.shares.is_empty() {
+            let id = album.id.parse::<Id>()?;
+            seeking::remove(id.get())?;
             gone.unregister(&album)?;
             statement(r#"DELETE FROM "album" WHERE "id" = $1"#)
-                .bind(album.id.parse::<Id>()?)
+                .bind(id)
                 .execute()?;
         }
     }
