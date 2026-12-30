@@ -14,7 +14,7 @@ fn linked(desk: &mut Desk, name: &str, content: &[u8]) -> (i64, String) {
     };
     let input = json!({"file": file, "folder": "figures"});
     let taken = desk.post(&format!("/projects/{project}/from-files"), input);
-    assert_eq!(Desk::answered(&taken), json!([]));
+    assert_eq!(taken, Answer::Done);
     (project, file)
 }
 
@@ -81,6 +81,11 @@ fn a_link_becomes_a_file_of_the_project_and_comes_back_from_a_version() {
     assert_eq!(desk.whole(&at), "@book{a}");
 
     let version = desk.data(&format!("{path}/versions"))["versions"][0]["id"].clone();
+    let told = desk.data(&format!("{path}/versions/{version}")).to_string();
+    assert!(
+        told.contains("figures/refs.bib") && !told.contains("linked\":\""),
+        "{told}"
+    );
     let back = json!({"version": version, "path": "figures/refs.bib"});
     assert_eq!(desk.post(&format!("{path}/restore"), back), Answer::Done);
     let again = entry(&mut desk, project, "figures/refs.bib");

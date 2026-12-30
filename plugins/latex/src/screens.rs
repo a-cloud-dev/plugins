@@ -331,7 +331,9 @@ mod handlers {
     #[get("/projects/{id}/versions/{version}", read_only)]
     fn version(id: Id, version: Id) -> Result<Answer> {
         any(id, Role::View)?;
-        data(&history::get(id, version)?.kept.0)
+        let mut kept = history::get(id, version)?.kept.0;
+        kept.iter_mut().for_each(|one| one.linked = None);
+        data(&kept)
     }
 
     #[get("/projects/{id}/versions/{version}/changes", read_only)]
