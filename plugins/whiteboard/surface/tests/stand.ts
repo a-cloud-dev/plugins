@@ -50,6 +50,19 @@ export class Hall {
     this.greet(seat)
   }
 
+  close(seat: Seat, reason: 'revoked' | 'updated' | 'reverted'): void {
+    this.seats = this.seats.filter((other) => other !== seat)
+    seat.isCut = true
+    if (reason === 'reverted') Object.assign(this, { ops: [], head: 0, snapshot: null })
+    seat.handlers.onClosed?.(reason)
+    this.present()
+  }
+
+  allow(seat: Seat, write: boolean): void {
+    seat.write = write
+    seat.handlers.onRights?.(write)
+  }
+
   trim(): void {
     const from = this.snapshot?.version ?? 0
     this.ops = this.ops.filter(({ seq }) => seq > from)
@@ -173,7 +186,7 @@ export class Drive {
   }
 }
 
-export type Desk = { board: Board; room: Room; change: (changes: Changes) => void; cut: () => void; back: () => void; signals: unknown[] }
+export type Desk = { board: Board; room: Room; change: (changes: Changes) => void; cut: () => void; back: () => void; seat: () => Seat; signals: unknown[] }
 
 export async function sit(hall: Hall, drive: Drive, person: string, write = true, longest = 80): Promise<Desk> {
   const board = new Board()
@@ -186,7 +199,7 @@ export async function sit(hall: Hall, drive: Drive, person: string, write = true
     board.change(changes)
     room.soon()
   }
-  return { board, room, change, signals, cut: () => hall.cut(seat()), back: () => hall.back(seat()) }
+  return { board, room, change, signals, seat, cut: () => hall.cut(seat()), back: () => hall.back(seat()) }
 }
 
 export async function until(fits: () => boolean, most = 8000): Promise<void> {

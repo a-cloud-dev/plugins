@@ -2,13 +2,14 @@ import type { LiveHandlers, LiveRoom } from '@a-cloud/ui/surface'
 import { Bell, Queue } from '../core/bell.ts'
 import { Store } from '../core/store.ts'
 import type { Board } from '../model/board.ts'
-import { beginText, metaText, packed, type Changes } from '../model/change.ts'
+import { beginText, joined, metaText, packed, type Changes } from '../model/change.ts'
 import { freshId, type Plain } from '../model/thing.ts'
 import { Carrier } from './carrier.ts'
 import { Keeper } from './keeper.ts'
 import { entryOf, Log, type Entry } from './log.ts'
+import { isLeft, NOTHING, put, withLeft, type Left } from './left.ts'
 import { Members } from './members.ts'
-import { BATCH, type Content, type Join, type Look, type Shared, type Shelf, type Times } from './roles.ts'
+import { BATCH, type Closed, type Content, type Join, type Look, type Shared, type Shelf, type Times } from './roles.ts'
 import { Sender } from './sender.ts'
 
 type Parts = { readonly join: Join; readonly shelf: Shelf; readonly board: Board; readonly onSignal: (from: string, data: unknown) => void; readonly times?: Partial<Times> }
@@ -17,7 +18,7 @@ const TIMES: Times = { flush: 200, rest: 2000, longest: 15_000, known: 3000, ret
 const LONELY_MS = 60_000
 
 export class Room {
-  readonly store = new Store<Look>({ state: 'opening', saved: 'saved', writes: false, refused: 0 })
+  readonly store = new Store<Look>({ state: 'opening', saved: 'saved', writes: false, refused: 0, left: false, closed: null })
   readonly key = freshId(10)
   readonly members: Members
   live: LiveRoom | null = null
@@ -30,6 +31,7 @@ export class Room {
   private times: Times
   private begun = 0
   private isSettled = false
+  left = NOTHING
 
   constructor(private parts: Parts, private content: Content) {
     this.times = { ...TIMES, ...parts.times }
@@ -77,6 +79,26 @@ export class Room {
     return this.keeper.version
   }
 
+  get isLosing(): boolean {
+    const { left, saved } = this.store.get()
+    return left || isLeft(this.left) || (!this.sender.isShut && (!this.isQuiet || (saved !== 'saved' && this.members.leads)))
+  }
+
+  whole(): Omit<Content, 'version'> {
+    const { board } = this.parts
+    return { things: withLeft(board.all(), this.left), meta: board.meta }
+  }
+
+  bring(left: Left): void {
+    if (!isLeft(left)) return
+    this.leave(left)
+    this.restore()
+  }
+
+  kept(): void {
+    this.leave(NOTHING)
+  }
+
   outside(version: string): void {
     if (this.isSettled && version !== this.keeper.version) void this.line.run(() => this.moved(version))
   }
@@ -119,23 +141,54 @@ export class Room {
         else this.parts.onSignal(from, data)
       },
       onRights: (write) => this.rights(write),
-      onClosed: () => {
-        this.store.set({ state: 'closed' })
-        this.sender.isShut = true
-        this.bell.ring()
-      },
+      onClosed: (reason) => this.close(reason),
     }
+  }
+
+  private close(reason: Closed): void {
+    const { board } = this.parts
+    this.sender.isShut = true
+    this.hold(reason === 'reverted' ? board.unsaved() : NOTHING.waiting)
+    this.members.writes = false
+    this.store.set({ state: 'closed', closed: reason, writes: false })
+    this.bell.ring()
+  }
+
+  private hold(unsaved: Changes = NOTHING.waiting): void {
+    const { board } = this.parts
+    const waiting = new Map(unsaved)
+    if (unsaved.size > 0) for (const [id, change] of board.sent) waiting.set(id, joined(waiting.get(id), change))
+    for (const [id, change] of board.rest()) waiting.set(id, joined(waiting.get(id), change))
+    const flying = unsaved.size > 0 ? NOTHING.flying : board.sent
+    const left = { batch: flying.size > 0 ? this.carrier.flying : '', flying, waiting }
+    if (isLeft(left)) this.leave(left)
+  }
+
+  private leave(left: Left): void {
+    this.left = left
+    this.store.set({ left: isLeft(left) })
+  }
+
+  private restore(): void {
+    if (!isLeft(this.left) || !this.isSettled || !this.members.writes || this.sender.isShut) return
+    const { batch, flying, waiting } = this.left
+    const { board } = this.parts
+    if (batch === '' || !this.log.has(batch)) put(board, flying)
+    put(board, waiting)
+    this.leave(NOTHING)
+    this.soon()
   }
 
   private rights(write: boolean): void {
     const { board } = this.parts
     if (!write && board.hasWaiting) {
+      this.hold()
       board.give()
-      this.store.set({ refused: this.store.get().refused + 1 })
     }
     this.members.writes = write
     this.store.set({ writes: write })
     this.members.now()
+    this.restore()
   }
 
   private take(told: Entry): void {
@@ -232,6 +285,7 @@ export class Room {
     this.members.ready = true
     this.members.now()
     this.look(false)
+    this.restore()
     this.soon()
   }
 

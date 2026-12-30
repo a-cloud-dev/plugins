@@ -14,7 +14,8 @@ export type Shelf = {
   readonly store: (content: Omit<Content, 'version'>, version: string) => Promise<Stored>
 }
 export type State = 'opening' | 'open' | 'cut' | 'closed'
-export type Look = { readonly state: State; readonly saved: 'saved' | 'waiting' | 'refused' | 'failed' | 'missing'; readonly writes: boolean; readonly refused: number }
+export type Closed = Parameters<NonNullable<LiveHandlers['onClosed']>>[0]
+export type Look = { readonly state: State; readonly saved: 'saved' | 'waiting' | 'refused' | 'failed' | 'missing'; readonly writes: boolean; readonly refused: number; readonly left: boolean; readonly closed: Closed | null }
 export type Times = { readonly flush: number; readonly rest: number; readonly longest: number; readonly known: number; readonly retry: number }
 export type Join = (handlers: LiveHandlers) => Promise<LiveRoom>
 

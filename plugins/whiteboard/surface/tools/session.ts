@@ -3,6 +3,7 @@ import { Stage } from '../draw/stage.ts'
 import { Page, type Area } from '../file/desk.ts'
 import { Pictures } from '../file/pictures.ts'
 import { FileShelf } from '../file/shelf.ts'
+import { carriedOf, carriedText } from '../live/left.ts'
 import { Room } from '../live/room.ts'
 import { Store } from '../core/store.ts'
 import { Board } from '../model/board.ts'
@@ -17,7 +18,7 @@ import { Peers } from './peers.ts'
 import { Pointer } from './pointer.ts'
 import { Talk } from './talk.ts'
 
-export type Notice = 'kind' | 'size' | 'full' | 'sent' | 'much' | 'taken' | 'part' | 'frames' | 'making' | 'nothing' | 'missing' | 'unmade' | 'unopened'
+export type Notice = 'kind' | 'size' | 'full' | 'sent' | 'much' | 'taken' | 'part' | 'frames' | 'making' | 'nothing' | 'missing' | 'unmade' | 'unopened' | 'bare'
 export type Extra = { readonly notice: { readonly what: Notice; readonly nth: number; readonly name: string } | null; readonly following: string | null}
 
 export type Session = {
@@ -39,6 +40,8 @@ export type Session = {
   readonly drawn: Set<() => void>
   readonly cheer: (sign: string) => void
   readonly tell: (what: Notice, name?: string) => void
+  readonly copy: () => Promise<void>
+  readonly again: () => void
   readonly follow: (key: string | null) => void
   readonly menu: { open: (event: MouseEvent) => void }
 }
@@ -129,17 +132,32 @@ export async function begin(area: Area, host: HTMLElement, label: (thing: Thing)
     tints = tint()
     stage.again()
   })
+  const copy = async (): Promise<void> => {
+    editor.edit(null)
+    tell('making')
+    const made = await shelf.copy(room.whole()).catch(() => null)
+    if (!made) return tell('unmade')
+    if (made.isBare) tell('bare')
+    area.send('copy', made.upload)
+  }
+  const again = (): void => area.send('again', carriedText(room.left))
+  area.onMessage(({ type, data }) => {
+    if (type === 'kept') room.kept()
+    if (type !== 'carried') return
+    room.bring(carriedOf(data))
+    area.send('carried')
+  })
   watching({ editor, room, tell, peers })
   editor.store.set({ writes: area.data.writable })
-  return { area, page, board, stage, editor, desk, room, peers, pointer, clip, pictures, extra, talk, meeting, cheers, drawn, cheer, tell, follow, menu }
+  return { area, page, board, stage, editor, desk, room, peers, pointer, clip, pictures, extra, talk, meeting, cheers, drawn, cheer, tell, copy, again, follow, menu }
 }
 
 function watching({ editor, room, tell, peers }: Pick<Session, 'editor' | 'room' | 'tell' | 'peers'>): void {
   let refused = 0
   let editing: string | null = null
   room.store.subscribe(() => {
-    const { writes, refused: now, state } = room.store.get()
-    if (now > refused) tell('part')
+    const { writes, refused: now, state, left } = room.store.get()
+    if (now > refused && !left) tell('part')
     refused = now
     if (state !== 'opening' && writes !== editor.state.writes) {
       editor.store.set({ writes })

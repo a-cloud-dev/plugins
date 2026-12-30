@@ -45,6 +45,7 @@ p, ul { margin: 0; padding: 0; }
 .notices { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 8px; width: max-content; max-width: min(520px, calc(100% - 24px)); pointer-events: none; }
 .notices > * { pointer-events: auto; }
 .notices > p { padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--popover, var(--background)); box-shadow: var(--shadow-md); text-align: center; }
+.notices > .ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .hint { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 160px); color: var(--muted-foreground); text-align: center; pointer-events: none; }
 .landing { position: absolute; inset: 8px; border: 2px dashed var(--ring); border-radius: var(--radius-lg); pointer-events: none; }
 .stopped { display: grid; place-items: center; height: 100%; padding: 24px; text-align: center; }

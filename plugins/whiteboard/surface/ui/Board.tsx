@@ -35,7 +35,7 @@ function useBar(session: Session): void {
       const { canUndo, canRedo, writes } = editor.state
       const { state, saved } = room.store.get()
       const isUnsent = !room.isQuiet
-      const now = { undo: canUndo, redo: canRedo, writes, state, saved: isUnsent && saved === 'saved' ? 'waiting' : saved, losing: isUnsent || (saved !== 'saved' && room.members.leads) }
+      const now = { undo: canUndo, redo: canRedo, writes, state, saved: isUnsent && saved === 'saved' ? 'waiting' : saved, losing: room.isLosing }
       const written = JSON.stringify(now)
       if (written === last) return
       last = written

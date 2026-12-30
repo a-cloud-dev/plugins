@@ -54,6 +54,13 @@ export class FileShelf implements Shelf {
     return stored
   }
 
+  async copy({ things, meta }: Omit<Content, 'version'>): Promise<{ upload: string; isBare: boolean }> {
+    const missing = await this.missing(keysOf(things))
+    const { start, end } = written(things, meta, this.pictures.urls, this.measure)
+    const upload = await this.page.area.upload(this.page.area.data.name, new Blob([start, end], { type: 'application/json' }))
+    return { upload, isBare: missing.length > 0 }
+  }
+
   private async missing(keys: readonly string[]): Promise<string[]> {
     const wanted = keys.filter((key) => !this.pictures.urls.has(key))
     await Promise.all(wanted.map((key) => this.pictures.held(key).catch(() => null)))

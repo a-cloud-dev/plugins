@@ -2,6 +2,7 @@ import { FilePicker, Page, Surface, Toast, useCall, useEffect, useNarrow, useSta
 import { get, post, type Added, type Editor as Props } from '../generated.ts'
 import { Remarks } from '../talk/Remarks.tsx'
 import { spotOf, useTalk } from '../talk/talk.ts'
+import { useAgain } from '../work/again.ts'
 import { useOut } from '../work/out.ts'
 import { Keys } from '../work/Keys.tsx'
 import { useMeeting, VotingDialog } from '../work/Meeting.tsx'
@@ -82,15 +83,14 @@ export function Editor({ file = '', name = '', version = '', writable = false, p
   const meeting = useMeeting({ file, votings, clock, surface, isReady: told !== null, act: talk.act })
   const out = useOut({ file, name, act: talk.act })
   useEffect(() => void call('post', post(`/edit/${file}/seen`)), [file])
-  const reopen = async () => {
-    const errors = await visit('get', get(`/edit/${file}`))
-    if (Object.keys(errors).length > 0) return
+  const onTurn = () => {
     setTold(null)
     setTurn((held) => held + 1)
   }
+  const again = useAgain({ file, surface, act: talk.act, isReady: told !== null, onTurn })
   const hear = ({ type, data }: { type: string; data: Json }) => {
     if (type === 'state') return setTold(toldOf(askedOf(data)))
-    if (type === 'again') return void reopen()
+    if (again.hear(type, data)) return
     if (type === 'pick') return adding.ask(String(askedOf(data).id))
     if (type === 'export') return out.take(askedOf(data))
     if (type === 'comment') return talk.begin(spotOf(askedOf(data)))
@@ -105,14 +105,15 @@ export function Editor({ file = '', name = '', version = '', writable = false, p
   const files: Record<string, string> = Object.fromEntries(['content', ...pictures.map((key) => `picture ${key}`)].map((key) => [key, key]))
   if (added) files[`added ${added.file}`] = 'added'
   return (
-    <Page title={name} fill nav="none" unsaved={told?.losing ?? false}>
+    <Page title={name} fill nav="none" unsaved={again.isCarrying || (told?.losing ?? false)}>
       <Bar file={file} name={name} told={told} surface={surface} talking={{ count: remarks.filter(({ parent, done }) => parent === null && !done).length, isOpen: talk.isOpen, toggle: talk.toggle }} onWork={meeting.work} onBack={() => void visit('get', get('/'))} />
       <Surface key={`${file}.${turn}`} name="whiteboard" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, version, writable, person, me, pictures, template }} files={files} onMessage={hear} />
       {talk.isOpen ? <Remarks file={file} remarks={remarks} talk={talk} writes={writable} onGo={go} /> : null}
       <FilePicker key={`out ${out.asked}`} label={t('folder')} kind="folder" write="needed" open={out.isOpen} onClose={() => (out.leave(), surface.focus())} onChoose={({ id }) => void out.choose(String(id))} />
+      {again.isAsking ? <FilePicker key={`copy ${again.asked}`} label={t('folder')} kind="folder" write="needed" open onClose={() => (again.leave(), surface.focus())} onChoose={({ id }) => again.choose(String(id))} /> : null}
       <Keys />
       <VotingDialog meeting={meeting} />
-      {talk.act.message === '' ? null : <Toast message={talk.act.message} {...(talk.undo ? { action: t('undo'), onAction: talk.undo } : {})} />}
+      {talk.act.message === '' ? null : <Toast message={talk.act.message} {...(talk.undo ? { action: t('undo'), onAction: talk.undo } : again.open ? { action: t('again.open'), onAction: again.open } : {})} />}
       <FilePicker label={t('add')} kind="file" accept={PICTURES} open={adding.isOpen} onClose={adding.leave} onChoose={({ id }) => void adding.choose(String(id))} />
     </Page>
   )

@@ -96,6 +96,10 @@ export class Board {
     this.refresh(ids)
   }
 
+  get sent(): Changes {
+    return this.flying
+  }
+
   rest(): Changes {
     return this.waiting
   }
