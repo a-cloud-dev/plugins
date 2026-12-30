@@ -38,4 +38,29 @@ One batch of shared steps holds at most 64 KiB and one answer of the database 51
 3. `surface/model/undo.ts:97-98`: undo of "added" keeps a thing somebody else changed since.
 4. `surface/live/room.ts:122-126`, `surface/tools/session.ts:137-151`, `page/screens/Editor.tsx:85-90`: read-only once the room is closed; unsent work is carried over or offered as a copy.
 
-The eleven smaller points were sent to the session; if they did not arrive, say so in the status.
+The smaller points stand in the next section.
+
+## Reading of 18cd96db (30 December): close, six points before the first release
+
+Points 1 to 3 are cured and well done. What is left can still lose work:
+- **A. "Open again" pressed twice** (`page/work/again.ts:28`, `surface/whiteboard.tsx:46,60`): if the reopened board fails to load, its own "Open again" sends nothing along and overwrites the waiting work. Keep what waits if nothing new comes; offer the copy there too. Join waiting and new work instead of replacing it (`surface/live/room.ts:158-167`).
+- **B. Text being typed when the board closes** (`surface/tools/session.ts:162-164`, `surface/tools/editor.ts:100`, `surface/ui/Writing.tsx:12,63-74`): the editor becomes read-only before the field hands over. Take the text first, then collect the unsent work.
+- **C. Offline while the app is updated** (`surface/ui/Notices.tsx:39-42`): the platform refuses the old version with 409 and does not say so; the lead cures that in a.cloud. In the app: offer "Keep a copy" while the connection is cut.
+- **D. A server fault drops a change** (`surface/live/sender.ts:53-57`, `surface/live/carrier.ts:86-91`): give up only on a real refusal; keep trying on 5xx and 429 with growing pauses.
+- **E. Excalidraw boards lose content at the first save** (`surface/file/read.ts:133-138`, `surface/model/check.ts:22,30-37`): bmp and ico pictures, named and rgb colours, other links, text over 10,000 characters. Keep the original value beside the shown one, or warn before the first save.
+- **F. Unreadable picture and undo** (`surface/file/shelf.ts:43-53`): delete a missing picture, save, undo: the board stays "not saved". It must save.
+
+**Soon after, or named in `docs/limits.md`:**
+1. Older comments vanish without a word (`src/remarks.rs:8-9,95-112`): load more, or say so.
+2. A reader with a changed client can keep a new board on "Opening" or show invented things (`surface/live/members.ts:9-13,38-44`, `surface/tools/peers.ts:97-122`): ignore such signals from readers, a real writer begins after a time limit. A write flag per member is noted for the core.
+3. Readers reload the file every 3 s when nobody with the right to write is there (`surface/live/room.ts:183-202`): show the file as it is, growing pauses.
+4. A template can be laid twice (`surface/ui/Board.tsx:90-93`): decide after settling, drop it from the address.
+5. An edit can bring back a deleted comment (`src/talk.rs:128-147,154-163`): a version column, or update single fields only if not deleted.
+6. Results of ended votings change when somebody leaves (`src/ballots.rs:36,198-208`): store the counts at the end.
+7. A thing with very many points cannot be scaled (`surface/model/change.ts:27-37`): thin the points in changes too, measure bytes.
+8. Voting shows 400 of 2,000 things (`surface/ui/Votes.tsx:10,20`, `src/ballots.rs:9,13`): a limit of 400, rows limited per voting.
+9. Copying more than 8 MB of pictures says nothing when copying.
+10. More than 30 boards marked as gone hide the rest of the start page (`src/gone.rs:13,52`).
+11. `docs/limits.md`: comments may go when nobody opens a board for 400 days after its mark.
+
+One test per point that failed before. Then write the new commit into "Ready for a first release".
