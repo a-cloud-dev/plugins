@@ -190,7 +190,7 @@ pub fn one_of_mine(key: Key) -> Result<Stored> {
 }
 
 pub fn relocate(object: &Stored, calendar: &str) -> Result<()> {
-    let held = calendars()?;
+    let held = everything()?;
     let owner_of = |id: &str| {
         held.iter()
             .find(|found| found.id == id)

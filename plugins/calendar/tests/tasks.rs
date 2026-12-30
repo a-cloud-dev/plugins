@@ -462,3 +462,21 @@ fn moving_among_many_subtasks_stays_within_the_steps_of_one_save() {
     w.call(Method::Post, "/tasks/delete", &over);
     assert!(w.tasks().is_empty());
 }
+
+#[test]
+fn a_task_goes_to_a_list_somebody_shared_with_me_and_back() {
+    let mut w = World::new();
+    let own = w.list_of("Mine");
+    w.act(BEN);
+    let theirs = w.list_of("Ben's");
+    w.share_with(ANNA.0, &theirs, "edit");
+    w.act(ANNA);
+    let made = w.named(&own, 1, "Milk");
+
+    let moved = json!({"calendarId": own, "uid": made["uid"], "moveTo": theirs});
+    let there = w.call(Method::Put, "/tasks", &moved);
+    assert_eq!(there["calendarId"], theirs.as_str());
+    let back = w.place(&there, json!({"moveTo": own}));
+    assert!(matches!(back, Answer::Data(_)), "{back:?}");
+    assert_eq!(w.in_order(&own, &Value::Null), ["Milk"]);
+}
