@@ -62,6 +62,8 @@ fn broken() -> Error {
     )
 }
 
+const POINTER: &[u8] = b"version https://git-lfs.github.com/spec/v1";
+
 fn unpacked(from: &mut impl Read, one: &Packed, room: &mut i64) -> Result<Holds> {
     let (name, size) = (paths::name(&one.path), one.size);
     let is_small = size <= MOST_TEXT as u64 && i64::try_from(size)? <= *room;
@@ -136,8 +138,8 @@ fn listed(archive: &ZipArchive<Disk>) -> Result<(Vec<Packed>, usize)> {
         size += entry.uncompressed_size_hint();
         if found.len() >= MOST_ENTRIES || size > MOST_UNPACKED {
             return Err(refuse(
-                "This zip file is too large: at most 2,000 files and 512 MB unpacked",
-                "Diese Zip-Datei ist zu groß: höchstens 2.000 Dateien und 512 MB entpackt",
+                "This is too large: at most 2,000 files and 512 MB unpacked",
+                "Das ist zu groß: höchstens 2.000 Dateien und 512 MB entpackt",
             ));
         }
         found.push(Packed {
@@ -196,6 +198,11 @@ pub fn open(blob: Blob) -> Result<Opened> {
     })
 }
 
+pub struct Marked {
+    pub mark: String,
+    pub is_pointer: bool,
+}
+
 impl Opened {
     pub fn paths(&self) -> impl Iterator<Item = (usize, &str)> {
         let paths = self.found.iter().map(|one| one.path.as_str());
@@ -213,8 +220,9 @@ impl Opened {
         })
     }
 
-    pub fn mark(&self, at: usize) -> Result<String> {
+    pub fn mark(&self, at: usize) -> Result<Marked> {
         let one = self.found.get(at).ok_or_else(Error::not_found)?;
+        let mut is_pointer = false;
         let mut hash = marks::begin(one.size);
         let entry = self.archive.get_entry(one.way).map_err(|_| broken())?;
         let mut whole: Box<dyn Read> = if one.is_deflated {
@@ -229,10 +237,16 @@ impl Opened {
             if length == 0 {
                 break;
             }
+            if left == one.size {
+                is_pointer = piece[..length].starts_with(POINTER);
+            }
             marks::more(&mut hash, &piece[..length]);
             left = left.saturating_sub(length as u64);
         }
-        Ok(marks::end(hash))
+        Ok(Marked {
+            mark: marks::end(hash),
+            is_pointer,
+        })
     }
 }
 

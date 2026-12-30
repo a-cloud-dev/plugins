@@ -76,7 +76,12 @@ fn ways(entry: i64, spare: i64, linked: i64, version: &Value) -> Vec<Way> {
         way(Method::Delete, "/code", json!({}), OWNER),
         way(Method::Put, "/code/key", json!({"key": "x"}), EDIT),
         way(Method::Post, "/code/fetch", json!({}), EDIT),
-        way(Method::Post, "/code/send", json!({"message": "x"}), EDIT),
+        way(
+            Method::Post,
+            "/code/send",
+            json!({"message": "x", "files": []}),
+            EDIT,
+        ),
         way(Method::Put, "/template", json!({"on": true}), OWNER),
         way(Method::Put, "", json!({"title": "Pier"}), EDIT),
         way(

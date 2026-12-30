@@ -11,13 +11,16 @@ const ICONS = { new: 'plus', changed: 'edit', gone: 'trash' } as const
 function Clashes({ code }: { code: Coding }) {
   const t = useT()
   const [chosen, setChosen] = useState<Record<string, Choice>>({})
-  const paths = code.open?.paths ?? []
-  const all = Object.fromEntries(paths.map((path) => [path, chosen[path] ?? ('both' as const)]))
+  const gone = code.open?.gone ?? []
+  const paths = [...(code.open?.paths ?? []), ...gone]
+  const usual = (path: string): Choice => chosen[path] ?? (gone.includes(path) ? 'ours' : 'both')
+  const all = Object.fromEntries(paths.map((path) => [path, usual(path)]))
+  const choices = (path: string) => (gone.includes(path) ? [{ value: 'ours', label: t('code.ours') }, { value: 'theirs', label: t('code.gone.too') }] : CHOICES.map((value) => ({ value, label: t(`code.${value}`) })))
   return (
     <Stack gap={3}>
       <Text>{t('code.clash')}</Text>
       {paths.slice(0, MOST_SHOWN).map((path) => (
-        <Select key={path} label={path} value={all[path] ?? 'both'} options={CHOICES.map((value) => ({ value, label: t(`code.${value}`) }))} onChange={(next) => setChosen((before) => ({ ...before, [path]: CHOICES.find((one) => one === next) ?? 'both' }))} />
+        <Select key={path} label={gone.includes(path) ? `${path} · ${t('code.gone.there')}` : path} value={usual(path)} options={choices(path)} onChange={(next) => setChosen((before) => ({ ...before, [path]: CHOICES.find((one) => one === next) ?? 'ours' }))} />
       ))}
       {paths.length > MOST_SHOWN ? <Text tone="muted">{t('code.rest').replace('{count}', String(paths.length - MOST_SHOWN))}</Text> : null}
       <Button variant="filled" disabled={code.doing !== null} onPress={() => void code.fetch(all)}>{t(code.doing === 'fetch' ? 'code.fetching' : 'code.go')}</Button>
@@ -25,16 +28,17 @@ function Clashes({ code }: { code: Coding }) {
   )
 }
 
-function Changes({ changed }: { changed: Change[] }) {
+function Changes({ changed, title }: { changed: Change[]; title: string }) {
   const t = useT()
+  const [isAll, setIsAll] = useState(false)
   return (
-    <Section title={t('code.changed')}>
-      <List label={t('code.changed')} empty={t('code.none')}>
-        {changed.slice(0, MOST_SHOWN).map(({ path, what }) => (
-          <ListItem key={path} title={path} leading={[{ kind: 'icon', icon: ICONS[what], label: t(`code.is.${what}`) }]} />
+    <Section title={title}>
+      <List label={title} empty={t('code.none')}>
+        {(isAll ? changed : changed.slice(0, MOST_SHOWN)).map(({ path, what }) => (
+          <ListItem key={path} title={path} meta={t(`code.is.${what}`)} leading={[{ kind: 'icon', icon: ICONS[what], label: t(`code.is.${what}`) }]} />
         ))}
       </List>
-      {changed.length > MOST_SHOWN ? <Text tone="muted">{t('code.more').replace('{count}', String(changed.length - MOST_SHOWN))}</Text> : null}
+      {changed.length > MOST_SHOWN && !isAll ? <Button variant="text" onPress={() => setIsAll(true)}>{t('code.all').replace('{count}', String(changed.length))}</Button> : null}
     </Section>
   )
 }
@@ -57,22 +61,23 @@ function Linked({ code, repository, isOwner }: { code: Coding; repository: Repos
   const t = useT()
   const [message, setMessage] = useState('')
   const isBusy = code.doing !== null
+  const inBranch = (text: 'code.goes' | 'code.send.to' | 'code.on') => t(text).replace('{branch}', repository.branch)
   const send = () => void code.send(message).then((isDone) => isDone && setMessage(''))
   return (
     <Stack gap={3}>
       <Row align="between">
         <Button variant="text" to={repository.page}>{repository.page.replace('https://', '')}</Button>
-        <Text tone="muted">{t('code.on').replace('{branch}', repository.branch)}</Text>
+        <Text tone="muted">{inBranch('code.on')}</Text>
       </Row>
       {repository.at ? <Row><Text tone="muted">{t('code.at')}</Text><DateText value={repository.at} show="relative" /></Row> : null}
       <Button variant={repository.isFetched ? 'outlined' : 'filled'} disabled={isBusy} onPress={() => void code.fetch()}>{t(code.doing === 'fetch' ? 'code.fetching' : 'code.fetch')}</Button>
-      {repository.isFetched ? <Changes changed={repository.changed} /> : <Text tone="muted">{t('code.first')}</Text>}
+      {repository.isFetched ? <Changes changed={repository.changed} title={repository.hasKey && repository.changed.length > 0 ? inBranch('code.goes') : t('code.changed')} /> : <Text tone="muted">{t('code.first')}</Text>}
       {repository.hasKey ? null : <Keying code={code} repository={repository} />}
       {repository.isFetched && repository.changed.length > 0 && repository.hasKey ? (
         <Form onSubmit={send}>
           <Stack gap={2}>
             <TextField label={t('code.message')} value={message} placeholder={t('code.message.like')} required maxLength={2000} onChange={setMessage} />
-            <Button type="submit" variant="filled" disabled={isBusy || message.trim() === ''}>{t(code.doing === 'send' ? 'code.sending' : 'code.send')}</Button>
+            <Button type="submit" variant="filled" disabled={isBusy || message.trim() === ''}>{code.doing === 'send' ? t('code.sending') : inBranch('code.send.to')}</Button>
           </Stack>
         </Form>
       ) : null}

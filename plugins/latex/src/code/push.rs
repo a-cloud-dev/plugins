@@ -1,10 +1,14 @@
+use std::collections::BTreeSet;
+
 use acloud::db;
 use acloud::prelude::*;
 
 use super::compare::{Base, Bases};
 use super::repository::{Change, Sent};
+use super::tree::{Fit, Tree};
 use super::{
     Changed, Local, Locals, PushInput, bases, changed, forget, linked, locals, reached, remember,
+    still,
 };
 use crate::access::Held;
 use crate::entries;
@@ -24,6 +28,7 @@ pub struct Pushed {
     pub more: bool,
     pub is_behind: bool,
     pub too_large: Vec<String>,
+    pub kept: Vec<String>,
 }
 
 struct Packed {
@@ -52,68 +57,131 @@ fn body(project: Id, local: &Local) -> Result<(Sent, Base)> {
     Ok((Sent::Text(text), base))
 }
 
-fn packed(project: Id, locals: &Locals, bases: &Bases, told: &mut Pushed) -> Result<Vec<Packed>> {
-    let mut found = Vec::new();
-    let (mut size, mut files) = (0, 0);
-    for Changed { path, .. } in changed(locals, bases) {
+struct Sending<'a> {
+    project: Id,
+    locals: &'a Locals,
+    bases: &'a Bases,
+    tree: &'a Tree,
+    told: Pushed,
+    packed: Vec<Packed>,
+    same: Vec<Packed>,
+    size: u64,
+    files: usize,
+}
+
+impl Sending<'_> {
+    fn add(&mut self, path: String) -> Result<()> {
         let mut sent = Sent::Gone;
         let mut base = None;
-        if let Some(local) = locals.get(&path) {
+        let mut taken = (0, 0);
+        if let Some(local) = self.locals.get(&path) {
             let weight = u64::try_from(local.item.size)?;
             if weight > MOST_FILE {
-                told.too_large.push(path);
-                continue;
+                self.told.too_large.push(path);
+                return Ok(());
             }
             let is_file = local.item.kind == "file";
-            let is_full = size > 0 && size + weight > MOST_AT_ONCE;
-            if is_full || (is_file && files == MOST_FILES) {
-                told.more = true;
-                continue;
+            let is_full = self.size > 0 && self.size + weight > MOST_AT_ONCE;
+            if is_full || (is_file && self.files == MOST_FILES) {
+                self.told.more = true;
+                return Ok(());
             }
-            size += weight;
-            files += usize::from(is_file);
-            let (body, kept) = body(project, local)?;
+            taken = (weight, usize::from(is_file));
+            let (body, kept) = body(self.project, local)?;
             sent = body;
             base = Some(kept);
         }
-        let before = bases.get(&path).map(|base| base.theirs.clone());
+        let before = self.bases.get(&path).map(|base| base.theirs.clone());
         let change = Change { path, before, sent };
-        found.push(Packed { change, base });
+        match self.tree.fit(&change) {
+            Fit::Kept => self.told.kept.push(change.path),
+            Fit::Same => self.same.push(Packed { change, base }),
+            Fit::Send => {
+                self.size += taken.0;
+                self.files += taken.1;
+                let change = self.tree.known(change);
+                self.packed.push(Packed { change, base });
+            }
+        }
+        Ok(())
     }
-    Ok(found)
 }
 
-pub fn push(held: &Held, input: &PushInput) -> Result<Pushed> {
-    let message: String = input.message.trim().chars().take(MOST_MESSAGE).collect();
+fn settle(project: Id, done: Vec<Packed>) -> Result<()> {
+    for Packed { change, base } in done {
+        match base {
+            Some(base) => remember(project, &change.path, base)?,
+            None => forget(project, &change.path)?,
+        }
+    }
+    Ok(())
+}
+
+fn message_of(typed: &str) -> Result<String> {
+    let message: String = typed.trim().chars().take(MOST_MESSAGE).collect();
     if message.is_empty() {
         return Err(refuse(
             "Say in a few words what has changed",
             "Sag in wenigen Worten, was sich geändert hat",
         ));
     }
+    Ok(message)
+}
+
+pub fn push(held: &Held, input: PushInput) -> Result<Pushed> {
+    let message = message_of(&input.message)?;
     let project = held.project.id;
     let (mirror, host) = linked(project)?;
     room::settled(held, input.anyway)?;
-    let mut told = Pushed::default();
-    let packed = packed(project, &locals(project)?, &bases(project)?, &mut told)?;
+    db::save()?;
+    if host.head(&mirror.branch)? != mirror.head {
+        return Ok(Pushed {
+            is_behind: true,
+            ..Pushed::default()
+        });
+    }
+    let tree = host.tree(&mirror.head)?;
+    let shown: BTreeSet<Changed> = input.files.into_iter().collect();
+    let (locals, bases) = (locals(project)?, bases(project)?);
+    let mut sending = Sending {
+        project,
+        locals: &locals,
+        bases: &bases,
+        tree: &tree,
+        told: Pushed::default(),
+        packed: Vec::new(),
+        same: Vec::new(),
+        size: 0,
+        files: 0,
+    };
+    for one in changed(&locals, &bases) {
+        if shown.contains(&one) {
+            sending.add(one.path)?;
+        }
+    }
+    let Sending {
+        mut told,
+        packed,
+        same,
+        ..
+    } = sending;
     db::save()?;
     if packed.is_empty() {
-        return Ok(told);
-    }
-    if host.head(&mirror.branch)? != mirror.head {
-        told.is_behind = true;
+        still(&mirror)?;
+        settle(project, same)?;
         return Ok(told);
     }
     told.sent = packed.len();
     let (changes, bases): (Vec<Change>, Vec<Option<Base>>) =
         packed.into_iter().map(|one| (one.change, one.base)).unzip();
-    let head = host.commit(&mirror.branch, &mirror.head, &message, &changes)?;
-    for (change, base) in changes.iter().zip(bases) {
-        match base {
-            Some(base) => remember(project, &change.path, base)?,
-            None => forget(project, &change.path)?,
-        }
-    }
+    let head = host.commit(&mirror.branch, (&mirror.head, &tree), &message, &changes)?;
+    still(&mirror)?;
+    let sent = changes.into_iter().zip(bases);
+    settle(
+        project,
+        sent.map(|(change, base)| Packed { change, base }).collect(),
+    )?;
+    settle(project, same)?;
     reached(project, &head)?;
     Ok(told)
 }

@@ -1,3 +1,4 @@
+import type { Json } from '@a-cloud/ui'
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import { countsIn, repositoryIn } from '../screens/coding.ts'
@@ -5,6 +6,8 @@ import '../index.tsx'
 
 const desk = { id: 7, title: 'Harbour', main: 'main.tex', role: 'owner', me: 'user:1', entries: [], remarks: [], saved: 0, left_out: 0, past: [], has_code: true }
 const linked = { page: 'https://github.com/harbour/thesis', server: 'github.com', branch: 'main', at: '2026-12-01T10:00:00Z', has_key: true, is_fetched: true, changed: [{ path: 'main.tex', what: 'changed' }] }
+
+const answers = (code: Json, turn: Json) => ({ path }: { path: string }) => (path === '/projects/7/code' ? { value: code } : /(send|fetch)$/.test(path) ? { value: turn } : {})
 
 test('an answer of the server is taken only in the known form', () => {
   expect(repositoryIn(null)).toBeNull()
@@ -42,8 +45,33 @@ test('a connected project shows what changed here', async () => {
   const page = await openPage({ view: 'Desk', data: desk, visit: ({ path }) => (path === '/projects/7/code' ? { value: linked } : {}) })
   await page.fileBar().press('code')
   expect(page.find('ListItem', 'main.tex')).toBeTruthy()
-  expect(page.find('Button', 'Send changes').props.disabled).toBe(true)
+  expect(page.find('Button', 'Send to main').props.disabled).toBe(true)
   await page.fire(page.find('TextField', 'What has changed?'), 'change', 'Second draft')
-  expect(page.find('Button', 'Send changes').props.disabled).toBe(false)
+  expect(page.find('Button', 'Send to main').props.disabled).toBe(false)
+  page.close()
+})
+
+test('what goes out is shown first, and only that is sent', async () => {
+  const changed = Array.from({ length: 60 }, (_, at) => ({ path: `t${at}.tex`, what: 'new' }))
+  const page = await openPage({ view: 'Desk', data: desk, visit: answers({ ...linked, changed }, { sent: 59, kept: ['t3.tex'] }) })
+  await page.fileBar().press('code')
+  expect(page.find('Section', 'Goes to the branch main')).toBeTruthy()
+  expect(page.all('ListItem')).toHaveLength(50)
+  await page.press(page.find('Button', 'Show all 60'))
+  expect(page.all('ListItem')).toHaveLength(60)
+  await page.fire(page.find('TextField', 'What has changed?'), 'change', 'Second draft')
+  await page.press(page.find('Button', 'Send to main'))
+  await page.fire(page.find('Surface'), 'message', { type: 'still', data: null })
+  await expect.poll(() => page.visits.find(({ path }) => path.endsWith('/send'))?.data).toMatchObject({ message: 'Second draft', files: changed })
+  page.close()
+})
+
+test('a file deleted there and changed here is asked about', async () => {
+  const page = await openPage({ view: 'Desk', data: desk, visit: answers(linked, { head: 'a', conflicts: ['b.tex'], gone_there: ['a.tex'] }) })
+  await page.fileBar().press('code')
+  await page.press(page.find('Button', 'Fetch changes'))
+  await page.fire(page.find('Surface'), 'message', { type: 'still', data: null })
+  await expect.poll(() => page.all('Select').map(({ props }) => props.value)).toEqual(['both', 'ours'])
+  expect(page.find('Select', 'a.tex · Deleted there, changed here').props.options).toHaveLength(2)
   page.close()
 })

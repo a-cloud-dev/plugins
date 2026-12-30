@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use acloud::ErrorKind;
 use acloud::blobs::{self, Blob};
+use acloud::db;
 use acloud::fetch::{self, Content, Reply, Request};
 use acloud::http::Method;
 use acloud::prelude::*;
@@ -186,7 +187,42 @@ impl Host {
         }
     }
 
-    fn sent(&self, request: Request) -> Result<Reply> {
+    pub fn trying<T>(&mut self, key: &str, ask: impl FnOnce(&Self) -> Result<T>) -> Result<T> {
+        let trial = format!("{}:new", self.key);
+        let kept = std::mem::replace(&mut self.key, trial);
+        let asked = self
+            .set_key(key)
+            .and_then(|()| db::save())
+            .and_then(|()| ask(self));
+        let dropped = self.drop_key();
+        self.key = kept;
+        dropped?;
+        if asked.is_ok() {
+            self.set_key(key)?;
+        }
+        db::save()?;
+        asked
+    }
+
+    fn unsent(&self, error: &Error, is_zip: bool) -> Error {
+        let server = self.server();
+        match (error.kind(), is_zip) {
+            (ErrorKind::Limit, true) => refuse(
+                "This repository is too large: at most 64 MB packed",
+                "Dieses Repository ist zu groß: höchstens 64 MB gepackt",
+            ),
+            (ErrorKind::Limit, false) => refuse(
+                &format!("{server} was asked too often, or its answer is too large"),
+                &format!("{server} wurde zu oft gefragt, oder die Antwort ist zu groß"),
+            ),
+            _ => refuse(
+                &format!("{server} does not answer. Try again later"),
+                &format!("{server} antwortet nicht. Versuch es später noch einmal"),
+            ),
+        }
+    }
+
+    fn sent(&self, request: Request, is_zip: bool) -> Result<Reply> {
         let request = request
             .header("user-agent", "acloud-latex")
             .timeout(PATIENCE);
@@ -195,19 +231,13 @@ impl Host {
             (true, Kind::Gitlab) => request.secret_header("private-token", &self.key),
             (true, _) => request.bearer(&self.key),
         };
-        request.send().map_err(|_| {
-            let server = self.server();
-            refuse(
-                &format!("{server} does not answer. Try again later"),
-                &format!("{server} antwortet nicht. Versuch es später noch einmal"),
-            )
-        })
+        request.send().map_err(|error| self.unsent(&error, is_zip))
     }
 
     pub fn found(&self, path: &str) -> Result<Option<Value>> {
         let request =
             fetch::get(format!("{}{path}", self.api)).header("accept", "application/json");
-        let reply = self.sent(request)?;
+        let reply = self.sent(request, false)?;
         if [404, 409].contains(&reply.status) {
             return Ok(None);
         }
@@ -218,12 +248,12 @@ impl Host {
         let request = fetch::request(method, format!("{}{path}", self.api))
             .header("accept", "application/json")
             .json(body)?;
-        let reply = self.sent(request)?;
+        let reply = self.sent(request, false)?;
         self.read(&reply)
     }
 
     pub fn zip(&self, path: &str) -> Result<Blob> {
-        let reply = self.sent(fetch::get(format!("{}{path}", self.api)))?;
+        let reply = self.sent(fetch::get(format!("{}{path}", self.api)), true)?;
         self.accepted(&reply)?;
         match reply.content {
             Content::Blob(blob) => Ok(blob),
@@ -311,6 +341,25 @@ mod tests {
             split("https://git.example:3000/a/b/c/-/tree/main"),
             Some(("git.example:3000".to_owned(), "a/b/c".to_owned()))
         );
+    }
+
+    #[test]
+    fn a_repository_that_is_too_large_is_called_so() {
+        let host = Host {
+            kind: Kind::Github,
+            page: "https://github.com/harbour/thesis".to_owned(),
+            api: String::new(),
+            place: Place::Known("api.github.com"),
+            key: String::new(),
+        };
+        let too_large = Error::new(ErrorKind::Limit, "the answer is too large");
+        let said = |is_zip| host.unsent(&too_large, is_zip).to_string();
+        assert!(
+            said(true).contains("too large: at most 64 MB"),
+            "{}",
+            said(true)
+        );
+        assert!(said(false).contains("too often"), "{}", said(false));
     }
 
     #[test]

@@ -6,6 +6,7 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 
 use super::hosts::{Host, Kind, absent, branch_name, branch_path};
+use super::tree::Tree;
 use crate::language::refuse;
 
 pub enum Sent {
@@ -67,12 +68,12 @@ impl Host {
     pub fn commit(
         &self,
         branch: &str,
-        head: &str,
+        (head, tree): (&str, &Tree),
         message: &str,
         changes: &[Change],
     ) -> Result<String> {
         let made = match self.kind {
-            Kind::Github => self.on_github(branch, head, message, changes)?,
+            Kind::Github => self.on_github(branch, (head, tree), message, changes)?,
             Kind::Gitlab => self.on_gitlab(branch, head, message, changes)?,
             Kind::Gitea => self.on_gitea(branch, message, changes)?,
         };
@@ -85,15 +86,13 @@ impl Host {
     fn on_github(
         &self,
         branch: &str,
-        head: &str,
+        (head, tree): (&str, &Tree),
         message: &str,
         changes: &[Change],
     ) -> Result<String> {
-        let before = self.found(&format!("/git/commits/{head}"))?;
-        let before = text(&before.unwrap_or_default(), "/tree/sha");
-        let mut tree = Vec::new();
+        let mut files = Vec::new();
         for Change { path, sent, .. } in changes {
-            let mut one = json!({"path": path, "mode": "100644", "type": "blob"});
+            let mut one = json!({"path": path, "mode": tree.mode(path), "type": "blob"});
             match sent {
                 Sent::Text(text) => one["content"] = json!(text),
                 Sent::Gone => one["sha"] = Value::Null,
@@ -103,9 +102,9 @@ impl Host {
                     one["sha"] = json!(text(&made, "/sha"));
                 }
             }
-            tree.push(one);
+            files.push(one);
         }
-        let body = json!({"base_tree": before, "tree": tree});
+        let body = json!({"base_tree": tree.mark, "tree": files});
         let tree = self.told(Method::Post, "/git/trees", &body)?;
         let body = json!({"message": message, "tree": tree["sha"], "parents": [head]});
         let made = text(&self.told(Method::Post, "/git/commits", &body)?, "/sha");

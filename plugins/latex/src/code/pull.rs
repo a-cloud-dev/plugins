@@ -1,17 +1,19 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use acloud::db;
 use acloud::prelude::*;
 
-use super::compare::{Base, Bases, Doing, doing, together};
-use super::{Local, Locals, PullInput, bases, forget, linked, locals, reached, remember};
+use super::compare::Base;
+use super::plan::{Known, Step, text_of};
+use super::tree::Tree;
+use super::{Locals, PullInput, bases, forget, linked, locals, reached, remember, still};
 use crate::access::{Held, Role, current};
-use crate::entries::{self, Holds, MOST_TEXT, room_left};
+use crate::entries::{self, Holds, room_left};
 use crate::history::{self, digest};
 use crate::incoming::{self, Opened};
 use crate::long;
-use crate::tables::Project;
-use crate::{anchors, marks, paths, people, room, taking};
+use crate::tables::{Mirror, Project};
+use crate::{anchors, paths, people, room, taking};
 
 pub type Choices = BTreeMap<String, Choice>;
 
@@ -33,23 +35,13 @@ pub struct Pulled {
     pub gone: usize,
     pub left_out: usize,
     pub conflicts: Vec<String>,
+    pub gone_there: Vec<String>,
 }
 
-enum Step {
-    New(usize),
-    Instead(usize),
-    Merged(usize, String),
-    Same,
-    Ours(usize),
-    Beside(usize),
-    Delete,
-    Forget,
-}
-
-struct Plan {
-    steps: Vec<(String, Step)>,
-    marks: BTreeMap<String, String>,
-    told: Pulled,
+pub struct News<'a> {
+    pub zip: &'a Opened,
+    pub tree: Option<Tree>,
+    pub head: &'a str,
 }
 
 fn is_head(head: &str) -> bool {
@@ -75,118 +67,20 @@ pub fn pull(held: &Held, input: &PullInput) -> Result<Pulled> {
     }
     let packed = host.files(&head)?;
     let used = packed.id.clone();
-    let done = apply(held, &incoming::open(packed)?, &head, choices, input.anyway)?;
+    let zip = incoming::open(packed)?;
+    let there: BTreeSet<&str> = zip.paths().map(|(_, path)| path).collect();
+    let is_less = bases(held.project.id)?
+        .keys()
+        .any(|path| !there.contains(path.as_str()));
+    db::save()?;
+    let news = News {
+        zip: &zip,
+        tree: is_less.then(|| host.tree(&head)).transpose()?,
+        head: &head,
+    };
+    let done = apply(held, &mirror, &news, choices, input.anyway)?;
     acloud::blobs::release(&used)?;
     Ok(done)
-}
-
-fn is_blocked(path: &str, locals: &Locals) -> bool {
-    let is_other = |local: &Local| !["text", "file"].contains(&local.item.kind.as_str());
-    locals.get(path).is_some_and(is_other)
-        || paths::folders(path).iter().any(|folder| {
-            locals
-                .get(folder)
-                .is_some_and(|local| local.item.kind != "folder")
-        })
-}
-
-fn text_of(zip: &Opened, at: usize) -> Result<Option<String>> {
-    let mut room = i64::try_from(MOST_TEXT)?;
-    if !zip.may_be_text(at) {
-        return Ok(None);
-    }
-    match zip.holds(at, &mut room)? {
-        Holds::Text(text) => Ok(Some(text)),
-        Holds::File(blob) => acloud::blobs::release(&blob.id).map(|()| None),
-        _ => Ok(None),
-    }
-}
-
-fn both(
-    project: Id,
-    zip: &Opened,
-    (at, mark): (usize, &str),
-    local: &Local,
-    base: Option<&Base>,
-) -> Result<Option<Step>> {
-    if local.item.kind == "file" {
-        let blob = entries::blob_of(&local.item)?.ok_or_else(Error::not_found)?;
-        return Ok((marks::of_blob(&blob)? == mark).then_some(Step::Same));
-    }
-    let Some(theirs) = text_of(zip, at)? else {
-        return Ok(None);
-    };
-    let ours = local.item.body()?;
-    if ours == theirs {
-        return Ok(Some(Step::Same));
-    }
-    let Some(before) = base.and_then(|base| base.content) else {
-        return Ok(None);
-    };
-    let before = history::body(project, before)?;
-    let merged = together(&before, &ours, &theirs).filter(|text| text.len() <= MOST_TEXT);
-    Ok(merged.map(|text| Step::Merged(at, text)))
-}
-
-fn planned(
-    project: Id,
-    zip: &Opened,
-    locals: &Locals,
-    bases: &Bases,
-    choices: &Choices,
-) -> Result<Plan> {
-    let mut plan = Plan {
-        steps: Vec::new(),
-        marks: BTreeMap::new(),
-        told: Pulled {
-            left_out: zip.left_out,
-            ..Pulled::default()
-        },
-    };
-    for (at, path) in zip.paths() {
-        plan.marks.insert(path.to_owned(), zip.mark(at)?);
-    }
-    for (at, path) in zip.paths() {
-        let mark = plan.marks.get(path).map(String::as_str).unwrap_or_default();
-        let (local, base) = (locals.get(path), bases.get(path));
-        if is_blocked(path, locals) {
-            plan.told.left_out += 1;
-            continue;
-        }
-        let step = match (
-            doing(local.map(|one| one.mark.as_str()), base, Some(mark)),
-            local,
-        ) {
-            (Doing::Take, None) => Step::New(at),
-            (Doing::Take, Some(_)) => Step::Instead(at),
-            (Doing::Both, Some(local)) => match both(project, zip, (at, mark), local, base)? {
-                Some(step) => step,
-                None => match choices.get(path) {
-                    Some(Choice::Ours) => Step::Ours(at),
-                    Some(Choice::Theirs) => Step::Instead(at),
-                    Some(Choice::Both) => Step::Beside(at),
-                    None => {
-                        plan.told.conflicts.push(path.to_owned());
-                        continue;
-                    }
-                },
-            },
-            _ => continue,
-        };
-        plan.steps.push((path.to_owned(), step));
-    }
-    for (path, base) in bases {
-        if plan.marks.contains_key(path) {
-            continue;
-        }
-        let local = locals.get(path).map(|one| one.mark.as_str());
-        let step = match doing(local, Some(base), None) {
-            Doing::Delete => Step::Delete,
-            _ => Step::Forget,
-        };
-        plan.steps.push((path.clone(), step));
-    }
-    Ok(plan)
 }
 
 struct Work<'a> {
@@ -217,6 +111,12 @@ impl Work<'_> {
         remember(self.project.id, path, base)
     }
 
+    fn free(&mut self, path: &str) {
+        let local = self.locals.get(path);
+        let text = local.filter(|local| local.item.kind == "text");
+        self.room += text.map_or(0, |local| local.item.size);
+    }
+
     fn write(&self, id: Id, text: &str) -> Result<()> {
         anchors::follow(id, &long::read(long::Place::Entry, id)?, text)?;
         long::write(id, text)
@@ -244,12 +144,15 @@ impl Work<'_> {
                 self.told.taken += 1;
             }
             Step::Instead(at) => {
+                self.free(&path);
                 let holds = self.zip.holds(at, &mut self.room)?;
                 self.base(&path, Some(&holds))?;
                 self.instead(&path, holds)?;
                 self.told.taken += 1;
             }
             Step::Merged(at, text) => {
+                self.free(&path);
+                self.room -= i64::try_from(text.len())?;
                 self.kept(&path, at)?;
                 self.instead(&path, Holds::Text(text))?;
                 self.told.merged += 1;
@@ -269,6 +172,7 @@ impl Work<'_> {
                 self.told.taken += 1;
             }
             Step::Delete => {
+                self.free(&path);
                 let local = self.locals.remove(&path).ok_or_else(Error::not_found)?;
                 entries::take_out(&local.item)?;
                 forget(self.project.id, &path)?;
@@ -315,25 +219,32 @@ fn with_main(project: &Project) -> Result<()> {
 
 pub fn apply(
     held: &Held,
-    zip: &Opened,
-    head: &str,
+    mirror: &Mirror,
+    news: &News,
     choices: &Choices,
     anyway: bool,
 ) -> Result<Pulled> {
     room::settled(held, anyway)?;
     let project = current(held.project.id, Role::Edit)?.project;
-    history::hold(project.id)?;
+    still(mirror)?;
     let locals = locals(project.id)?;
-    let plan = planned(project.id, zip, &locals, &bases(project.id)?, choices)?;
+    let known = Known {
+        project: project.id,
+        news,
+        locals: &locals,
+        bases: &bases(project.id)?,
+        choices,
+    };
+    let plan = known.plan()?;
     let mut told = plan.told;
-    head.clone_into(&mut told.head);
-    if !told.conflicts.is_empty() {
+    news.head.clone_into(&mut told.head);
+    if !told.conflicts.is_empty() || !told.gone_there.is_empty() {
         return Ok(told);
     }
     history::keep(&project, history::BEFORE)?;
     let mut work = Work {
         project: &project,
-        zip,
+        zip: news.zip,
         locals,
         marks: plan.marks,
         room: room_left(project.id)?,
@@ -350,6 +261,6 @@ pub fn apply(
         people::wrote(project.id)?;
         room::start_again(project.id)?;
     }
-    reached(project.id, head)?;
+    reached(project.id, news.head)?;
     Ok(told)
 }

@@ -1,3 +1,5 @@
+pub mod coded;
+
 use std::io::{Cursor, Write};
 use std::path::Path;
 use std::{fs, thread};

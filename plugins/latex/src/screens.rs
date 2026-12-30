@@ -86,7 +86,7 @@ mod handlers {
 
     #[post("/projects/{id}/code/send")]
     fn code_send(id: Id, input: Json<PushInput>) -> Result<Answer> {
-        data(&code::push(&current(id, Role::Edit)?, &input)?)
+        data(&code::push(&current(id, Role::Edit)?, input.0)?)
     }
 
     #[post("/projects/from-files")]

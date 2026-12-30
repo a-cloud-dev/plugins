@@ -1,111 +1,10 @@
-use acloud::fetch::{Body, HeaderValue};
-use acloud::host::SettingValue;
+use acloud::fetch::HeaderValue;
 use acloud::http::Method;
 use acloud::pages::Answer;
-use acloud::serde_json::{Value, from_slice, json};
+use acloud::serde_json::{Value, json};
 
+use crate::kit::coded::{API, Code, FIRST, MAIN, PAGE, SECOND, blob, on};
 use crate::kit::{Desk, zipped};
-
-const API: &str = "https://api.github.com/repos/harbour/thesis";
-const PAGE: &str = "https://github.com/harbour/thesis";
-const FIRST: &str = "1111111111111111111111111111111111111111";
-const SECOND: &str = "2222222222222222222222222222222222222222";
-const MAIN: &str =
-    "\\documentclass{article}\n\\begin{document}\none\ntwo\nthree\nfour\n\\end{document}\n";
-
-struct Code {
-    desk: Desk,
-    project: i64,
-}
-
-fn on() -> Desk {
-    let mut desk = Desk::undeclared();
-    desk.app
-        .set_setting("code_hosts", SettingValue::Boolean(true));
-    desk
-}
-
-fn far(desk: &mut Desk, head: &str, files: &[(&str, &[u8])]) {
-    let within: Vec<(String, &[u8])> = files
-        .iter()
-        .map(|(path, bytes)| (format!("harbour-thesis-1/{path}"), *bytes))
-        .collect();
-    let within: Vec<(&str, &[u8])> = within
-        .iter()
-        .map(|(path, bytes)| (path.as_str(), *bytes))
-        .collect();
-    let mut held = desk.app.stand_ins();
-    held.answer(API, 200, r#"{"default_branch":"main"}"#);
-    let head = json!({"object": {"sha": head}}).to_string();
-    held.answer(&format!("{API}/git/ref/heads/main"), 200, head);
-    held.answer(&format!("{API}/zipball/"), 200, zipped(&within));
-}
-
-impl Code {
-    fn start(files: &[(&str, &[u8])]) -> Self {
-        let mut desk = on();
-        far(&mut desk, FIRST, files);
-        let answer = desk.post("/projects/code", json!({"page": PAGE, "key": "abc"}));
-        let project = Desk::made(&answer);
-        Self { desk, project }
-    }
-
-    fn path(&self, rest: &str) -> String {
-        format!("/projects/{}/code{rest}", self.project)
-    }
-
-    #[track_caller]
-    fn fetched(&mut self, input: Value) -> Value {
-        let path = self.path("/fetch");
-        Desk::answered(&self.desk.post(&path, input))
-    }
-
-    #[track_caller]
-    fn text(&mut self, path: &str) -> String {
-        let id = self.desk.entry(self.project, path);
-        self.desk.state(self.project)["files"][id.to_string()]
-            .as_str()
-            .expect("a text")
-            .to_owned()
-    }
-
-    fn typed(&mut self, path: &str, text: &str) {
-        let id = self.desk.entry(self.project, path);
-        self.desk
-            .typed(self.project, "1", json!({id.to_string(): text}));
-    }
-
-    fn changed(&mut self) -> Value {
-        let path = self.path("");
-        self.desk.data(&path)["changed"].clone()
-    }
-
-    fn sent(&mut self) -> Vec<(Method, String, Value)> {
-        let held = self.desk.app.stand_ins();
-        let body = |body: &Body| match body {
-            Body::Bytes(bytes) => from_slice(bytes).unwrap_or_default(),
-            _ => Value::Null,
-        };
-        let told = held.requests.iter();
-        let told = told.filter(|one| one.method != Method::Get);
-        told.map(|one| (one.method, one.url.clone(), body(&one.body)))
-            .collect()
-    }
-
-    fn takes(&mut self, head: &str) {
-        let mut held = self.desk.app.stand_ins();
-        held.answer(
-            &format!("{API}/git/commits/"),
-            200,
-            r#"{"tree":{"sha":"t0"}}"#,
-        );
-        held.answer(&format!("{API}/git/blobs"), 201, r#"{"sha":"b1"}"#);
-        held.answer(&format!("{API}/git/trees"), 201, r#"{"sha":"t1"}"#);
-        let made = json!({"sha": head, "tree": {"sha": "t0"}}).to_string();
-        held.answer(&format!("{API}/git/commits"), 201, made);
-        held.answer(&format!("{API}/git/refs/heads/main"), 200, "{}");
-    }
-}
 
 #[test]
 fn a_repository_becomes_a_project_that_is_in_step() {
@@ -158,8 +57,7 @@ fn what_changed_there_comes_and_what_changed_here_stays() {
     code.typed("b.tex", "mine");
     code.typed("main.tex", &MAIN.replace("one", "ONE"));
     let theirs = MAIN.replace("four", "FOUR");
-    far(
-        &mut code.desk,
+    code.far(
         SECOND,
         &[
             ("main.tex", theirs.as_bytes()),
@@ -193,7 +91,7 @@ fn two_versions_of_one_place_wait_for_a_choice() {
     ] {
         let mut code = Code::start(&[("main.tex", MAIN.as_bytes())]);
         code.typed("main.tex", "mine");
-        far(&mut code.desk, SECOND, &[("main.tex", b"theirs")]);
+        code.far(SECOND, &[("main.tex", b"theirs")]);
         let told = code.fetched(json!({}));
         assert_eq!(told["conflicts"], json!(["main.tex"]));
         assert_eq!(code.text("main.tex"), "mine");
@@ -209,7 +107,7 @@ fn two_versions_of_one_place_wait_for_a_choice() {
 #[test]
 fn what_was_fetched_can_be_taken_back() {
     let mut code = Code::start(&[("main.tex", MAIN.as_bytes())]);
-    far(&mut code.desk, SECOND, &[("main.tex", b"theirs")]);
+    code.far(SECOND, &[("main.tex", b"theirs")]);
     code.fetched(json!({}));
     let path = format!("/projects/{}", code.project);
     let past = code.desk.data(&format!("{path}/versions"));
@@ -226,18 +124,10 @@ fn what_was_fetched_can_be_taken_back() {
 fn changes_are_sent_as_one_commit_on_what_was_fetched() {
     let mut code = Code::start(&[("main.tex", MAIN.as_bytes()), ("gone.tex", b"gone")]);
     code.typed("main.tex", "new");
-    let gone = code.desk.entry(code.project, "gone.tex");
-    let path = format!("/projects/{}/entries/{gone}", code.project);
-    assert_eq!(code.desk.delete(&path), Answer::Done);
-    let files = format!("/projects/{}/files", code.project);
-    let sent = code
-        .desk
-        .send(&files, json!({"folder": ""}), "a.pdf", b"%PDF");
-    assert!(matches!(sent, Answer::Data(_)), "{sent:?}");
+    code.delete("gone.tex");
+    code.put("", "a.pdf", b"%PDF");
     code.takes(SECOND);
-    let path = code.path("/send");
-    let told = code.desk.post(&path, json!({"message": " Second draft "}));
-    let told = Desk::answered(&told);
+    let told = Desk::answered(&code.send(" Second draft "));
     assert_eq!((&told["sent"], &told["more"]), (&json!(3), &json!(false)));
     let sent = code.sent();
     let tree = sent.iter().find(|one| one.1.ends_with("/git/trees"));
@@ -264,12 +154,10 @@ fn changes_are_sent_as_one_commit_on_what_was_fetched() {
 fn nothing_is_sent_over_what_somebody_else_sent() {
     let mut code = Code::start(&[("main.tex", MAIN.as_bytes())]);
     code.typed("main.tex", "mine");
-    far(&mut code.desk, SECOND, &[("main.tex", b"theirs")]);
-    let path = code.path("/send");
-    let told = code.desk.post(&path, json!({"message": "Mine"}));
-    assert_eq!(Desk::answered(&told)["is_behind"], true);
+    code.far(SECOND, &[("main.tex", b"theirs")]);
+    assert_eq!(Desk::answered(&code.send("Mine"))["is_behind"], true);
     assert!(code.sent().is_empty());
-    let unnamed = code.desk.post(&path, json!({"message": " "}));
+    let unnamed = code.send(" ");
     assert!(matches!(unnamed, Answer::Invalid(_)), "{unnamed:?}");
 }
 
@@ -332,6 +220,11 @@ fn own(kind: Value, api: &str) -> (Desk, Answer) {
         head.clone(),
     );
     held.answer(&format!("{api}/branches/main"), 200, head);
+    let file = blob("main.tex", MAIN.as_bytes());
+    let id = json!([{"path": "main.tex", "type": "blob", "mode": "100644", "id": file["sha"]}]);
+    held.answer(&format!("{api}/repository/tree?"), 200, id.to_string());
+    let tree = json!({"tree": [file], "truncated": false}).to_string();
+    held.answer(&format!("{api}/git/trees/{FIRST}?"), 200, tree);
     let files = zipped(&[("a/main.tex", MAIN.as_bytes())]);
     held.answer(&format!("{api}/repository/archive.zip"), 200, files.clone());
     held.answer(&format!("{api}/archive/"), 200, files);
@@ -361,16 +254,14 @@ fn an_own_gitlab_and_an_own_gitea_work_the_same_way() {
     ] {
         let (desk, answer) = own(kind, api);
         let project = Desk::made(&answer);
-        let mut code = Code { desk, project };
+        let mut code = Code::of(desk, project);
         code.typed("main.tex", "new");
         let to = format!("{api}{commits}");
         code.desk
             .app
             .stand_ins()
             .answer(&to, 201, reply.to_string());
-        let path = code.path("/send");
-        let told = code.desk.post(&path, json!({"message": "Second"}));
-        assert_eq!(Desk::answered(&told)["sent"], 1);
+        assert_eq!(Desk::answered(&code.send("Second"))["sent"], 1);
         let sent = code.sent();
         assert_eq!(sent.len(), 1);
         assert_eq!(sent[0].1, to);

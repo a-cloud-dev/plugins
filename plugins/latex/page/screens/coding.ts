@@ -5,7 +5,7 @@ export type Change = { path: string; what: 'new' | 'changed' | 'gone' }
 export type Choice = 'ours' | 'theirs' | 'both'
 export type Repository = { page: string; server: string; branch: string; at: string | null; hasKey: boolean; isFetched: boolean; changed: Change[] }
 export type Far = { page: string; branch: string; key: string }
-type Counts = { head: string; taken: number; merged: number; gone: number; left: number; conflicts: string[]; sent: number; hasMore: boolean; isBehind: boolean; tooLarge: string[] }
+type Counts = { head: string; taken: number; merged: number; gone: number; left: number; conflicts: string[]; goneThere: string[]; sent: number; hasMore: boolean; isBehind: boolean; tooLarge: string[]; kept: string[] }
 type Answer = { errors: Record<string, string>; data?: unknown }
 
 const MOST_TURNS = 6
@@ -27,7 +27,7 @@ export function repositoryIn(data: unknown): Repository | null {
 
 export function countsIn(data: unknown): Counts {
   const given = fields(data)
-  return { head: words(given.head), taken: count(given.taken), merged: count(given.merged), gone: count(given.gone), left: count(given.left_out), conflicts: list(given.conflicts).map(words), sent: count(given.sent), hasMore: given.more === true, isBehind: given.is_behind === true, tooLarge: list(given.too_large).map(words) }
+  return { head: words(given.head), taken: count(given.taken), merged: count(given.merged), gone: count(given.gone), left: count(given.left_out), conflicts: list(given.conflicts).map(words), goneThere: list(given.gone_there).map(words), sent: count(given.sent), hasMore: given.more === true, isBehind: given.is_behind === true, tooLarge: list(given.too_large).map(words), kept: list(given.kept).map(words) }
 }
 
 export function useCode(id: string, surface: ReturnType<typeof useSurface>) {
@@ -37,7 +37,7 @@ export function useCode(id: string, surface: ReturnType<typeof useSurface>) {
   const [doing, setDoing] = useState<'fetch' | 'send' | 'link' | null>(null)
   const [wrong, setWrong] = useState('')
   const [done, setDone] = useState('')
-  const [open, setOpen] = useState<{ head: string; paths: string[] } | null>(null)
+  const [open, setOpen] = useState<{ head: string; paths: string[]; gone: string[] } | null>(null)
   const still = useRef<() => void>(() => undefined)
   const at = `/projects/${id}/code` as const
   const filled = (text: 'code.taken' | 'code.merged' | 'code.gone' | 'code.left' | 'code.sent', number: number) => (number > 0 ? [t(text).replace('{count}', String(number))] : [])
@@ -73,9 +73,10 @@ export function useCode(id: string, surface: ReturnType<typeof useSurface>) {
     const answer = await quietly((anyway) => call('post', post(`${at}/fetch`), { choices, anyway, ...(open ? { head: open.head } : {}) }))
     if (!failed(answer)) {
       const told = countsIn(answer.data)
-      setOpen(told.conflicts.length > 0 ? { head: told.head, paths: told.conflicts } : null)
+      const isOpen = told.conflicts.length + told.goneThere.length > 0
+      setOpen(isOpen ? { head: told.head, paths: told.conflicts, gone: told.goneThere } : null)
       const parts = [...filled('code.taken', told.taken), ...filled('code.merged', told.merged), ...filled('code.gone', told.gone), ...filled('code.left', told.left)]
-      if (told.conflicts.length === 0) setDone(parts.length > 0 ? parts.join(' ') : t('code.same'))
+      if (!isOpen) setDone(parts.length > 0 ? parts.join(' ') : t('code.same'))
       await load()
     }
     setDoing(null)
@@ -84,15 +85,19 @@ export function useCode(id: string, surface: ReturnType<typeof useSurface>) {
     begin('send')
     let total = 0
     let turn = countsIn(null)
+    const files = repository?.changed ?? []
+    const [large, kept] = [new Set<string>(), new Set<string>()]
     do {
-      const answer = await quietly((anyway) => call('post', post(`${at}/send`), { message, anyway }))
+      const answer = await quietly((anyway) => call('post', post(`${at}/send`), { message, files, anyway }))
       if (failed(answer)) break
       turn = countsIn(answer.data)
       total += turn.sent
+      turn.tooLarge.forEach((path) => large.add(path))
+      turn.kept.forEach((path) => kept.add(path))
       if (turn.isBehind) setWrong(t('code.behind'))
     } while (turn.hasMore && turn.sent > 0)
-    const large = turn.tooLarge.length > 0 ? [t('code.large').replace('{names}', turn.tooLarge.slice(0, 5).join(', '))] : []
-    setDone([...filled('code.sent', total), ...large].join(' '))
+    const named = (text: 'code.large' | 'code.kept', paths: Set<string>) => (paths.size > 0 ? [t(text).replace('{names}', [...paths].slice(0, 5).join(', '))] : [])
+    setDone([...filled('code.sent', total), ...named('code.large', large), ...named('code.kept', kept)].join(' '))
     await load()
     setDoing(null)
     return total > 0

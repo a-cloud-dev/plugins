@@ -3,6 +3,7 @@
 mod code;
 mod doi;
 mod elsewhere;
+mod guarded;
 mod kit;
 mod large;
 mod leaving;

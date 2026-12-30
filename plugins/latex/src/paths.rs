@@ -105,9 +105,13 @@ pub fn may_be_text(path: &str) -> bool {
     TEXTS.contains(&ending.as_str()) || !name(path).contains('.')
 }
 
+fn is_dotted(part: &str) -> bool {
+    part.starts_with('.') && ![".", ".."].contains(&part)
+}
+
 pub fn is_leaving(path: &str) -> bool {
     let name = name(path);
-    let is_hidden = name.starts_with('.') || path.starts_with("__MACOSX/");
+    let is_hidden = path.split('/').any(is_dotted) || path.starts_with("__MACOSX/");
     let is_made = LEAVINGS.contains(&ending(path).as_str()) || name.ends_with(".synctex.gz");
     is_hidden || is_made || name == "Thumbs.db"
 }
@@ -155,6 +159,9 @@ mod tests {
         assert!(is_leaving("main.aux"));
         assert!(is_leaving("out/main.synctex.gz"));
         assert!(is_leaving("__MACOSX/main.tex"));
+        assert!(is_leaving(".github/workflows/build.yml"));
+        assert!(is_leaving("a/.b/main.tex"));
+        assert!(!is_leaving("../main.tex"));
         assert!(!is_leaving("main.bbl"));
         assert!(!is_leaving("figures/log.png"));
     }
