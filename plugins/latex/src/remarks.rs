@@ -112,6 +112,15 @@ pub fn park(project: Id, path: &str) -> Result<()> {
     Ok(())
 }
 
+pub fn parked(project: Id) -> Result<Vec<String>> {
+    let paths: Vec<(Option<String>,)> = statement(
+        "SELECT DISTINCT gone_from FROM remark WHERE project = $1 AND gone_from IS NOT NULL",
+    )
+    .bind(project)
+    .rows()?;
+    Ok(paths.into_iter().filter_map(|(path,)| path).collect())
+}
+
 pub fn bring_back(entry: &Item) -> Result<()> {
     statement(
         "UPDATE remark SET entry = $1, gone_from = NULL WHERE project = $2 AND gone_from = $3",

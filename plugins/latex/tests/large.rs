@@ -1,7 +1,7 @@
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
-use crate::kit::Desk;
+use crate::kit::{Desk, zipped};
 
 fn large(desk: &mut Desk) -> (i64, String, String) {
     let project = desk.project("blank");
@@ -102,6 +102,31 @@ fn as_many_files_as_a_project_may_have_go_through_a_version() {
     assert_eq!(text(&mut desk, project, &name(9)), name(9));
     let copy = desk.post(&format!("{path}/copy"), json!({"title": "Copy"}));
     assert!(Desk::made(&copy) > project);
+    let clear = move || {
+        acloud::db::statement("DELETE FROM entry WHERE project = $1 AND path <> 'main.tex'")
+            .bind(acloud::prelude::Id::from(project))
+            .execute()
+    };
+    desk.app.run(clear).expect("all are gone");
+    let all = json!({"version": version});
+    assert_eq!(desk.post(&format!("{path}/restore"), all), Answer::Done);
+    assert_eq!(desk.paths(project).len(), 2000);
+    assert_eq!(text(&mut desk, project, &name(9)), name(9));
     let more = desk.post(&format!("{path}/entries"), json!({"path": "more.tex"}));
     assert!(matches!(more, Answer::Invalid(_)), "{more:?}");
+}
+
+#[test]
+fn a_zip_with_six_megabytes_of_texts_comes_in_whole() {
+    let mut desk = Desk::start();
+    let words = "Häfen und Schiffe.\n".repeat(10_000);
+    let names: Vec<String> = (0..30).map(|number| format!("part{number}.tex")).collect();
+    let files: Vec<(&str, &[u8])> = names
+        .iter()
+        .map(|name| (name.as_str(), words.as_bytes()))
+        .collect();
+    let zip = zipped(&files);
+    let made = Desk::made(&desk.send("/projects/zip", json!({}), "large.zip", &zip));
+    assert_eq!(desk.paths(made).len(), 30);
+    assert!(text(&mut desk, made, "part29.tex") == words);
 }

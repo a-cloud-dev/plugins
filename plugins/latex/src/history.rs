@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use std::time::Duration;
 
@@ -319,14 +319,19 @@ pub fn restore(project: &Project, version: Id, path: Option<&str>) -> Result<()>
                 entries::take_out(&entry)?;
             }
         }
+        let mut gone = Vec::new();
         let now = get(project.id, before)?.kept.0;
         let now: BTreeMap<&str, &Kept> = now.iter().map(|one| (one.path.as_str(), one)).collect();
         for kept in &version.kept.0 {
             if now.get(kept.path.as_str()) == Some(&kept) {
                 continue;
             }
-            put_back(project, kept, there.remove(&kept.path))?;
+            match there.remove(&kept.path) {
+                Some(entry) => put_back(project, kept, Some(entry))?,
+                None => gone.push((kept.path.clone(), holding(project.id, kept)?)),
+            }
         }
+        all_anew(project, gone)?;
         statement("UPDATE project SET main = $2, program = $3 WHERE id = $1")
             .bind(project.id)
             .bind(version.main.clone())
@@ -339,13 +344,30 @@ pub fn restore(project: &Project, version: Id, path: Option<&str>) -> Result<()>
 
 fn anew(project: &Project, kept: &Kept, holds: Holds) -> Result<()> {
     let entry = entries::add(project, &kept.path, holds)?;
-    remarks::bring_back(&entry)?;
+    with_remarks(project, &entry)
+}
+
+fn all_anew(project: &Project, gone: Vec<(String, Holds)>) -> Result<()> {
+    let paths: BTreeSet<String> = gone.iter().map(|(path, _)| path.clone()).collect();
+    entries::put_all(project.id, gone)?;
+    for path in remarks::parked(project.id)? {
+        if paths.contains(&path)
+            && let Some(entry) = entries::at(project.id, &path)?
+        {
+            with_remarks(project, &entry)?;
+        }
+    }
+    Ok(())
+}
+
+fn with_remarks(project: &Project, entry: &Item) -> Result<()> {
+    remarks::bring_back(entry)?;
     let last: Option<(Option<Id>,)> = statement(
         "SELECT (one ->> 'content')::bigint FROM version, jsonb_array_elements(kept) AS one
          WHERE project = $1 AND one ->> 'path' = $2 ORDER BY number DESC LIMIT 1",
     )
     .bind(project.id)
-    .bind(kept.path.clone())
+    .bind(entry.path.clone())
     .one()?;
     match last {
         Some((Some(last),)) if entry.kind == "text" => {

@@ -9,6 +9,8 @@ use crate::long::{self, Place};
 use crate::tables::{Entry, Kept, NewEntry, Project};
 use crate::{history, links, paths, remarks, tidying};
 
+const MOST_ROWS: usize = 200;
+const MOST_WRITTEN: usize = 400_000;
 pub const MOST_ENTRIES: usize = 2000;
 pub const MOST_TEXT_FILES: usize = 800;
 const MOST_NAMES: usize = 200_000;
@@ -160,7 +162,7 @@ pub fn new(project: Id, path: String, holds: Holds) -> Result<NewEntry> {
 }
 
 pub fn put_all(project: Id, wanted: Vec<(String, Holds)>) -> Result<()> {
-    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut seen: BTreeSet<String> = of(project)?.into_iter().map(|item| item.path).collect();
     let mut rows = Vec::new();
     let mut long = Vec::new();
     for (path, holds) in wanted {
@@ -182,14 +184,23 @@ pub fn put_all(project: Id, wanted: Vec<(String, Holds)>) -> Result<()> {
     let texts = rows.iter().filter(|row| row.kind == "text").count();
     may_hold(rows.len(), texts, names)?;
     while !rows.is_empty() {
-        let rest = rows.split_off(rows.len().min(200));
+        let rest = rows.split_off(at_once(&rows));
         Entry::insert_all(std::mem::replace(&mut rows, rest))?;
     }
     for (path, rest) in long {
         let item = at(project, &path)?.ok_or_else(Error::not_found)?;
         long::append(Place::Entry, item.id, &rest)?;
     }
-    Ok(())
+    still_fits(project)
+}
+
+fn at_once(rows: &[NewEntry]) -> usize {
+    let mut size = 0;
+    let fits = rows.iter().take(MOST_ROWS).take_while(|row| {
+        size += row.body.len();
+        size <= MOST_WRITTEN
+    });
+    fits.count().max(1)
 }
 
 fn may_hold(files: usize, texts: usize, names: usize) -> Result<()> {
