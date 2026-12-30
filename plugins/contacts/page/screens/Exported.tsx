@@ -1,4 +1,5 @@
-import { Button, FileLink, ProgressBar, Row, Section, Text, useFormat, useT } from '@a-cloud/ui'
+import { Button, ProgressBar, Row, Section, Text, useFormat, useT } from '@a-cloud/ui'
+import { Keep } from '../parts/Keep.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct } from '../shared/act.ts'
 import { useSteps } from '../shared/steps.ts'
@@ -16,9 +17,7 @@ export function Exported({ frame, state }: ExportedData) {
     <Frame title={t('export')} frame={frame} at="exchange" act={act} here={`/export/${state.id}`} readable>
       {state.done ? (
         <Section title={many('export.done', state.count)} hint={t(`format.${state.format}`)}>
-          <Row>
-            <FileLink label={t('export.download')} file="export" />
-          </Row>
+          <Keep id={state.id} act={act} />
           <Text tone="muted">{t('export.fresh')}</Text>
         </Section>
       ) : (

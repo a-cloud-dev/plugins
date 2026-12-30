@@ -1,4 +1,13 @@
 #[cfg(test)]
+mod colleagues;
+
+#[cfg(test)]
+mod drive;
+
+#[cfg(test)]
+mod finding;
+
+#[cfg(test)]
 mod hidden;
 
 #[cfg(test)]
@@ -38,6 +47,9 @@ mod people;
 mod returning;
 
 #[cfg(test)]
+mod handed;
+
+#[cfg(test)]
 mod sharing;
 
 #[cfg(test)]
@@ -48,3 +60,6 @@ mod shelf;
 
 #[cfg(test)]
 mod dav;
+
+#[cfg(test)]
+mod walks;

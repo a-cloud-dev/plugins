@@ -52,6 +52,14 @@ pub struct Shown {
     pub hidden: bool,
 }
 
+impl Shown {
+    pub fn addresses(&self) -> Vec<String> {
+        let emails = self.fields["emails"].as_array().into_iter().flatten();
+        let values = emails.filter_map(|one| one["value"].as_str());
+        values.map(str::to_owned).collect()
+    }
+}
+
 fn take_photo(node: &mut Node, address: &str) -> Result<()> {
     if address.is_empty() {
         vcard::set_picture(node, None);

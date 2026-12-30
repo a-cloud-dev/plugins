@@ -1,4 +1,5 @@
 import { Button, Empty, Hotkey, Menu, Row, Select, Spacer, Table, Text, useEffect, useNarrow, useState, useFormat, useT, useVisit } from '@a-cloud/ui'
+import { FromDirectory } from '../parts/Colleagues.tsx'
 import { LabelTools } from '../parts/LabelTools.tsx'
 import { PhoneList } from '../parts/PhoneList.tsx'
 import { Selection, cleared } from '../parts/Selection.tsx'
@@ -8,9 +9,9 @@ import { useAct, type Act } from '../shared/act.ts'
 import { Columns } from '../parts/Columns.tsx'
 import { pageOf, short, turned, type Texts } from '../shared/format.ts'
 import { listPath, rememberList, withQuery } from '../shared/paths.ts'
-import { bookTitle, canWrite, type Found, type FrameData, type Query } from '../shared/types.ts'
+import { bookTitle, canWrite, type Colleague, type Found, type FrameData, type Query } from '../shared/types.ts'
 
-type PeopleData = { frame: FrameData; query: Query; found: Found }
+type PeopleData = { frame: FrameData; query: Query; found: Found; colleagues: Colleague[] }
 
 function placeOf(query: Query): { at: Place; chosen: string } {
   if (query.label !== '') return { at: 'label', chosen: query.label }
@@ -112,7 +113,7 @@ function placeName(t: Texts, frame: FrameData, { at, chosen }: { at: Place; chos
   return chosen === '' ? t(at === 'starred' ? 'nav.starred' : 'nav.all') : chosen
 }
 
-export function People({ frame, query, found }: PeopleData) {
+export function People({ frame, query, found, colleagues }: PeopleData) {
   const t = useT()
   const { fill, count } = useFormat()
   const act = useAct()
@@ -176,6 +177,7 @@ export function People({ frame, query, found }: PeopleData) {
           onPage={(way) => go({ page: turned(found.page, way) })}
         />
       )}
+      <FromDirectory people={colleagues} />
       <Hotkey keys="j" label={t('keys.next')} onPress={step(1)} />
       <Hotkey keys="k" label={t('keys.previous')} onPress={step(-1)} />
       <Hotkey keys="a" label={t('keys.all')} onPress={() => select(found.rows.map((row) => row.id))} />

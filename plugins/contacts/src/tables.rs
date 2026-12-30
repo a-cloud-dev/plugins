@@ -107,6 +107,7 @@ pub struct Change {
     #[index]
     pub step: String,
     pub action: String,
+    #[person(stays)]
     pub person: String,
     #[index]
     pub at: Timestamp,
@@ -117,6 +118,7 @@ pub struct Change {
 #[table(unique(person, name))]
 pub struct Label {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub name: String,
 }
@@ -125,6 +127,7 @@ pub struct Label {
 #[table(unique(person, card))]
 pub struct Hidden {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     #[index]
     pub card: Id,
@@ -134,6 +137,7 @@ pub struct Hidden {
 #[table(unique(person, pair))]
 pub struct Dismissed {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub pair: String,
 }
@@ -141,6 +145,7 @@ pub struct Dismissed {
 #[derive(Table)]
 pub struct Preference {
     pub id: Id,
+    #[person(goes)]
     #[unique]
     pub person: String,
     pub sort: String,
@@ -157,12 +162,18 @@ pub struct Cut {
 #[derive(Table)]
 pub struct Import {
     pub id: Id,
+    #[person(goes)]
     #[index]
     pub person: String,
     pub name: String,
     pub blob: String,
     pub collection: String,
     pub label: String,
+    pub without_alike: bool,
+    pub begun: bool,
+    pub looked: i64,
+    pub fresh: i64,
+    pub same: i64,
     pub cuts: Json<Vec<Cut>>,
     pub place: i64,
     pub total: i64,
@@ -184,6 +195,7 @@ pub struct Part {
 #[derive(Table)]
 pub struct Export {
     pub id: Id,
+    #[person(goes)]
     #[index]
     pub person: String,
     pub format: String,
@@ -200,6 +212,7 @@ pub struct Export {
 #[table(unique(owner, uri))]
 pub struct AddressBook {
     pub id: Id,
+    #[person(stays)]
     pub owner: String,
     pub uri: String,
     pub name: String,
@@ -209,7 +222,20 @@ pub struct AddressBook {
     pub turn: i64,
     pub floor: i64,
     pub sheets: i64,
+    pub noted: i64,
+    pub stalled: i64,
+    pub address: String,
     pub made_at: Timestamp,
+}
+
+#[acloud::resource("view")]
+#[derive(Table)]
+pub struct PrivateSide {
+    pub id: Id,
+    #[references(AddressBook, on_delete = cascade)]
+    #[unique]
+    pub book: Id,
+    pub ready: bool,
 }
 
 #[derive(Table)]
@@ -221,6 +247,7 @@ pub struct Gone {
     pub uri: String,
     pub uid: String,
     pub card: Option<Id>,
+    pub private: bool,
     pub turn: i64,
     #[index]
     pub at: Timestamp,
@@ -230,6 +257,7 @@ pub struct Gone {
 #[table(unique(person, address))]
 pub struct Reached {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub address: String,
     pub name: String,
@@ -241,6 +269,7 @@ pub struct Reached {
 #[table(unique(person, address))]
 pub struct Heard {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub address: String,
     pub numbers: Json<Vec<(String, String)>>,

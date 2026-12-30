@@ -7,7 +7,7 @@ import { withQuery } from '../shared/paths.ts'
 import { face } from '../shared/people.ts'
 import type { FrameData, Group } from '../shared/types.ts'
 
-type MergeData = { frame: FrameData; suggestions: { groups: Group[]; total: number; sure: number; page: number; pages: number; dismissed: boolean } }
+type MergeData = { frame: FrameData; of: string; suggestions: { groups: Group[]; total: number; sure: number; page: number; pages: number; dismissed: boolean } }
 
 const idsOf = (group: Group): number[] => group.members.map((member) => member.id)
 
@@ -59,18 +59,18 @@ function Outcome({ group, books, reason }: { group: Group; books: boolean; reaso
   )
 }
 
-export function Merge({ frame, suggestions }: MergeData) {
+export function Merge({ frame, of, suggestions }: MergeData) {
   const t = useT()
   const { fill, count } = useFormat()
   const visit = useVisit()
   const act = useAct()
   const [opened, open] = useState('')
   const { groups, total, sure, page } = suggestions
-  const here = withQuery('/merge', { page })
+  const here = withQuery('/merge', { page, of })
   const nothing = total === 0
   const all =
     sure > 1 ? (
-      <Button disabled={act.busy} onPress={() => void act.run('post', '/merge/all', {})}>
+      <Button disabled={act.busy} onPress={() => void act.run('post', '/merge/all', { of })}>
         {fill('merge.all', { n: count(sure) })}
       </Button>
     ) : null
@@ -87,7 +87,7 @@ export function Merge({ frame, suggestions }: MergeData) {
         </Empty>
       ) : null}
       {nothing ? null : (
-        <List label={t('nav.merge')} page={pageOf(suggestions, MOST_GROUPS)} onPage={(way) => void visit('get', withQuery('/merge', { page: turned(page, way) }))}>
+        <List label={t('nav.merge')} page={pageOf(suggestions, MOST_GROUPS)} onPage={(way) => void visit('get', withQuery('/merge', { page: turned(page, way), of }))}>
           {groups.map((group) => {
             const key = idsOf(group).join()
             return <Suggestion key={key} group={group} act={act} books={frame.books.length > 1} isOpen={opened === key} onOpen={() => open(opened === key ? '' : key)} />

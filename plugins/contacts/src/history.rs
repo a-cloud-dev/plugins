@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use acloud::db::statement;
@@ -6,6 +6,7 @@ use acloud::prelude::*;
 
 use crate::books::{Book, Books};
 use crate::change::{self, Plan};
+use crate::inputs::Place;
 use crate::journal::Step;
 use crate::language::refuse;
 use crate::shelf;
@@ -17,6 +18,7 @@ use crate::vcard::{self, Node};
 pub const KEPT: Duration = Duration::from_secs(30 * 86_400);
 const UNDO_FOR: Duration = Duration::from_secs(180);
 const AT_ONCE: i64 = 50;
+const FOUND_AT_ONCE: i64 = 1_000;
 
 #[acloud::data]
 pub struct Undo {
@@ -31,6 +33,13 @@ pub struct Outcome {
     pub restored: usize,
     pub skipped: usize,
     pub left: Vec<Id>,
+    pub after: Option<Id>,
+}
+
+impl Outcome {
+    fn then(self, after: Option<Id>) -> Self {
+        Self { after, ..self }
+    }
 }
 
 pub fn version(scope: i64, uid: &str, etag: &str) -> Result<Option<Node>> {
@@ -78,7 +87,16 @@ pub fn latest(books: &Books, person: &str) -> Result<Option<Undo>> {
     }))
 }
 
-type PastRow = (Id, i64, String, String, Option<String>, Option<Id>, String);
+type PastRow = (
+    Id,
+    i64,
+    String,
+    String,
+    Option<String>,
+    Option<Id>,
+    String,
+    bool,
+);
 
 struct Past {
     id: Id,
@@ -88,29 +106,36 @@ struct Past {
     before: Option<String>,
     photo: Option<Id>,
     etag: String,
+    is_deleted_since: bool,
 }
 
 fn past(ids: &[Id]) -> Result<Vec<Past>> {
     let mut found = Vec::new();
     for some in ids.chunks(20) {
         let rows: Vec<PastRow> = statement(
-            "SELECT id, scope, uid, kind, before, photo, etag FROM change
+            "SELECT id, scope, uid, kind, before, photo, etag,
+               EXISTS (SELECT 1 FROM change n WHERE n.scope = ANY(ARRAY(
+                   SELECT unnest(ARRAY[s.scope, -s.scope]) FROM change s
+                   WHERE s.id = h.id
+                     OR (s.step = h.step AND s.step <> '' AND s.uid = h.uid AND s.kind = 'created')))
+                 AND n.uid = h.uid AND n.id > h.id AND n.kind = 'removed' AND n.step <> h.step)
+             FROM change h
              WHERE id = ANY(cast(cast($1 AS text) AS bigint[])) ORDER BY id",
         )
         .bind(id_list(some))
         .rows()?;
-        found.extend(
-            rows.into_iter()
-                .map(|(id, scope, uid, kind, before, photo, etag)| Past {
-                    id,
-                    scope,
-                    uid,
-                    kind,
-                    before,
-                    photo,
-                    etag,
-                }),
-        );
+        found.extend(rows.into_iter().map(
+            |(id, scope, uid, kind, before, photo, etag, is_deleted_since)| Past {
+                id,
+                scope,
+                uid,
+                kind,
+                before,
+                photo,
+                etag,
+                is_deleted_since,
+            },
+        ));
     }
     Ok(found)
 }
@@ -131,6 +156,9 @@ fn back(
         .transpose()?;
     match (now, data) {
         (Some(held), _) if only_unchanged && held.etag != past.etag => return Ok(false),
+        (None, _) if only_unchanged && (past.kind != "removed" || past.is_deleted_since) => {
+            return Ok(false);
+        }
         (Some(held), Some(data)) => plan.replace(book, held, data)?,
         (Some(held), None) if past.kind == "created" => {
             plan.remove(book, held)?;
@@ -195,6 +223,7 @@ fn go_back(books: &Books, step: &Step, ids: &[Id], only_unchanged: bool) -> Resu
         restored,
         skipped,
         left,
+        after: None,
     })
 }
 
@@ -202,46 +231,52 @@ fn only_ids(rows: Vec<(Id,)>) -> Vec<Id> {
     rows.into_iter().map(|(id,)| id).collect()
 }
 
-fn within(ids: Vec<Id>, only: Option<&[Id]>) -> Vec<Id> {
-    let Some(only) = only else {
-        return ids;
-    };
-    let only: BTreeSet<Id> = only.iter().copied().collect();
-    ids.into_iter().filter(|id| only.contains(id)).collect()
+fn next(place: &Place, found: &[Id]) -> Option<Id> {
+    if !place.ids.is_empty() {
+        return place.after;
+    }
+    let is_full = i64::try_from(found.len()).is_ok_and(|count| count == FOUND_AT_ONCE);
+    found.last().filter(|_| is_full).copied()
 }
 
-pub fn undo(books: &Books, by: &Step, step: &str, only: Option<&[Id]>) -> Result<Outcome> {
+pub fn undo(books: &Books, by: &Step, step: &str, place: &Place) -> Result<Outcome> {
     let rows: Vec<(Id,)> = statement(
         "SELECT id FROM change WHERE step = $1 AND person = $2 AND NOT undone
            AND scope = ANY(cast(cast($3 AS text) AS bigint[]))
-         ORDER BY id DESC LIMIT 5000",
+           AND CASE WHEN $4 = '{}' THEN $5 = 0 OR id < $5
+             ELSE id = ANY(cast(cast($4 AS text) AS bigint[])) END
+         ORDER BY id DESC LIMIT $6",
     )
     .bind(step.to_owned())
     .bind(by.person.clone())
     .bind(id_list(&books.scopes()))
+    .bind(id_list(&place.ids))
+    .bind(place.after.map_or(0, |id| id.get()))
+    .bind(FOUND_AT_ONCE)
     .rows()?;
-    if step.is_empty() || rows.is_empty() {
+    let is_first = place.ids.is_empty() && place.after.is_none();
+    if step.is_empty() || (is_first && rows.is_empty()) {
         return Err(refuse(
             "This was already undone",
             "Das wurde schon rückgängig gemacht",
         ));
     }
-    go_back(books, by, &within(only_ids(rows), only), true)
+    let ids = only_ids(rows);
+    Ok(go_back(books, by, &ids, true)?.then(next(place, &ids)))
 }
 
 pub fn restore(books: &Books, step: &Step, ids: &[Id]) -> Result<Outcome> {
+    let mut known = Vec::new();
     for one in past(ids)? {
-        books.by_scope(one.scope)?.require_write()?;
+        if let Ok(book) = books.by_scope(one.scope) {
+            book.require_write()?;
+            known.push(one.id);
+        }
     }
-    go_back(books, step, ids, false)
+    go_back(books, step, &known, false)
 }
 
-pub fn restore_to(
-    books: &Books,
-    step: &Step,
-    at: Timestamp,
-    only: Option<&[Id]>,
-) -> Result<Outcome> {
+pub fn restore_to(books: &Books, step: &Step, at: Timestamp, place: &Place) -> Result<Outcome> {
     if at < Timestamp::now().minus(KEPT) {
         return Err(refuse(
             "Choose a time within the last 30 days",
@@ -257,15 +292,19 @@ pub fn restore_to(
     let rows: Vec<(Id,)> = statement(
         "SELECT min(id) FROM change WHERE at > $1
            AND scope = ANY(cast(cast($2 AS text) AS bigint[]))
-         GROUP BY book, uid ORDER BY min(id) LIMIT 5000",
+         GROUP BY book, uid
+         HAVING CASE WHEN $3 = '{}' THEN min(id) > $4
+           ELSE min(id) = ANY(cast(cast($3 AS text) AS bigint[])) END
+         ORDER BY min(id) LIMIT $5",
     )
     .bind(at)
     .bind(id_list(&own))
+    .bind(id_list(&place.ids))
+    .bind(place.after.map_or(0, |id| id.get()))
+    .bind(FOUND_AT_ONCE)
     .rows()?;
-    let mut ids: BTreeMap<Id, ()> = BTreeMap::new();
-    ids.extend(only_ids(rows).into_iter().map(|id| (id, ())));
-    let ids: Vec<Id> = ids.into_keys().collect();
-    go_back(books, step, &within(ids, only), false)
+    let ids = only_ids(rows);
+    Ok(go_back(books, step, &ids, false)?.then(next(place, &ids)))
 }
 
 pub fn forget(books: &Books, ids: Option<&[Id]>) -> Result<()> {

@@ -93,13 +93,25 @@ pub(super) fn trace(gone: &[Spot]) -> Result<()> {
         return Ok(());
     }
     statement(
-        "INSERT INTO gone (book, uri, uid, card, turn, at)
-         SELECT s.book, s.uri, s.uid, s.id, (r.value ->> 'turn')::bigint, now()
+        "INSERT INTO gone (book, uri, uid, card, private, turn, at)
+         SELECT s.book, s.uri, s.uid, s.id, s.private, (r.value ->> 'turn')::bigint, now()
          FROM jsonb_array_elements($1) AS r JOIN card s ON s.id = (r.value ->> 'id')::bigint",
     )
     .bind(spots(gone))
     .execute()?;
     Ok(())
+}
+
+pub(super) fn open(cards: &[Id]) -> Result<Vec<(Id, Id)>> {
+    if cards.is_empty() {
+        return Ok(Vec::new());
+    }
+    statement(
+        "SELECT id, book FROM card
+         WHERE id = ANY(cast(cast($1 AS text) AS bigint[])) AND NOT private ORDER BY id",
+    )
+    .bind(id_list(cards))
+    .rows()
 }
 
 pub(super) fn delete(gone: &[Spot]) -> Result<()> {
