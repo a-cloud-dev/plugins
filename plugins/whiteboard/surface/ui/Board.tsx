@@ -97,9 +97,9 @@ export function Board({ session }: { session: Session }) {
     const file = await session.page.picked()
     if (file) await clip.files([file], at)
   }
-  const template = (name: Template): void => clip.lay(built(name, say))
+  const template = (name: Template, isFirst = false): void => clip.lay(built(name, say), isFirst)
   useBar(session)
-  useFirst(session, template)
+  useFirst(session, (name) => template(name, true))
   useEffect(
     () =>
       area.onMessage(({ type, data }) => {

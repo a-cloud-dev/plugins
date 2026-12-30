@@ -75,8 +75,8 @@ export class Clip {
     return {}
   }
 
-  lay(held: readonly Thing[]): void {
-    this.put(held.map((thing) => ({ ...thing, by: this.editor.me })), this.editor.middle(), laidName)
+  lay(held: readonly Thing[], isFirst = false): void {
+    this.put(held.map((thing) => ({ ...thing, by: this.editor.me })), this.editor.middle(), isFirst ? laidName : undefined)
     this.editor.show(this.editor.chosen)
     this.editor.choose([])
   }
