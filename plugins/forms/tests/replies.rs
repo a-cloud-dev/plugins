@@ -2,6 +2,7 @@ use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
 use crate::kit::{Forms, finished, is_refused, said};
+use crate::results::exported;
 
 fn open(forms: &mut Forms, items: Value, rules: Value) -> i64 {
     let form = forms.form_of(items);
@@ -246,4 +247,21 @@ fn nobody_decides_on_the_own_request_while_others_can() {
     forms.cleo();
     finished(&forms.post(&format!("{path}/say"), json!({"word": "yes"})));
     assert_eq!(forms.props(&path)["state"], "yes");
+}
+
+#[test]
+fn the_table_holds_points_and_decisions() {
+    let mut forms = Forms::start();
+    let form = open(&mut forms, days(), json!({"quiz": true, "approval": true}));
+    let choose = format!("/forms/{form}/approvers");
+    finished(&forms.put(&choose, json!({"id": "person-3", "on": true})));
+    forms.ben();
+    send(&mut forms, form, "x");
+    forms.ada();
+    let text = String::from_utf8(exported(&mut forms, form, "csv").1).expect("text");
+    assert!(
+        text.contains(r#""Points";"Possible points";"Approval""#),
+        "{text}"
+    );
+    assert!(text.contains(r#";2;5;"Open""#), "{text}");
 }

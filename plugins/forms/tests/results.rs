@@ -46,7 +46,7 @@ fn filled(at: u32) -> Value {
     }})
 }
 
-fn exported(forms: &mut Forms, form: i64, kind: &str) -> (String, Vec<u8>) {
+pub fn exported(forms: &mut Forms, form: i64, kind: &str) -> (String, Vec<u8>) {
     let path = format!("/forms/{form}/export?kind={kind}");
     let answer = forms.get(&path);
     let Answer::Page(screen) = answer else {
@@ -192,4 +192,18 @@ fn without_names_the_list_tells_neither_person_nor_time() {
     );
     let codes: Vec<&str> = rows.iter().filter_map(|row| row["code"].as_str()).collect();
     assert!(codes.is_sorted_by(|one, next| one > next), "a mixed order");
+}
+
+#[test]
+fn the_same_words_stand_once_with_how_often_they_were_said() {
+    let mut forms = Forms::start();
+    let items = json!([{"id": "t", "kind": "short", "title": "Drink"}]);
+    let form = open_form(&mut forms, items, json!({}));
+    for drink in ["Milk", "Tea", "Water", "Tea"] {
+        let sent = json!({"names": true, "values": {"t": {"text": drink}}});
+        said(&forms.post(&format!("/f/{form}"), sent));
+    }
+    let words = forms.props(&format!("/forms/{form}/answers"))["summary"][0]["words"].clone();
+    let expected = json!([{"label": "Tea", "count": 2}, {"label": "Water", "count": 1}, {"label": "Milk", "count": 1}]);
+    assert_eq!(words, expected);
 }

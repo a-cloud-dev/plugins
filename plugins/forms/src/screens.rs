@@ -15,8 +15,8 @@ mod handlers {
     use crate::sharing::Given;
     use crate::views::{self, HomeInput};
     use crate::{
-        approval, brands, editing, for_me, forms, pictures, reminding, replies, results, sending,
-        sharing, telling,
+        approval, brands, designs, editing, for_me, forms, pictures, reminding, replies, results,
+        sending, sharing, telling,
     };
 
     #[get("/", read_only)]
@@ -72,6 +72,16 @@ mod handlers {
     fn set_state(id: Id, input: Json<State>) -> Result<Answer> {
         editing::set_state(id, &input.state)?;
         Ok(done())
+    }
+
+    #[data]
+    struct Wished {
+        design: String,
+    }
+
+    #[post("/forms/{id}/design")]
+    fn choose_design(id: Id, input: Json<Wished>) -> Result<Answer> {
+        data(&designs::choose(id, &input.design)?)
     }
 
     #[get("/f/{id}", read_only)]

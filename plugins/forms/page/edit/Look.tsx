@@ -1,6 +1,7 @@
-import { Banner, Button, ColourField, FileField, Popover, Row, Select, Stack, Text, TextField, TitleField, useState, useT, type Act } from '@a-cloud/ui'
+import { Banner, Button, ColourField, FileField, List, ListItem, Popover, Row, Select, Stack, Text, TextField, TitleField, useState, useT, type Act } from '@a-cloud/ui'
 import { Cover, Logo } from '../ask/Filling.tsx'
 import { post, put } from '../generated.ts'
+import { DESIGNS } from '../shared/designs.ts'
 import type { Dress, Head } from '../shared/types.ts'
 import type { Desk } from './usePaper.ts'
 
@@ -20,6 +21,10 @@ export function Look({ form, desk, act, canEdit, brand, brands }: Props) {
     const added = await act.ask<{ picture: number }>('post', post(`/forms/${form}/pictures`), {}, { files: [file] })
     if (added) set(part(added.picture))
   }
+  const design = async (name: string) => {
+    const added = await act.ask<{ picture: number }>('post', post(`/forms/${form}/design`), { design: name })
+    if (added) set({ picture: added.picture, position: 50 })
+  }
   const choose = (file: string) => take(file, (picture) => ({ picture, position: 50 }))
   const chooseLogo = (file: string) => take(file, (logo) => ({ logo }))
   const isKnown = brand === null || brands.some(({ id }) => id === brand.id)
@@ -29,6 +34,7 @@ export function Look({ form, desk, act, canEdit, brand, brands }: Props) {
     void act.run('put', put(`/forms/${form}/brand`), { brand: id === '' ? null : Number(id) })
   }
   const tools = canEdit ? { onChoose: (file: { id: string }) => void choose(file.id), onMove: (position: number) => set({ position: Math.round(position) }, 'position'), onRemove: () => set({ picture: null, colour: '' }) } : {}
+  const [isChoosing, setChoosing] = useState(false)
   const [isTold, setTold] = useState(head.intro !== '')
   const hasCover = head.picture !== null || head.colour !== ''
   return (
@@ -41,6 +47,7 @@ export function Look({ form, desk, act, canEdit, brand, brands }: Props) {
       {canEdit ? (
         <Row gap={2}>
           {isTold ? null : <Button variant="outlined" onPress={() => setTold(true)}>{t('form.intro.add')}</Button>}
+          <Button variant="outlined" expanded={isChoosing} onPress={() => setChoosing(!isChoosing)}>{t('design')}</Button>
           <Popover label={t('look')}>
             <Stack gap={3}>
               {brands.length === 0 && brand === null ? null : <Select label={t('brand')} value={brand === null ? '' : String(brand.id)} options={known} onChange={dress} />}
@@ -52,6 +59,11 @@ export function Look({ form, desk, act, canEdit, brand, brands }: Props) {
             </Stack>
           </Popover>
         </Row>
+      ) : null}
+      {canEdit && isChoosing ? (
+        <List label={t('design')} tiles="row">
+          {DESIGNS.map(({ name, signal }) => <ListItem key={name} title={t(`design.${name}`)} leading={[{ kind: 'sign', icon: 'picture', signal }]} onPress={() => void design(name)} />)}
+        </List>
       ) : null}
     </Stack>
   )

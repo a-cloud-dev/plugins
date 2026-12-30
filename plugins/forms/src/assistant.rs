@@ -116,7 +116,14 @@ fn summed(one: &Summed) -> String {
         "" => format!("other {}", bar.count),
         label => format!("{label} {}", bar.count),
     });
-    let words = one.words.iter().map(|text| cut(text, MOST_WORDS));
+    let words = one.words.iter().map(|bar| {
+        let text = cut(&bar.label, MOST_WORDS);
+        if bar.count == 1 {
+            text
+        } else {
+            format!("{text} (x{})", bar.count)
+        }
+    });
     let parts: Vec<String> = average.into_iter().chain(bars).chain(words).collect();
     format!("{} ({}): {}", one.title, one.answered, parts.join("; "))
 }

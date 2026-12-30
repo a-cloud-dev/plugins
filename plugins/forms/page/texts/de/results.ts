@@ -36,4 +36,7 @@ export const results = {
   'tell.daily': 'Einmal am Tag bei neuen Antworten Bescheid sagen',
   'tell.nameless': 'Ab fünf neuen Antworten, damit niemand an der Zeit zu erkennen ist.',
   'keep.elsewhere': 'In einem anderen Ordner speichern',
+  'results.times': '{n}-mal',
+  'results.times.one': 'Einmal',
+  'results.more': 'Mehr zeigen',
 }

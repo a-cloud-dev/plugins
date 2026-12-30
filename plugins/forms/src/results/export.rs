@@ -5,6 +5,7 @@ use super::excel::{self, Cell, Sheet};
 use super::{each, name_of, names_of, words_of};
 use crate::language::{Speaker, pick};
 use crate::paper::{Item, Kind as Asked};
+use crate::quiz;
 use crate::tables::Form;
 use crate::work::jobs;
 
@@ -34,6 +35,16 @@ fn cell(item: &Item, words: String) -> Cell {
     }
 }
 
+fn decision(german: bool, state: &str) -> &'static str {
+    match state {
+        "waiting" => pick(german, "Offen", "Open"),
+        "asked" => pick(german, "Rückfrage", "Question"),
+        "yes" => pick(german, "Genehmigt", "Agreed"),
+        "no" => pick(german, "Abgelehnt", "Turned down"),
+        _ => "",
+    }
+}
+
 fn sheet(form: &Form, items: &[Item]) -> Result<Sheet> {
     let german = Speaker::me()?.is_german();
     let names = form.rules.names;
@@ -43,6 +54,15 @@ fn sheet(form: &Form, items: &[Item]) -> Result<Sheet> {
         head.push(pick(german, "Gesendet (UTC)", "Sent (UTC)").to_owned());
     }
     head.extend(items.iter().map(|item| item.title.clone()));
+    let quiz = form.rules.quiz;
+    let approval = form.rules.approval;
+    if quiz {
+        head.push(pick(german, "Punkte", "Points").to_owned());
+        head.push(pick(german, "Mögliche Punkte", "Possible points").to_owned());
+    }
+    if approval {
+        head.push(pick(german, "Genehmigung", "Approval").to_owned());
+    }
     let mut kept = Vec::new();
     each(
         form,
@@ -67,6 +87,13 @@ fn sheet(form: &Form, items: &[Item]) -> Result<Sheet> {
                 value.map_or_else(String::new, |value| words_of(item, value)),
             )
         }));
+        if let Some(marks) = quiz::marks(form, &answer.given, &answer.by_hand) {
+            row.push(Cell::Number(f64::from(marks.got)));
+            row.push(Cell::Number(f64::from(marks.of)));
+        }
+        if approval {
+            row.push(Cell::Text(decision(german, &answer.state).to_owned()));
+        }
         row
     };
     Ok(Sheet {

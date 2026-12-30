@@ -241,3 +241,23 @@ fn the_names_the_app_uses_itself_are_no_ids() {
         &forms.put(&path, json!({"put": [other], "order": ["a"]}))
     ));
 }
+
+#[test]
+fn a_ready_design_becomes_the_picture_on_top() {
+    let mut forms = Forms::start();
+    let form = forms.from("registration");
+    let shown = forms.props(&format!("/forms/{form}"));
+    assert!(shown["sheets"]["head"]["picture"].is_number(), "{shown}");
+    let path = format!("/forms/{form}/design");
+    let added = said(&forms.post(&path, json!({"design": "dusk"})));
+    assert!(added["picture"].is_number());
+    assert_eq!(
+        forms.post(&path, json!({"design": "none"})),
+        Answer::NotFound
+    );
+    forms.ben();
+    assert_eq!(
+        forms.post(&path, json!({"design": "dusk"})),
+        Answer::NotFound
+    );
+}

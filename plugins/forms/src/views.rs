@@ -121,11 +121,13 @@ pub struct Edit {
     pub rules: Rules,
     pub brand: Option<Dress>,
     pub brands: Vec<Named>,
+    pub answered: bool,
 }
 
 pub fn edit(id: Id) -> Result<Edit> {
     let held = rights::held(id)?;
     Ok(Edit {
+        answered: held.form.state != "draft" && sending::count(id)? > 0,
         frame: frame(&held)?,
         brand: brands::dress(held.form.brand)?,
         brands: if held.mine.edit {

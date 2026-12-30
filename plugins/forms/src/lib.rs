@@ -3,6 +3,7 @@ mod approval;
 mod assistant;
 mod brands;
 mod change;
+mod designs;
 mod editing;
 mod finding;
 mod for_me;

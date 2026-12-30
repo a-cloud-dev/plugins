@@ -22,7 +22,7 @@ export type Step = { id: number; answer: number; person: string; word: string; w
 export type NewStep = { answer: number; person: string; word: string; words: string; at: string }
 export type Answers = { frame: Frame; part: string; names: boolean; total: number; from: number; item: string; is: string; items: Array<Item>; linked: Linked | null; tell: string; summary: Array<Summed>; rows: Array<AnswerRow> }
 export type Brands = { brands: Array<BrandRow>; administrator: boolean }
-export type Edit = { frame: Frame; sheets: Sheets; rules: Rules; brand: Dress | null; brands: Array<Named> }
+export type Edit = { frame: Frame; sheets: Sheets; rules: Rules; brand: Dress | null; brands: Array<Named>; answered: boolean }
 export type Fill = { id: number; head: Head; brand: Dress | null; items: Array<Item>; left: Record<string, number>; door: Door; from: string | null; closed: string; names: boolean; once: boolean; progress: boolean; answered: boolean; own: Own | null; start: unknown; given: Record<string, string>; code: string | null }
 export type ForMe = { fill: Array<ToFill>; decide: Array<ToDecide>; sent: Array<unknown> }
 export type Home = { part: string; q: string; from: number; total: number; forms: Array<FormRow> }
@@ -32,7 +32,7 @@ export type Settings = { frame: Frame; rules: Rules; answered: boolean; approver
 export type Frame = { id: number; title: string; state: string; edit: boolean; share: boolean; answers: boolean; owner: boolean }
 export type Item = { id: string; kind: unknown; title: string; hint: string; needed: boolean; options: Array<Choice>; other: boolean; mixed: boolean; rows: Array<Line>; many: boolean; low: number; high: number; low_words: string; high_words: string; check: Check; when: When; next: string; points: number; right: Array<string>; praise: string; correction: string; picture: number | null }
 export type Linked = { node: string; name: string; stale: boolean }
-export type Summed = { id: string; kind: unknown; title: string; answered: number; average: number | null; bars: Array<Bar>; lanes: Array<Lane>; words: Array<string> }
+export type Summed = { id: string; kind: unknown; title: string; answered: number; average: number | null; bars: Array<Bar>; lanes: Array<Lane>; words: Array<Bar> }
 export type AnswerRow = { code: string; name: string | null; sent_at: string | null; said: Array<Said>; state: string; points: number | null; of: number | null }
 export type BrandRow = { id: number; name: string; colour: string; closing: string; logo: boolean; picture: boolean; edit: boolean; share: boolean; mine: boolean; standard: boolean }
 export type Sheets = { rev: number; head: Head; items: Array<Item> }
@@ -59,7 +59,7 @@ export type Lane = { label: string; counts: Array<number> }
 export type Mark = { item: string; title: string; said: string; points: number | null; of: number; rights: Array<string>; words: string }
 
 export type GetPath = '/' | `/a/${string}` | '/brands' | `/brands/${string}/people` | `/f/${string}` | '/for-me' | `/forms/${string}` | `/forms/${string}/answers` | `/forms/${string}/export` | `/forms/${string}/look` | `/forms/${string}/people` | `/forms/${string}/people/find` | `/forms/${string}/settings` | '/people'
-export type PostPath = `/a/${string}/say` | '/brands' | `/f/${string}` | '/forms' | `/forms/${string}/back` | `/forms/${string}/copy` | `/forms/${string}/pictures` | `/forms/${string}/remind` | `/forms/${string}/save` | `/forms/${string}/table`
+export type PostPath = `/a/${string}/say` | '/brands' | `/f/${string}` | '/forms' | `/forms/${string}/back` | `/forms/${string}/copy` | `/forms/${string}/design` | `/forms/${string}/pictures` | `/forms/${string}/remind` | `/forms/${string}/save` | `/forms/${string}/table`
 export type PutPath = `/a/${string}/points` | `/brands/${string}` | `/brands/${string}/logo` | `/brands/${string}/people` | `/brands/${string}/picture` | `/brands/${string}/standard` | `/brands/${string}/wide` | `/forms/${string}/approvers` | `/forms/${string}/brand` | `/forms/${string}/paper` | `/forms/${string}/people` | `/forms/${string}/rules` | `/forms/${string}/state` | `/forms/${string}/table` | `/forms/${string}/tell` | `/forms/${string}/wide`
 export type DeletePath = `/bin/${string}` | `/brands/${string}` | `/forms/${string}` | `/forms/${string}/answers/${string}` | `/forms/${string}/table`
 

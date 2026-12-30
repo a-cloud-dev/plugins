@@ -36,4 +36,7 @@ export const results = {
   'tell.daily': 'Tell me once a day about new answers',
   'tell.nameless': 'From five new answers on, so that nobody is recognised by the time.',
   'keep.elsewhere': 'Save in another folder',
+  'results.times': '{n} times',
+  'results.times.one': 'Once',
+  'results.more': 'Show more',
 }

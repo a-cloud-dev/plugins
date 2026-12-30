@@ -7,9 +7,9 @@ import { make } from '../shared/kinds.ts'
 import { Frame, type Offer } from '../shared/Frame.tsx'
 import type { Dress, FrameData, Rules, Sheets } from '../shared/types.ts'
 
-export type EditData = { frame: FrameData; sheets: Sheets; rules: Rules; brand: Dress | null; brands: { id: number; name: string }[] }
+export type EditData = { frame: FrameData; sheets: Sheets; rules: Rules; brand: Dress | null; brands: { id: number; name: string }[]; answered: boolean }
 
-export function Edit({ frame, sheets, rules, brand, brands }: EditData) {
+export function Edit({ frame, sheets, rules, brand, brands, answered }: EditData) {
   const t = useT()
   const act = useAct()
   const desk = usePaper(frame.id, sheets)
@@ -36,6 +36,7 @@ export function Edit({ frame, sheets, rules, brand, brands }: EditData) {
             </Stack>
           </Callout>
         ) : null}
+        {answered && frame.edit ? <Callout>{t('edit.answered')}</Callout> : null}
         <Look brand={brand} brands={brands} form={frame.id} desk={desk} act={act} canEdit={frame.edit} />
         <Questions form={frame.id} desk={desk} work={work} quiz={rules.quiz} canEdit={frame.edit} onOffer={setOffer} />
         {frame.edit ? <Text tone="muted" size="small">{t(desk.state === 'saving' ? 'save.now' : 'save.done')}</Text> : null}

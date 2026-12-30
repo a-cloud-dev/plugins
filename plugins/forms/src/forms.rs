@@ -6,10 +6,11 @@ use crate::language::{Speaker, pick, refuse};
 use crate::paper::{Head, Paper, Retired, Rules};
 use crate::starters;
 use crate::tables::{Form, NewForm};
-use crate::{brands, finding, pictures, results, rights};
+use crate::{brands, designs, finding, pictures, results, rights};
 
 const MOST_FORMS: i64 = 2000;
 const TITLE: usize = 180;
+const MIDDLE: u32 = 50;
 
 pub fn make(owner: &Speaker, head: Head, paper: Paper, rules: Rules) -> Result<Form> {
     if Form::query()
@@ -48,7 +49,15 @@ pub fn make(owner: &Speaker, head: Head, paper: Paper, rules: Rules) -> Result<F
 pub fn start(name: &str) -> Result<Id> {
     let owner = Speaker::me()?;
     let made = starters::make(name, owner.is_german());
-    Ok(make(&owner, made.head, made.paper, made.rules)?.id)
+    let form = make(&owner, made.head, made.paper, made.rules)?;
+    let id = form.id;
+    if let Some(cover) = designs::of_starter(name).filter(|_| form.brand.is_none()) {
+        let mut form = form;
+        form.head.picture = Some(designs::draw(id, cover)?);
+        form.head.position = MIDDLE;
+        form.update()?;
+    }
+    Ok(id)
 }
 
 pub fn copy(id: Id) -> Result<Id> {

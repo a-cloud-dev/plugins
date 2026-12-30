@@ -13,6 +13,7 @@ const FAMILIES: Record<string, string[]> = {
   'kind.': [...KINDS_ASKED, 'text.title', 'picture.title', 'section.title'],
   'state.': ['draft', 'open', 'closed', 'draft.told', 'open.told', 'closed.told'],
   'brand.': ['standard', 'plain', 'is_standard'],
+  'design.': ['sea', 'hills', 'dunes', 'dusk', 'tiles', 'confetti', 'sun', 'lines'],
   'decision.': ['waiting', 'asked', 'yes', 'no'],
   'step.': ['yes', 'no', 'ask', 'reply'],
   'look.': ['logo', 'picture', 'logo.away', 'picture.away'],

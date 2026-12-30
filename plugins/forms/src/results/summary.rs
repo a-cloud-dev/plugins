@@ -8,6 +8,7 @@ use crate::paper::{Item, Kind, OTHER};
 use crate::tables::{Answer, Form};
 
 const MOST_WORDS: usize = 20;
+const MOST_KNOWN: usize = 1000;
 const MOST_BARS: usize = 50;
 
 #[data]
@@ -31,7 +32,7 @@ pub struct Summed {
     pub average: Option<f64>,
     pub bars: Vec<Bar>,
     pub lanes: Vec<Lane>,
-    pub words: Vec<String>,
+    pub words: Vec<Bar>,
 }
 
 #[derive(Default)]
@@ -39,12 +40,28 @@ struct Tally {
     answered: u32,
     counts: BTreeMap<String, u32>,
     total: f64,
-    words: Vec<String>,
+    words: BTreeMap<String, (u32, usize)>,
 }
 
 impl Tally {
     fn add(&mut self, key: String) {
         *self.counts.entry(key).or_default() += 1;
+    }
+
+    fn hear(&mut self, words: String) {
+        let place = self.words.len();
+        if let Some((times, _)) = self.words.get_mut(&words) {
+            *times += 1;
+        } else if place < MOST_KNOWN {
+            self.words.insert(words, (1, place));
+        }
+    }
+
+    fn heard(self) -> Vec<Bar> {
+        let mut heard: Vec<(String, (u32, usize))> = self.words.into_iter().collect();
+        heard.sort_by_key(|(_, (times, place))| (std::cmp::Reverse(*times), *place));
+        let bar = |(label, (count, _))| Bar { label, count };
+        heard.into_iter().take(MOST_WORDS).map(bar).collect()
     }
 
     fn take(&mut self, item: &Item, value: &Value) {
@@ -75,8 +92,9 @@ impl Tally {
             Kind::Short | Kind::Long | Kind::Date | Kind::Time | Kind::Address | Kind::File
         );
         let words = own.or_else(|| is_open.then(|| words_of(item, value)));
-        self.words
-            .extend(words.filter(|_| self.words.len() < MOST_WORDS));
+        if let Some(words) = words.filter(|words| !words.is_empty()) {
+            self.hear(words);
+        }
     }
 
     fn count(&self, key: &str) -> u32 {
@@ -171,7 +189,7 @@ pub fn of(form: &Form, items: &[Item], fits: impl Fn(&Answer) -> bool) -> Result
             average: is_told.then(|| tally.total / f64::from(tally.answered)),
             bars,
             lanes: tally.lanes(item),
-            words: tally.words,
+            words: tally.heard(),
         }
     };
     Ok(items.iter().zip(tallies).map(summed).collect())

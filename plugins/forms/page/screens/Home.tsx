@@ -1,6 +1,7 @@
-import { AppHeader, Button, Dialog, Empty, List, ListItem, useAct, useFormat, useState, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Dialog, Empty, List, ListItem, Section, useAct, useFormat, useState, useT, useVisit } from '@a-cloud/ui'
 import { post, remove } from '../generated.ts'
-import { Frame, useStart, type Offer } from '../shared/Frame.tsx'
+import { Frame, useStart, useStarters, type Offer } from '../shared/Frame.tsx'
+import { START_SIGNS } from '../shared/designs.ts'
 import type { State } from '../shared/types.ts'
 
 type FormRow = { id: number; title: string; state: State; edited_at: string; mine: boolean }
@@ -13,6 +14,7 @@ export function Home({ part, q, from, total, forms }: HomeData) {
   const act = useAct()
   const visit = useVisit()
   const start = useStart(act)
+  const starters = useStarters()
   const { when, fill } = useFormat()
   const [offer, setOffer] = useState<Offer>(null)
   const [erasing, setErasing] = useState<FormRow | null>(null)
@@ -45,6 +47,13 @@ export function Home({ part, q, from, total, forms }: HomeData) {
   return (
     <Frame title={title} at={isBin ? 'bin' : 'forms'} act={act} search={q} offer={offer}>
       <AppHeader title={title} />
+      {isBin || q !== '' || from > 0 ? null : (
+        <Section title={t('home.start')}>
+          <List label={t('home.start')} tiles="row">
+            {starters.map(({ id, label }) => <ListItem key={id} title={label} leading={[{ kind: 'sign', ...START_SIGNS[id] }]} onPress={() => start(id)} />)}
+          </List>
+        </Section>
+      )}
       {count === 0 && !isBin && q === '' ? (
         <Empty icon="checklist" title={t('home.empty')} body={t('home.empty.body')}>
           <Button variant="filled" onPress={() => start('blank')}>{t('form.new')}</Button>
