@@ -22,6 +22,9 @@ const wordsOf = (what: Notice, name: string): Words =>
     unmade: ['That did not work. Try again.', 'Das hat nicht geklappt. Versuche es noch einmal.'] as const,
     unopened: ['This link could not be opened.', 'Dieser Link ließ sich nicht öffnen.'] as const,
     bare: ['The copy is without the pictures that had not arrived.', 'In der Kopie fehlen die Bilder, die nicht angekommen waren.'] as const,
+    long: ['This text is too long to be changed here. It stays whole in the file.', 'Dieser Text ist zu lang, um ihn hier zu ändern. In der Datei bleibt er vollständig.'] as const,
+    heavy: ['These pictures are too large to copy to another board. On this board they can be pasted.', 'Diese Bilder sind zu groß, um sie auf ein anderes Board zu kopieren. Auf diesem Board lassen sie sich einfügen.'] as const,
+    votes: ['Up to 400 things can be voted on. The first 400 are taken.', 'Abgestimmt werden kann über bis zu 400 Dinge. Genommen werden die ersten 400.'] as const,
     part: ['One of your changes was not accepted and was taken back.', 'Eine deiner Änderungen wurde nicht angenommen und zurückgenommen.'] as const,
   })[what]
 

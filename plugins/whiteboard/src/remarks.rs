@@ -120,6 +120,32 @@ fn reactions(file: &str) -> Result<Vec<(Id, String, String)>> {
     .rows()
 }
 
+pub fn has_older(file: &str) -> Result<bool> {
+    let found: Option<(i64,)> =
+        statement(r#"SELECT count(*) FROM "remark" WHERE "file" = $1 AND "deleted_at" IS NULL"#)
+            .bind(file.to_owned())
+            .one()?;
+    let shown = i64::try_from(rows(file)?.len())?;
+    Ok(found.is_some_and(|(count,)| count > shown))
+}
+
+pub fn change(id: Id, body: Value) -> Result<()> {
+    statement(r#"UPDATE "remark" SET "body" = $2, "edited_at" = $3 WHERE "id" = $1 AND "deleted_at" IS NULL"#)
+        .bind(id)
+        .bind(Json(body))
+        .bind(Timestamp::now())
+        .execute()?;
+    Ok(())
+}
+
+pub fn finish(id: Id, at: Option<Timestamp>) -> Result<()> {
+    statement(r#"UPDATE "remark" SET "done_at" = $2 WHERE "id" = $1 AND "deleted_at" IS NULL"#)
+        .bind(id)
+        .bind(at)
+        .execute()?;
+    Ok(())
+}
+
 pub fn count(file: &str) -> Result<i64> {
     let found: Option<(i64,)> = statement(r#"SELECT count(*) FROM "remark" WHERE "file" = $1"#)
         .bind(file.to_owned())
@@ -261,4 +287,53 @@ pub fn person_gone(person: &str) -> Result<()> {
         .bind(person.to_owned())
         .execute()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use acloud::serde_json::json;
+    use acloud::testing::TestApp;
+
+    use super::*;
+
+    fn made() -> Result<Remark> {
+        Remark::insert(NewRemark {
+            file: "7".to_owned(),
+            parent: None,
+            author: "1".to_owned(),
+            body: Json(json!("first")),
+            spot: Json(Spot::default()),
+            created_at: Timestamp::now(),
+            edited_at: None,
+            done_at: None,
+            deleted_at: None,
+            deleted_by: None,
+        })
+    }
+
+    #[test]
+    fn a_change_that_comes_late_touches_no_deleted_comment() -> Result<()> {
+        TestApp::start(env!("CARGO_MANIFEST_DIR"))?.run(|| {
+            let id = made()?.id;
+            delete(id, "1")?;
+            change(id, json!("late"))?;
+            finish(id, Some(Timestamp::now()))?;
+
+            let after = Remark::find(id)?.ok_or_else(Error::not_found)?;
+            assert_eq!(after.body.0, json!("first"));
+            assert!(after.deleted_at.is_some() && after.done_at.is_none());
+            Ok(())
+        })
+    }
+
+    #[test]
+    fn it_is_said_when_there_are_older_comments_than_fit() -> Result<()> {
+        TestApp::start(env!("CARGO_MANIFEST_DIR"))?.run(|| {
+            made()?;
+            let before = has_older("7")?;
+            (0..MOST_ROWS).try_for_each(|_| made().map(drop))?;
+            assert_eq!((before, has_older("7")?), (false, true));
+            Ok(())
+        })
+    }
 }

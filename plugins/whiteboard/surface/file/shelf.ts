@@ -31,7 +31,7 @@ export class FileShelf implements Shelf {
     const text = new TextDecoder().decode(bytes)
     const { things, pictures, meta } = opened(text)
     this.pictures.take(pictures)
-    this.lacking = new Set(keysOf(things).filter((key) => !pictures.has(key)))
+    for (const key of keysOf(things)) if (!pictures.has(key)) this.lacking.add(key)
     const at = text.indexOf(SPLIT)
     this.kept = { version, start: at > 0 ? text.slice(0, at) : '' }
     return { version, things, meta }
@@ -47,10 +47,7 @@ export class FileShelf implements Shelf {
     const first = await this.send(isEnd ? [end] : [start, end], version, isEnd ? bytesOf(start) : null, inside)
     const stored = first === 'whole' ? await this.send([start, end], version, null, inside) : first
     if (stored === 'whole') return { outcome: 'failed', version: null }
-    if (stored.version) {
-      this.kept = { version: stored.version, start }
-      this.lacking = new Set(missing)
-    }
+    if (stored.version) this.kept = { version: stored.version, start }
     return stored
   }
 

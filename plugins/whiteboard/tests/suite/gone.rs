@@ -76,7 +76,9 @@ fn everything_is_there_again_when_the_file_is_back() -> acloud::Result<()> {
     assert_eq!(hidden, Vec::<Value>::new());
     assert!(matches!(refused, Answer::NotFound | Answer::Denied));
     assert_eq!(back[0]["pinned"], json!(true));
-    for part in ["remarks", "votings", "pictures"] {
+    assert!(before["voting"].is_object());
+    assert_eq!(after["voting"], before["voting"]);
+    for part in ["remarks", "pictures"] {
         assert_eq!(after[part].as_array().map(Vec::len), Some(1), "{part}");
         assert_eq!(after[part], before[part]);
     }
@@ -155,5 +157,34 @@ fn a_file_in_a_given_folder_that_is_there_after_all_loses_nothing() -> acloud::R
 
     assert_eq!(remarks(&mut app, &file).len(), 1);
     assert_eq!(count(&mut app)?.map(|counted| counted.4), Some(0));
+    Ok(())
+}
+
+#[test]
+fn many_gone_boards_hide_none_that_is_there() -> acloud::Result<()> {
+    let mut app = started()?;
+    let kept = opened(&mut app, "Kept.excalidraw");
+    app.visit(Method::Post, &format!("/edit/{kept}/seen"), &json!({}));
+    for nth in 0..40 {
+        let file = opened(&mut app, &format!("Marked {nth}.excalidraw"));
+        app.visit(Method::Post, &format!("/edit/{file}/seen"), &json!({}));
+        app.deliver(platform::FILE_REMOVED, &file)?;
+    }
+    assert_eq!(listed(&mut app).len(), 41);
+
+    app.run(|| {
+        (0..120).try_for_each(|nth| {
+            let name = format!("x{nth}");
+            for sql in [
+                r#"INSERT INTO "gone" ("file", "since") VALUES ($1, now())"#,
+                r#"INSERT INTO "opened" ("person", "file", "name", "seen", "pinned")
+                   VALUES ('1', $1, $1, now() + interval '1 minute', true)"#,
+            ] {
+                acloud::db::statement(sql).bind(name.clone()).execute()?;
+            }
+            Ok(())
+        })
+    })?;
+    assert_eq!(listed(&mut app)[0]["file"], json!(kept));
     Ok(())
 }

@@ -30,8 +30,9 @@ pub struct Editor {
     pub pictures: Vec<String>,
     pub added: Option<Added>,
     pub remarks: Vec<Shown>,
+    pub older: bool,
     pub thread: Option<Id>,
-    pub votings: Vec<Voting>,
+    pub voting: Option<Voting>,
     pub clock: Option<Left>,
     pub template: Option<String>,
 }
@@ -124,11 +125,12 @@ pub fn screen(file: &str, look: Look) -> Result<Answer> {
     } else {
         Vec::new()
     };
-    let votings = if pages::wants("votings") {
+    let voting = if pages::wants("voting") {
         ballots::shown(&entry.id, &person.id)?
     } else {
-        Vec::new()
+        None
     };
+    let older = pages::wants("older") && remarks::has_older(&entry.id)?;
     let clock = clocks::shown(&entry.id)?;
     let answer = show(&Editor {
         file: entry.id.clone(),
@@ -141,12 +143,16 @@ pub fn screen(file: &str, look: Look) -> Result<Answer> {
         added: added.clone(),
         remarks,
         thread: look.thread,
-        votings,
+        older,
+        voting,
         clock,
         template: look.template.map(str::to_owned),
     })?;
     let answer = answer
-        .watch(talk::subject(&entry.id), &["remarks", "votings", "clock"])
+        .watch(
+            talk::subject(&entry.id),
+            &["remarks", "older", "voting", "clock"],
+        )
         .drive_file("content", &entry.id, Presentation::Download);
     let answer = match &added {
         Some(added) => answer.drive_file("added", &added.file, Presentation::Download),

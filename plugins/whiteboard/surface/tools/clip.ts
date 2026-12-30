@@ -16,7 +16,7 @@ const WIDEST = 600
 const GAP = 24
 const MOST_CARRIED = 8_000_000
 
-type Told = { readonly refused: (why: Refusal | 'much') => void }
+type Told = { readonly refused: (why: Refusal | 'much' | 'heavy') => void }
 type Held = { readonly things: readonly Thing[]; readonly pictures: ReadonlyMap<string, string> }
 
 const escaped = (text: string): string => text.replace(/[&<>"]/g, (letter) => `&#${letter.charCodeAt(0)};`)
@@ -30,6 +30,8 @@ export function pasted(plain: string, html: string): Held | null {
   const held = html.includes(MARK) ? heldIn(html) : plain.startsWith('{"type":"excalidraw') ? parsed(plain) : null
   return isRecord(held) && Array.isArray(held.elements) ? { things: read(held.elements), pictures: picturesOf(held.files) } : null
 }
+
+export const laidName = (nth: number): string => `laid${nth}`
 
 export class Clip {
   private at: Point | null = null
@@ -68,20 +70,22 @@ export class Clip {
       const url = picture === null ? undefined : this.pictures.urls.get(picture)
       return picture === null || url === undefined ? [] : [[picture, { dataURL: url }] as const]
     })
-    return urls.reduce((sum, [, { dataURL }]) => sum + dataURL.length, 0) > MOST_CARRIED ? {} : Object.fromEntries(urls)
+    if (urls.reduce((sum, [, { dataURL }]) => sum + dataURL.length, 0) <= MOST_CARRIED) return Object.fromEntries(urls)
+    this.told.refused('heavy')
+    return {}
   }
 
   lay(held: readonly Thing[]): void {
-    this.put(held.map((thing) => ({ ...thing, by: this.editor.me })), this.editor.middle())
+    this.put(held.map((thing) => ({ ...thing, by: this.editor.me })), this.editor.middle(), laidName)
     this.editor.show(this.editor.chosen)
     this.editor.choose([])
   }
 
-  private put(held: readonly Thing[], at: Point | null = this.at): void {
+  private put(held: readonly Thing[], at: Point | null = this.at, nameOf?: (nth: number) => string): void {
     if (held.length > MOST_PASTED) return this.told.refused('much')
     const box = united(held.map((thing) => this.editor.stage.bounds(thing)))
     const middle = at ?? this.editor.middle()
-    const here = copies(held, round(middle.x - box.x - box.w / 2), round(middle.y - box.y - box.h / 2))
+    const here = copies(held, round(middle.x - box.x - box.w / 2), round(middle.y - box.y - box.h / 2), nameOf)
     const known = new Set(here.map(({ id }) => id))
     this.editor.add(here.map((thing) => ({ ...thing, frame: thing.frame !== null && known.has(thing.frame) ? thing.frame : null, start: thing.start && known.has(thing.start.id) ? thing.start : null, end: thing.end && known.has(thing.end.id) ? thing.end : null })))
   }

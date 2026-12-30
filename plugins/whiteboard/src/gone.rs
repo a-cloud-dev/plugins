@@ -10,7 +10,6 @@ use crate::{ballots, clocks, model, remarks};
 
 const KEPT: Duration = Duration::from_secs(400 * 24 * 60 * 60);
 const MOST_AT_ONCE: i64 = 200;
-const MOST_ASKED: usize = 30;
 
 #[derive(Table)]
 pub struct Gone {
@@ -48,9 +47,8 @@ pub fn hidden(files: &[String]) -> Result<HashSet<String>> {
     .rows()?;
     Ok(marked
         .into_iter()
-        .enumerate()
-        .filter(|(nth, (file,))| *nth >= MOST_ASKED || files::get(file).is_err())
-        .map(|(_, (file,))| file)
+        .map(|(file,)| file)
+        .filter(|file| files::get(file).is_err())
         .collect())
 }
 
@@ -66,7 +64,7 @@ pub fn forget_old() -> Result<()> {
 fn forget_unless_there(file: &str) -> Result<()> {
     match files::get(file) {
         Ok(_) => return back(file),
-        Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::Denied) => {}
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
         Err(_) => return Ok(()),
     }
     remarks::file_gone(file)?;

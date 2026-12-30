@@ -1,6 +1,7 @@
 import type { Choice } from '../core/menu.ts'
 import { aligned, columns, grid, spread, type Side } from '../model/arrange.ts'
 import type { Words } from '../core/words.ts'
+import { isCut } from '../file/aside.ts'
 import { linesOf, split } from './lines.ts'
 import { SHADES } from './style.ts'
 import type { Editor } from './editor.ts'
@@ -48,7 +49,7 @@ export function more(editor: Editor, { comment, link, picture }: Doing): readonl
     { words: ['Lock', 'Sperren'], icon: 'lock', keys: 'mod+shift+l', run: () => editor.lock(true) },
   ]
   const [only] = things
-  const hasLines = things.length === 1 && only !== undefined && linesOf(only.text).length > 1
+  const hasLines = things.length === 1 && only !== undefined && !isCut(only) && linesOf(only.text).length > 1
   return [
     hasLines ? [{ words: ['Make a note of each line', 'Aus jeder Zeile einen Notizzettel'], icon: 'list-bulleted', run: () => split(editor) }] : [],
     [

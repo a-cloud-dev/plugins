@@ -7,7 +7,6 @@ import type { Session } from '../tools/session.ts'
 import { nameOf } from './Outline.tsx'
 
 const HIDDEN = 60
-const MOST = 400
 const ROOMY = { touch: 130, mouse: 90 }
 
 export function Votes({ session }: { session: Session }) {
@@ -17,7 +16,7 @@ export function Votes({ session }: { session: Session }) {
   useStore(session.editor.store, (state) => state.turn)
   const [isSmall, setSmall] = useState(false)
   const list = useRef<HTMLDivElement>(null)
-  const ids = (voting?.isOpen ? voting.things : [...(voting?.results.keys() ?? [])]).filter((id) => board.get(id)).slice(0, MOST)
+  const ids = (voting?.isOpen ? voting.things : [...(voting?.results.keys() ?? [])]).filter((id) => board.get(id))
   useLayoutEffect(() => {
     const least = ids.reduce((small, id) => Math.min(small, stage.find(id)?.w ?? small), Infinity)
     const place = (): void => {

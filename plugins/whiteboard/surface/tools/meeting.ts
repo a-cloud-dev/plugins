@@ -9,7 +9,7 @@ export type Voting = { readonly id: number; readonly question: string; readonly 
 export type Clock = { readonly end: number; readonly left: number; readonly runs: boolean }
 export type Held = { readonly voting: Voting | null; readonly clock: Clock | null }
 
-const MOST = 2000
+const MOST = 400
 const isIdea = ({ kind }: Thing): boolean => kind === 'note' || kind === 'picture'
 const hasWords = ({ kind, text }: Thing): boolean => (kind === 'shape' || kind === 'text') && text !== ''
 
@@ -17,7 +17,7 @@ export function votable(all: readonly Thing[], chosen: readonly Thing[]): readon
   const picked = chosen.filter((thing) => isIdea(thing) || hasWords(thing))
   const ideas = all.filter(isIdea)
   const things = picked.length > 0 ? picked : ideas.length > 0 ? ideas : all.filter(hasWords)
-  return reading(things).slice(0, MOST).map(({ id }) => id)
+  return reading(things).map(({ id }) => id)
 }
 
 const countsOf = (raw: unknown): ReadonlyMap<string, number> => new Map(Array.isArray(raw) ? raw.slice(0, MOST).flatMap((one: unknown) => (isRecord(one) && typeof one.thing === 'string' ? [[one.thing, numberOf(one.count)] as const] : [])) : [])
@@ -41,6 +41,7 @@ export const spent = ({ mine }: Voting): number => [...mine.values()].reduce((su
 export class Meeting {
   readonly store = new Store<Held>({ voting: null, clock: null })
   isSmall = false
+  onMany: () => void = () => undefined
 
   constructor(private area: Area, private editor: Editor) {
     area.onMessage(({ type, data }) => {
@@ -53,7 +54,8 @@ export class Meeting {
   private ask(data: unknown): void {
     if (!isRecord(data)) return
     const things = votable(this.editor.board.all(), data.chosen === true ? this.editor.chosen : [])
-    this.area.send('begin', { question: String(data.question ?? ''), each: numberOf(data.each, 3), things: [...things] })
+    this.area.send('begin', { question: String(data.question ?? ''), each: numberOf(data.each, 3), things: things.slice(0, MOST) })
+    if (things.length > MOST) this.onMany()
   }
 
   tapped(thing: string): boolean {

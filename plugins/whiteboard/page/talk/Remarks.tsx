@@ -3,7 +3,7 @@ import { post, put, remove, type Shown } from '../generated.ts'
 import { docOf, type Talk } from './talk.ts'
 import { Write } from './Write.tsx'
 
-type Props = { file: string; remarks: Shown[]; talk: Talk; writes: boolean; onGo: (thread: number) => void }
+type Props = { file: string; remarks: Shown[]; older: boolean; talk: Talk; writes: boolean; onGo: (thread: number) => void }
 type Common = Props & { remark: Shown }
 type Made = { id: number; missed: boolean }
 type Inside = Parameters<typeof Comment>[0]['children']
@@ -82,7 +82,7 @@ function Thread(common: Common & { answers: Shown[] }) {
 }
 
 export function Remarks(props: Props) {
-  const { remarks, talk } = props
+  const { remarks, older, talk } = props
   const t = useT()
   const { fill } = useFormat()
   const sending = useSending(props)
@@ -105,6 +105,7 @@ export function Remarks(props: Props) {
           <Thread key={remark.id} {...props} remark={remark} answers={remarks.filter(({ parent }) => parent === remark.id)} />
         ))}
       </Stack>
+      {older ? <Text tone="muted">{t('talk.older')}</Text> : null}
     </SidePanel>
   )
 }

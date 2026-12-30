@@ -1,16 +1,13 @@
-use std::collections::BTreeMap;
-
 use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::{talk, work};
 
 const MOST_EACH: i64 = 20;
-const MOST_THINGS: usize = 2_000;
+const MOST_THINGS: usize = 400;
 const LONGEST_THING: usize = 64;
 const LONGEST_QUESTION: usize = 200;
 const MOST_KEPT: i64 = 20;
-const MOST_RESULTS: i64 = 2_000;
 
 #[derive(Table)]
 #[table(index(file, started_at))]
@@ -24,6 +21,8 @@ pub struct Ballot {
     pub things: Json<Vec<String>>,
     pub started_at: Timestamp,
     pub ended_at: Option<Timestamp>,
+    pub results: Json<Vec<Counted>>,
+    pub people: i64,
 }
 
 #[derive(Table)]
@@ -65,8 +64,6 @@ pub struct Asked {
     pub things: Vec<String>,
 }
 
-type Row = (Id, String, i64, Json<Vec<String>>, Option<Timestamp>);
-
 pub fn begin(file: &str, asked: Asked) -> Result<()> {
     let entry = work::writable(file)?;
     let question = asked.question.trim();
@@ -86,6 +83,8 @@ pub fn begin(file: &str, asked: Asked) -> Result<()> {
         things: Json(asked.things),
         started_at: Timestamp::now(),
         ended_at: None,
+        results: Json(Vec::new()),
+        people: 0,
     })?;
     forget_old(&entry.id)?;
     acloud::live::changed(talk::subject(&entry.id))
@@ -96,9 +95,32 @@ fn is_name(thing: &str) -> bool {
 }
 
 fn end_all(file: &str) -> Result<()> {
-    statement(r#"UPDATE "ballot" SET "ended_at" = $2 WHERE "file" = $1 AND "ended_at" IS NULL"#)
-        .bind(file.to_owned())
-        .bind(Timestamp::now())
+    let open: Vec<(Id,)> = statement(
+        r#"SELECT "id" FROM "ballot" WHERE "file" = $1 AND "ended_at" IS NULL ORDER BY "id" FOR UPDATE"#,
+    )
+    .bind(file.to_owned())
+    .rows()?;
+    open.into_iter().try_for_each(|(id,)| count_up(id))
+}
+
+fn count_up(id: Id) -> Result<()> {
+    let rows: Vec<(String, i64)> = statement(
+        r#"SELECT "thing", sum("count")::bigint AS "votes" FROM "vote" WHERE "ballot" = $1
+           GROUP BY "thing" ORDER BY "votes" DESC, "thing""#,
+    )
+    .bind(id)
+    .rows()?;
+    statement(
+        r#"UPDATE "ballot" SET "ended_at" = $2, "results" = $3,
+               "people" = (SELECT count(DISTINCT "person") FROM "vote" WHERE "ballot" = $1)
+           WHERE "id" = $1"#,
+    )
+    .bind(id)
+    .bind(Timestamp::now())
+    .bind(Json(counted(rows)))
+    .execute()?;
+    statement(r#"DELETE FROM "vote" WHERE "ballot" = $1"#)
+        .bind(id)
         .execute()?;
     Ok(())
 }
@@ -192,60 +214,29 @@ fn counted(rows: Vec<(String, i64)>) -> Vec<Counted> {
         .collect()
 }
 
-type Results = BTreeMap<i64, (i64, Vec<Counted>)>;
-
-fn results(file: &str) -> Result<Results> {
-    let rows: Vec<(Id, String, i64, i64)> = statement(
-        r#"SELECT v."ballot", v."thing", sum(v."count")::bigint AS "votes",
-                  (SELECT count(DISTINCT "person") FROM "vote" WHERE "ballot" = v."ballot")
-           FROM "vote" v JOIN "ballot" b ON b."id" = v."ballot"
-           WHERE b."file" = $1 AND b."ended_at" IS NOT NULL
-           GROUP BY v."ballot", v."thing"
-           ORDER BY v."ballot" DESC, "votes" DESC, v."thing" LIMIT $2"#,
-    )
-    .bind(file.to_owned())
-    .bind(MOST_RESULTS)
-    .rows()?;
-    let mut all = Results::new();
-    for (ballot, thing, count, people) in rows {
-        let one = all.entry(ballot.get()).or_insert((people, Vec::new()));
-        one.1.push(Counted { thing, count });
-    }
-    Ok(all)
-}
-
-pub fn shown(file: &str, person: &str) -> Result<Vec<Voting>> {
-    let rows: Vec<Row> = statement(
-        r#"SELECT "id", "question", "each",
-                  CASE WHEN "ended_at" IS NULL THEN "things" ELSE '[]'::jsonb END, "ended_at"
-           FROM "ballot" WHERE "file" = $1 ORDER BY "id" DESC LIMIT $2"#,
-    )
-    .bind(file.to_owned())
-    .bind(MOST_KEPT)
-    .rows()?;
-    if rows.is_empty() {
-        return Ok(Vec::new());
-    }
-    let mut results = results(file)?;
-    let votings = rows.into_iter().map(|(id, question, each, things, ended)| {
-        let mine = if ended.is_none() {
-            given(id, person)?
+pub fn shown(file: &str, person: &str) -> Result<Option<Voting>> {
+    let newest: Option<(Id,)> =
+        statement(r#"SELECT "id" FROM "ballot" WHERE "file" = $1 ORDER BY "id" DESC LIMIT 1"#)
+            .bind(file.to_owned())
+            .one()?;
+    let Some(ballot) = newest.map(|(id,)| Ballot::find(id)).transpose()?.flatten() else {
+        return Ok(None);
+    };
+    let is_open = ballot.ended_at.is_none();
+    Ok(Some(Voting {
+        id: ballot.id,
+        question: ballot.question,
+        each: ballot.each,
+        things: if is_open { ballot.things.0 } else { Vec::new() },
+        mine: if is_open {
+            given(ballot.id, person)?
         } else {
             Vec::new()
-        };
-        let (people, results) = results.remove(&id.get()).unwrap_or_default();
-        Ok(Voting {
-            id,
-            question,
-            each,
-            things: things.0,
-            mine,
-            ended,
-            results,
-            people,
-        })
-    });
-    votings.collect()
+        },
+        ended: ballot.ended_at,
+        results: ballot.results.0,
+        people: ballot.people,
+    }))
 }
 
 pub fn file_gone(file: &str) -> Result<()> {

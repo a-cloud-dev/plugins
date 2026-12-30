@@ -1,5 +1,5 @@
 {
-  "migration": 4,
+  "migration": 5,
   "floor": 0,
   "tables": [
     {
@@ -57,6 +57,22 @@
           "name": "ended_at",
           "type": "timestamp",
           "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "results",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "people",
+          "type": "i64",
+          "nullable": false,
           "unique": false,
           "index": false,
           "references": null

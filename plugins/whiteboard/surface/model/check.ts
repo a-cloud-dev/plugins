@@ -1,8 +1,8 @@
-import { ALIGNS, CLEAR, DASHES, FAR, FORMS, HEADS, INK, KINDS, LONGEST_TEXT, MOST_POINTS, PLAIN, ROUTES, thinned, type Bind, type Json, type Patch, type Plain, type Thing } from './thing.ts'
+import { ALIGNS, CLEAR, DASHES, FAR, FORMS, HEADS, INK, KINDS, LONGEST_TEXT, LONGEST_THING, MOST_POINTS, PLAIN, ROUTES, thinned, type Bind, type Json, type Patch, type Plain, type Thing } from './thing.ts'
 
 const LONGEST_ID = 100
 const MOST_GROUPS = 20
-const LONGEST_MORE = 20_000
+const LONGEST_MORE = LONGEST_THING
 
 export const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 

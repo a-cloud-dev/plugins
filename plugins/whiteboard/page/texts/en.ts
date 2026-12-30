@@ -108,6 +108,7 @@ export const en = {
   'talk.go': 'Show on the board',
   'talk.gone': 'Somebody who left',
   'talk.missed': 'Somebody you mentioned cannot open this board yet. Share it with them.',
+  'talk.older': 'There are older comments than fit here. Delete some you no longer need to see them.',
   'talk.empty': 'No comments yet. Choose Comment among the tools and click where you want to write one.',
   'state.saved': 'Saved',
   'state.waiting': 'Saving',

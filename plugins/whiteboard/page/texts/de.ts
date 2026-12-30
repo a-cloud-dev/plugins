@@ -110,6 +110,7 @@ export const de: Record<keyof typeof en, string> = {
   'talk.go': 'Auf dem Board zeigen',
   'talk.gone': 'Jemand, der nicht mehr da ist',
   'talk.missed': 'Jemand, den du erwähnt hast, kann dieses Board noch nicht öffnen. Teile es mit der Person.',
+  'talk.older': 'Es gibt ältere Kommentare, die hier keinen Platz haben. Lösche einige, die du nicht mehr brauchst, um sie zu sehen.',
   'talk.empty': 'Noch keine Kommentare. Wähle bei den Werkzeugen Kommentar und klicke dorthin, wo du etwas schreiben möchtest.',
   'state.saved': 'Gespeichert',
   'state.waiting': 'Wird gespeichert',

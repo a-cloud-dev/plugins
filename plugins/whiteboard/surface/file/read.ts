@@ -1,16 +1,22 @@
 import { colourOf, idOf, isRecord, linkOf, numberOf, oneOf, parsed, plainOf, pointsOf, textOf } from '../model/check.ts'
+import { hexOf } from '../draw/names.ts'
 import { turned } from '../model/geometry.ts'
 import { isPlace, places } from '../model/order.ts'
 import { ALIGNS, CLEAR, DASHES, FORMS, HEADS, INK, PLAIN, round, ROUTES, type Bind, type Plain, type Thing } from '../model/thing.ts'
+import { asideOf } from './aside.ts'
 import { DERIVED, KNOWN, PEN, TEXT_KNOWN, USUAL } from './names.ts'
+import { elements } from './write.ts'
 
 type Raw = Record<string, unknown>
 export type Pictures = ReadonlyMap<string, string>
 export type Opened = { readonly things: readonly Thing[]; readonly pictures: Pictures; readonly meta: Plain }
 
 const WHOLE = 5_000_000
+const PLACED = ['x', 'y', 'width', 'height']
 const MOST_THINGS = 50_000
 const MOST_FILE_POINTS = 50_000
+
+const tintOf = (value: unknown, instead?: string): string => colourOf(hexOf(value), instead)
 
 const ours = (raw: Raw): Raw => (isRecord(raw.customData) && isRecord(raw.customData.board) ? raw.customData.board : {})
 
@@ -35,8 +41,8 @@ function common(raw: Raw, id: string, z: string): Thing {
     frame: idOf(raw.frameId),
     locked: raw.locked === true,
     by: textOf(ours(raw).by, 200),
-    stroke: colourOf(raw.strokeColor),
-    fill: colourOf(raw.backgroundColor, CLEAR),
+    stroke: tintOf(raw.strokeColor),
+    fill: tintOf(raw.backgroundColor, CLEAR),
     width: numberOf(raw.strokeWidth, 0.1, 200, 2),
     dash: oneOf(DASHES, raw.strokeStyle, 'solid'),
     opacity: numberOf(raw.opacity, 0, 100, 100),
@@ -94,7 +100,7 @@ function thingOf(raw: Raw, id: string, z: string): Thing {
 
 function said(raw: Raw, thing: Thing): Thing {
   const size = numberOf(raw.fontSize, 1, 1000, 20)
-  return { ...thing, text: textOf(raw.originalText ?? raw.text), ink: colourOf(raw.strokeColor), size, align: oneOf(ALIGNS, raw.textAlign, 'left'), fixed: raw.autoResize === false }
+  return { ...thing, text: textOf(raw.originalText ?? raw.text), ink: tintOf(raw.strokeColor), size, align: oneOf(ALIGNS, raw.textAlign, 'left'), fixed: raw.autoResize === false }
 }
 
 function labelled(thing: Thing, raw: Raw): Thing {
@@ -111,6 +117,18 @@ function ordered(rows: readonly Raw[]): string[] {
   return isKept ? keys.map((key) => key ?? PLAIN.z) : places(rows.length)
 }
 
+const unmeasured = (): number => 0
+
+function beside(thing: Thing, raw: Raw, label: Raw | undefined): Thing {
+  if (thing.kind === 'other') return thing
+  const [own = {}, words = {}] = elements([thing], unmeasured)
+  const was = asideOf(raw, own)
+  const said = label ? asideOf(label, words, PLACED) : {}
+  if (!('was' in was) && !('was' in said)) return thing
+  const held = isRecord(thing.more.label) ? thing.more.label : label ? { id: label.id } : {}
+  return { ...thing, more: { ...thing.more, ...was, ...('was' in said ? { label: plainOf({ ...held, ...said }, WHOLE) } : {}) } }
+}
+
 const holderOf = (raw: Raw): string | null => (raw.type === 'text' ? (idOf(raw.containerId) ?? idOf(ours(raw).for)) : null)
 
 export function things(elements: readonly unknown[]): Thing[] {
@@ -125,16 +143,22 @@ export function things(elements: readonly unknown[]): Thing[] {
     const id = idOf(raw.id) ?? ''
     const thing = thingOf(raw, id, keys[at] ?? PLAIN.z)
     const label = known.has(id) ? labels.get(id) : undefined
-    all.set(id, label ? labelled(thing, label) : thing)
+    all.set(id, beside(label ? labelled(thing, label) : thing, raw, label))
   })
   return [...all.values()]
 }
 
-const isPictureUrl = (url: unknown): url is string => typeof url === 'string' && /^data:image\/(png|jpeg|webp|gif|svg\+xml|avif);base64,/.test(url)
+const isPictureUrl = (url: unknown): url is string => typeof url === 'string' && /^data:image\/[\w.+-]{1,40};base64,/.test(url)
 
 export function picturesOf(files: unknown): Map<string, string> {
   const held = isRecord(files) ? Object.entries(files) : []
   return new Map(held.flatMap(([key, file]) => (isRecord(file) && isPictureUrl(file.dataURL) ? [[key, file.dataURL] as const] : [])))
+}
+
+function groundOf({ viewBackgroundColor: ground, ...app }: Raw): Plain {
+  const paper = tintOf(ground, '#ffffff')
+  const rest = Object.entries(app).filter(([key, value]) => key !== 'gridSize' || value !== null)
+  return { paper, ...plainOf(ground === undefined || ground === paper ? {} : { ground: [ground, paper] }), ...(rest.length > 0 ? { app: plainOf(Object.fromEntries(rest)) } : {}) }
 }
 
 export function opened(text: string): Opened {
@@ -142,5 +166,5 @@ export function opened(text: string): Opened {
   if (!isRecord(value) || !Array.isArray(value.elements)) throw new Error('not a board')
   const state = isRecord(value.appState) ? value.appState : {}
   const board = isRecord(value.board) ? value.board : {}
-  return { things: things(value.elements), pictures: picturesOf(value.files), meta: plainOf({ ...board, paper: colourOf(state.viewBackgroundColor, '#ffffff') }) }
+  return { things: things(value.elements), pictures: picturesOf(value.files), meta: { ...plainOf(board), ...groundOf(state) } }
 }

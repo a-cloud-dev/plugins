@@ -2,6 +2,7 @@ import { outline } from '../model/geometry.ts'
 import { laid, LINE, type Measure } from '../model/layout.ts'
 import { byPlace } from '../model/order.ts'
 import { CLEAR, PLAIN, round, type Bind, type Json, type Plain, type Thing } from '../model/thing.ts'
+import { restored } from './aside.ts'
 import { PEN } from './names.ts'
 
 const EXTENSION = 'https://excalidraw.com'
@@ -23,7 +24,7 @@ function custom(thing: Thing, board: Plain, more: Plain = thing.more): Plain {
 }
 
 function common(thing: Thing, bound: readonly Plain[]): Plain {
-  const { label: _label, ...more } = thing.more
+  const { label: _label, was: _was, ...more } = thing.more
   const seed = seedOf(thing.id)
   return {
     roughness: 0,
@@ -61,12 +62,12 @@ function texted(thing: Thing, measure: Measure): Plain {
 }
 
 function label(thing: Thing, holder: string, measure: Measure): Plain {
-  const held = isPlain(thing.more.label) ? thing.more.label : {}
+  const { was, ...held } = isPlain(thing.more.label) ? thing.more.label : {}
   const written = texted(thing, measure)
   const [w, h] = [Number(written.width), Number(written.height)]
   const isBound = holder !== 'line'
   const left = thing.align === 'left' ? thing.x + 10 : thing.align === 'right' ? thing.x + thing.w - w - 10 : thing.x + (thing.w - w) / 2
-  return {
+  const made: Plain = {
     ...common({ ...thing, more: held, link: null }, []),
     fontFamily: 2,
     ...held,
@@ -82,6 +83,7 @@ function label(thing: Thing, holder: string, measure: Measure): Plain {
     containerId: isBound ? thing.id : null,
     ...custom({ ...thing, by: '' }, { ...(thing.kind === 'note' && thing.size === 0 ? { auto: true } : {}), ...(isBound ? {} : { for: thing.id }) }, held),
   }
+  return restored(made, was)
 }
 
 const bindText = (bind: Bind | null): Plain | null => bind && { elementId: bind.id, focus: 0, gap: 4, fixedPoint: [bind.fx, bind.fy] }
@@ -114,6 +116,11 @@ function shape(thing: Thing, base: Plain): Plain {
 
 function element(thing: Thing, bound: readonly Plain[], measure: Measure): Plain[] {
   if (thing.kind === 'other') return [{ ...thing.more, ...moved(thing), index: thing.z }]
+  const [own, ...labels] = drawn(thing, bound, measure)
+  return own ? [restored(own, thing.more.was), ...labels] : []
+}
+
+function drawn(thing: Thing, bound: readonly Plain[], measure: Measure): Plain[] {
   const hasLabel = thing.text !== '' && (thing.kind === 'note' || thing.kind === 'shape')
   const isBox = thing.kind === 'note' || TYPES[thing.form] !== undefined
   const held = isPlain(thing.more.label) && typeof thing.more.label.id === 'string' ? thing.more.label.id : `${thing.id}-t`
@@ -144,7 +151,9 @@ export function written(things: readonly Thing[], meta: Plain, pictures: Readonl
     const dataURL = pictures.get(id)
     return dataURL ? [`${JSON.stringify(id)}:${JSON.stringify({ id, mimeType: dataURL.slice(5, dataURL.indexOf(';')), dataURL, created: 1 })}`] : []
   })
-  const { paper = '#ffffff', ...board } = meta
+  const { paper = '#ffffff', app, ground, ...board } = meta
+  const [original, shown] = Array.isArray(ground) ? ground : []
+  const state = { ...(isPlain(app) ? app : {}), viewBackgroundColor: original !== undefined && shown === paper ? original : paper }
   const start = `{"type":"excalidraw","version":2,"source":${JSON.stringify(EXTENSION)},"files":{${files.join(',')}},`
-  return { start, end: `"appState":${JSON.stringify({ viewBackgroundColor: paper, gridSize: null })},"board":${JSON.stringify(board)},"elements":[${elements(things, measure).map((one) => JSON.stringify(one)).join(',\n')}]}` }
+  return { start, end: `"appState":${JSON.stringify({ gridSize: null, ...state })},"board":${JSON.stringify(board)},"elements":[${elements(things, measure).map((one) => JSON.stringify(one)).join(',\n')}]}` }
 }

@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { carriedOf, carriedText, withLeft } from '../live/left.ts'
 import { pauseOf } from '../live/settler.ts'
 import { adding, setting } from '../model/board.ts'
+import { laidName } from '../tools/clip.ts'
+import { copies } from '../tools/editor.ts'
 import { whenFirst } from '../tools/first.ts'
 import { waysOf } from '../ui/Notices.tsx'
 import { box, Drive, Hall, isEven, sit, until, type Desk } from './stand.ts'
@@ -40,6 +42,7 @@ describe('unsent work of two boards', () => {
     third.room.bring(carriedOf(text).left)
     await until(() => third.board.size === 2 && isEven([third]))
 
+    expect(second.room.left).toHaveLength(2)
     expect(idsOf(second.room.whole().things)).toEqual(['a', 'old'])
     expect(third.board.get('old')?.x).toBe(7)
   })
@@ -139,15 +142,15 @@ describe('a template', () => {
     const [hall, drive] = [new Hall(), new Drive()]
     const both = [await joined(hall, drive, '1'), await joined(hall, drive, '1')]
     const told: boolean[] = []
-    for (const [at, { room, board, change }] of both.entries()) {
+    for (const { room, board, change } of both) {
       whenFirst(room, board, (isEmpty) => {
         told.push(isEmpty)
-        if (isEmpty) change(adding([box(`t${at}`)]))
+        if (isEmpty) change(adding(copies([box('a'), box('b')], 1, 1, laidName)))
       })
     }
     await until(() => told.length === 2 && isEven(both))
-    expect([...told].sort()).toEqual([false, true])
-    expect(both[0]?.board.size).toBe(1)
+    expect(told).toContain(true)
+    expect(both[0]?.board.size).toBe(2)
 
     const late = await joined(hall, drive, '1')
     whenFirst(late.room, late.board, (isEmpty) => told.push(isEmpty))

@@ -1,3 +1,4 @@
+import { isCut } from '../file/aside.ts'
 import { Store } from '../core/store.ts'
 import { adding, removing, setting, type Board } from '../model/board.ts'
 import type { Changes } from '../model/change.ts'
@@ -39,6 +40,7 @@ export class Editor {
   takenBy: (id: string) => string | null = () => null
   onTaken: (name: string) => void = () => undefined
   finish: () => void = () => undefined
+  onLong: () => void = () => undefined
 
   constructor(private parts: Parts) {
     this.board = parts.board
@@ -88,6 +90,7 @@ export class Editor {
     const thing = id === null ? undefined : this.board.get(id)
     const editing = thing && holdsText(thing) && !thing.locked && this.state.writes ? id : null
     if (editing === this.state.editing) return
+    if (editing !== null && thing && isCut(thing)) return this.onLong()
     const taken = editing === null ? null : this.takenBy(editing)
     if (taken !== null) return this.onTaken(taken)
     const before = this.state.editing
@@ -245,8 +248,8 @@ export class Editor {
   }
 }
 
-export function copies(things: readonly Thing[], dx: number, dy: number): Thing[] {
-  const ids = new Map(things.map(({ id }) => [id, freshId()]))
+export function copies(things: readonly Thing[], dx: number, dy: number, nameOf: (nth: number) => string = () => freshId()): Thing[] {
+  const ids = new Map(things.map(({ id }, nth) => [id, nameOf(nth)]))
   const groups = new Map(things.flatMap(({ groups: held }) => held).map((id) => [id, freshId(10)]))
   return things.map((thing) => ({
     ...thing,

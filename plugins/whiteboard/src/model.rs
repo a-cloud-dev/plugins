@@ -56,7 +56,8 @@ pub fn found(words: &str, pinned: bool, limit: i64) -> Result<Vec<Opened>> {
     statement(
         r#"SELECT "id", "person", "file", "name", "seen", "pinned" FROM "opened"
            WHERE "person" = $1 AND lower("name") LIKE $2 AND ("pinned" OR NOT $4)
-           ORDER BY "pinned" DESC, "seen" DESC, "id" DESC LIMIT $3"#,
+           ORDER BY EXISTS (SELECT 1 FROM "gone" g WHERE g."file" = "opened"."file"),
+                    "pinned" DESC, "seen" DESC, "id" DESC LIMIT $3"#,
     )
     .bind(me()?.id)
     .bind(format!("%{plain}%"))

@@ -1,5 +1,5 @@
-export type Ballot = { id: number; file: string; author: string; question: string; each: number; things: unknown; started_at: string; ended_at: string | null }
-export type NewBallot = { file: string; author: string; question: string; each: number; things: unknown; started_at: string; ended_at?: string | null }
+export type Ballot = { id: number; file: string; author: string; question: string; each: number; things: unknown; started_at: string; ended_at: string | null; results: unknown; people: number }
+export type NewBallot = { file: string; author: string; question: string; each: number; things: unknown; started_at: string; ended_at?: string | null; results: unknown; people: number }
 export type Clock = { id: number; file: string; ends_at: string | null; left_seconds: number }
 export type NewClock = { file: string; ends_at?: string | null; left_seconds: number }
 export type Gone = { id: number; file: string; since: string }
@@ -16,7 +16,7 @@ export type Remark = { id: number; file: string; parent: number | null; author: 
 export type NewRemark = { file: string; parent?: number | null; author: string; body: unknown; spot: unknown; created_at: string; edited_at?: string | null; done_at?: string | null; deleted_at?: string | null; deleted_by?: string | null }
 export type Vote = { id: number; ballot: number; person: string; thing: string; count: number }
 export type NewVote = { ballot: number; person: string; thing: string; count: number }
-export type Editor = { file: string; name: string; version: string; writable: boolean; person: string; me: string; pictures: Array<string>; added: Added | null; remarks: Array<Shown>; thread: number | null; votings: Array<Voting>; clock: Left | null; template: string | null }
+export type Editor = { file: string; name: string; version: string; writable: boolean; person: string; me: string; pictures: Array<string>; added: Added | null; remarks: Array<Shown>; older: boolean; thread: number | null; voting: Voting | null; clock: Left | null; template: string | null }
 export type Start = { recent: Array<Recent>; words: string; pinned: boolean }
 export type Added = { file: string; name: string }
 export type Shown = { id: number; parent: number | null; author: string | null; mine: boolean; body: unknown; spot: Spot; created_at: string; edited: boolean; done: boolean; reactions: Array<Given> }

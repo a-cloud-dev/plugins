@@ -59,3 +59,10 @@ test('who may only look changes only their own comments', async () => {
   expect(page.all('Comment')[0]?.props.author).toBe('Somebody who left')
   page.close()
 })
+
+test('older comments that do not fit are named', async () => {
+  const page = await open({ older: true })
+  await tell(page, 'thread', 1)
+  expect(page.all('Text').some(({ children }) => JSON.stringify(children).includes('older comments'))).toBe(true)
+  page.close()
+})

@@ -18,7 +18,7 @@ import { Peers } from './peers.ts'
 import { Pointer } from './pointer.ts'
 import { Talk } from './talk.ts'
 
-export type Notice = 'kind' | 'size' | 'full' | 'sent' | 'much' | 'taken' | 'part' | 'frames' | 'making' | 'nothing' | 'missing' | 'unmade' | 'unopened' | 'bare'
+export type Notice = 'kind' | 'size' | 'full' | 'sent' | 'much' | 'taken' | 'part' | 'frames' | 'making' | 'nothing' | 'missing' | 'unmade' | 'unopened' | 'bare' | 'long' | 'heavy' | 'votes'
 export type Extra = { readonly notice: { readonly what: Notice; readonly nth: number; readonly name: string } | null; readonly following: string | null}
 
 export type Session = {
@@ -90,6 +90,7 @@ export async function begin(area: Area, host: HTMLElement, label: (thing: Thing)
   peers.onFollowed = () => extra.set({ following: null })
   const talk = new Talk(area, editor)
   const meeting = new Meeting(area, editor)
+  meeting.onMany = () => tell('votes')
   const cheers = new Cheers(stage)
   peers.onCheer = (name, sign, at) => cheers.show(name, sign, at)
   const cheer = (sign: string): void => {
@@ -177,6 +178,7 @@ function watching({ editor, room, tell, peers }: Pick<Session, 'editor' | 'room'
   })
   editor.takenBy = (id) => peers.writerOf(id)
   editor.onTaken = (name) => tell('taken', name)
+  editor.onLong = () => tell('long')
   editor.store.subscribe(() => {
     if (editor.state.editing === editing) return
     editing = editor.state.editing

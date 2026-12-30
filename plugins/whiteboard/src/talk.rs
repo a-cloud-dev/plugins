@@ -135,12 +135,7 @@ pub fn edit(id: Id, body: Value) -> Result<()> {
         .unwrap_or_default();
     let named = said::read(&body)?.mentioned;
     let more: BTreeSet<String> = named.difference(&before).cloned().collect();
-    let one = Remark {
-        body: Json(body),
-        edited_at: Some(Timestamp::now()),
-        ..one
-    };
-    one.update()?;
+    remarks::change(id, body)?;
     let more: Vec<String> = more.into_iter().collect();
     let thread = one.parent.unwrap_or(one.id);
     send("mention", (&entry, thread), &me()?, &more)?;
@@ -156,11 +151,7 @@ pub fn finish(id: Id, done: bool) -> Result<()> {
     if one.parent.is_some() || !may_tidy(&one, &entry)? {
         return Err(Error::denied());
     }
-    Remark {
-        done_at: done.then(Timestamp::now),
-        ..one
-    }
-    .update()?;
+    remarks::finish(id, done.then(Timestamp::now))?;
     changed(&entry.id)
 }
 

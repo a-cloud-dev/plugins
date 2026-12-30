@@ -3,7 +3,7 @@ import type { Json } from '@a-cloud/ui'
 import { expect, test } from 'vitest'
 import './index.tsx'
 
-const board = { file: '7', name: 'Fair.excalidraw', version: 'v1', writable: true, person: 'Ada', me: '1', pictures: [], added: null, remarks: [], thread: null, votings: [], clock: null, template: null }
+const board = { file: '7', name: 'Fair.excalidraw', version: 'v1', writable: true, person: 'Ada', me: '1', pictures: [], added: null, remarks: [], thread: null, older: false, voting: null, clock: null, template: null }
 const answer = ({ path }: Visit): Reply => (path === '/new' ? { value: '9' } : {})
 const open = (view: string, data: Record<string, Json>) => openPage({ view, data, visit: answer })
 type Shown = Awaited<ReturnType<typeof open>>

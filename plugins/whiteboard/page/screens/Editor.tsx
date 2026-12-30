@@ -70,7 +70,7 @@ function useAnswers({ file, version, surface }: { file: string; version: string;
   }
 }
 
-export function Editor({ file = '', name = '', version = '', writable = false, person = '', me = '', pictures = [], added = null, remarks = [], thread = null, votings = [], clock = null, template = null }: Partial<Props>) {
+export function Editor({ file = '', name = '', version = '', writable = false, person = '', me = '', pictures = [], added = null, remarks = [], older = false, thread = null, voting = null, clock = null, template = null }: Partial<Props>) {
   const t = useT()
   const call = useCall()
   const visit = useVisit()
@@ -81,7 +81,7 @@ export function Editor({ file = '', name = '', version = '', writable = false, p
   const answers = useAnswers({ file, version, surface })
   const adding = useAdding({ file, added, surface })
   const talk = useTalk({ remarks, linked: thread, surface, isReady: told !== null })
-  const meeting = useMeeting({ file, votings, clock, surface, isReady: told !== null, act: talk.act })
+  const meeting = useMeeting({ file, voting, clock, surface, isReady: told !== null, act: talk.act })
   const out = useOut({ file, name, act: talk.act })
   useEffect(() => void call('post', post(`/edit/${file}/seen`)), [file])
   const onTurn = () => {
@@ -110,7 +110,7 @@ export function Editor({ file = '', name = '', version = '', writable = false, p
     <Page title={name} fill nav="none" unsaved={again.isCarrying || (told?.losing ?? false)}>
       <Bar file={file} name={name} told={told} surface={surface} talking={{ count: remarks.filter(({ parent, done }) => parent === null && !done).length, isOpen: talk.isOpen, toggle: talk.toggle }} onWork={meeting.work} onBack={() => void visit('get', get('/'))} />
       <Surface key={`${file}.${turn}`} name="whiteboard" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, version, writable, person, me, pictures, template }} files={files} onMessage={hear} />
-      {talk.isOpen ? <Remarks file={file} remarks={remarks} talk={talk} writes={writable} onGo={go} /> : null}
+      {talk.isOpen ? <Remarks file={file} remarks={remarks} older={older} talk={talk} writes={writable} onGo={go} /> : null}
       <FilePicker key={`out ${out.asked}`} label={t('folder')} kind="folder" write="needed" open={out.isOpen} onClose={() => (out.leave(), surface.focus())} onChoose={({ id }) => void out.choose(String(id))} />
       {again.isAsking ? <FilePicker key={`copy ${again.asked}`} label={t('folder')} kind="folder" write="needed" open onClose={() => (again.leave(), surface.focus())} onChoose={({ id }) => again.choose(String(id))} /> : null}
       <Keys />

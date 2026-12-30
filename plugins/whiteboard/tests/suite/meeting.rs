@@ -1,3 +1,4 @@
+use acloud::events::platform;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
@@ -11,9 +12,8 @@ fn begin(app: &mut TestApp, file: &str, each: i64) -> Answer {
     app.visit(Method::Post, &format!("/edit/{file}/votings"), &asked)
 }
 
-fn votings(app: &mut TestApp, file: &str) -> Vec<Value> {
-    let page = props(shown(app, file));
-    page["votings"].as_array().cloned().unwrap_or_default()
+fn voting(app: &mut TestApp, file: &str) -> Value {
+    props(shown(app, file))["voting"].clone()
 }
 
 fn vote(app: &mut TestApp, id: &Value, thing: &str, count: i64) -> Answer {
@@ -38,17 +38,17 @@ fn votes_are_hidden_until_the_end_even_from_who_started() -> acloud::Result<()> 
     let mut app = started()?;
     let file = board(&mut app);
     begin(&mut app, &file, 3);
-    let id = votings(&mut app, &file)[0]["id"].clone();
+    let id = voting(&mut app, &file)["id"].clone();
     vote(&mut app, &id, "a", 1);
     app.sign_in("2", "Ben Example");
     vote(&mut app, &id, "a", 2);
     vote(&mut app, &id, "b", 1);
 
-    let running = votings(&mut app, &file).remove(0);
+    let running = voting(&mut app, &file);
     app.sign_in("1", "Ada Example");
-    let for_ada = votings(&mut app, &file).remove(0);
+    let for_ada = voting(&mut app, &file);
     app.visit(Method::Post, &format!("/votings/{id}/end"), &json!({}));
-    let ended = votings(&mut app, &file).remove(0);
+    let ended = voting(&mut app, &file);
 
     let mine = json!([{ "thing": "a", "count": 2 }, { "thing": "b", "count": 1 }]);
     assert_eq!(running["mine"], mine);
@@ -67,7 +67,7 @@ fn nobody_gives_more_votes_than_they_have() -> acloud::Result<()> {
     let mut app = started()?;
     let file = board(&mut app);
     begin(&mut app, &file, 2);
-    let id = votings(&mut app, &file)[0]["id"].clone();
+    let id = voting(&mut app, &file)["id"].clone();
     vote(&mut app, &id, "a", 2);
 
     let refused = [
@@ -80,7 +80,7 @@ fn nobody_gives_more_votes_than_they_have() -> acloud::Result<()> {
     vote(&mut app, &id, "b", 2);
 
     assert!(refused.iter().all(|one| matches!(one, Answer::Invalid(_))));
-    let mine = votings(&mut app, &file)[0]["mine"].clone();
+    let mine = voting(&mut app, &file)["mine"].clone();
     assert_eq!(mine, json!([{ "thing": "b", "count": 2 }]));
     app.visit(Method::Post, &format!("/votings/{id}/end"), &json!({}));
     assert!(matches!(vote(&mut app, &id, "b", 1), Answer::Invalid(_)));
@@ -92,7 +92,7 @@ fn who_may_only_look_votes_but_neither_starts_nor_ends() -> acloud::Result<()> {
     let mut app = started()?;
     let file = board(&mut app);
     begin(&mut app, &file, 2);
-    let id = votings(&mut app, &file)[0]["id"].clone();
+    let id = voting(&mut app, &file)["id"].clone();
     let clock = format!("/edit/{file}/clock");
     app.sign_in("2", "Ben Example");
 
@@ -116,11 +116,50 @@ fn a_new_voting_ends_the_one_before() -> acloud::Result<()> {
     let mut app = started()?;
     let file = board(&mut app);
     begin(&mut app, &file, 2);
+    let first = voting(&mut app, &file)["id"].clone();
     begin(&mut app, &file, 1);
 
-    let all = votings(&mut app, &file);
-    assert_eq!(all.len(), 2);
-    assert!(all[0]["ended"].is_null() && !all[1]["ended"].is_null());
+    let now = voting(&mut app, &file);
+    assert!(now["ended"].is_null() && now["id"] != first);
+    assert!(matches!(vote(&mut app, &first, "a", 1), Answer::Invalid(_)));
+    Ok(())
+}
+
+#[test]
+fn a_result_stays_when_somebody_leaves_and_says_nothing_of_them() -> acloud::Result<()> {
+    let mut app = started()?;
+    let file = board(&mut app);
+    begin(&mut app, &file, 3);
+    let id = voting(&mut app, &file)["id"].clone();
+    vote(&mut app, &id, "a", 1);
+    app.sign_in("2", "Ben Example");
+    vote(&mut app, &id, "b", 2);
+    app.sign_in("1", "Ada Example");
+    app.visit(Method::Post, &format!("/votings/{id}/end"), &json!({}));
+    let before = voting(&mut app, &file);
+
+    let votes: Option<(i64,)> =
+        app.run(|| acloud::db::statement(r#"SELECT count(*) FROM "vote""#).one())?;
+    app.deliver(platform::PERSON_REMOVED, "2")?;
+
+    assert_eq!(votes, Some((0,)));
+    assert_eq!(before["people"], 2);
+    assert_eq!(voting(&mut app, &file), before);
+    Ok(())
+}
+
+#[test]
+fn a_voting_about_very_many_things_is_refused() -> acloud::Result<()> {
+    let mut app = started()?;
+    let file = board(&mut app);
+    let mut asked = |count: i64| {
+        let things: Vec<String> = (0..count).map(|at| format!("n{at}")).collect();
+        let asked = json!({ "question": "", "each": 1, "things": things });
+        app.visit(Method::Post, &format!("/edit/{file}/votings"), &asked)
+    };
+
+    assert!(matches!(asked(401), Answer::Invalid(_)));
+    assert!(!matches!(asked(400), Answer::Invalid(_)));
     Ok(())
 }
 

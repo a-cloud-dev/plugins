@@ -3,19 +3,18 @@ import { post, put, remove, type Left, type Voting } from '../generated.ts'
 
 type Surface = ReturnType<typeof useSurface>
 type Asked = { [key: string]: Json }
-type Props = { file: string; votings: readonly Voting[]; clock: Left | null; surface: Surface; isReady: boolean; act: Act }
+type Props = { file: string; voting: Voting | null; clock: Left | null; surface: Surface; isReady: boolean; act: Act }
 
 const EACH = [1, 2, 3, 4, 5, 6, 8, 10]
 const textsOf = (data: Json | undefined): string[] => (Array.isArray(data) ? data.filter((one) => typeof one === 'string') : [])
 
-export function useMeeting({ file, votings, clock, surface, isReady, act }: Props) {
+export function useMeeting({ file, voting, clock, surface, isReady, act }: Props) {
   const t = useT()
   const [isAsking, setAsking] = useState(false)
   const [hidden, setHidden] = useState(0)
-  const [first] = votings
   useEffect(() => {
-    if (isReady) surface.send('voting', first && first.id !== hidden ? first : null)
-  }, [isReady, first, hidden])
+    if (isReady) surface.send('voting', voting && voting.id !== hidden ? voting : null)
+  }, [isReady, voting, hidden])
   useEffect(() => {
     if (isReady) surface.send('clock', clock)
   }, [isReady, clock])
@@ -29,7 +28,7 @@ export function useMeeting({ file, votings, clock, surface, isReady, act }: Prop
     if (type === 'begin') begin(data)
     else if (type === 'vote') void act.run('put', put(`/votings/${Number(data.id)}/vote`), { thing: data.thing, count: data.count })
     else if (type === 'end') void act.run('post', post(`/votings/${Number(raw)}/end`))
-    else if (type === 'hide') setHidden(first?.id ?? 0)
+    else if (type === 'hide') setHidden(voting?.id ?? 0)
     else if (type === 'time' && raw === null) void act.run('delete', remove(`/edit/${file}/clock`))
     else if (type === 'time') time(data.left, data.runs === true)
     else return false

@@ -54,6 +54,20 @@ describe('a voting', () => {
   })
 })
 
+describe('a voting about very many things', () => {
+  it('takes the first 400 and says so', () => {
+    const sent: { things?: unknown[] }[] = []
+    let hear: (message: { type: string; data: unknown }) => void = () => undefined
+    const area = { onMessage: (heard: typeof hear) => (hear = heard), send: (_type: string, data: { things?: unknown[] }) => sent.push(data) }
+    const all = Array.from({ length: 401 }, (_, at) => box(`n${at}`, { kind: 'note' }))
+    const meeting = Reflect.construct(Meeting, [area, { board: { all: () => all }, chosen: [] }])
+    let told = 0
+    meeting.onMany = () => (told += 1)
+    hear({ type: 'ask', data: { question: '', each: 1, chosen: false } })
+    expect([sent[0]?.things?.length, told]).toEqual([400, 1])
+  })
+})
+
 describe('a small note while a voting runs', () => {
   it('takes one vote with a press and gives it back with the next', () => {
     const sent: unknown[] = []

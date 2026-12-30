@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use acloud::ErrorKind;
 use acloud::files;
 use acloud::pages::{Answer, show};
@@ -23,7 +25,8 @@ pub struct Start {
 }
 
 pub fn screen(words: &str, pinned: bool) -> Result<Answer> {
-    let held = model::found(words, pinned, SHOWN)?;
+    let mut held = model::found(words, pinned, SHOWN)?;
+    held.sort_by_key(|held| Reverse((held.pinned, held.seen)));
     let names: Vec<String> = held.iter().map(|held| held.file.clone()).collect();
     let hidden = gone::hidden(&names)?;
     let recent = held

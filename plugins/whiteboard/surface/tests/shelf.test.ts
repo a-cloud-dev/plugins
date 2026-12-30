@@ -98,6 +98,17 @@ describe('a board with pictures', () => {
   })
 })
 
+describe('a picture its file came without', () => {
+  it('stops no save when it was deleted, saved and brought back by undo', async () => {
+    const cloud = new Cloud([picture('lost'), note])
+    const { shelf } = open(cloud)
+    const { version } = await shelf.first()
+    const gone = await shelf.store({ things: [note], meta: {} }, version)
+    const back = await shelf.store({ things: [note, picture('lost')], meta: {} }, String(gone.version))
+    expect([gone.outcome, back.outcome]).toEqual(['saved', 'saved'])
+  })
+})
+
 describe('what the bar says', () => {
   it('is never "saved" while a picture is missing', async () => {
     const drive = new Drive()

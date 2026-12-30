@@ -1,5 +1,7 @@
 import { isRecord, idOf, numberOf, parsed, patchOf, slim, textOf, thingOf } from './check.ts'
-import { LONGEST_THING, type Json, type Patch, type Plain, type Thing } from './thing.ts'
+import { LONGEST_THING, MOST_POINTS, round, thinned, type Json, type Patch, type Plain, type Thing } from './thing.ts'
+
+const LONGEST_POINTS = 40_000
 
 export type Change = { readonly kind: 'new'; readonly thing: Thing } | { readonly kind: 'set'; readonly patch: Patch } | { readonly kind: 'del' }
 export type Changes = ReadonlyMap<string, Change>
@@ -24,19 +26,26 @@ export function joined(first: Change | undefined, second: Change): Change {
   return { kind: 'set', patch: { ...first.patch, ...second.patch } }
 }
 
+const size = (text: string): number => new TextEncoder().encode(text).length
+
+function fewer(points: readonly number[], most = MOST_POINTS): readonly number[] {
+  const less = thinned(points, most).map(round)
+  return size(JSON.stringify(less)) <= LONGEST_POINTS ? less : fewer(points, most / 2)
+}
+
+const spare = <Part extends Patch>(part: Part): Part => (part.points ? { ...part, points: fewer(part.points) } : part)
+
 function fitting(thing: Thing): string {
-  const whole = JSON.stringify(slim(thing))
-  if (whole.length <= LONGEST_THING) return whole
-  const less = thingOf({ ...slim(thing), more: {} })
+  const whole = JSON.stringify(slim(spare(thing)))
+  if (size(whole) <= LONGEST_THING) return whole
+  const less = thingOf({ ...slim(spare(thing)), more: {} })
   return less ? JSON.stringify(slim(less)) : whole
 }
 
 function written(id: string, change: Change): string {
   if (change.kind === 'new') return `{"n":${fitting(change.thing)}}`
-  return JSON.stringify(change.kind === 'del' ? { d: id } : { i: id, p: change.patch })
+  return JSON.stringify(change.kind === 'del' ? { d: id } : { i: id, p: spare(change.patch) })
 }
-
-const size = (text: string): number => new TextEncoder().encode(text).length
 
 export type Packed = { readonly text: string; readonly changes: Changes }
 
