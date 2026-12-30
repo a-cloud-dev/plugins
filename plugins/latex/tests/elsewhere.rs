@@ -215,3 +215,28 @@ fn the_page_is_kept_in_files_and_replaced_there() {
     let gone = desk.send(&at, json!({}), "Harbour.pdf", b"%PDF-3");
     assert!(matches!(gone, Answer::Invalid(_)), "{gone:?}");
 }
+
+#[test]
+fn a_reader_asks_the_owner_once_a_day_for_the_right_to_write() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let path = format!("/projects/{project}/wish");
+    desk.ben();
+    assert!(matches!(desk.post(&path, json!({})), Answer::NotFound));
+    desk.ada();
+    let_in(&mut desk, project, "user:2", "view");
+    sent(&mut desk);
+    desk.post(&path, json!({}));
+    assert!(sent(&mut desk).is_empty());
+    desk.ben();
+    desk.post(&path, json!({}));
+    desk.post(&path, json!({}));
+    let at = format!("/projects/{project}?shares=true");
+    assert_eq!(sent(&mut desk), [json!(["wish", ["1"], at.clone()])]);
+    assert_eq!(desk.props(&at)["shares"], false);
+    assert_eq!(desk.ada().props(&at)["shares"], true);
+    let_in(&mut desk, project, "user:2", "edit");
+    desk.count("DELETE FROM wish RETURNING id");
+    desk.ben().post(&path, json!({}));
+    assert!(sent(&mut desk).is_empty());
+}

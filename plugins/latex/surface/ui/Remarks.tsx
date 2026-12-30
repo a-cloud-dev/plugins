@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { mayRemark, mayWrite } from '../core/given.ts'
-import { threadsOf, type Remark, type Thread } from '../core/remarks.ts'
+import { threadsOf, withinOf, type Remark, type Thread } from '../core/remarks.ts'
 import { useStore } from '../core/store.ts'
 import { DRAFT } from '../core/talk.ts'
 import { useWords } from '../core/words.ts'
@@ -45,6 +45,36 @@ function Deciding({ remark }: { remark: Remark }) {
   return (
     <div className="deciding">
       <button type="button" className="ac-button" disabled={isBusy} onClick={() => void run(refuse)}>{say(['Take back', 'Zurückziehen'])}</button>
+    </div>
+  )
+}
+
+function Together({ remarks: every }: { remarks: Remark[] }) {
+  const { work, tell } = useAround()
+  const { active } = useStore(work.seen)
+  const span = useStore(work.talk.span)
+  const chosen = span ? withinOf(every.filter(({ entry }) => entry === active), (one) => work.talk.current(one), span) : []
+  const isPart = chosen.length > 0
+  const remarks = isPart ? chosen : every
+  const say = useWords()
+  const [isBusy, setBusy] = useState(false)
+  const back = async (done: Remark[]) => {
+    const left = await work.talk.back(done)
+    if (left > 0) tell(say([`${left} could not be undone, their text has changed since.`, `${left} ließen sich nicht rückgängig machen, ihr Text hat sich seitdem geändert.`]))
+  }
+  const run = async (how: 'accepted' | 'refused') => {
+    setBusy(true)
+    const { done, left } = await work.talk.all(remarks, how)
+    setBusy(false)
+    const [en, de] = how === 'accepted' ? ['accepted', 'angenommen'] : ['refused', 'abgelehnt']
+    const rest = left > 0 ? say([`. ${left} stay, look at them one by one.`, `. ${left} bleiben, sieh sie einzeln an.`]) : ''
+    tell(`${say([`${done.length} ${en}`, `${done.length} ${de}`])}${rest}`, done.length > 0 ? () => void back(done) : undefined)
+  }
+  return (
+    <div className="deciding together">
+      <span>{isPart ? say([`${remarks.length} of ${every.length} in the selected text`, `${remarks.length} von ${every.length} im markierten Text`]) : say([`${remarks.length} suggestions`, `${remarks.length} Vorschläge`])}</span>
+      <button type="button" className="ac-button" disabled={isBusy} onClick={() => void run('accepted')}>{isPart ? say([`Accept ${remarks.length}`, `${remarks.length} annehmen`]) : say(['Accept all', 'Alle annehmen'])}</button>
+      <button type="button" className="ac-button" disabled={isBusy} onClick={() => void run('refused')}>{isPart ? say([`Refuse ${remarks.length}`, `${remarks.length} ablehnen`]) : say(['Refuse all', 'Alle ablehnen'])}</button>
     </div>
   )
 }
@@ -94,6 +124,7 @@ export function Remarks({ onClose, onOpen }: { onClose: () => void; onOpen: () =
   const threads = threadsOf(remarks)
     .filter(({ first }) => (isPast ? first.state === 'resolved' : work.talk.isOpen(first)))
     .toSorted(({ first: one }, { first: other }) => (order.get(one.entry) ?? 0) - (order.get(other.entry) ?? 0) || one.from - other.from)
+  const changes = threads.flatMap(({ first }) => (first.kind === 'change' ? [first] : []))
   const empty = isPast
     ? say(['Nothing is resolved yet.', 'Noch ist nichts erledigt.'])
     : mayRemark({ role })
@@ -107,6 +138,7 @@ export function Remarks({ onClose, onOpen }: { onClose: () => void; onOpen: () =
         <button type="button" className="ac-chip" aria-pressed={isPast} onClick={() => setPast(!isPast)}>{say(['Resolved', 'Erledigt'])}</button>
         <Key icon="close" words={['Close', 'Schließen']} onPress={onClose} />
       </header>
+      {!isPast && changes.length > 1 && mayWrite({ role }) ? <Together remarks={changes} /> : null}
       <ul className="ac-scroll">
         {draft ? <Draft key={`${draft.kind}${draft.from}`} draft={draft} /> : null}
         {threads.map((thread) => <Card key={thread.first.id} thread={thread} isChosen={chosen === thread.first.id && chosen !== DRAFT} onOpen={onOpen} />)}

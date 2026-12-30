@@ -1,12 +1,12 @@
-import { lineShown } from '../editor/proposal.ts'
-import { setDiagnostics, type Diagnostic } from '@codemirror/lint'
-import { said } from '../core/words.ts'
+import { setDiagnostics } from '@codemirror/lint'
+import type { Place } from '../core/drafts.ts'
 import { Store } from '../core/store.ts'
 import { whole } from '../core/whole.ts'
 import type { Workspace } from '../core/workspace.ts'
 import { troublesIn, troublesOf, type Trouble } from './log.ts'
-import { isQuiet, plainly } from './plain.ts'
-import { lineNow, placeOfNear } from './places.ts'
+import { seenIn, toldBy } from './marking.ts'
+import { isQuiet } from './plain.ts'
+import { lineNow } from './places.ts'
 import { oldLetters } from './letters.ts'
 import { areSame } from './same.ts'
 import { Typesetter, wasShort, wasStopped, type Loading, type Order, type Outcome, type Source, type Spot, type Told } from './typesetter.ts'
@@ -23,12 +23,15 @@ export type Running = {
   took: number
   isAuto: boolean
   isDraft: boolean
+  isHalting: boolean
+  isChecking: boolean
   spots: readonly Spot[]
   turn: number
 }
 
-const START: Running = { isBusy: false, step: '', load: null, pdf: null, isOld: false, log: '', troubles: [], fault: null, took: 0, isAuto: true, isDraft: false, spots: [], turn: 0 }
+const START: Running = { isBusy: false, step: '', load: null, pdf: null, isOld: false, log: '', troubles: [], fault: null, took: 0, isAuto: true, isDraft: false, isHalting: false, isChecking: true, spots: [], turn: 0 }
 const PAUSE_MS = 1200
+const CHECK_MS = 600
 const LONGEST_MS = 900_000
 const LONGEST_ALONE_MS = 120_000
 const ORDER = { error: 0, warning: 1, hint: 2 }
@@ -38,6 +41,7 @@ export class Runner {
   private readonly work: Workspace
   private readonly typesetter: Typesetter
   private timer: ReturnType<typeof setTimeout> | null = null
+  private checking: ReturnType<typeof setTimeout> | undefined
   private isWanted = false
   private isStopping = false
   private isLate = false
@@ -49,7 +53,18 @@ export class Runner {
     this.work = work
     this.typesetter = new Typesetter(work.surface, String(work.seen.get().id))
     this.typesetter.prepare()
-    work.onEdited(() => this.soon())
+    work.onEdited(() => (this.soon(), this.check()))
+  }
+
+  private check(): void {
+    clearTimeout(this.checking)
+    if (this.state.get().isChecking) this.checking = setTimeout(() => this.mark(), CHECK_MS)
+  }
+
+  turn(what: 'isAuto' | 'isDraft' | 'isHalting' | 'isChecking'): void {
+    this.state.change({ [what]: !this.state.get()[what] })
+    if (what === 'isDraft' || what === 'isHalting') void this.run()
+    if (what === 'isChecking') this.mark()
   }
 
   soon(): void {
@@ -64,7 +79,7 @@ export class Runner {
 
   private order(): Order {
     const { main, program } = this.work.seen.get()
-    return { main, format: program === 'xetex' ? 'xelatex' : 'pdflatex', isDraft: this.state.get().isDraft, stopsAtFirst: false }
+    return { main, format: program === 'xetex' ? 'xelatex' : 'pdflatex', isDraft: this.state.get().isDraft, stopsAtFirst: this.state.get().isHalting }
   }
 
   private endAfter(ms: number): void {
@@ -142,30 +157,36 @@ export class Runner {
     const view = this.work.editor
     const path = this.work.entry(this.work.seen.get().active)?.path
     if (!view || !path) return
-    const { doc } = view.state
-    const locale = this.work.surface.theme.locale
-    const marks = this.state.get().troubles.flatMap((one): Diagnostic[] => {
-      const shown = lineShown(view.state, one.line)
-      if (one.path !== path || shown < 1 || shown > doc.lines) return []
-      const line = doc.line(shown)
-      const near = one.near.trim().split(/\s+/).at(-1) ?? ''
-      const at = placeOfNear(line.text, one.near, near)
-      const from = at < 0 ? line.from + (/^\s*/.exec(line.text)?.[0].length ?? 0) : line.from + at
-      const words = plainly(one)
-      return [{ from, to: at < 0 ? line.to : from + near.length, severity: one.level === 'hint' ? 'info' : one.level, message: words ? said(words, locale) : one.message }]
-    })
-    view.dispatch(setDiagnostics(view.state, marks))
+    const told = toldBy(view.state, path, this.state.get().troubles, this.work.surface.theme.locale)
+    const seen = this.state.get().isChecking ? seenIn(this.work, view.state, path, told) : []
+    view.dispatch(setDiagnostics(view.state, [...told, ...seen].toSorted((one, other) => one.from - other.from)))
   }
 
-  async show(): Promise<void> {
-    const place = this.work.place()
+  async show(place: Place | null = this.work.place()): Promise<void> {
     if (!place || this.state.get().isBusy) return
     const spots = await this.typesetter.spots(place.path, place.line).catch(() => [])
     this.state.change({ spots })
   }
 
+  async lists(): Promise<[string, Uint8Array][] | null> {
+    const { isBusy, pdf, isOld, troubles } = this.state.get()
+    if (isBusy || !pdf || isOld || troubles.some(({ level }) => level === 'error') || !areSame(this.last, this.work.sources())) return null
+    return this.typesetter.lists()
+  }
+
+  async made(): Promise<[string, Uint8Array][]> {
+    const { isBusy, log } = this.state.get()
+    if (isBusy || !log) return []
+    const files = (await this.typesetter.made().catch(() => null)) ?? []
+    return [...files.filter(([path]) => !/\.(log|pdf|xdv)$/.test(path)), [this.work.seen.get().main.replace(/\.\w+$/, '') + '.log', new TextEncoder().encode(log)]]
+  }
+
+  place(page: number, x: number, y: number): Promise<Place | null> {
+    return this.typesetter.line(page, x, y).catch(() => null)
+  }
+
   async line(page: number, x: number, y: number): Promise<boolean> {
-    const found = await this.typesetter.line(page, x, y).catch(() => null)
+    const found = await this.place(page, x, y)
     if (found) this.work.go(found.path, found.line)
     return found !== null
   }

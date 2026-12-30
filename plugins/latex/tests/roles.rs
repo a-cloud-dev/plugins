@@ -3,7 +3,7 @@ use acloud::pages::Answer;
 use acloud::prelude::Grantee;
 use acloud::serde_json::{Value, json};
 
-use crate::kit::Desk;
+use crate::kit::{Desk, zipped};
 
 const VIEW: usize = 1;
 const COMMENT: usize = 2;
@@ -33,6 +33,7 @@ fn past_ways(version: &Value) -> Vec<Way> {
         way(Method::Get, "/versions", json!({}), VIEW),
         way(Method::Get, &at, json!({}), VIEW),
         way(Method::Get, &format!("{at}/changes"), json!({}), VIEW),
+        way(Method::Get, &format!("?past={version}"), json!({}), VIEW),
         way(
             Method::Get,
             &format!("{at}/text?path=main.tex"),
@@ -56,16 +57,50 @@ fn past_ways(version: &Value) -> Vec<Way> {
     ]
 }
 
-fn ways(entry: i64, spare: i64, linked: i64, version: &Value) -> Vec<Way> {
+fn far_ways() -> Vec<Way> {
+    vec![
+        way(Method::Get, "/code", json!({}), EDIT),
+        way(Method::Put, "/code", json!({"page": "x"}), OWNER),
+        way(Method::Delete, "/code", json!({}), OWNER),
+        way(Method::Put, "/code/key", json!({"key": "x"}), EDIT),
+        way(Method::Get, "/code/change?q=main.tex", json!({}), EDIT),
+        way(Method::Post, "/code/fetch", json!({}), EDIT),
+        way(
+            Method::Post,
+            "/code/send",
+            json!({"message": "x", "page": "x", "branch": "x", "files": []}),
+            EDIT,
+        ),
+        way(Method::Get, "/zotero", json!({}), EDIT),
+        way(Method::Put, "/zotero", json!({"key": "x"}), EDIT),
+        way(
+            Method::Post,
+            "/zotero",
+            json!({"source": "users/1", "name": "x"}),
+            EDIT,
+        ),
+    ]
+}
+
+fn ways(entry: i64, spare: i64, linked: i64, packed: i64, version: &Value) -> Vec<Way> {
     let at = format!("/entries/{entry}");
+    let zip = format!("/zip/{packed}");
     let share = json!({"id": "user:3", "role": "view"});
     let mut ways = vec![
         way(Method::Get, "", json!({}), VIEW),
         way(Method::Post, "/copy", json!({"title": "Copy"}), VIEW),
+        way(Method::Post, "/wish", json!({}), VIEW),
         way(Method::Put, "/starred", json!({"on": true}), VIEW),
+        way(Method::Put, "/archived", json!({"on": true}), VIEW),
+        way(Method::Put, "/tags", json!({"tags": ["a"]}), VIEW),
         way(Method::Get, &at, json!({}), VIEW),
         way(Method::Get, "/people", json!({}), COMMENT),
+        way(Method::Get, "/sources?q=x", json!({}), COMMENT),
+        way(Method::Get, "/doi?q=x", json!({}), COMMENT),
         way(Method::Post, "/save", json!({}), EDIT),
+        way(Method::Get, &zip, json!({}), EDIT),
+        way(Method::Post, &zip, json!({"on": false}), EDIT),
+        way(Method::Put, "/template", json!({"on": true}), OWNER),
         way(Method::Put, "", json!({"title": "Pier"}), EDIT),
         way(
             Method::Post,
@@ -74,6 +109,7 @@ fn ways(entry: i64, spare: i64, linked: i64, version: &Value) -> Vec<Way> {
             EDIT,
         ),
         way(Method::Post, "/files", json!({}), EDIT),
+        way(Method::Post, "/pictures", json!({}), EDIT),
         way(Method::Post, &format!("{at}/bring"), json!({}), EDIT),
         way(
             Method::Post,
@@ -90,7 +126,9 @@ fn ways(entry: i64, spare: i64, linked: i64, version: &Value) -> Vec<Way> {
         ),
     ];
     ways.extend(past_ways(version));
+    ways.extend(far_ways());
     ways.push(way(Method::Put, "/sharing", share, OWNER));
+    ways.push(way(Method::Put, "/owner", json!({"id": "user:3"}), OWNER));
     ways.push(way(Method::Put, "/trashed", json!({"on": false}), OWNER));
     ways
 }
@@ -129,6 +167,9 @@ fn every_way_opens_for_whom_it_is_meant_and_for_nobody_else() {
         let spare = desk.entry(project, "sources.bib");
         let path = format!("/projects/{project}");
         let linked = linked(&mut desk, project);
+        let zip = zipped(&[("a.tex", b"")]);
+        desk.send(&format!("{path}/pictures"), json!({}), "a.zip", &zip);
+        let packed = desk.entry(project, "a.zip");
         let past = desk.data(&format!("{path}/versions"));
         let version = past["versions"][0]["id"].clone();
         desk.ben();
@@ -137,12 +178,16 @@ fn every_way_opens_for_whom_it_is_meant_and_for_nobody_else() {
             path: rest,
             input,
             need,
-        } in ways(entry, spare, linked, &version)
+        } in ways(entry, spare, linked, packed, &version)
         {
             let answer = desk.app.visit(method, &format!("{path}{rest}"), &input);
             let is_open = matches!(
                 answer,
-                Answer::Page(_) | Answer::Redirect(_) | Answer::Data(_) | Answer::Done
+                Answer::Page(_)
+                    | Answer::Redirect(_)
+                    | Answer::Data(_)
+                    | Answer::Done
+                    | Answer::Invalid(_)
             );
             assert_eq!(is_open, role >= need, "{name} {rest}: {answer:?}");
             assert!(
@@ -167,9 +212,10 @@ fn a_file_or_a_version_of_another_project_is_not_reached_through_ones_own() {
         path: rest,
         input,
         ..
-    } in ways(entry, entry, entry, &version)
+    } in ways(entry, entry, entry, entry, &version)
     {
         let is_foreign = rest.contains("/entries/")
+            || rest.starts_with("/zip/")
             || rest.starts_with("/versions/")
             || input.get("version").is_some();
         if is_foreign {

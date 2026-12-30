@@ -57,7 +57,8 @@ pub fn thin(project: Id) -> Result<()> {
     statement(
         "DELETE FROM content WHERE project = $1 AND id NOT IN (
              SELECT (one ->> 'content')::bigint FROM version, jsonb_array_elements(kept) AS one
-             WHERE project = $1 AND one ->> 'content' IS NOT NULL)",
+             WHERE project = $1 AND one ->> 'content' IS NOT NULL
+             UNION SELECT content FROM mirrored WHERE project = $1 AND content IS NOT NULL)",
     )
     .bind(project)
     .execute()?;

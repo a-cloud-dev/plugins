@@ -1,5 +1,6 @@
-import { EditorSelection, type ChangeSpec, type EditorState } from '@codemirror/state'
+import { EditorSelection, type ChangeSpec, type EditorState, type Text } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
+import { isFormula } from './checking.ts'
 import { read, type Part, type Style } from '../rich/reading.ts'
 
 type Editing = Pick<EditorView, 'state' | 'dispatch'>
@@ -102,13 +103,42 @@ export function inLine(view: Editing, before: string, after: string): void {
   view.dispatch({ changes: [{ from, insert: before }, { from: to, insert: after }], selection: EditorSelection.range(from + before.length, to + before.length), scrollIntoView: true, userEvent: 'input' })
 }
 
-export function onOwnLine(view: Editing, words: string, cursor = words.length): void {
+export function putSymbol(view: Editing, command: string): void {
   const { state } = view
-  const line = state.doc.lineAt(state.selection.main.to)
+  const { from, to } = state.selection.main
+  const isIn = isFormula(state.sliceDoc(0, from))
+  const next = state.sliceDoc(to, to + 1)
+  const open = command.endsWith('{}') ? command.length - 1 : -1
+  const words = `${command}${/[A-Za-z]$/.test(command) && isIn && /^[A-Za-z]?$/.test(next) ? ' ' : ''}`
+  const insert = isIn ? words : `$${words}$`
+  const cursor = open < 0 ? insert.length : open + Number(!isIn)
+  view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + cursor }, scrollIntoView: true, userEvent: 'input' })
+}
+
+export function ownLine(doc: Text, at: number, words: string): { from: number; to: number; insert: string } {
+  const line = doc.lineAt(Math.min(at, doc.length))
   const isEmpty = line.text.trim() === ''
   const before = isEmpty ? '' : '\n'
-  const next = line.number < state.doc.lines ? '' : '\n'
-  view.dispatch({ changes: { from: isEmpty ? line.from : line.to, to: line.to, insert: `${before}${words}${next}` }, selection: { anchor: (isEmpty ? line.from : line.to) + before.length + cursor }, scrollIntoView: true, userEvent: 'input' })
+  const next = line.number < doc.lines ? '' : '\n'
+  return { from: isEmpty ? line.from : line.to, to: line.to, insert: `${before}${words}${next}` }
+}
+
+export function onOwnLine(view: Editing, words: string, cursor = words.length): void {
+  const { doc, selection } = view.state
+  const changes = ownLine(doc, selection.main.to, words)
+  view.dispatch({ changes, selection: { anchor: changes.from + changes.insert.indexOf(words) + cursor }, scrollIntoView: true, userEvent: 'input' })
+}
+
+export function insteadOnOwnLine(view: Editing, words: string): void {
+  const { doc, selection } = view.state
+  const { from, to, empty } = selection.main
+  if (empty) return onOwnLine(view, words)
+  const [first, last] = [doc.lineAt(from), doc.lineAt(to)]
+  const isFirst = doc.sliceString(first.from, from).trim() === ''
+  const isLast = doc.sliceString(to, last.to).trim() === ''
+  const start = isFirst ? first.from : from
+  const insert = `${isFirst ? '' : '\n'}${words}${isLast && last.number < doc.lines ? '' : '\n'}`
+  view.dispatch({ changes: { from: start, to: isLast ? last.to : to, insert }, selection: { anchor: start + insert.length }, scrollIntoView: true, userEvent: 'input.paste' })
 }
 
 export const pictureWords = (path: string, wide: string, caption: string): string =>
@@ -117,11 +147,4 @@ export const pictureWords = (path: string, wide: string, caption: string): strin
 export function tableWords(columns: number, rows: number): string {
   const line = `  ${Array.from({ length: columns }, () => '').join(' & ').trim() || '~'} \\\\`
   return ['\\begin{table}[ht]', '  \\centering', `  \\begin{tabular}{${'l'.repeat(columns)}}`, '  \\hline', line, '  \\hline', ...Array.from({ length: Math.max(0, rows - 1) }, () => line), '  \\hline', '  \\end{tabular}', '\\end{table}'].join('\n')
-}
-
-export function packageChange(source: string, name: string): { at: number; words: string } | null {
-  const loads = new RegExp(`\\\\(?:usepackage|RequirePackage)\\s*(?:\\[[^\\]]*\\])?\\{[^}]*\\b${name}\\b[^}]*\\}`)
-  if (loads.test(source)) return null
-  const all = [...source.matchAll(/^[^%\n]*\\usepackage[^\n]*\n/gm)].at(-1) ?? /^[^%\n]*\\documentclass[^\n]*\n/m.exec(source)
-  return all ? { at: all.index + all[0].length, words: `\\usepackage{${name}}\n` } : null
 }

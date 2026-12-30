@@ -1,8 +1,9 @@
 import { CompletionContext } from '@codemirror/autocomplete'
 import { EditorState, Text } from '@codemirror/state'
 import { expect, test } from 'vitest'
-import { sourcesFor, completing } from '../editor/completing.ts'
+import { choose, completing, sourcesFor } from '../editor/completing.ts'
 import { factsOf } from '../editor/scan.ts'
+import { begun } from './typing.ts'
 
 const bib = Text.of(['@book{knuth1984,', '  title = {The TeXbook},', '}'])
 const tex = Text.of(['\\label{sec:one}', '\\newcommand{\\ship}[1]{#1}'])
@@ -38,4 +39,26 @@ test('a source is found by its key, author, title or year, its key first', () =>
   const sources = [source('m1', 'Müller, Eva', 'Tides', '2023'), source('tides', 'Berg, Lea', 'Ships by Hand', '2019')]
   const keys = (typed: string) => sourcesFor(typed, sources).map(({ label }) => label)
   expect([keys('muller'), keys('ships berg'), keys('tides'), keys('2019'), keys(''), keys('whale')]).toEqual([['m1'], ['tides'], ['tides', 'm1'], ['tides'], ['m1', 'tides'], []])
+})
+
+test('what is chosen ends with one brace', async () => {
+  const chosen = async (before: string, after: string): Promise<string> => {
+    const { view, shown } = begun(`${before}|${after}`, [])
+    const found = await source(new CompletionContext(view.state, before.length, false))
+    const [option] = found?.options ?? []
+    if (found && option) choose(view, option, option.label, found.from, before.length)
+    return shown().replace('|', '')
+  }
+  expect(await chosen('\\cite{knu', ' find that both ways')).toBe('\\cite{knuth1984} find that both ways')
+  expect(await chosen('\\cite{knu', '}, and more')).toBe('\\cite{knuth1984}, and more')
+  expect(await chosen('\\cite{knu', ', other}')).toBe('\\cite{knuth1984, other}')
+  expect(await chosen('\\footnote{See \\ref{sec', ' and more}')).toBe('\\footnote{See \\ref{sec:one} and more}')
+  expect(await chosen('\\input{', '')).toBe('\\input{a}')
+})
+
+test('a line with many commas and no brace is read once', async () => {
+  const words = ', '.repeat(200)
+  const { view, shown } = begun(`\\cite{knu|${words}`, [])
+  choose(view, { label: 'knuth1984' }, 'knuth1984', 6, 9)
+  expect(shown()).toBe(`\\cite{knuth1984}|${words}`)
 })
