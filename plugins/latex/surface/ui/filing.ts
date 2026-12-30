@@ -2,6 +2,7 @@ import { text as field } from '@a-cloud/ui/surface'
 import { zipSync, type Zippable } from 'fflate'
 import { said, type Words } from '../core/words.ts'
 import type { Entry } from '../core/given.ts'
+import { whole } from '../core/whole.ts'
 import type { Around } from './around.ts'
 import { folderOf, joinedPath, nameOf } from './tree.ts'
 
@@ -77,6 +78,7 @@ export class Filing {
     const { work, tell } = this.around
     const { title } = work.seen.get()
     try {
+      if (!(await whole(work))) return tell(this.say(['A file is still arriving. Try again in a moment.', 'Eine Datei kommt noch an. Versuch es gleich noch einmal.']))
       const files: Zippable = {}
       for (const source of work.sources()) files[source.path] = 'text' in source ? encoder.encode(source.text.toString()) : [new Uint8Array(await work.surface.read(source.blob)), { level: 0 }]
       await work.surface.download(`${title}.zip`, new Blob([new Uint8Array(zipSync(files))], { type: 'application/zip' }))

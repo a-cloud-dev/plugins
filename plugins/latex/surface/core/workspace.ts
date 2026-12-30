@@ -1,5 +1,5 @@
 import type { LiveMember, SurfaceArea } from '@a-cloud/ui/surface'
-import { Annotation, ChangeSet, EditorState, type Text, Transaction, type TransactionSpec } from '@codemirror/state'
+import { ChangeSet, EditorState, type Text, Transaction, type TransactionSpec } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { redoDepth, undoDepth } from '@codemirror/commands'
 import { othersIn, setOthers } from '../editor/others.ts'
@@ -11,7 +11,7 @@ import { pastFront } from '../rich/shown.ts'
 import type { Source } from '../tex/typesetter.ts'
 import { given, mayWrite, type Entry, type Given } from './given.ts'
 import { rebased, type Proposal } from './hunks.ts'
-import { Drafts, placeOf, type Place } from './drafts.ts'
+import { Drafts, placeOf, theirs, type Place } from './drafts.ts'
 import { Asking } from './asking.ts'
 import { Readers } from './mentions.ts'
 import { factsIn, sourcesIn } from './sources.ts'
@@ -27,7 +27,6 @@ import { Talk } from './talk.ts'
 
 export type Seen = Given & { active: string | null; saving: Saving; isLosing: boolean; canUndo: boolean; canRedo: boolean; turn: number; isReady: boolean; isSuggesting: boolean; isRich: boolean }
 
-const theirs = Annotation.define<boolean>()
 
 export class Workspace {
   readonly surface: SurfaceArea

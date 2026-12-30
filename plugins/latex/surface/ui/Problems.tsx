@@ -12,6 +12,7 @@ export type Shown = 'list' | 'log' | null
 type Props = { shown: Shown; onShow: (shown: Shown) => void; onOpen: () => void }
 
 const STEPS: Record<string, Words> = {
+  arriving: ['A file is still arriving', 'Eine Datei kommt noch an'],
   tex: ['Setting the pages', 'Die Seiten werden gesetzt'],
   biber: ['Sorting the sources', 'Die Quellen werden sortiert'],
   bibtex: ['Sorting the sources', 'Die Quellen werden sortiert'],

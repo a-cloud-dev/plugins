@@ -1,4 +1,4 @@
-import { EditorState, type Text } from '@codemirror/state'
+import { Annotation, EditorState, type Text } from '@codemirror/state'
 import { remarking } from '../editor/choosing.ts'
 import { marked } from '../editor/marked.ts'
 import { others } from '../editor/others.ts'
@@ -24,6 +24,8 @@ export function placeOf(work: Workspace): Place | null {
   const doc = proposed(state)?.base ?? state.doc
   return { path: entry.path, line: doc.lineAt(work.based(state.selection.main.head)).number }
 }
+
+export const theirs = Annotation.define<boolean>()
 
 export class Drafts {
   private readonly pictures: Pictures
@@ -71,7 +73,7 @@ export class Drafts {
     const kin = this.kin(id)
     const state = EditorState.create({
       doc: held?.total.apply(held.base) ?? doc,
-      extensions: [setup(project, locale, work.room.mayWrite || seen.isSuggesting, kin), proposing(held), others, marked(work.talk.choose), mayRemark(seen) ? remarking(locale, work.talk.begin) : []],
+      extensions: [EditorState.changeFilter.of((change) => change.annotation(theirs) === true || !work.room.leftOver.includes(id)), setup(project, locale, work.room.mayWrite || seen.isSuggesting, kin), proposing(held), others, marked(work.talk.choose), mayRemark(seen) ? remarking(locale, work.talk.begin) : []],
     })
     return kin ? state.update(pastFront(state)).state : state
   }

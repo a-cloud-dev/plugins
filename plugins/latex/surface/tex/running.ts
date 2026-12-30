@@ -2,6 +2,7 @@ import { lineShown } from '../editor/proposal.ts'
 import { setDiagnostics, type Diagnostic } from '@codemirror/lint'
 import { said } from '../core/words.ts'
 import { Store } from '../core/store.ts'
+import { whole } from '../core/whole.ts'
 import type { Workspace } from '../core/workspace.ts'
 import { troublesIn, troublesOf, type Trouble } from './log.ts'
 import { isQuiet, plainly } from './plain.ts'
@@ -85,9 +86,11 @@ export class Runner {
     const { main, isReady } = this.work.seen.get()
     if (!isReady || main === '') return
     this.isWanted = false
-    this.state.change({ isBusy: true, step: '', load: null, fault: null })
+    this.state.change({ isBusy: true, step: this.work.room.leftOver.length > 0 ? 'arriving' : '', load: null, fault: null })
     const order = this.order()
     this.lastOrder = JSON.stringify(order)
+    if (!(await whole(this.work))) this.isWanted = true
+    this.state.change({ step: '' })
     const sources = this.work.sources()
     this.last = sources
     const start = performance.now()
