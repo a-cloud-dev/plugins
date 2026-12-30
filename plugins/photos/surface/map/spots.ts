@@ -32,6 +32,7 @@ export function spotsOf(map: Map, surface: Area, onChoose: (spot: Spot) => void)
     const pin = marker([spot.latitude, spot.longitude], { icon: divIcon({ html: face, className: 'spot', iconSize: [SIDE, SIDE] }), riseOnHover: true })
     pin.on('add', () => pin.getElement()?.setAttribute('aria-label', spot.count === 1 ? words.one : words.many.replace('{n}', count)))
     pin.on('click', () => onChoose(spot))
+    pin.on('keypress', ({ originalEvent }) => ['Enter', ' '].includes(originalEvent.key) && onChoose(spot))
     return pin.addTo(map)
   }
   return {

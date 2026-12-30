@@ -230,6 +230,7 @@ The positions in this picture are made up.
 - **For you:** Natural Earth draws borders as they are controlled, not as every state sees them (Crimea, Western Sahara, Kashmir). Countries are named by the browser. If the owner wants no borders, it is one line.
 - **Size:** the part of the map in the page 0.95 MB, the fine coast 3.7 MB (1 MB compressed). It does not lie in git, `places/coast.sh` takes it from the pinned npm package and checks it; without it the map is only coarser. The component is now 8.11 of 8.39 MB: **the next larger function on the server needs room first**.
 - New packages: `leaflet` (BSD-2), `geojson-vt`, `topojson-client`, `world-atlas` (ISC).
+- Seen in Chromium with mouse, wheel and keyboard, 1440 px light in English and 390 px dark in German. The browser asked no other address than the own server.
 - Not checked: Safari, Firefox, real phones, pulling with two fingers, a screen reader. The names of towns can lie behind a picture.
 
 ## Duplicates
@@ -326,4 +327,4 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 Taken unchanged from `agents/icons/photos.svg`. The four pictures of the catalog are made anew with it and show the app as it is delivered, without people. The other pictures in this file are older and still show the sign before.
 
 ## Next
-`files::still` as soon as it is there, then the first version. Until then: room in the component, the licence list, and what is open under "If not" above.
+The first version, `app/photos-ready`, as asked on 30 December: faces in, off by default, without the build switch; the weights read from the package and `files::still` in the timeline, both with a.cloud 0.8.4; where the models come from on the page and in `docs/`; the checks of the faces that were never looked at; the licence list. **Watch:** the component has 0.28 MB of room left.
