@@ -122,3 +122,19 @@ Needs: 1, 2, 3 and 6 come with 0.8.4. 5, 7 (moving and renaming, and making fold
 Next: tools for assistants (15), then filing, then ways in.
 
 - **2026-12-30:** the sign of the app is drawn, `agents/icons/documents.svg`, rule in `agents/COMMON.md`.
+
+## Reading of 30188583 (30 December): not fit yet, points 1 to 4 before the first release
+
+Well done: every row, passage and text is checked against the person's rights, no file is ever moved, overwritten or deleted, licences are listed. These lose or hide what a person noted (paths under `plugins/documents/`):
+1. **At 20,000 documents the daily walk deletes what was confirmed** (`src/source/walk.rs:221-231, 254-283`). The cap comes before known files are marked again; they count as lost and go after a day. Cap only new files, always mark known ones, lost rows do not count, and tell the person that the limit is reached.
+2. **`Denied` is read as "gone"** (`src/source/walk.rs:126, 181-183`, `src/source/mine.rs:22-28, 45-49, 66`, `src/shelf/screen.rs:71`). An administrator may close Files for some networks, or take the right back for an hour: every folder and note is deleted. Never delete on `Denied` or `Unavailable`: hide and keep. Delete only on `NotFound` or the platform's event.
+3. **After one folder is taken out, all folders of everybody count as shared** (`src/source/walk.rs:185-205`, `src/source/mod.rs:71-84`; also an inbox that may only be read, `page/screens/useUploads.ts:39-41`). Remember folders that were taken out and leave them out of this question. Test: two people, more than 10 folders, one taken out.
+4. **Shared folders are listed inside the page request** (`src/source/mine.rs:29-76`, `src/source/walk.rs:231-247`). With some thousand files the page fails every time. In the request ask only whether the person may still read the folder; the worker lists and writes in pieces. The query for gone files needs a limit.
+
+**With them, small:**
+5. `src/office/cells.rs:79-85, 106-117`: one shared text used by 10,000 cells becomes 10 GB. A limit for all text of a file; `src/office/words.rs:62-74`: header lines by a set, with a limit.
+6. `src/queue/take.rs:47-61`, `src/source/mod.rs:120-127`: a short outage marks a document unreadable for good. Do not count `Unavailable`; offer "Read again".
+7. `page/screens/Quick.tsx`, `src/shelf/fields.rs:112-131`: with several chosen, an empty value must not clear their fields. Undo for changes to several.
+8. `src/source/heard.rs:42-47`: a file that comes back from the bin has lost its fields and tags. Hide words and preview at once, keep the person's fields at least as long as the bin keeps files.
+
+One test per point that failed before. Then name the new commit in "Ready for a first release". Later commits of `app/documents` were not read; keep them out of the first version or say what they are.
