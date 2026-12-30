@@ -1,6 +1,7 @@
 use super::scan::Part;
 
-const LONGEST_NAME: usize = 200;
+const LONGEST_NAME: usize = 236;
+const LONGEST_END: usize = 20;
 
 #[derive(Default)]
 pub struct Bodies<'a> {
@@ -101,16 +102,25 @@ fn subject_inside(part: &Part) -> Option<String> {
     (!subject.is_empty()).then(|| format!("{subject}.eml"))
 }
 
+pub fn cut(text: &str, most: usize) -> &str {
+    let ends = text.char_indices().map(|(at, c)| at + c.len_utf8());
+    &text[..ends.take_while(|end| *end <= most).last().unwrap_or(0)]
+}
+
+pub fn fitting(name: &str, most: usize) -> (&str, &str) {
+    let (stem, end) = match name.rfind('.') {
+        Some(dot) if dot > 0 && name.len() - dot <= LONGEST_END => name.split_at(dot),
+        _ => (name, ""),
+    };
+    (cut(stem, most - end.len()).trim_end(), end)
+}
+
 pub fn file_name(index: usize, part: &Part) -> String {
-    let name = super::clean(part.name.as_deref().unwrap_or_default(), LONGEST_NAME * 2);
+    let name = super::clean(part.name.as_deref().unwrap_or_default(), LONGEST_NAME * 4);
     let name = name.rsplit(['/', '\\']).next().unwrap_or_default();
-    let name: String = name
-        .trim_matches(['.', ' '])
-        .chars()
-        .take(LONGEST_NAME)
-        .collect();
-    if !name.is_empty() {
-        return name;
+    let (stem, end) = fitting(name.trim_matches(['.', ' ']), LONGEST_NAME);
+    if !stem.is_empty() {
+        return format!("{stem}{end}");
     }
     if let Some(name) = subject_inside(part) {
         return name;

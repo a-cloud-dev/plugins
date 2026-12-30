@@ -7,6 +7,9 @@ use crate::mime::Envelope;
 use crate::store;
 use crate::store::tables::Absence;
 
+const SUBJECT: &str = "Automatic reply / Automatische Antwort";
+const LONGEST_SUBJECT: usize = 80;
+
 const MACHINES: [&str; 5] = [
     "noreply",
     "no-reply",
@@ -64,9 +67,13 @@ pub fn reply(reply: &Reply) -> Result<()> {
     if !is_active(&absence) {
         return Ok(());
     }
-    let subject = match absence.subject.is_empty() {
-        true => format!("Re: {}", reply.subject),
-        false => absence.subject,
+    let subject = if !absence.subject.is_empty() {
+        absence.subject
+    } else if store::has_written(&reply.person, &reply.to)? {
+        let subject = reply.subject.chars().take(LONGEST_SUBJECT);
+        format!("Re: {}", subject.collect::<String>())
+    } else {
+        SUBJECT.to_owned()
     };
     let Some(from) = store::addresses(&reply.person)?.into_iter().next() else {
         return Ok(());
@@ -79,5 +86,6 @@ pub fn reply(reply: &Reply) -> Result<()> {
         text: absence.text,
         parent: reply.parent.clone(),
         is_automatic: true,
+        is_signed: true,
     })
 }

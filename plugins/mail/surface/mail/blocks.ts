@@ -157,6 +157,8 @@ function run(blocks: Block[], hands: Hands, depth = 0): HTMLElement[] {
   return all
 }
 
+export const drawOpen = (blocks: Block[], hands: Hands): HTMLElement[] => run(blocks, hands)
+
 const isLead = (block: Block) => /:\s*$/.test((block.spans ?? []).map((span) => span.text).join(''))
 
 export function drawBlocks(blocks: Block[], quoted: string, hands: Hands): HTMLElement[] {
