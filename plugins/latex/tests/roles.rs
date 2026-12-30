@@ -38,6 +38,12 @@ fn past_ways(version: &Value) -> Vec<Way> {
             json!({}),
             VIEW,
         ),
+        way(
+            Method::Get,
+            &format!("/contents/{version}/0"),
+            json!({}),
+            VIEW,
+        ),
         way(Method::Post, "/versions", label, EDIT),
         way(Method::Post, "/keep", json!({}), EDIT),
         way(
