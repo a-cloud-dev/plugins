@@ -209,14 +209,10 @@ impl Host {
         asked
     }
 
-    fn unsent(&self, error: &Error, is_zip: bool) -> Error {
+    fn unsent(&self, error: &Error) -> Error {
         let server = self.server();
-        match (error.kind(), is_zip) {
-            (ErrorKind::Limit, true) => refuse(
-                "This repository is too large: at most 64 MB packed",
-                "Dieses Repository ist zu groß: höchstens 64 MB gepackt",
-            ),
-            (ErrorKind::Limit, false) => refuse(
+        match error.kind() {
+            ErrorKind::Limit => refuse(
                 &format!("{server} was asked too often, or its answer is too large"),
                 &format!("{server} wurde zu oft gefragt, oder die Antwort ist zu groß"),
             ),
@@ -227,22 +223,26 @@ impl Host {
         }
     }
 
-    fn sent(&self, request: Request, is_zip: bool) -> Result<Reply> {
+    fn ready(&self, request: Request) -> Result<Request> {
         let request = request
             .header("user-agent", "acloud-latex")
             .timeout(PATIENCE);
-        let request = match (self.has_key()?, self.kind) {
+        Ok(match (self.has_key()?, self.kind) {
             (false, _) => request,
             (true, Kind::Gitlab) => request.secret_header("private-token", &self.key),
             (true, _) => request.bearer(&self.key),
-        };
-        request.send().map_err(|error| self.unsent(&error, is_zip))
+        })
+    }
+
+    fn sent(&self, request: Request) -> Result<Reply> {
+        let sent = self.ready(request)?.send();
+        sent.map_err(|error| self.unsent(&error))
     }
 
     pub fn found(&self, path: &str) -> Result<Option<Value>> {
         let request =
             fetch::get(format!("{}{path}", self.api)).header("accept", "application/json");
-        let reply = self.sent(request, false)?;
+        let reply = self.sent(request)?;
         if [404, 409].contains(&reply.status) {
             return Ok(None);
         }
@@ -253,17 +253,21 @@ impl Host {
         let request = fetch::request(method, format!("{}{path}", self.api))
             .header("accept", "application/json")
             .json(body)?;
-        let reply = self.sent(request, false)?;
+        let reply = self.sent(request)?;
         self.read(&reply)
     }
 
-    pub fn blob(&self, path: &str, accept: &str) -> Result<Blob> {
+    pub fn blob(&self, path: &str, accept: &str) -> Result<Option<Blob>> {
         let request = fetch::get(format!("{}{path}", self.api)).header("accept", accept);
-        let reply = self.sent(request, true)?;
+        let reply = match self.ready(request)?.send() {
+            Err(error) if is_too_large(&error) => return Ok(None),
+            Ok(reply) if reply.status == 413 => return Ok(None),
+            other => other.map_err(|error| self.unsent(&error))?,
+        };
         self.accepted(&reply)?;
         match reply.content {
-            Content::Blob(blob) => Ok(blob),
-            _ => blobs::store("file", "application/octet-stream", &reply.bytes()?),
+            Content::Blob(blob) => Ok(Some(blob)),
+            _ => blobs::store("file", "application/octet-stream", &reply.bytes()?).map(Some),
         }
     }
 
@@ -309,6 +313,10 @@ impl Host {
     }
 }
 
+fn is_too_large(error: &Error) -> bool {
+    error.kind() == ErrorKind::Limit && error.message().contains("too large")
+}
+
 pub fn absent() -> Error {
     refuse(
         "This repository was not found, or your key does not reach it",
@@ -350,22 +358,10 @@ mod tests {
     }
 
     #[test]
-    fn a_repository_that_is_too_large_is_called_so() {
-        let host = Host {
-            kind: Kind::Github,
-            page: "https://github.com/harbour/thesis".to_owned(),
-            api: String::new(),
-            place: Place::Known("api.github.com"),
-            key: String::new(),
-        };
-        let too_large = Error::new(ErrorKind::Limit, "the answer is too large");
-        let said = |is_zip| host.unsent(&too_large, is_zip).to_string();
-        assert!(
-            said(true).contains("too large: at most 64 MB"),
-            "{}",
-            said(true)
-        );
-        assert!(said(false).contains("too often"), "{}", said(false));
+    fn an_answer_that_is_too_large_is_no_server_asked_too_often() {
+        let limit = |message: &str| Error::new(ErrorKind::Limit, message);
+        assert!(is_too_large(&limit("the answer is too large")));
+        assert!(!is_too_large(&limit("too many requests in a minute")));
     }
 
     #[test]

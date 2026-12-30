@@ -28,6 +28,7 @@ pub struct Desk {
     pub left_out: usize,
     pub is_template: bool,
     pub unpack: Option<Id>,
+    pub fetches: bool,
     pub has_doi: bool,
     pub has_code: bool,
     pub file: Option<Id>,
@@ -58,11 +59,14 @@ pub fn to(project: &Project) -> Answer {
 
 pub fn brought(came: &Came) -> Answer {
     let mut told = Vec::new();
-    if came.left_out > 0 {
+    if came.left_out > 0 && !came.fetches {
         told.push(format!("left={}", came.left_out));
     }
     if let Some(waiting) = came.waiting {
         told.push(format!("unpack={waiting}"));
+    }
+    if came.fetches {
+        told.push("fetches=true".to_owned());
     }
     match told.is_empty() {
         true => to(&came.project),

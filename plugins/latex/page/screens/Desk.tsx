@@ -1,4 +1,4 @@
-import { Page, Surface, Tabs, Toast, useCall, useEffect, useNarrow, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
+import { Page, Surface, Tabs, Toast, useCall, useEffect, useNarrow, useRef, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { get, post, put, remove, type Desk as Props } from '../generated.ts'
 import { Apart } from './Apart.tsx'
 import { Bar, UNTOLD, type Told } from './Bar.tsx'
@@ -39,7 +39,7 @@ function useEntries(id: string, surface: ReturnType<typeof useSurface>, tell: (w
   }
 }
 
-export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex', language = '', role = 'view', me = '', entries = [], remarks = [], sharing, left_out: left = 0, is_rich: isRich = false, file, remark, kept_pdf: kept, past = [], only_pages: isPages = false, is_template: isTemplate = false, has_doi: hasDoi = false, has_code: hasCode = false, unpack }: Partial<Props>) {
+export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex', language = '', role = 'view', me = '', entries = [], remarks = [], sharing, left_out: left = 0, is_rich: isRich = false, file, remark, kept_pdf: kept, past = [], only_pages: isPages = false, is_template: isTemplate = false, has_doi: hasDoi = false, has_code: hasCode = false, unpack, fetches = false }: Partial<Props>) {
   const id = String(given)
   const t = useT()
   const call = useCall()
@@ -78,9 +78,17 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
   const talk = useTalk(id, say, surface)
   const drive = useDrive({ id, kept: kept ?? null, surface, tell: say })
   const code = useCode(id, surface)
+  const waits = useRef(fetches && hasCode)
+  const fetchRest = () => {
+    if (!waits.current) return
+    waits.current = false
+    setOpen('code')
+    void code.fetch()
+  }
   const goal = remark != null ? `remark:${remark}` : file != null ? `file:${file}` : ''
   const hear = ({ type, data }: Message) => {
     if (type === 'bar') setTold(toldIn(data))
+    if (type === 'bar') fetchRest()
     if (type === 'save') void save(hasWritten(data))
     if (type === 'entry') void change(wishIn(data)).then((isDone) => surface.send('changed', isDone))
     if (type === 'remark') void talk.remark(data)

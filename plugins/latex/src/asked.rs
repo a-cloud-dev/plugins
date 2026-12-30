@@ -28,6 +28,8 @@ pub struct At {
     #[serde(default)]
     pub left: usize,
     #[serde(default)]
+    pub fetches: bool,
+    #[serde(default)]
     pub file: Option<Id>,
     #[serde(default)]
     pub remark: Option<Id>,

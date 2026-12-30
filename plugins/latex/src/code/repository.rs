@@ -80,7 +80,7 @@ impl Host {
         ))
     }
 
-    pub fn files(&self, head: &str) -> Result<Blob> {
+    pub fn files(&self, head: &str) -> Result<Option<Blob>> {
         let path = match self.kind {
             Kind::Github => format!("/zipball/{head}"),
             Kind::Gitlab => format!("/repository/archive.zip?sha={head}"),
@@ -89,7 +89,7 @@ impl Host {
         self.blob(&path, "*/*")
     }
 
-    pub fn raw(&self, path: &str, mark: &str, head: &str) -> Result<Blob> {
+    pub fn raw(&self, path: &str, mark: &str, head: &str) -> Result<Option<Blob>> {
         let path = match self.kind {
             Kind::Github => format!("/git/blobs/{mark}"),
             Kind::Gitlab => format!("/repository/blobs/{mark}/raw"),

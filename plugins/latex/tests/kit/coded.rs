@@ -13,6 +13,7 @@ pub const API: &str = "https://api.github.com/repos/harbour/thesis";
 pub const PAGE: &str = "https://github.com/harbour/thesis";
 pub const FIRST: &str = "1111111111111111111111111111111111111111";
 pub const SECOND: &str = "2222222222222222222222222222222222222222";
+pub const THIRD: &str = "3333333333333333333333333333333333333333";
 pub const MAIN: &str =
     "\\documentclass{article}\n\\begin{document}\none\ntwo\nthree\nfour\n\\end{document}\n";
 

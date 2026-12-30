@@ -208,6 +208,8 @@ export const en = {
   'code.cut': 'Only the beginning is shown.',
   'code.back': 'Back to all files',
   'code.behind': 'Somebody sent something there meanwhile. Fetch the changes first.',
+  'code.so.far': '{count} files are here. The rest is on its way.',
+  'code.large.there': 'Too large to fetch: {names}',
   'code.large': 'Too large to send: {names}',
   'code.kept': 'These stand there already and were never fetched, or are kept there in another way. They stay as they are there: {names}',
 }

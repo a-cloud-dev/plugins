@@ -6,8 +6,7 @@ use super::compare::{Base, Bases, Doing, Merging, doing};
 use super::news::News;
 use super::pull::{Choice, Choices, Pulled};
 use super::{Local, Locals};
-use crate::entries::{self, Holds, MOST_TEXT};
-use crate::incoming::Opened;
+use crate::entries::{self, MOST_TEXT};
 use crate::{history, marks, paths};
 
 const PER_STEP: usize = 20;
@@ -45,21 +44,9 @@ fn is_blocked(path: &str, locals: &Locals, gone: &BTreeSet<String>) -> bool {
         })
 }
 
-pub fn text_of(zip: &Opened, at: usize) -> Result<Option<String>> {
-    let mut room = i64::try_from(MOST_TEXT)?;
-    if !zip.may_be_text(at) {
-        return Ok(None);
-    }
-    match zip.holds(at, &mut room)? {
-        Holds::Text(text) => Ok(Some(text)),
-        Holds::File(blob) => acloud::blobs::release(&blob.id).map(|()| None),
-        _ => Ok(None),
-    }
-}
-
 fn both(
     project: Id,
-    zip: &Opened,
+    news: &News,
     (at, mark): (usize, &str),
     local: &Local,
     base: Option<&Base>,
@@ -70,11 +57,11 @@ fn both(
         let is_read = merging.spend(usize::try_from(blob.size)? / PER_STEP);
         return Ok((is_read && marks::of_blob(&blob)? == mark).then_some(Step::Same));
     }
-    let size = usize::try_from(zip.size(at))? + usize::try_from(local.item.size)?;
+    let size = usize::try_from(news.size(at))? + usize::try_from(local.item.size)?;
     if !merging.spend(size / PER_STEP) {
         return Ok(None);
     }
-    let Some(theirs) = text_of(zip, at)? else {
+    let Some(theirs) = news.text(at)? else {
         return Ok(None);
     };
     let ours = local.item.body()?;
@@ -111,21 +98,14 @@ impl Known<'_> {
     fn step(&self, at: usize, path: &str, mark: &str, merging: &mut Merging) -> Result<Found> {
         let (local, base) = (self.locals.get(path), self.bases.get(path));
         let what = doing(local.map(|one| one.mark.as_str()), base, Some(mark));
-        if what != Doing::Nothing && self.news.is_elsewhere(at, path)? {
+        if what != Doing::Nothing && self.news.is_elsewhere(at)? {
             return Ok(Found::Elsewhere);
         }
         Ok(match (what, local) {
             (Doing::Take, None) => Found::Step(Step::New(at)),
             (Doing::Take, Some(_)) => Found::Step(Step::Instead(at)),
             (Doing::Both, Some(local)) => {
-                let made = both(
-                    self.project,
-                    &self.news.zip,
-                    (at, mark),
-                    local,
-                    base,
-                    merging,
-                )?;
+                let made = both(self.project, self.news, (at, mark), local, base, merging)?;
                 made.or_else(|| self.asked(at, path))
                     .map_or(Found::Conflict, Found::Step)
             }
@@ -146,11 +126,10 @@ impl Known<'_> {
     }
 
     pub fn plan(&self) -> Result<Plan> {
-        let zip = &self.news.zip;
         let mut plan = Plan {
             steps: Vec::new(),
             told: Pulled {
-                left_out: zip.left_out,
+                left_out: self.news.left_out,
                 ..Pulled::default()
             },
         };
@@ -165,7 +144,10 @@ impl Known<'_> {
         let deleted = deleted.filter(|(_, step)| matches!(step, Step::Delete));
         let gone: BTreeSet<String> = deleted.map(|(path, _)| path.clone()).collect();
         let mut merging = Merging::start();
-        for (at, path) in zip.paths() {
+        for (at, path) in self.news.paths() {
+            if self.news.waits(at) {
+                continue;
+            }
             let mark = self.news.tree.mark(path);
             let Some(mark) = mark.filter(|_| !is_blocked(path, self.locals, &gone)) else {
                 plan.told.left_out += 1;

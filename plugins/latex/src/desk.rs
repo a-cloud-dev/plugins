@@ -38,6 +38,7 @@ pub fn shown(held: Held, asked: At) -> Result<Answer> {
         saved: held.project.saved,
         left_out: asked.left,
         unpack: asked.unpack,
+        fetches: asked.fetches,
         has_doi: doi::is_on()?,
         has_code: held.role >= Role::Edit && doi::has_code()?,
         is_template: held.project.is_template == Some(true),

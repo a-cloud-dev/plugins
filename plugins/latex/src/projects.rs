@@ -159,6 +159,7 @@ pub struct Came {
     pub project: Project,
     pub left_out: usize,
     pub waiting: Option<Id>,
+    pub fetches: bool,
 }
 
 impl Came {
@@ -167,6 +168,7 @@ impl Came {
             project,
             left_out: 0,
             waiting: None,
+            fetches: false,
         }
     }
 }
@@ -202,9 +204,9 @@ fn from_zip(blob: Blob) -> Result<Came> {
     let project = make(&title, brought)?;
     let waiting = entries::at(project.id, &packed)?.map(|entry| entry.id);
     Ok(Came {
-        project,
         left_out,
         waiting,
+        ..Came::whole(project)
     })
 }
 

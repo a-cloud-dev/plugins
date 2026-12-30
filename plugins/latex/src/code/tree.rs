@@ -11,6 +11,7 @@ use crate::paths;
 const MOST_PAGES: usize = 20;
 const PER_PAGE: usize = 100;
 const LINK: &str = "120000";
+const PART: &str = "160000";
 const PLAIN: &str = "100644";
 
 pub struct Far {
@@ -74,6 +75,16 @@ impl Tree {
 
     pub fn mark(&self, path: &str) -> Option<&str> {
         self.files.get(path).map(|far| far.mark.as_str())
+    }
+
+    pub fn plain(&self) -> (Vec<String>, usize) {
+        let all = self.files.iter();
+        let all = all.filter(|(path, _)| !paths::is_leaving(path));
+        let (good, odd): (Vec<_>, Vec<_>) = all.partition(|(path, far)| {
+            ![LINK, PART].contains(&far.mode.as_str()) && paths::clean(path).is_ok()
+        });
+        let good = good.into_iter().map(|(path, _)| path.clone());
+        (good.collect(), odd.len())
     }
 
     pub fn mode(&self, path: &str) -> &str {

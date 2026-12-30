@@ -4,8 +4,8 @@ use acloud::db;
 use acloud::prelude::*;
 
 use super::compare::Base;
-use super::news::News;
-use super::plan::{Known, Step, text_of};
+use super::news::{Asked, News};
+use super::plan::{Known, Step};
 use super::{Locals, PullInput, bases, forget, linked, locals, reached, remember, still};
 use crate::access::{Held, Role, current};
 use crate::contents::{self, digest};
@@ -37,6 +37,9 @@ pub struct Pulled {
     pub left_out: usize,
     pub conflicts: Vec<String>,
     pub gone_there: Vec<String>,
+    pub too_large: Vec<String>,
+    pub more: bool,
+    pub alone: bool,
 }
 
 fn is_head(head: &str) -> bool {
@@ -45,7 +48,7 @@ fn is_head(head: &str) -> bool {
 
 pub fn pull(held: &Held, input: &PullInput) -> Result<Pulled> {
     let choices = &input.choices;
-    if choices.len() > entries::MOST_ENTRIES {
+    if choices.len().max(input.skip.len()) > entries::MOST_ENTRIES {
         return Err(Error::invalid("too many choices"));
     }
     let (mirror, host) = linked(held.project.id)?;
@@ -62,9 +65,15 @@ pub fn pull(held: &Held, input: &PullInput) -> Result<Pulled> {
     }
     let bases = bases(held.project.id)?;
     db::save()?;
-    let news = News::fetch(&host, &head, &bases, Effort::part())?;
+    let asked = Asked {
+        head: &head,
+        bases: &bases,
+        is_alone: input.alone,
+        skip: &input.skip,
+    };
+    let news = News::fetch(&host, &asked, Effort::part())?;
     let done = apply(held, &mirror, &news, choices, input.anyway)?;
-    news.done(done.conflicts.is_empty() && done.gone_there.is_empty())?;
+    news.done()?;
     Ok(done)
 }
 
@@ -122,21 +131,21 @@ impl Work<'_> {
     }
 
     fn kept(&self, path: &str, at: usize) -> Result<()> {
-        let theirs = text_of(&self.news.zip, at)?.map(Holds::Text);
+        let theirs = self.news.text(at)?.map(Holds::Text);
         self.base(path, theirs.as_ref())
     }
 
     fn step(&mut self, path: String, step: Step) -> Result<()> {
         match step {
             Step::New(at) => {
-                let holds = self.news.holds(at, &path, &mut self.room)?;
+                let holds = self.news.holds(at, &mut self.room)?;
                 self.came(&path, &holds)?;
                 self.fresh.push((path, holds));
                 self.told.taken += 1;
             }
             Step::Instead(at) => {
                 self.free(&path);
-                let holds = self.news.holds(at, &path, &mut self.room)?;
+                let holds = self.news.holds(at, &mut self.room)?;
                 self.came(&path, &holds)?;
                 self.instead(&path, holds)?;
                 self.told.taken += 1;
@@ -152,7 +161,7 @@ impl Work<'_> {
             Step::Ours(at) => self.kept(&path, at)?,
             Step::Beside(at) => {
                 self.kept(&path, at)?;
-                let holds = self.news.holds(at, &path, &mut self.room)?;
+                let holds = self.news.holds(at, &mut self.room)?;
                 let is_taken = |path: &str| {
                     self.locals.contains_key(path)
                         || self.news.tree.has(path)
@@ -241,6 +250,12 @@ pub fn apply(
     let plan = known.plan()?;
     let mut told = plan.told;
     news.head.clone_into(&mut told.head);
+    news.too_large.clone_into(&mut told.too_large);
+    told.alone = news.is_alone();
+    told.more = news.waiting() > 0 && !plan.steps.is_empty();
+    if !told.more {
+        told.left_out += news.waiting();
+    }
     if !told.conflicts.is_empty() || !told.gone_there.is_empty() {
         return Ok(told);
     }
@@ -258,6 +273,8 @@ pub fn apply(
         work.step(path, step)?;
     }
     let told = work.finish()?;
-    reached(project.id, &news.head)?;
+    if !told.more {
+        reached(project.id, &news.head)?;
+    }
     Ok(told)
 }

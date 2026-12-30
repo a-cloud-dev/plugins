@@ -6,7 +6,7 @@ export type Inside = { isText: boolean; before: string; after: string; isCut: bo
 export type Choice = 'ours' | 'theirs' | 'both'
 export type Repository = { page: string; server: string; branch: string; at: string | null; hasKey: boolean; isFetched: boolean; changed: Change[] }
 export type Far = { page: string; branch: string; key: string }
-type Counts = { head: string; taken: number; merged: number; gone: number; left: number; conflicts: string[]; goneThere: string[]; sent: number; hasMore: boolean; isBehind: boolean; isOther: boolean; tooLarge: string[]; kept: string[] }
+type Counts = { head: string; taken: number; merged: number; gone: number; left: number; conflicts: string[]; goneThere: string[]; sent: number; hasMore: boolean; isBehind: boolean; isOther: boolean; isAlone: boolean; tooLarge: string[]; kept: string[] }
 type Answer = { errors: Record<string, string>; data?: unknown }
 
 const MOST_TURNS = 6
@@ -28,8 +28,10 @@ export function repositoryIn(data: unknown): Repository | null {
 
 export function countsIn(data: unknown): Counts {
   const given = fields(data)
-  return { head: words(given.head), taken: count(given.taken), merged: count(given.merged), gone: count(given.gone), left: count(given.left_out), conflicts: list(given.conflicts).map(words), goneThere: list(given.gone_there).map(words), sent: count(given.sent), hasMore: given.more === true, isBehind: given.is_behind === true, isOther: given.is_other === true, tooLarge: list(given.too_large).map(words), kept: list(given.kept).map(words) }
+  return { head: words(given.head), taken: count(given.taken), merged: count(given.merged), gone: count(given.gone), left: count(given.left_out), conflicts: list(given.conflicts).map(words), goneThere: list(given.gone_there).map(words), sent: count(given.sent), hasMore: given.more === true, isBehind: given.is_behind === true, isOther: given.is_other === true, isAlone: given.alone === true, tooLarge: list(given.too_large).map(words), kept: list(given.kept).map(words) }
 }
+
+const isAsking = ({ conflicts, goneThere }: Counts): boolean => conflicts.length + goneThere.length > 0
 
 export function insideOf(data: unknown): Inside {
   const given = fields(data)
@@ -47,6 +49,7 @@ export function useCode(id: string, surface: ReturnType<typeof useSurface>) {
   const still = useRef<() => void>(() => undefined)
   const at = `/projects/${id}/code` as const
   const filled = (text: 'code.taken' | 'code.merged' | 'code.gone' | 'code.left' | 'code.sent', number: number) => (number > 0 ? [t(text).replace('{count}', String(number))] : [])
+  const named = (text: 'code.large' | 'code.large.there' | 'code.kept', paths: string[]) => (paths.length > 0 ? [t(text).replace('{names}', paths.slice(0, 5).join(', '))] : [])
   const failed = ({ errors }: Answer): boolean => {
     const problem = Object.values(errors)[0]
     if (problem !== undefined) setWrong(problem.startsWith('failed') ? t('refused') : problem)
@@ -76,15 +79,24 @@ export function useCode(id: string, surface: ReturnType<typeof useSurface>) {
   }
   const fetch = async (choices: Record<string, Choice> = {}) => {
     begin('fetch')
-    const answer = await quietly((anyway) => call('post', post(`${at}/fetch`), { choices, anyway, ...(open ? { head: open.head } : {}) }))
-    if (!failed(answer)) {
-      const told = countsIn(answer.data)
-      const isOpen = told.conflicts.length + told.goneThere.length > 0
-      setOpen(isOpen ? { head: told.head, paths: told.conflicts, gone: told.goneThere } : null)
-      const parts = [...filled('code.taken', told.taken), ...filled('code.merged', told.merged), ...filled('code.gone', told.gone), ...filled('code.left', told.left)]
-      if (!isOpen) setDone(parts.length > 0 ? parts.join(' ') : t('code.same'))
-      await load()
+    let told = { ...countsIn(null), head: open?.head ?? '' }
+    const sum = { taken: 0, merged: 0, gone: 0 }
+    let isBroken = false
+    for (let isFirst = true; isFirst || (told.hasMore && !isAsking(told)); isFirst = false) {
+      const { head, isAlone: alone, tooLarge: skip } = told
+      const answer = await quietly((anyway) => call('post', post(`${at}/fetch`), { choices, anyway, alone, skip, ...(head ? { head } : {}) }))
+      isBroken = failed(answer)
+      if (isBroken) break
+      told = countsIn(answer.data)
+      sum.taken += told.taken
+      sum.merged += told.merged
+      sum.gone += told.gone
+      if (told.hasMore) setDone(t('code.so.far').replace('{count}', String(sum.taken + sum.merged)))
     }
+    const parts = [...filled('code.taken', sum.taken), ...filled('code.merged', sum.merged), ...filled('code.gone', sum.gone), ...filled('code.left', told.left), ...named('code.large.there', told.tooLarge)]
+    if (!isBroken) setOpen(isAsking(told) ? { head: told.head, paths: told.conflicts, gone: told.goneThere } : null)
+    setDone(parts.length > 0 ? parts.join(' ') : isBroken || isAsking(told) ? '' : t('code.same'))
+    await load()
     setDoing(null)
   }
   const send = async (message: string): Promise<boolean> => {
@@ -103,8 +115,7 @@ export function useCode(id: string, surface: ReturnType<typeof useSurface>) {
       if (turn.isBehind) setWrong(t('code.behind'))
       if (turn.isOther) setWrong(t('code.other'))
     } while (turn.hasMore && turn.sent > 0)
-    const named = (text: 'code.large' | 'code.kept', paths: Set<string>) => (paths.size > 0 ? [t(text).replace('{names}', [...paths].slice(0, 5).join(', '))] : [])
-    setDone([...filled('code.sent', total), ...named('code.large', large), ...named('code.kept', kept)].join(' '))
+    setDone([...filled('code.sent', total), ...named('code.large', [...large]), ...named('code.kept', [...kept])].join(' '))
     await load()
     setDoing(null)
     return total > 0

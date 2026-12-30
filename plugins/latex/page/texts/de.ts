@@ -210,6 +210,8 @@ export const de: Record<keyof typeof en, string> = {
   'code.cut': 'Nur der Anfang ist zu sehen.',
   'code.back': 'Zurück zu allen Dateien',
   'code.behind': 'Dort ist inzwischen etwas Neues angekommen. Hol zuerst die Änderungen.',
+  'code.so.far': '{count} Dateien sind da. Der Rest ist unterwegs.',
+  'code.large.there': 'Zu groß zum Holen: {names}',
   'code.large': 'Zu groß zum Senden: {names}',
   'code.kept': 'Diese gibt es dort schon und sie wurden nie geholt, oder sie liegen dort in anderer Form. Dort bleiben sie, wie sie sind: {names}',
 }

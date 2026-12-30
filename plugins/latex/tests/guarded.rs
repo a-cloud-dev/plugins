@@ -4,7 +4,7 @@ use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
 use crate::kit::Desk;
-use crate::kit::coded::{API, Code, FIRST, MAIN, PAGE, SECOND, blob, far, mark};
+use crate::kit::coded::{API, Code, FIRST, MAIN, PAGE, SECOND, THIRD, blob, far, mark, on};
 
 const FLOW: &str = ".github/workflows/build.yml";
 const POINTER: &[u8] =
@@ -95,9 +95,30 @@ fn files_kept_elsewhere_by_the_list_of_git_are_left_out() {
     assert_eq!(Desk::answered(&code.send("Mine"))["kept"], json!(["a.pdf"]));
 }
 
+fn alone(code: &mut Code) -> Vec<String> {
+    let held = code.desk.app.stand_ins();
+    let asked = held.requests.iter();
+    asked
+        .filter_map(|one| one.url.split_once("/git/blobs/"))
+        .map(|(_, mark)| mark.to_owned())
+        .collect()
+}
+
+fn whole(code: &mut Code) -> (usize, Value) {
+    let mut input = json!({});
+    for turn in 1..20 {
+        let told = code.fetched(input);
+        if told["more"] == false {
+            return (turn, told);
+        }
+        input = json!({"head": told["head"], "alone": told["alone"], "skip": told["too_large"]});
+    }
+    panic!("it never ends");
+}
+
 #[test]
-fn large_files_are_fetched_one_by_one_and_too_much_is_refused() {
-    let large: Vec<Vec<u8>> = (0..3).map(|one| vec![one; 6_000_000]).collect();
+fn what_is_too_much_for_one_request_is_fetched_in_steps() {
+    let large: Vec<Vec<u8>> = (0..3).map(|one| vec![one; 20_000_000]).collect();
     let mut code = Code::start(&[
         ("main.tex", MAIN.as_bytes()),
         ("a.pdf", &large[0]),
@@ -105,28 +126,100 @@ fn large_files_are_fetched_one_by_one_and_too_much_is_refused() {
         ("c.pdf", &large[2]),
     ]);
     assert_eq!(code.desk.paths(code.project).len(), 4);
-    let alone = |code: &mut Code| {
-        let held = code.desk.app.stand_ins();
-        let asked = held.requests.iter();
-        asked
-            .filter(|one| one.url.contains("/git/blobs/"))
-            .map(|one| one.url.clone())
-            .collect::<Vec<_>>()
-    };
-    let asked = alone(&mut code);
-    assert_eq!(asked, [format!("{API}/git/blobs/{}", mark(&large[2]))]);
-    let many: Vec<(String, Vec<u8>)> = (0..30)
-        .map(|one| (format!("f{one}.pdf"), vec![one; 2_000_000]))
+    assert_eq!(alone(&mut code).len(), 3);
+    let line = "Häfen und Schiffe.\n".repeat(50_000);
+    let many: Vec<(String, String)> = (0..6)
+        .map(|one| (format!("t{one}.tex"), format!("{one}\n{line}")))
         .collect();
-    let many: Vec<(&str, &[u8])> = many
+    let mut many: Vec<(&str, &[u8])> = many
         .iter()
-        .map(|(path, bytes)| (path.as_str(), bytes.as_slice()))
+        .map(|(path, text)| (path.as_str(), text.as_bytes()))
         .collect();
+    many.push(("main.tex", MAIN.as_bytes()));
     code.far(SECOND, &many);
-    let path = code.path("/fetch");
-    let refused = code.desk.post(&path, json!({}));
-    assert!(said(&refused).contains("too much at once"));
-    assert_eq!(code.desk.paths(code.project).len(), 4);
+    let first = code.fetched(json!({}));
+    assert_eq!(first["more"], true, "{first}");
+    assert!(first["taken"].as_u64().expect("a count") > 0);
+    let sent = code.send("Too early");
+    assert_eq!(Desk::answered(&sent)["is_behind"], true);
+    let (turns, _) = whole(&mut code);
+    assert!(turns < 4, "{turns}");
+    assert_eq!(code.desk.paths(code.project).len(), 7);
+    assert_eq!(code.changed(), json!([]));
+    assert_eq!(whole(&mut code).0, 1);
+}
+
+#[test]
+fn one_file_that_is_too_large_does_not_hold_up_the_others() {
+    let large = vec![7; 20_000_000];
+    let mut code = Code::start(&[("main.tex", MAIN.as_bytes())]);
+    code.far(
+        SECOND,
+        &[("main.tex", b"new"), ("a.pdf", &large), ("b.pdf", b"%PDF")],
+    );
+    let at = format!("{API}/git/blobs/{}", mark(&large));
+    code.desk.app.stand_ins().answer(&at, 413, "");
+    let (_, told) = whole(&mut code);
+    assert_eq!(told["too_large"], json!(["a.pdf"]));
+    assert_eq!(code.desk.paths(code.project), ["b.pdf", "main.tex"]);
+    assert_eq!(code.text("main.tex"), "new");
+    assert_eq!(code.changed(), json!([]));
+    code.put("", "a.pdf", b"%PDF mine");
+    code.takes(THIRD);
+    assert_eq!(Desk::answered(&code.send("Mine"))["kept"], json!(["a.pdf"]));
+}
+
+#[test]
+fn a_repository_too_large_to_come_packed_comes_file_by_file() {
+    let names: Vec<String> = (0..40).map(|one| format!("p/{one}.txt")).collect();
+    let mut files: Vec<(&str, &[u8])> = names
+        .iter()
+        .map(|name| (name.as_str(), name.as_bytes()))
+        .collect();
+    files.push(("main.tex", MAIN.as_bytes()));
+    files.push((".gitattributes", b"*.pdf filter=lfs"));
+    files.push(("a.pdf", b"%PDF"));
+    files.push((FLOW, b"on: push"));
+    let mut code = Code::start(&[("main.tex", MAIN.as_bytes())]);
+    code.far(SECOND, &files);
+    let link = json!({"path": "x", "type": "blob", "mode": "120000", "sha": mark(b"/etc")});
+    let part = json!({"path": "y", "type": "commit", "mode": "160000", "sha": FIRST});
+    code.also(&[link, part]);
+    let zip = format!("{API}/zipball/");
+    code.desk.app.stand_ins().answer(&zip, 413, "");
+    let (turns, told) = whole(&mut code);
+    assert_eq!((turns, &told["alone"]), (3, &json!(true)));
+    let packed = code
+        .desk
+        .app
+        .stand_ins()
+        .requests
+        .iter()
+        .filter(|one| one.url.starts_with(&zip))
+        .count();
+    assert_eq!(packed, 2);
+    let paths = code.desk.paths(code.project);
+    assert_eq!(
+        paths.iter().filter(|path| path.starts_with("p/")).count(),
+        40
+    );
+    assert_eq!(paths.len(), 42);
+    assert_eq!(code.text("p/7.txt"), "p/7.txt");
+    assert_eq!(code.changed(), json!([]));
+}
+
+#[test]
+fn a_repository_with_too_many_files_is_refused_when_it_is_connected() {
+    let mut desk = on();
+    far(&mut desk, FIRST, &[("main.tex", MAIN.as_bytes())]);
+    let project = desk.project("blank");
+    let trees = format!("{API}/git/trees/t0");
+    let tree = r#"{"tree": [], "truncated": true}"#;
+    desk.app.stand_ins().answer(&trees, 200, tree);
+    let path = format!("/projects/{project}/code");
+    let refused = desk.put(&path, json!({"page": PAGE, "key": "abc"}));
+    assert!(said(&refused).contains("too many files"));
+    assert_eq!(desk.data(&path), Value::Null);
 }
 
 #[test]

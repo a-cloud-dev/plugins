@@ -91,6 +91,20 @@ test('a list that is not true any more sends nothing and is loaded again', async
   page.close()
 })
 
+test('a large repository comes in steps that ask for the rest by themselves', async () => {
+  const turns: Json[] = [{ head: 'a'.repeat(40), taken: 20, more: true, alone: true, too_large: ['film.mp4'] }, { head: 'a'.repeat(40), taken: 5, too_large: ['film.mp4'] }]
+  const page = await openPage({ view: 'Desk', data: { ...desk, fetches: true }, visit: ({ path }) => (path === '/projects/7/code' ? { value: linked } : path.endsWith('/fetch') ? { value: turns.shift() ?? null } : {}) })
+  const still = () => page.fire(page.find('Surface'), 'message', { type: 'still', data: null })
+  const asked = () => page.visits.filter(({ path }) => path.endsWith('/fetch')).map(({ data }) => data)
+  await page.fire(page.find('Surface'), 'message', { type: 'bar', data: {} })
+  await still()
+  await expect.poll(() => asked().length).toBe(1)
+  await still()
+  await expect.poll(() => asked()[1]).toMatchObject({ head: 'a'.repeat(40), alone: true, skip: ['film.mp4'] })
+  await expect.poll(() => JSON.stringify(page.all('Text'))).toMatch(/Files fetched: 25.*Too large to fetch: film\.mp4/)
+  page.close()
+})
+
 test('a file deleted there and changed here is asked about', async () => {
   const page = await openPage({ view: 'Desk', data: desk, visit: answers(linked, { head: 'a', conflicts: ['b.tex'], gone_there: ['a.tex'] }) })
   await page.fileBar().press('code')

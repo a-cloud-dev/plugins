@@ -26,7 +26,7 @@ use crate::{contents, doi, paths};
 use compare::{Base, Bases};
 use hosts::{Host, Kind};
 pub use looking::inside;
-use news::News;
+use news::{Asked, News};
 use pull::Choices;
 pub use pull::pull;
 pub use push::push;
@@ -70,6 +70,10 @@ pub struct KeyInput {
 pub struct PullInput {
     #[serde(default)]
     pub head: Option<String>,
+    #[serde(default)]
+    pub alone: bool,
+    #[serde(default)]
+    pub skip: Vec<String>,
     #[serde(default)]
     pub choices: Choices,
     #[serde(default)]
@@ -291,7 +295,8 @@ pub fn unlink(project: Id) -> Result<()> {
 }
 
 pub fn connect(held: &Held, wanted: &Wanted) -> Result<()> {
-    let (host, branch, _) = found(wanted)?;
+    let (host, branch, head) = found(wanted)?;
+    host.tree(&head)?;
     link(held.project.id, &host, branch)
 }
 
@@ -306,7 +311,13 @@ pub fn write_key(held: &Held, key: &str) -> Result<()> {
 
 pub fn begin(wanted: &Wanted) -> Result<Came> {
     let (host, branch, head) = found(wanted)?;
-    let news = News::fetch(&host, &head, &Bases::new(), Effort::whole())?;
+    let asked = Asked {
+        head: &head,
+        bases: &Bases::new(),
+        is_alone: false,
+        skip: &[],
+    };
+    let news = News::fetch(&host, &asked, Effort::whole())?;
     let title = host.page.rsplit('/').next().unwrap_or("LaTeX").to_owned();
     let nothing = Brought {
         files: Vec::new(),
@@ -320,9 +331,10 @@ pub fn begin(wanted: &Wanted) -> Result<Came> {
     let held = current(project.id, Role::Owner)?;
     let (mirror, _) = linked(project.id)?;
     let done = pull::apply(&held, &mirror, &news, &BTreeMap::new(), true)?;
-    news.done(true)?;
+    news.done()?;
     Ok(Came {
         left_out: done.left_out,
+        fetches: done.more || !done.too_large.is_empty(),
         ..Came::whole(project)
     })
 }
