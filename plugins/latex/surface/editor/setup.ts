@@ -10,6 +10,7 @@ import { tags } from '@lezer/highlight'
 import { completing, type Project } from './completing.ts'
 import { environments } from './pairs.ts'
 import { phrases } from './phrases.ts'
+import { spelling } from './spelling.ts'
 import type { Kin } from '../rich/around.ts'
 import { rich } from '../rich/rich.ts'
 
@@ -75,13 +76,18 @@ const keys = [
 ]
 
 const look = new Compartment()
-const plain = [lineNumbers(), highlightActiveLineGutter(), foldGutter(), highlightActiveLine(), lintGutter(), EditorView.contentAttributes.of({ spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' })]
+const plain = [lineNumbers(), highlightActiveLineGutter(), foldGutter(), highlightActiveLine(), lintGutter(), EditorView.contentAttributes.of({ autocapitalize: 'off', autocorrect: 'off' })]
+const quiet = EditorView.contentAttributes.of({ spellcheck: 'false' })
 
-export const turned = (kin: Kin | null): StateEffect<unknown> => look.reconfigure(kin ? rich(kin) : plain)
+export type Look = { kin: Kin | null; tongue: string | null }
 
-export function setup(project: Project, locale: string, mayWrite: boolean, kin: Kin | null): Extension {
+const looks = ({ kin, tongue }: Look): Extension => (kin ? rich(kin) : [plain, tongue === null ? quiet : spelling(tongue)])
+
+export const turned = (wanted: Look): StateEffect<unknown> => look.reconfigure(looks(wanted))
+
+export function setup(project: Project, locale: string, mayWrite: boolean, wanted: Look): Extension {
   return [
-    look.of(kin ? rich(kin) : plain),
+    look.of(looks(wanted)),
     highlightSpecialChars(),
     history(),
     drawSelection(),

@@ -124,6 +124,7 @@ export const de: Record<keyof typeof en, string> = {
   'bar.draft': 'Entwurf ohne Bilder',
   'bar.halt': 'Beim ersten Fehler anhalten',
   'bar.check': 'Beim Schreiben prüfen',
+  'bar.spelling': 'Rechtschreibung prüfen',
   'bar.fresh': 'Ganz von vorn setzen',
   'bar.more': 'Mehr',
   'pane.files': 'Dateien',

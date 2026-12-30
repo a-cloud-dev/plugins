@@ -1,10 +1,10 @@
 import { Button, Dialog, Select, Stack, Switch, Text, useT } from '@a-cloud/ui'
 import type { Told } from './Bar.tsx'
 
-type Way = 'auto' | 'draft' | 'halt' | 'check'
+type Way = 'auto' | 'draft' | 'halt' | 'check' | 'spelling'
 type Props = { main: string; program: string; texts: string[]; told: Told; mayWrite: boolean; onClose: () => void; onSet: (wanted: { main?: string; program?: string }) => void; onRun: (id: string) => void; onLetters: (size: string) => void; isTemplate?: boolean; onOffer?: (on: boolean) => void }
 
-const WAYS: Way[] = ['auto', 'draft', 'halt', 'check']
+const WAYS: Way[] = ['auto', 'draft', 'halt', 'check', 'spelling']
 const SIZES = ['80', '90', '100', '115', '130', '150', '175']
 
 export function Settings({ main, program, texts, told, mayWrite, onClose, onSet, onRun, onLetters, isTemplate = false, onOffer }: Props) {

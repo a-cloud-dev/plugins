@@ -1,8 +1,8 @@
 import { FileBar, useNarrow, useT } from '@a-cloud/ui'
 
-export type Told = { state: 'saved' | 'saving' | 'offline' | 'read' | 'long' | 'refused'; busy: boolean; undo: boolean; redo: boolean; auto: boolean; draft: boolean; halt: boolean; check: boolean; losing: boolean; suggesting: boolean; rich: boolean; letters: number }
+export type Told = { state: 'saved' | 'saving' | 'offline' | 'read' | 'long' | 'refused'; busy: boolean; undo: boolean; redo: boolean; auto: boolean; draft: boolean; halt: boolean; check: boolean; spelling: boolean; losing: boolean; suggesting: boolean; rich: boolean; letters: number }
 
-export const UNTOLD: Told = { state: 'saved', busy: false, undo: false, redo: false, auto: true, draft: false, halt: false, check: true, losing: false, suggesting: false, rich: false, letters: 2 }
+export const UNTOLD: Told = { state: 'saved', busy: false, undo: false, redo: false, auto: true, draft: false, halt: false, check: true, spelling: true, losing: false, suggesting: false, rich: false, letters: 2 }
 
 type Props = { title: string; told: Told; open: number; mayWrite: boolean; mayShare: boolean; onAction: (id: string) => void; onRename: (title: string) => void; onSearch: (words: string) => void; onBack: () => void; isPages: boolean }
 

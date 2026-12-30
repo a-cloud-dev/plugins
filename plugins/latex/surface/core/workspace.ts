@@ -141,7 +141,7 @@ export class Workspace {
     if (this.seen.get().isRich === isRich) return
     this.keep()
     this.seen.change({ isRich })
-    for (const [id, state] of this.states) this.put(id, state, { effects: turned(this.drafts.kin(id)), ...(isRich ? pastFront(state) : {}) })
+    for (const [id, state] of this.states) this.put(id, state, { effects: turned(this.drafts.look(id)), ...(isRich ? pastFront(state) : {}) })
     this.surface.send('rich', isRich)
   }
 
