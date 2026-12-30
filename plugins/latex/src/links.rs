@@ -22,6 +22,10 @@ fn found(file: &str) -> Result<Option<files::Entry>> {
     }
 }
 
+fn visible(asked: Result<Option<files::Entry>>) -> Option<files::Entry> {
+    asked.unwrap_or_default()
+}
+
 pub fn is_for(name: &str) -> bool {
     let ending = paths::ending(name).to_lowercase();
     ending == "bib" || PICTURES.contains(&ending.as_str())
@@ -72,7 +76,7 @@ pub fn show(shown: &mut [Shown], mut answer: impl FnMut(&str, &str)) -> Result<(
         let Some(file) = one.linked.take() else {
             continue;
         };
-        if let Some(entry) = found(&file)? {
+        if let Some(entry) = visible(found(&file)) {
             let key = format!("{file}-{}", entry.version);
             answer(&key, &file);
             one.size = i64::try_from(entry.size)?;
@@ -110,4 +114,16 @@ pub fn copy_of(item: &Item) -> Option<Holds> {
         file,
         media_type: item.media_type.clone(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_file_one_cannot_ask_for_is_hidden_and_never_locks_the_project() {
+        for error in [Error::denied(), Error::not_found()] {
+            assert!(visible(Err(error)).is_none());
+        }
+    }
 }
