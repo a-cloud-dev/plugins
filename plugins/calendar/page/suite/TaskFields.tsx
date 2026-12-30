@@ -1,4 +1,4 @@
-import { Button, DateField, IconButton, Row, Select, Stack, TextField, TimeField, useEffect, useRef, useState } from '@a-cloud/ui'
+import { Button, DateField, Hotkey, IconButton, Row, Select, Stack, TextField, TimeField, useEffect, useRef, useState } from '@a-cloud/ui'
 import type { CalendarInfo } from '@/engine/model'
 import { formatLocalDate } from '@/engine/time'
 import { useEnv } from '@/state/env'
@@ -84,17 +84,7 @@ export function TaskFields({ task, lists, signals, actions, onChoose, onDraft, o
       <TextField multiline label={t('cal.description')} placeholder={t('cal.description.add')} value={words.text} onChange={(text) => words.type({ text })} onCommit={(text) => words.commit({ text })} />
       <Select label={t('cal.tasks.list')} value={task.calendarId} options={writable.map(({ id, name }) => ({ value: id, label: name, signal: signals.get(id) ?? 'blue' }))} onChange={move} />
       {onSubtask ? <Row><Button variant="quiet" onPress={onSubtask}>{t('cal.tasks.addSubtask')}</Button></Row> : null}
-      <Row align="end" gap={2}>
-        <Button
-          onPress={() => {
-            actions.remove(task)
-            onChoose(null)
-          }}
-        >
-          {t('cal.delete')}
-        </Button>
-        <Button onPress={() => onChoose(null)}>{t('cal.close')}</Button>
-      </Row>
+      <Hotkey keys="escape" label={t('cal.close')} onPress={() => onChoose(null)} />
     </Stack>
   )
 }

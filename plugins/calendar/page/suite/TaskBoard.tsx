@@ -65,7 +65,18 @@ function useRowActions({ row: { task, isSub }, rows, board, onAdding }: ItemProp
   const sub = { id: 'subtask', icon: 'subtask' as const, label: t('cal.tasks.addSubtask'), pressed: false, run: () => onAdding(keyOf(task)) }
   const indent = above && !isSub && !hasBelow ? [{ id: 'indent', icon: 'arrow-right' as const, label: t('cal.tasks.indent'), pressed: false, run: () => actions.place(task, { list, parent: above.uid, before: null }) }] : []
   const outdent = isSub ? [{ id: 'outdent', icon: 'arrow-left' as const, label: t('cal.tasks.outdent'), pressed: false, run: () => actions.place(task, { list, parent: null, before: nextTop?.uid ?? null }) }] : []
-  return [star, ...(isOpen && !isSub ? [sub] : []), ...(isOpen ? [...indent, ...outdent] : [])]
+  const drop = {
+    id: 'delete',
+    icon: 'trash' as const,
+    label: t('cal.delete'),
+    pressed: false,
+    danger: true,
+    run: () => {
+      actions.remove(task)
+      if (keyOf(task) === board.chosen) board.onChoose(null)
+    },
+  }
+  return [...(isOpen && !isSub ? [sub] : []), ...(isOpen ? [...indent, ...outdent] : []), drop, star]
 }
 
 function Item(props: ItemProps) {
@@ -89,10 +100,11 @@ function Item(props: ItemProps) {
       id={keyOf(task).slice(0, 200)}
       title={task.title.slice(0, LONGEST) || t('cal.noTitle')}
       {...(note && !(isChosen && mayEdit) ? { description: note.slice(0, LONGEST) } : {})}
-      {...(facts ? { meta: facts.slice(0, LONGEST) } : {})}
+      {...(facts && !isOverdue ? { meta: facts.slice(0, LONGEST) } : {})}
+      {...(isOverdue ? { trailing: [{ kind: 'text' as const, text: facts.slice(0, LONGEST), tone: 'danger' as const }] } : {})}
       {...(isSub ? { leading: [{ kind: 'sign' as const, icon: 'subtask' as const }] } : {})}
       struck={isDone}
-      selected={isChosen}
+      {...(isChosen ? { expanded: true } : {})}
       {...(mayEdit ? { checked: isDone, onCheck: () => actions.toggle(task) } : {})}
       actions={offered.map(({ run: _run, ...action }) => action)}
       onAction={(id) => offered.find((action) => action.id === id)?.run()}
@@ -143,7 +155,7 @@ export function ListBlock({ list, board, isAddable, picker }: BlockProps) {
         <ListMenu list={list} lists={board.lists} actions={actions} sorting={sorting} />
       </Row>
       {isAdding && isWritable ? <AddLine {...board.line} actions={actions} list={list.id} onClose={() => board.onAdd(null)} /> : null}
-      {!isAdding && isWritable && isAddable ? <Row><Button variant="quiet" onPress={() => board.onAdd(list.id)}>{t('cal.tasks.add')}</Button></Row> : null}
+      {!isAdding && isWritable && isAddable ? <Row><Button variant="quiet" onPress={() => board.onAdd(list.id)}>{`+ ${t('cal.tasks.add')}`}</Button></Row> : null}
       <List group="tasks" id={list.id} label={name} empty={t('cal.tasks.empty')} {...(isMovable ? { onMove: move } : {})}>
         {open.map(item(open))}
       </List>

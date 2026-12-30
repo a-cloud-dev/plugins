@@ -1,7 +1,7 @@
 import type { Reply, Visit } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import type { Task } from '@/host/api'
-import { nothing, open, today } from './opened.ts'
+import { nothing, open, press, today } from './opened.ts'
 
 type Page = Awaited<ReturnType<typeof open>>
 const task = (uid: string, title: string, order: number, more: Partial<Task> = {}): Task => ({ calendarId: 'work', uid, title, text: '', due: null, rules: [], doneAt: null, isStarred: false, order, parent: null, ...more })
@@ -81,7 +81,7 @@ test('no form stands above the list, its first line becomes a field that stays f
   const page = await opened()
   expect(page.all('TextField')).toEqual([])
   expect(page.all('Select')).toEqual([])
-  await page.press(page.find('Button', 'Add a task'))
+  await page.press(page.find('Button', '+ Add a task'))
   await page.change(page.find('TextField', 'Add a task'), 'Call the harbour tomorrow 9:00')
   await page.fire(page.find('Form', 'Add a task'), 'submit', null)
   expect(sent(page, 'post', '/tasks')).toMatchObject([{ calendarId: 'work', wish: { title: 'Call the harbour' } }])
@@ -90,7 +90,7 @@ test('no form stands above the list, its first line becomes a field that stays f
 
 test('day and star are signs of the line', async () => {
   const page = await opened()
-  await page.press(page.find('Button', 'Add a task'))
+  await page.press(page.find('Button', '+ Add a task'))
   await page.fire(page.find('Menu', 'Day'), 'choose', 'tomorrow')
   await page.press(page.find('IconButton', 'Star'))
   await page.change(page.find('TextField', 'Add a task'), 'Rope')
@@ -123,4 +123,17 @@ test('a phone shows one list, its name in the tabs, and the round button adds', 
   await page.change(page.find('TextField', 'Add a task'), 'Map')
   await page.fire(page.find('Form', 'Add a task'), 'submit', null)
   expect(sent(page, 'post', '/tasks')).toMatchObject([{ calendarId: 'travel' }])
+})
+
+test('an opened task closes with Escape and is deleted from its row, and overdue is said in red', async () => {
+  const late = task('l', 'Late', 1, { due: { at: today(-3), timeZone: null } })
+  const page = await opened([late])
+  expect(row(page, 'Late').props.trailing).toMatchObject([{ kind: 'text', tone: 'danger' }])
+  expect(row(page, 'Late').props.trailing?.[0]).toMatchObject({ text: expect.stringContaining('Overdue') })
+  await page.press(row(page, 'Late'))
+  expect(page.find('TextField', 'Task').props.value).toBe('Late')
+  await press(page, 'escape')
+  expect(page.all('TextField')).toEqual([])
+  await page.fire(row(page, 'Late'), 'action', 'delete')
+  expect(sent(page, 'post', '/tasks/delete')).toMatchObject([{ uid: 'l' }])
 })
