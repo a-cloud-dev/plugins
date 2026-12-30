@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use acloud::prelude::*;
 
 pub const FAREWELLS: &str = "farewells";
@@ -7,7 +5,6 @@ pub const OUTBOX: &str = "outbox";
 pub const RECORDS: &str = "records";
 pub const MAILBOXES: &str = "mailboxes";
 pub const POSTERS: &str = "posters";
-const LOOK_AGAIN: Duration = Duration::from_secs(60);
 
 pub fn call(workers: &str) -> Result<()> {
     ports::tell(workers, "new")
@@ -26,7 +23,7 @@ pub mod ports {
     use acloud::prelude::*;
     use acloud::service::{Connection, News};
 
-    use super::{FAREWELLS, LOOK_AGAIN, MAILBOXES, OUTBOX, POSTERS, RECORDS};
+    use super::{FAREWELLS, MAILBOXES, OUTBOX, POSTERS, RECORDS};
     use crate::abroad::{Fate, Load};
     use crate::connected::{
         self, At, Brought, Counted, Laid, Looked, Outcome, Signs, Task, Window,
@@ -36,7 +33,7 @@ pub mod ports {
     use crate::hall::{read, talk};
     use crate::office::{self, Receiving, errands};
     use crate::posting::{self, Departing, Posted};
-    use crate::running::{AT_ONCE, deliver, fetch_all, post};
+    use crate::running::{AT_ONCE, deliver, fetch_all, look_up, part, post, rounds};
     use crate::signing::{self, Asked, Found};
     use crate::smtp::{Handed, Reach, Role};
     use crate::store::programs::{self, Line, Marked, Opened, Shown, Since, Totals};
@@ -194,12 +191,8 @@ pub mod ports {
     }
 
     #[worker(10)]
-    async fn courier(mut news: News) -> Result<()> {
-        news.listen(OUTBOX)?;
-        while news.next(LOOK_AGAIN).await? {
-            deliver(&news).await?;
-        }
-        Ok(())
+    async fn courier(news: News) -> Result<()> {
+        rounds(news, OUTBOX, deliver).await
     }
 
     #[step]
@@ -213,14 +206,8 @@ pub mod ports {
     }
 
     #[worker]
-    async fn farewells(mut news: News) -> Result<()> {
-        news.listen(FAREWELLS)?;
-        while news.next(LOOK_AGAIN).await? {
-            while let Some(one) = goodbye().await? {
-                parted(one.id, farewell::call(&farewell::Internet, &one.link).await).await?;
-            }
-        }
-        Ok(())
+    async fn farewells(news: News) -> Result<()> {
+        rounds(news, FAREWELLS, part).await
     }
 
     #[step]
@@ -234,15 +221,8 @@ pub mod ports {
     }
 
     #[worker]
-    async fn registrar(mut news: News) -> Result<()> {
-        news.listen(RECORDS)?;
-        while news.next(LOOK_AGAIN).await? {
-            while let Some(asked) = records().await? {
-                let found = signing::look(&crate::proof::Internet, &asked).await;
-                records_found(asked.domain, found).await?;
-            }
-        }
-        Ok(())
+    async fn registrar(news: News) -> Result<()> {
+        rounds(news, RECORDS, look_up).await
     }
 
     #[step]
@@ -336,12 +316,8 @@ pub mod ports {
     }
 
     #[worker(8)]
-    async fn fetchers(mut news: News) -> Result<()> {
-        news.listen(MAILBOXES)?;
-        while news.next(LOOK_AGAIN).await? {
-            fetch_all(&news).await?;
-        }
-        Ok(())
+    async fn fetchers(news: News) -> Result<()> {
+        rounds(news, MAILBOXES, fetch_all).await
     }
 
     #[step]
@@ -386,12 +362,8 @@ pub mod ports {
     }
 
     #[worker(4)]
-    async fn posters(mut news: News) -> Result<()> {
-        news.listen(POSTERS)?;
-        while news.next(LOOK_AGAIN).await? {
-            post(&news).await?;
-        }
-        Ok(())
+    async fn posters(news: News) -> Result<()> {
+        rounds(news, POSTERS, post).await
     }
 
     #[port(25, secure_later)]
