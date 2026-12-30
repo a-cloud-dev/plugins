@@ -7,6 +7,7 @@ const STATES = {
   saved: { icon: 'accept' },
   waiting: { icon: 'refresh' },
   failed: { icon: 'warning', signal: 'red' },
+  missing: { icon: 'warning', signal: 'red' },
   refused: { icon: 'lock', signal: 'red' },
   cut: { icon: 'offline', signal: 'red' },
   closed: { icon: 'lock', signal: 'red' },

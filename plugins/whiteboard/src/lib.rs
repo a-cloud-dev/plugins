@@ -1,5 +1,6 @@
 mod ballots;
 mod clocks;
+mod gone;
 mod model;
 mod names;
 mod remarks;
@@ -10,6 +11,7 @@ mod work;
 
 pub use ballots::{Asked, Ballot, Counted, Vote, Voting};
 pub use clocks::{Clock, Left};
+pub use gone::Gone;
 pub use model::{Opened, Picture, Place};
 pub use remarks::{Given, Reaction, Remark, Shown, Spot};
 pub use start::{Recent, Start};
@@ -23,6 +25,7 @@ mod screens {
 
     use acloud::serde_json::Value;
 
+    use crate::work::Outcome;
     use crate::{ballots, clocks, model, start, talk, work};
 
     #[data]
@@ -45,6 +48,8 @@ mod screens {
     struct Version {
         version: String,
         kept: Option<u64>,
+        pictures: Vec<String>,
+        missing: Vec<String>,
     }
 
     #[data]
@@ -241,7 +246,11 @@ mod screens {
 
     #[post("/edit/{file}/save")]
     fn save(file: String, version: Json<Version>) -> Result<Answer> {
-        data(&work::save(&file, &version.version, version.kept)?)
+        let saved = work::save(&file, &version.version, version.kept)?;
+        if saved.outcome == Outcome::Saved {
+            model::spare_pictures(&file, &version.pictures, &version.missing)?;
+        }
+        data(&saved)
     }
 
     #[post("/edit/{file}/export")]
@@ -277,12 +286,13 @@ mod screens {
 mod nightly {
     use acloud::prelude::*;
 
-    use crate::{model, remarks};
+    use crate::{gone, model, remarks};
 
     #[job(daily = "03:20")]
     fn tidy() -> Result<()> {
+        gone::forget_old()?;
         remarks::forget_deleted()?;
-        model::drop_old_pictures()
+        model::drop_spare_pictures()
     }
 }
 
@@ -292,14 +302,16 @@ mod heard {
     use acloud::files::Node;
     use acloud::prelude::*;
 
-    use crate::{ballots, clocks, model, remarks};
+    use crate::{ballots, gone, model, remarks};
 
     #[on(platform::FILE_REMOVED)]
     fn removed(node: Node) -> Result<()> {
-        remarks::file_gone(node.id())?;
-        ballots::file_gone(node.id())?;
-        clocks::file_gone(node.id())?;
-        model::file_gone(node.id())
+        gone::mark(node.id())
+    }
+
+    #[on(platform::FILE_CHANGED)]
+    fn changed(node: Node) -> Result<()> {
+        gone::back(node.id())
     }
 
     #[on(platform::PERSON_REMOVED)]

@@ -1,4 +1,3 @@
-use acloud::events::platform;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
@@ -24,12 +23,12 @@ fn write(app: &mut TestApp, file: &str, body: &Value, parent: Option<i64>) -> An
     app.visit(Method::Post, &format!("/edit/{file}/remarks"), &new)
 }
 
-fn written(app: &mut TestApp, file: &str, text: &str, parent: Option<i64>) -> i64 {
+pub fn written(app: &mut TestApp, file: &str, text: &str, parent: Option<i64>) -> i64 {
     let made = props(write(app, file, &said(text), parent));
     made["id"].as_i64().unwrap_or_default()
 }
 
-fn remarks(app: &mut TestApp, file: &str) -> Vec<Value> {
+pub fn remarks(app: &mut TestApp, file: &str) -> Vec<Value> {
     let page = props(shown(app, file));
     page["remarks"].as_array().cloned().unwrap_or_default()
 }
@@ -46,7 +45,7 @@ fn board(app: &mut TestApp, reads: &str) -> String {
     file
 }
 
-fn change(app: &mut TestApp, id: i64, what: &str, input: &Value) -> Answer {
+pub fn change(app: &mut TestApp, id: i64, what: &str, input: &Value) -> Answer {
     app.visit(Method::Put, &format!("/remarks/{id}{what}"), input)
 }
 
@@ -220,33 +219,5 @@ fn who_is_mentioned_and_who_took_part_hears_of_it() -> acloud::Result<()> {
     );
     let path = format!("/edit/{file}/talk/{first}");
     assert!(sent.iter().all(|one| one.1.path == path));
-    Ok(())
-}
-
-#[test]
-fn words_go_with_the_file_and_reactions_with_the_person() -> acloud::Result<()> {
-    let mut app = started()?;
-    let gone = opened(&mut app, "Gone.excalidraw");
-    let stays = opened(&mut app, "Stays.excalidraw");
-    written(&mut app, &gone, "One", None);
-    let kept = written(&mut app, &stays, "Two", None);
-    change(
-        &mut app,
-        kept,
-        "/reaction",
-        &json!({ "sign": "👍", "given": true }),
-    );
-
-    app.stand_ins().remove_file(&gone);
-    app.deliver_file_events()?;
-    app.deliver(platform::PERSON_REMOVED, "1")?;
-
-    let count: Option<(i64, i64)> = app.run(|| {
-        acloud::db::statement(
-            r#"SELECT (SELECT count(*) FROM "remark"), (SELECT count(*) FROM "reaction")"#,
-        )
-        .one()
-    })?;
-    assert_eq!(count, Some((1, 0)));
     Ok(())
 }

@@ -1,7 +1,6 @@
-use acloud::events::platform;
 use acloud::http::Method;
 use acloud::pages::Answer;
-use acloud::serde_json::{Value, json};
+use acloud::serde_json::json;
 use acloud::sharing::Grantee;
 use acloud::testing::TestApp;
 
@@ -32,7 +31,7 @@ fn who_has_no_right_learns_the_same_as_for_a_board_that_never_was() -> acloud::R
     let saved = props(save(
         &mut app,
         &file,
-        &json!({ "version": "1", "kept": null }),
+        &json!({ "version": "1", "kept": null, "pictures": [], "missing": [] }),
         b"mine",
     ));
     let start = props(app.visit(Method::Get, "/", &json!({})));
@@ -59,7 +58,7 @@ fn who_may_only_look_sees_the_board_and_changes_nothing() -> acloud::Result<()> 
     app.sign_in("2", "Ben Example");
 
     let board = props(shown(&mut app, &file));
-    let terms = json!({ "version": board["version"], "kept": null });
+    let terms = json!({ "version": board["version"], "kept": null, "pictures": [], "missing": [] });
     let saved = props(save(&mut app, &file, &terms, b"mine"));
     let picture = keep_picture(&mut app, &file, "other", PNG);
 
@@ -95,33 +94,6 @@ fn other_files_and_folders_are_not_opened() -> acloud::Result<()> {
         let answer = app.visit(Method::Post, "/open", &json!({ "file": node }));
         assert!(matches!(answer, Answer::Invalid(_)), "{answer:?}");
     }
-    Ok(())
-}
-
-#[test]
-fn what_is_kept_goes_with_the_file_and_with_the_person() -> acloud::Result<()> {
-    let mut app = started()?;
-    let gone = opened(&mut app, "Gone.excalidraw");
-    let stays = opened(&mut app, "Stays.excalidraw");
-    keep_picture(&mut app, &gone, "pic", PNG);
-    let count = |app: &mut TestApp, sql: &'static str| -> acloud::Result<Value> {
-        let count: Option<(i64,)> = app.run(|| acloud::db::statement(sql).one())?;
-        Ok(json!(count.map(|(count,)| count)))
-    };
-
-    app.stand_ins().remove_file(&gone);
-    app.deliver_file_events()?;
-    let start = props(app.visit(Method::Get, "/", &json!({})));
-    let pictures = count(&mut app, r#"SELECT count(*) FROM "picture""#)?;
-    app.deliver(platform::PERSON_REMOVED, "1")?;
-
-    assert_eq!(start["recent"].as_array().map(Vec::len), Some(1));
-    assert_eq!(start["recent"][0]["file"], json!(stays));
-    assert_eq!(pictures, json!(0));
-    assert_eq!(
-        count(&mut app, r#"SELECT count(*) FROM "opened""#)?,
-        json!(0)
-    );
     Ok(())
 }
 

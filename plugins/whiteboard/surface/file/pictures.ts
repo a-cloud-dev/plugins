@@ -1,6 +1,6 @@
 import type { Shown } from '../draw/paint.ts'
 import { freshId } from '../model/thing.ts'
-import type { Page } from './desk.ts'
+import type { Paged } from './desk.ts'
 
 export const LARGEST_SIDE = 2560
 export const MOST_BYTES = 60_000_000
@@ -58,8 +58,9 @@ export class Pictures {
   readonly urls = new Map<string, string>()
   private shown = new Map<string, Shown | null>()
   private asked = new Map<string, number>()
+  private coming = new Map<string, Promise<string | null>>()
 
-  constructor(private page: Page, private onLoad: () => void, private again: () => Promise<void>) {}
+  constructor(private page: Paged, private onLoad: () => void, private again: () => Promise<void>) {}
 
   take(pictures: ReadonlyMap<string, string>): void {
     for (const [key, url] of pictures) if (!this.urls.has(key)) this.urls.set(key, url)
@@ -102,12 +103,27 @@ export class Pictures {
   async load(key: string): Promise<Shown | null> {
     if (this.shown.has(key)) return this.shown.get(key) ?? null
     this.shown.set(key, null)
-    const url = this.urls.get(key) ?? (await this.fetched(key))
+    const url = await this.held(key)
     const image = url ? await decoded(url).catch(() => null) : null
     if (!image) return this.later(key)
     this.shown.set(key, { image, w: image.naturalWidth, h: image.naturalHeight })
     this.onLoad()
     return this.shown.get(key) ?? null
+  }
+
+  held(key: string): Promise<string | null> {
+    const url = this.urls.get(key)
+    if (url !== undefined) return Promise.resolve(url)
+    const coming = this.coming.get(key) ?? this.fetched(key).finally(() => this.coming.delete(key))
+    this.coming.set(key, coming)
+    return coming
+  }
+
+  renew(key: string): void {
+    if (this.shown.get(key) !== null) return
+    this.shown.delete(key)
+    this.asked.delete(key)
+    this.onLoad()
   }
 
   private later(key: string): null {

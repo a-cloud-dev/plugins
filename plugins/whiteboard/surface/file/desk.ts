@@ -4,6 +4,7 @@ import { isRecord } from '../model/check.ts'
 
 export type Opened = { file: string; name: string; version: string; writable: boolean; person: string; me: string; pictures: string[]; template: string | null }
 export type Area = SurfaceArea<Opened>
+export type Paged = Pick<Page, 'ask' | 'file'> & { readonly area: Pick<Area, 'data' | 'files' | 'upload'> }
 type Waiting = { readonly id: string; readonly done: (answer: Record<string, unknown> | null) => void }
 
 const LATEST_MS = 60_000

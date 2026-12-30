@@ -39,6 +39,8 @@ export function Notices({ session }: { session: Session }) {
         ? ['This board can no longer be changed here. Open it again.', 'Dieses Board lässt sich hier nicht mehr ändern. Öffne es neu.']
         : saved === 'failed'
           ? ['The board could not be saved just now. It is tried again.', 'Das Board ließ sich gerade nicht speichern. Es wird noch einmal versucht.']
+          : saved === 'missing'
+            ? ['Not saved yet: a picture on this board has not arrived. It is tried again. If it stays empty, delete it and add it once more.', 'Noch nicht gespeichert: Ein Bild auf diesem Board ist nicht angekommen. Es wird noch einmal versucht. Bleibt es leer, lösche es und füge es neu ein.']
           : saved === 'refused'
             ? ['The file no longer takes changes. Copy what you need to another board.', 'Die Datei nimmt keine Änderungen mehr an. Kopiere, was du brauchst, auf ein anderes Board.']
             : null

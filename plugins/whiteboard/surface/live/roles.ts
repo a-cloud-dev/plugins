@@ -8,13 +8,13 @@ import type { Members } from './members.ts'
 import type { Sender } from './sender.ts'
 
 export type Content = { readonly version: string; readonly things: readonly Thing[]; readonly meta: Plain }
-export type Stored = { readonly outcome: 'saved' | 'conflict' | 'refused' | 'failed'; readonly version: string | null }
+export type Stored = { readonly outcome: 'saved' | 'conflict' | 'refused' | 'failed' | 'missing'; readonly version: string | null }
 export type Shelf = {
   readonly load: () => Promise<Content>
   readonly store: (content: Omit<Content, 'version'>, version: string) => Promise<Stored>
 }
 export type State = 'opening' | 'open' | 'cut' | 'closed'
-export type Look = { readonly state: State; readonly saved: 'saved' | 'waiting' | 'refused' | 'failed'; readonly writes: boolean; readonly refused: number }
+export type Look = { readonly state: State; readonly saved: 'saved' | 'waiting' | 'refused' | 'failed' | 'missing'; readonly writes: boolean; readonly refused: number }
 export type Times = { readonly flush: number; readonly rest: number; readonly longest: number; readonly known: number; readonly retry: number }
 export type Join = (handlers: LiveHandlers) => Promise<LiveRoom>
 

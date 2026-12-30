@@ -47,7 +47,7 @@ function useAnswers({ file, version, surface }: { file: string; version: string;
   }, [turn])
   const save = async (id: string, asked: Asked) => {
     const kept = typeof asked.kept === 'number' ? asked.kept : null
-    const { data, errors } = await call('post', post(`/edit/${file}/save`), { version: String(asked.version), kept }, { files: textsOf(asked.uploads) })
+    const { data, errors } = await call('post', post(`/edit/${file}/save`), { version: String(asked.version), kept, pictures: textsOf(asked.pictures), missing: textsOf(asked.missing) }, { files: textsOf(asked.uploads) })
     answer(id, Object.keys(errors).length > 0 ? null : askedOf(data ?? null))
   }
   const keep = async (id: string, asked: Asked) => {

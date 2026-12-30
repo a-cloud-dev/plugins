@@ -4,10 +4,13 @@ use acloud::db::statement;
 use acloud::files::Entry;
 use acloud::prelude::*;
 
+use crate::gone;
+
 pub use office_pdf_shared::{forget, keep_place, person_gone, pin, place};
 
 const MOST_PICTURES: i64 = 300;
 const KEPT: Duration = Duration::from_secs(3 * 24 * 60 * 60);
+const UNUSED: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
 #[derive(Table)]
 #[table(unique(person, file), index(person, pinned, seen))]
@@ -38,8 +41,9 @@ pub struct Picture {
     pub file: String,
     pub key: String,
     pub blob: String,
-    #[index]
     pub sent_at: Timestamp,
+    #[index]
+    pub spare_at: Option<Timestamp>,
 }
 
 pub fn found(words: &str, pinned: bool, limit: i64) -> Result<Vec<Opened>> {
@@ -73,13 +77,14 @@ pub fn remember(entry: &Entry) -> Result<()> {
     .bind(entry.name.clone())
     .bind(Timestamp::now())
     .execute()?;
-    Ok(())
+    gone::back(&entry.id)
 }
 
 pub fn pictures(file: &str) -> Result<Vec<Picture>> {
     statement(
-        r#"SELECT "id", "file", "key", "blob", "sent_at" FROM "picture"
-           WHERE "file" = $1 ORDER BY "sent_at" DESC, "id" DESC LIMIT $2"#,
+        r#"SELECT "id", "file", "key", "blob", "sent_at", "spare_at" FROM "picture"
+           WHERE "file" = $1
+           ORDER BY "spare_at" IS NOT NULL, "sent_at" DESC, "id" DESC LIMIT $2"#,
     )
     .bind(file.to_owned())
     .bind(MOST_PICTURES)
@@ -99,8 +104,26 @@ pub fn keep_picture(file: &str, key: &str, blob: &str) -> Result<bool> {
     Ok(count > 0)
 }
 
-pub fn drop_old_pictures() -> Result<()> {
-    let old = statement(r#"DELETE FROM "picture" WHERE "sent_at" < $1 RETURNING "blob""#)
+pub fn spare_pictures(file: &str, written: &[String], missing: &[String]) -> Result<()> {
+    let now = Timestamp::now();
+    statement(
+        r#"UPDATE "picture" SET "spare_at" = $2
+           WHERE "file" = $1 AND "spare_at" IS NULL
+             AND ("key" = ANY(ARRAY(SELECT jsonb_array_elements_text($3::jsonb)))
+               OR ("sent_at" < $4
+                 AND "key" <> ALL(ARRAY(SELECT jsonb_array_elements_text($5::jsonb)))))"#,
+    )
+    .bind(file.to_owned())
+    .bind(now)
+    .bind(Json(written.to_vec()))
+    .bind(now.minus(UNUSED))
+    .bind(Json(missing.to_vec()))
+    .execute()?;
+    Ok(())
+}
+
+pub fn drop_spare_pictures() -> Result<()> {
+    let old = statement(r#"DELETE FROM "picture" WHERE "spare_at" < $1 RETURNING "blob""#)
         .bind(Timestamp::now().minus(KEPT))
         .rows()?;
     release(old)

@@ -111,6 +111,7 @@ export const de: Record<keyof typeof en, string> = {
   'state.saved': 'Gespeichert',
   'state.waiting': 'Wird gespeichert',
   'state.failed': 'Nicht gespeichert',
+  'state.missing': 'Nicht gespeichert',
   'state.refused': 'Nicht gespeichert',
   'state.cut': 'Keine Verbindung',
   'state.closed': 'Geschlossen',

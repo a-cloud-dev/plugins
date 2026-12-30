@@ -1,5 +1,5 @@
 {
-  "migration": 3,
+  "migration": 4,
   "floor": 0,
   "tables": [
     {
@@ -99,6 +99,27 @@
       ]
     },
     {
+      "name": "gone",
+      "columns": [
+        {
+          "name": "file",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "since",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        }
+      ]
+    },
+    {
       "name": "opened",
       "columns": [
         {
@@ -187,6 +208,14 @@
           "name": "sent_at",
           "type": "timestamp",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "spare_at",
+          "type": "timestamp",
+          "nullable": true,
           "unique": false,
           "index": true,
           "references": null

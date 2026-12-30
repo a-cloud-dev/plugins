@@ -109,6 +109,7 @@ export const en = {
   'state.saved': 'Saved',
   'state.waiting': 'Saving',
   'state.failed': 'Not saved',
+  'state.missing': 'Not saved',
   'state.refused': 'Not saved',
   'state.cut': 'No connection',
   'state.closed': 'Closed',

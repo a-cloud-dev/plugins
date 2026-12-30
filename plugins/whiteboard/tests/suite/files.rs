@@ -70,11 +70,11 @@ fn a_change_of_somebody_else_is_never_overwritten() -> acloud::Result<()> {
     let mut app = started()?;
     let file = opened(&mut app, "Fair.excalidraw");
     let before = props(shown(&mut app, &file))["version"].clone();
-    let whole = json!({ "version": before, "kept": null });
+    let whole = json!({ "version": before, "kept": null, "pictures": [], "missing": [] });
 
     let saved = props(save(&mut app, &file, &whole, b"second"));
     app.stand_ins().write_file(&file, b"theirs");
-    let after = json!({ "version": saved["version"], "kept": null });
+    let after = json!({ "version": saved["version"], "kept": null, "pictures": [], "missing": [] });
     let refused = props(save(&mut app, &file, &after, b"mine"));
 
     assert_eq!(saved["outcome"], "saved");
@@ -89,7 +89,7 @@ fn only_the_end_is_written_and_what_does_not_fit_asks_for_the_whole_board() -> a
     let mut app = started()?;
     let file = opened(&mut app, "Fair.excalidraw");
     let version = props(shown(&mut app, &file))["version"].clone();
-    let end = |version: &Value, kept: u64| json!({ "version": version, "kept": kept });
+    let end = |version: &Value, kept: u64| json!({ "version": version, "kept": kept, "pictures": [], "missing": [] });
 
     let saved = props(save(&mut app, &file, &end(&version, 3), b"END"));
     let beyond = props(save(&mut app, &file, &end(&saved["version"], 99), b"END"));
@@ -144,23 +144,65 @@ fn a_board_from_the_computer_is_kept_in_files_and_nothing_else_is() -> acloud::R
     Ok(())
 }
 
+fn aged(app: &mut TestApp, sql: &'static str) -> acloud::Result<()> {
+    app.run(|| acloud::db::statement(sql).execute())?;
+    app.run_job("tidy", "")
+}
+
 #[test]
-fn a_picture_is_there_for_everybody_and_goes_after_some_days() -> acloud::Result<()> {
+fn a_picture_is_kept_until_it_is_in_the_file() -> acloud::Result<()> {
     let mut app = started()?;
     let file = opened(&mut app, "Fair.excalidraw");
+    let pictures = |app: &mut TestApp| props(shown(app, &file))["pictures"].clone();
+    let written = |app: &mut TestApp, inside: Value, missing: Value| {
+        let version = props(shown(app, &file))["version"].clone();
+        let terms =
+            json!({ "version": version, "kept": null, "pictures": inside, "missing": missing });
+        props(save(app, &file, &terms, b"new"))["outcome"].clone()
+    };
+    let sent_long_ago = r#"UPDATE "picture" SET "sent_at" = now() - interval '40 days'"#;
+    let spare_long_ago = r#"UPDATE "picture" SET "spare_at" = "spare_at" - interval '4 days'"#;
 
     keep_picture(&mut app, &file, "abc1", PNG);
     keep_picture(&mut app, &file, "abc1", PNG);
+    aged(&mut app, sent_long_ago)?;
+    let unsaved = pictures(&mut app);
+    let first = written(&mut app, json!([]), json!(["abc1"]));
+    aged(&mut app, spare_long_ago)?;
+    let missing = pictures(&mut app);
+    let second = written(&mut app, json!(["abc1"]), json!([]));
     app.run_job("tidy", "")?;
-    let there = props(shown(&mut app, &file))["pictures"].clone();
+    let just_saved = pictures(&mut app);
+    aged(&mut app, spare_long_ago)?;
+
+    assert_eq!((first, second), (json!("saved"), json!("saved")));
+    assert_eq!(unsaved, json!(["abc1"]));
+    assert_eq!(missing, json!(["abc1"]));
+    assert_eq!(just_saved, json!(["abc1"]));
+    assert_eq!(pictures(&mut app), json!([]));
+    Ok(())
+}
+
+#[test]
+fn a_picture_nobody_used_goes_after_some_weeks() -> acloud::Result<()> {
+    let mut app = started()?;
+    let file = opened(&mut app, "Fair.excalidraw");
+    keep_picture(&mut app, &file, "old", PNG);
     app.run(|| {
-        acloud::db::statement(r#"UPDATE "picture" SET "sent_at" = now() - interval '4 days'"#)
+        acloud::db::statement(r#"UPDATE "picture" SET "sent_at" = now() - interval '40 days'"#)
             .execute()
     })?;
-    app.run_job("tidy", "")?;
+    keep_picture(&mut app, &file, "new", PNG);
 
-    assert_eq!(there, json!(["abc1"]));
-    assert_eq!(props(shown(&mut app, &file))["pictures"], json!([]));
+    let version = props(shown(&mut app, &file))["version"].clone();
+    let terms = json!({ "version": version, "kept": null, "pictures": [], "missing": [] });
+    save(&mut app, &file, &terms, b"new");
+    aged(
+        &mut app,
+        r#"UPDATE "picture" SET "spare_at" = "spare_at" - interval '4 days'"#,
+    )?;
+
+    assert_eq!(props(shown(&mut app, &file))["pictures"], json!(["new"]));
     Ok(())
 }
 

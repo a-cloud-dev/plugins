@@ -129,14 +129,19 @@ export class Clip {
 
   private async bring({ things, pictures }: Held, at?: Point): Promise<void> {
     const keys = new Map<string, string>()
+    const there = new Set(this.editor.board.all().flatMap(({ picture }) => picture ?? []))
     for (const key of new Set(things.flatMap(({ picture }) => picture ?? []))) {
       const url = pictures.get(key)
-      if (url === undefined || this.pictures.urls.has(key)) continue
-      const result = await this.pictures.add(blobOf(url))
+      if (this.pictures.urls.has(key) || there.has(key)) {
+        keys.set(key, key)
+        continue
+      }
+      const result = url === undefined ? 'sent' : await this.pictures.add(blobOf(url))
       if (typeof result === 'string') this.told.refused(result)
       else keys.set(key, result.key)
     }
-    this.put(things.map((thing) => ({ ...thing, picture: keys.get(thing.picture ?? '') ?? thing.picture })), at)
+    const arrived = things.filter(({ picture }) => picture === null || keys.has(picture))
+    if (arrived.length > 0) this.put(arrived.map((thing) => ({ ...thing, picture: thing.picture && (keys.get(thing.picture) ?? null) })), at)
   }
 }
 

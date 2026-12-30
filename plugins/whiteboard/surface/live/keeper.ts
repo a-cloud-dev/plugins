@@ -63,7 +63,7 @@ export class Keeper {
       await this.note(markText({ version, upto }))
     }
     if (outcome === 'conflict') await this.moved()
-    if (outcome === 'refused' || outcome === 'failed') {
+    if (outcome === 'refused' || outcome === 'failed' || outcome === 'missing') {
       store.set({ saved: outcome })
       this.fails += 1
       await bell.until(() => sender.isShut || this.isAgain, Math.min(times.longest, times.rest * 2 ** this.fails))

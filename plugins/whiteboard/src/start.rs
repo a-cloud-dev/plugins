@@ -3,7 +3,7 @@ use acloud::files;
 use acloud::pages::{Answer, show};
 use acloud::prelude::*;
 
-use crate::model;
+use crate::{gone, model};
 
 const SHOWN: i64 = 100;
 
@@ -23,8 +23,12 @@ pub struct Start {
 }
 
 pub fn screen(words: &str, pinned: bool) -> Result<Answer> {
-    let recent = model::found(words, pinned, SHOWN)?
+    let held = model::found(words, pinned, SHOWN)?;
+    let names: Vec<String> = held.iter().map(|held| held.file.clone()).collect();
+    let hidden = gone::hidden(&names)?;
+    let recent = held
         .into_iter()
+        .filter(|held| !hidden.contains(&held.file))
         .map(|held| Recent {
             file: held.file,
             name: held.name,
