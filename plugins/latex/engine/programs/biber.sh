@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
+echo "deb [check-valid-until=no] https://snapshot.ubuntu.com/ubuntu/$TOOLS noble main universe
+deb [check-valid-until=no] https://snapshot.ubuntu.com/ubuntu/$TOOLS noble-updates main universe
+deb [check-valid-until=no] https://snapshot.ubuntu.com/ubuntu/$TOOLS noble-security main universe" > /etc/apt/sources.list
+rm -rf /etc/apt/sources.list.d/*
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends build-essential curl xz-utils autoconf automake libtool pkg-config \
+apt-get install -y -qq --no-install-recommends --allow-downgrades build-essential curl xz-utils autoconf automake libtool pkg-config \
   biber git patch ca-certificates
 export BUILD=/build PATH=$PATH:/emsdk/upstream/bin
+find "$BUILD" -mindepth 1 -maxdepth 1 ! -name got -exec rm -rf {} +
 emperl=327812babf4e9be6332919295097573852889fb1
 
 sources() {
@@ -13,15 +18,12 @@ sources() {
     file=$BUILD/got/$name.tar
     [ -f "$file" ] || curl -fsSL --retry 4 -o "$file" "$address"
     echo "$sum  $file" | sha256sum -c -
-    [ -d "$BUILD/src/$name" ] && continue
     mkdir -p "$BUILD/src/$name"
     tar -xf "$file" -C "$BUILD/src/$name" --strip-components=1
   done < /programs/perl-sources.txt
-  if [ ! -d "$BUILD/src/emperl" ]; then
-    git init -q "$BUILD/src/emperl"
-    git -C "$BUILD/src/emperl" fetch -q --depth 1 https://github.com/haukex/emperl5.git "$emperl"
-    git -C "$BUILD/src/emperl" checkout -q FETCH_HEAD
-  fi
+  git init -q "$BUILD/src/emperl"
+  git -C "$BUILD/src/emperl" fetch -q --depth 1 https://github.com/haukex/emperl5.git "$emperl"
+  git -C "$BUILD/src/emperl" checkout -q FETCH_HEAD
 }
 
 sources
