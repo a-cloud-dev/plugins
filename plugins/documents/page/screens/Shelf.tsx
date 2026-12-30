@@ -1,5 +1,6 @@
 import { Button, DropArea, Empty, FilePicker, Page, ProgressBar, Stack, Text, Toast, useFormat, useNarrow, useRemember, useState, useT } from '@a-cloud/ui'
 import { post, type Shelf as Props } from '../generated.ts'
+import { Camera } from './Camera.tsx'
 import { Chosen } from './Chosen.tsx'
 import { Details } from './Details.tsx'
 import { Filters } from './Filters.tsx'
@@ -78,6 +79,7 @@ export function Shelf(given: Props) {
   }
   const isInbox = wanted.show === 'open' && rows.length > 0
   const row = isInbox && isNarrow ? rows.find(({ id }) => id === browsing.open) : undefined
+  if (uploads.isShooting) return <Camera browsing={browsing} uploads={uploads} />
   const title = wanted.show ? t(`show.${wanted.show}`) : t('all')
   return (
     <Page title={title} fill={isInbox && (!isNarrow || row !== undefined)} search={{ placeholder: t('search'), value: wanted.words }} onSearch={seek} onSearchChange={seek}>

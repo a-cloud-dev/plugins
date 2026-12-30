@@ -2,6 +2,30 @@
 
 Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2).**
 
+## Ways in (2): photographing pages
+
+"Add", "Photograph pages": one page after the other with the camera of the phone, or several pictures at once, become one PDF in the inbox folder. From there it is read like any other.
+
+| On a phone | Changing the edge, dark, English | On a computer |
+|---|---|---|
+| <img src="documents/phone-camera.webp" width="220" alt="A photographed page"> | <img src="documents/phone-camera-edge-dark.webp" width="220" alt="Changing the edge"> | ![On a computer](documents/camera-wide.webp) |
+
+- **The sheet is found and laid flat.** Its edges are looked for, each of the four has to show in the picture, or else the whole picture stays. The corners can be dragged, or moved with the arrow keys. The shape is worked out from the slant, so a sheet of A4 is A4 again.
+- **Pages can be turned, moved and removed.** Leaving with photos asks first. Without an inbox folder it is asked for, and the pages stay until then.
+- **Everything happens on the device.** Only the finished PDF is sent. At most 50 pages and 28 MB, because the app reads files up to 30 MB.
+- The camera is the one of the phone itself, opened through a file field. a.cloud gives a surface no live picture (`camera=()`), and none is needed for this.
+- **No library for this:** finding the sheet, laying it flat and writing the PDF are about 300 lines of our own. OpenCV would be several MB. `pdf-lib` would do for the writing, but a PDF of nothing but JPEGs is 50 lines. If you prefer the library, only `surface/parts/pdf.ts` changes.
+
+Measured with five made-up photos of 12 million dots in Chromium on this computer: slanted sheets on wood, on a black, a light and a white table, one with a hard shadow, one stored lying.
+
+| | |
+|---|---|
+| Sheet found | 4 of 5; white on white stays the whole picture, as intended |
+| Words read in the real a.cloud | 596 of 621 (96 %), the white one too |
+| One page prepared | 0.4 to 1.1 seconds; 20 pages about 10 seconds. A phone will be slower, not measured |
+
+Checked: 7 tests of the sheet and the PDF, 3 of the page, by hand in the emulated phone and at 1440 px; the PDF opens without complaint in `pypdf` (strict) and `poppler`. **Not checked: a real phone with a real camera**, Safari and Firefox, crumpled or bent paper, HEIC pictures (the field asks for JPEG, PNG and WebP, which makes an iPhone convert them). If a phone throws the page away while its camera is open, the pages so far are lost; they are not kept on the device yet.
+
 ## Ways in (2): a folder in Files as inbox
 
 The folder for uploads is now the inbox folder: whatever is put there by a scanner, a phone or a sync program is read and waits under "To check". It is chosen under "Add", "Inbox folder".
@@ -13,7 +37,7 @@ The folder for uploads is now the inbox folder: whatever is put there by a scann
 - **A new file is there after 2 to 5 seconds**, before it took up to a minute. Measured in the real a.cloud 0.8.3 with files of two pages put there over WebDAV, five in a row. The reason was a fault in the SDK, need 11; the app goes around it until then, and so learning is quicker too.
 - **Folders inside become tags**, off until switched on: a new PDF in "Tax / 2025" gets "Tax" and "2025". Only when it arrives, so a tag taken away stays away. Not in folders several people use, because the name of a folder one of them may not see could show there.
 - **Nothing is passed over in silence:** the page says how many files in the inbox folder are not PDFs. Files such as `.DS_Store` do not count.
-- **Not yet:** filing what was taken in (need 7), attachments of Mail (general way of the platform), several pages by camera into one PDF. Pictures come with 3.
+- **Not yet:** filing what was taken in (need 7), attachments of Mail (general way of the platform). Pictures come with 3.
 
 **Found on the way: colour scans saved without loss were not read.** Repaired, see the next section.
 
@@ -350,6 +374,7 @@ From its public documentation. The documentation counts nothing, so the order is
 2. **Larger touch areas on phones.** Filter buttons are 32 px high, the switch to tiles 28 px, the boxes for choosing react on about 24 px. The aim is 44.
 3. **`autoFocus` for `MultiSelectField` and `DateField`**, so that a key leads straight into the field in the panel. Today the app opens a small window instead.
 4. **A bar at the lower edge of a phone.** For the one or two buttons of what is open, with the usual distance to the edges. Today I build it from a `Row` with two `Spacer`s below a `Surface` in a `fill` page.
+5. **An icon "camera" and one "crop".** The page uses `picture` and `margins` until then.
 
 ## Checked and not checked
 
@@ -358,4 +383,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-Of ways in (2) the camera with several pages into one PDF, if you agree that it comes before the programs (14); Mail waits for the platform. When I return to the reading: amounts.
+Of ways in (2) only Mail is left, and it waits for the platform. So the programs made for paperless-ngx (14) come next. When I return to the reading: amounts.

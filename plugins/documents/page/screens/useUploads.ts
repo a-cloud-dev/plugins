@@ -15,6 +15,7 @@ export function useUploads({ desk, wanted }: Shelf, { act }: Browsing) {
   const visit = useVisit()
   const [held, setHeld] = useState<readonly Upload[]>([])
   const [isAsking, setAsking] = useState(false)
+  const [isShooting, setShooting] = useState(false)
 
   const said = ({ added, refused }: Brought): string => {
     const names = (why: string) => refused.filter((one) => one.why === why).map(({ name }) => name).join(', ')
@@ -27,6 +28,7 @@ export function useUploads({ desk, wanted }: Shelf, { act }: Browsing) {
     if (!brought) return
     if (brought.asks) return hold(files)
     act.say(said(brought))
+    if (brought.added > 0) setShooting(false)
     await refresh()
   }
   const hold = (files: readonly Upload[]) => {
@@ -47,5 +49,5 @@ export function useUploads({ desk, wanted }: Shelf, { act }: Browsing) {
     setAsking(false)
     setHeld([])
   }
-  return { take, isAsking, ask: () => hold([]), choose, leave }
+  return { take, isShooting, shoot: () => setShooting(true), stop: () => setShooting(false), isAsking, ask: () => hold([]), choose, leave }
 }

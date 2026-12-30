@@ -12,7 +12,7 @@ Finds every PDF of a person by the words in it, scans too. The files stay in Fil
 - `src/inbox/` is what happens to new documents: the inbox folder with its folders as tags, taking files in, setting aside, taking a confirmation back.
 - `src/filing/` says where a document would lie in Files and what it would be called, by the pattern of the person. It moves nothing.
 - `src/assistant.rs` holds the tools for assistants. They are built only with the feature `assistants`, which is off; their tests run with `cargo test --features assistants`.
-- `page/` is the page, made of the kit alone. `surface/` draws the PDF beside the fields with the view engine of `kit/pdf`; `engine/engine.sh` copies it from the PDF app into `surface/assets/`, which is not in git.
+- `page/` is the page, made of the kit alone. `surface/paper.ts` draws the PDF beside the fields with the view engine of `kit/pdf`, `surface/scan.ts` turns photographed pages into a PDF; `engine/engine.sh` copies it from the PDF app into `surface/assets/`, which is not in git.
 
 Limits: 30 MB and 500 pages for a file, 60,000 bytes of text for a page, 20,000 documents for a person. Asian scripts whose letters are not packed into the PDF give no text. Scans are read with the German model, which reads English too.
 

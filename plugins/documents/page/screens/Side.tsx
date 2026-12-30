@@ -24,11 +24,12 @@ function Adding({ shelf, browsing, uploads, onAdd }: { shelf: Shelf; browsing: B
         icon="plus"
         items={[
           { id: 'upload', label: t('upload'), icon: 'upload', file: { accept: PDFS, multiple: true } },
+          { id: 'camera', label: t('camera'), icon: 'picture' },
           { id: 'folder', label: t('folder.add'), icon: 'folder' },
           { id: 'desk', label: shelf.desk === null ? t('desk') : fill('desk.now', { name: shelf.desk.name }), icon: 'inbox', separator: true },
           { id: 'filing', label: t('filing'), icon: 'archive' },
         ]}
-        onChoose={(id) => (id === 'folder' ? onAdd() : id === 'filing' ? setFiling(true) : setDesk(true))}
+        onChoose={(id) => (id === 'folder' ? onAdd() : id === 'camera' ? uploads.shoot() : id === 'filing' ? setFiling(true) : setDesk(true))}
         onFile={({ files }) => uploads.take(files)}
       />
       {isDesk ? <Desk shelf={shelf} browsing={browsing} uploads={uploads} onClose={() => setDesk(false)} /> : null}

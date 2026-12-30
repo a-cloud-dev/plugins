@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "tsc --noEmit -p page && tsc --noEmit -p surface && vitest run page"
+    "test": "tsc --noEmit -p page && tsc --noEmit -p surface && vitest run page surface"
   },
   "dependencies": {
     "@a-cloud/ui": "file:../../.sdk/ui",
