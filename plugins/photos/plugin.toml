@@ -1,0 +1,22 @@
+
+[settings.faces]
+name = { en = "Find people by their faces", de = "Personen an Gesichtern finden" }
+hint = { en = "Everybody decides for their own photos and starts with it switched off. If you forbid it here, nobody can use it, and in the following night all faces, names and groups of everybody are deleted.", de = "Alle entscheiden für ihre eigenen Fotos, am Anfang ist es ausgeschaltet. Verbietest du es hier, kann es niemand nutzen, und in der folgenden Nacht werden alle Gesichter, Namen und Gruppen von allen gelöscht." }
+
+[settings.first_look]
+name = { en = "Go through many photos for faces", de = "Viele Fotos nach Gesichtern durchsehen" }
+hint = { en = "After somebody switches it on or adds a folder, all photos in it are gone through once. That takes a few seconds for each photo. New single photos are always looked at soon.", de = "Schaltet jemand es ein oder kommt ein Ordner dazu, werden alle Fotos darin einmal durchgesehen. Das dauert wenige Sekunden für jedes Foto. Neue einzelne Fotos werden immer bald angesehen." }
+choices = [
+    { value = "always", name = { en = "At any time", de = "Jederzeit" } },
+    { value = "night", name = { en = "Only at night", de = "Nur nachts" } },
+]
+
+[settings.night_from]
+name = { en = "The night begins at", de = "Die Nacht beginnt um" }
+hint = { en = "The hour from 0 to 23, in the time zone of the person whose photos they are.", de = "Die Stunde von 0 bis 23, in der Zeitzone der Person, der die Fotos gehören." }
+example = { en = "22" }
+
+[settings.night_to]
+name = { en = "The night ends at", de = "Die Nacht endet um" }
+hint = { en = "The hour from 0 to 23.", de = "Die Stunde von 0 bis 23." }
+example = { en = "6" }

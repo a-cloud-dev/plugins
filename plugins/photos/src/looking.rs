@@ -5,10 +5,11 @@ use acloud::files;
 use acloud::prelude::*;
 
 use crate::eyes::{self, Picture};
-use crate::{consent, grouping, knowledge, people};
+use crate::{consent, grouping, knowledge, people, ruling};
 
 const CLAIM: Duration = Duration::from_secs(300);
-const MOST_TRIES: i32 = 3;
+pub const MOST_TRIES: i32 = 3;
+const AT_NIGHT: i64 = 500;
 const LARGEST: i64 = 24 * 1024 * 1024;
 
 #[data]
@@ -43,6 +44,10 @@ impl Seen {
 }
 
 pub fn claim() -> Result<Option<Task>> {
+    if !ruling::has_faces()? {
+        return Ok(None);
+    }
+    let night = ruling::night()?;
     let now = Timestamp::now();
     let found: Option<(i64, String, String, String)> = statement(
         r#"SELECT "photo"."id", "photo"."person", "photo"."file", "photo"."version"
@@ -52,12 +57,21 @@ pub fn claim() -> Result<Option<Task>> {
              AND "photo"."size" <= $1
              AND ("looked"."id" IS NULL OR "looked"."version" <> "photo"."version"
                   OR ("looked"."due" <= $2 AND "looked"."tries" < $3))
+             AND ($4 OR ("photo"."single" AND "photo"."id" > "consent"."last")
+                  OR CASE WHEN $5 < $6
+                     THEN extract(hour FROM $2 AT TIME ZONE "consent"."zone") >= $5
+                          AND extract(hour FROM $2 AT TIME ZONE "consent"."zone") < $6
+                     ELSE extract(hour FROM $2 AT TIME ZONE "consent"."zone") >= $5
+                          OR extract(hour FROM $2 AT TIME ZONE "consent"."zone") < $6 END)
            ORDER BY "photo"."taken" DESC, "photo"."id" LIMIT 1
            FOR UPDATE OF "photo" SKIP LOCKED"#,
     )
     .bind(LARGEST)
     .bind(now)
     .bind(MOST_TRIES)
+    .bind(night.is_none())
+    .bind(night.as_ref().map_or(0, |night| night.from))
+    .bind(night.as_ref().map_or(0, |night| night.to))
     .one()?;
     let Some((photo, person, file, version)) = found else {
         return Ok(None);
@@ -78,6 +92,19 @@ pub fn claim() -> Result<Option<Task>> {
         file,
         version,
     }))
+}
+
+pub fn put_back() -> Result<()> {
+    statement(
+        r#"UPDATE "looked" SET "tries" = $1 WHERE "id" IN (
+               SELECT "id" FROM "looked" WHERE "due" <= $2 AND "tries" > $1
+               ORDER BY "due", "id" LIMIT $3)"#,
+    )
+    .bind(MOST_TRIES - 1)
+    .bind(Timestamp::now())
+    .bind(AT_NIGHT)
+    .execute()?;
+    Ok(())
 }
 
 pub fn piece(file: &str, number: u64) -> Result<String> {

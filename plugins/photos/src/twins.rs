@@ -7,7 +7,7 @@ use acloud::prelude::*;
 
 use crate::likeness;
 use crate::sources::{self, Place};
-use crate::{albums, consent, marks};
+use crate::{albums, marks, ruling};
 
 const AT_ONCE: i64 = 4_000;
 const FACTS_AT_ONCE: usize = 1_000;
@@ -294,7 +294,7 @@ pub fn screen() -> Result<Answer> {
         waiting: waiting(&person)?,
         sources: reach.open,
         albums: albums::all()?,
-        faces: consent::IS_OFFERED,
+        faces: ruling::has_faces()?,
     })?;
     Ok(answer.watch(sources::subject(&person), &[]))
 }

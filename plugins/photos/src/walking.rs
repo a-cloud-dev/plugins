@@ -124,7 +124,7 @@ fn keep(source: &Source, walk: &Walk, entries: &[Entry]) -> Result<()> {
         .iter()
         .map(|found| found.file.clone())
         .collect::<Vec<_>>();
-    put(&source.person, found)?;
+    put(source, found)?;
     statement(
         r#"INSERT INTO "within" ("photo", "source", "round")
            SELECT "id", $1, $2 FROM "photo"
@@ -142,17 +142,17 @@ fn keep(source: &Source, walk: &Walk, entries: &[Entry]) -> Result<()> {
     Ok(())
 }
 
-fn put(person: &str, found: Vec<Found>) -> Result<()> {
+fn put(source: &Source, found: Vec<Found>) -> Result<()> {
     statement(
         r#"INSERT INTO "photo" ("person", "file", "version", "name", "media_type", "size", "state",
                 "tries", "due", "taken", "width", "height", "seconds", "camera", "lens", "exposure",
                 "glance", "favourite", "archived", "title", "place", "place_de", "words",
-                "compared", "print", "sum")
+                "single", "compared", "print", "sum")
            SELECT $1, "f" ->> 'file', "f" ->> 'version', "f" ->> 'name', "f" ->> 'media_type',
                 cast("f" ->> 'size' AS bigint), 'new', 0, $2, cast("f" ->> 'taken' AS bigint),
                 0, 0, 0, '', '', '', '', false, false,
                 "f" ->> 'title', '', '', '',
-                false, '', ''
+                $4, false, '', ''
            FROM jsonb_array_elements($3) AS "f"
            ON CONFLICT ("person", "file") DO UPDATE SET
                 "name" = excluded."name",
@@ -166,9 +166,10 @@ fn put(person: &str, found: Vec<Found>) -> Result<()> {
                                THEN "photo"."state" ELSE 'new' END,
                 "version" = excluded."version""#,
     )
-    .bind(person.to_owned())
+    .bind(source.person.clone())
     .bind(Timestamp::now())
     .bind(Json(found))
+    .bind(source.walked)
     .execute()?;
     Ok(())
 }

@@ -11,7 +11,7 @@ const WORDS = Object.keys(en).filter((key) => key.startsWith('faces.'))
 const filesOf = (people: readonly PersonRow[]): Record<string, string> => Object.fromEntries(people.map(({ photo }) => [String(photo), String(photo)]))
 const uploadsOf = (data: Json): string[] => (Array.isArray(data) ? data.map(String) : [])
 
-export function People({ offered = false, on = false, ready = true, every = false, waiting = 0, people = [], alike = null, sources = [] }: Partial<Props>) {
+export function People({ on = false, ready = true, every = false, waiting = 0, nightly = false, people = [], alike = null, sources = [] }: Partial<Props>) {
   const t = useT()
   const { many } = useFormat()
   const visit = useVisit()
@@ -51,12 +51,12 @@ export function People({ offered = false, on = false, ready = true, every = fals
           on ? <Menu label={t('more')} icon="more" items={[...items]} onChoose={choose} /> : null
         }
       />
-      <Side lens="people" faces={offered} canAdd sources={sources} albums={[]} picking={isPicking} onPick={setPicking} tell={tell} />
+      <Side lens="people" faces canAdd sources={sources} albums={[]} picking={isPicking} onPick={setPicking} tell={tell} />
       {on ? (
-        <Surface name="people" label={t('people')} height="fill" autoFocus surface={canvas} files={filesOf(people)} data={{ people: people.map((one) => ({ ...one })), alike: alike ? { one: { ...alike.one }, other: { ...alike.other } } : null, ready, waiting: Number(waiting) > 0 ? many('people.waiting', Number(waiting)) : '', words }} onMessage={({ type, data }) => acts[type]?.(data)} />
+        <Surface name="people" label={t('people')} height="fill" autoFocus surface={canvas} files={filesOf(people)} data={{ people: people.map((one) => ({ ...one })), alike: alike ? { one: { ...alike.one }, other: { ...alike.other } } : null, ready, nightly, waiting: Number(waiting) > 0 ? many(nightly ? 'people.nightly' : 'people.waiting', Number(waiting)) : '', words }} onMessage={({ type, data }) => acts[type]?.(data)} />
       ) : (
         <Empty icon="user" title={t('people.title')} body={t('people.text')}>
-          {offered ? <Button variant="filled" onPress={() => void visit('post', post('/people/on'))}>{t('people.on')}</Button> : null}
+          <Button variant="filled" onPress={() => void visit('post', post('/people/on'))}>{t('people.on')}</Button>
         </Empty>
       )}
       <Dialog title={t('people.off')} description={t('people.leaving')} open={isAsked} confirm={{ label: t('people.off'), danger: true }} onConfirm={switchOff} onClose={() => setAsked(false)} />

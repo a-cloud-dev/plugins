@@ -13,10 +13,14 @@ de = "Alle deine Fotos und Videos nach dem Tag der Aufnahme, direkt aus deinen D
 en = """
 Choose the folders with your photos, and Photos shows them on one timeline, however many there are. Jump to a month, open a picture, zoom in, play a video, mark favourites and put away what you do not want to see every day.
 
+Put pictures into albums and share them, see on a map where they were taken, search by day, place or camera, find duplicates, and turn, crop or brighten a picture. If you like, Photos also finds the people in your pictures. That is off until you switch it on for yourself, it can be wrong, and switching it off deletes everything about faces.
+
 The files stay in Files, where they are. What you change, move or delete there follows here at once. Only you see your timeline, and no picture, place or name leaves your cloud.
 """
 de = """
 Wähle die Ordner mit deinen Fotos, und Fotos zeigt sie auf einer Zeitleiste, egal wie viele es sind. Spring zu einem Monat, öffne ein Bild, vergrößere es, spiel ein Video ab, markiere Favoriten und leg weg, was du nicht jeden Tag sehen willst.
+
+Leg Bilder in Alben und teile sie, sieh auf einer Karte, wo sie entstanden sind, such nach Tag, Ort oder Kamera, finde doppelte und dreh, beschneide oder erhelle ein Bild. Wenn du magst, findet Fotos auch die Personen in deinen Bildern. Das ist aus, bis du es für dich einschaltest, es kann sich irren, und beim Ausschalten wird alles über Gesichter gelöscht.
 
 Die Dateien bleiben in Dateien, wo sie sind. Was du dort änderst, verschiebst oder löschst, folgt hier sofort. Nur du siehst deine Zeitleiste, und kein Bild, kein Ort und kein Name verlässt deine Cloud.
 """
@@ -54,5 +58,5 @@ version = "0.1.0"
 date = "2026-12-29"
 
 [changelog.entries]
-en = ["The timeline of all photos and videos in the folders you choose.", "Albums, alone or shared with others, and the pictures of this week in earlier years."]
-de = ["Die Zeitleiste aller Fotos und Videos in den Ordnern, die du wählst.", "Alben, für dich oder mit anderen geteilt, und die Bilder dieser Woche aus früheren Jahren."]
+en = ["The timeline of all photos and videos in the folders you choose.", "Albums, alone or shared with others, and the pictures of this week in earlier years.", "A map, a search by day, place and camera, duplicates, and turning, cropping, light and colour.", "People in your pictures, off until you switch it on for yourself."]
+de = ["Die Zeitleiste aller Fotos und Videos in den Ordnern, die du wählst.", "Alben, für dich oder mit anderen geteilt, und die Bilder dieser Woche aus früheren Jahren.", "Eine Karte, eine Suche nach Tag, Ort und Kamera, doppelte Bilder, und Drehen, Zuschneiden, Licht und Farbe.", "Personen in deinen Bildern, aus, bis du es für dich einschaltest."]

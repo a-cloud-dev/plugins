@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use crate::eyes::Group;
 use crate::grouping::{self, Crowd};
 use crate::sources::{self, Place};
-use crate::{consent, knowledge};
+use crate::{consent, knowledge, looking, ruling};
 
 const MOST: i64 = 300;
 const FEW: i64 = 3;
@@ -42,11 +42,11 @@ pub struct Alike {
 
 #[acloud::view]
 pub struct People {
-    pub offered: bool,
     pub on: bool,
     pub ready: bool,
     pub every: bool,
     pub waiting: i64,
+    pub nightly: bool,
     pub people: Vec<PersonRow>,
     pub alike: Option<Alike>,
     pub sources: Vec<Place>,
@@ -118,9 +118,10 @@ fn waiting(person: &str) -> Result<i64> {
            WHERE "photo"."person" = $1 AND "photo"."media_type" = 'image/jpeg'
              AND "photo"."state" <> 'odd'
              AND ("looked"."id" IS NULL OR "looked"."version" <> "photo"."version"
-                  OR ("looked"."due" IS NOT NULL AND "looked"."tries" < 3))"#,
+                  OR ("looked"."due" IS NOT NULL AND "looked"."tries" < $2))"#,
     )
     .bind(person.to_owned())
+    .bind(looking::MOST_TRIES)
     .one()?;
     Ok(count.unwrap_or_default().0)
 }
@@ -150,9 +151,12 @@ fn closest(crowd: &Crowd, shown: &[PersonRow]) -> Option<(i64, i64)> {
 }
 
 pub fn screen(every: bool) -> Result<Answer> {
+    if !ruling::has_faces()? {
+        return Err(Error::not_found());
+    }
     let person = me()?.id;
     let reach = sources::reach()?;
-    let on = consent::IS_OFFERED && consent::is_given(&person)?;
+    let on = consent::is_given(&person)?;
     let people = if on {
         rows(every, &reach.lost, &[])?
     } else {
@@ -174,11 +178,11 @@ pub fn screen(every: bool) -> Result<Answer> {
         .map(|row| (row.photo, row.file.clone()))
         .collect();
     let answer = show(&People {
-        offered: consent::IS_OFFERED,
         on,
         ready: !on || knowledge::is_whole()?,
         every,
         waiting: if on { waiting(&person)? } else { 0 },
+        nightly: ruling::night()?.is_some(),
         people,
         alike,
         sources: reach.open,
@@ -203,6 +207,9 @@ pub fn one(id: i64) -> Result<PersonRow> {
 }
 
 pub fn known() -> Result<Vec<Known>> {
+    if !ruling::has_faces()? {
+        return Ok(Vec::new());
+    }
     let rows: Vec<(Id, String)> = statement(
         r#"SELECT "id", "name" FROM "someone" WHERE "owner" = $1 AND "name" <> ''
            ORDER BY lower("name"), "id" LIMIT 300"#,

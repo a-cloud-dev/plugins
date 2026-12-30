@@ -5,8 +5,8 @@ import { cropOf, type Region } from './people/crop.ts'
 import { make } from './timeline/types.ts'
 
 type Person = Region & { id: number; name: string; hidden: boolean; count: number; photo: number; version: string }
-type Words = Record<'unnamed' | 'pictures' | 'picture' | 'question' | 'yes' | 'no' | 'none' | 'looking', string>
-type Shown = { people: Person[]; alike: { one: Person; other: Person } | null; ready: boolean; waiting: string; words: Words }
+type Words = Record<'unnamed' | 'pictures' | 'picture' | 'question' | 'yes' | 'no' | 'none' | 'looking' | 'tonight', string>
+type Shown = { people: Person[]; alike: { one: Person; other: Person } | null; ready: boolean; waiting: string; nightly: boolean; words: Words }
 
 const PARTS = ['finder', 'knower']
 const SIDE = 112
@@ -83,7 +83,7 @@ export default function draw(surface: SurfaceArea<Shown>): void {
     waiting.hidden = shown.waiting === ''
     ask(shown)
     grid.replaceChildren(...shown.people.map(cardOf))
-    if (shown.people.length === 0) grid.append(make('p', 'nobody', shown.waiting !== '' || !shown.ready ? shown.words.looking : shown.words.none))
+    if (shown.people.length === 0) grid.append(make('p', 'nobody', shown.waiting === '' && shown.ready ? shown.words.none : shown.nightly ? shown.words.tonight : shown.words.looking))
     const focused = grid.children[at]
     if (focused instanceof HTMLElement) focused.focus()
     if (!shown.ready && !isLearning) {

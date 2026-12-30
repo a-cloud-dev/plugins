@@ -18,6 +18,7 @@ use crate::walking;
 const CLAIM: Duration = Duration::from_secs(120);
 const AT_ONCE: i64 = 20;
 const MOST_TRIES: i32 = 3;
+const AT_NIGHT: i64 = 500;
 
 pub fn claim() -> Result<Vec<i64>> {
     let now = Timestamp::now();
@@ -34,6 +35,19 @@ pub fn claim() -> Result<Vec<i64>> {
     .bind(MOST_TRIES)
     .rows()?;
     Ok(taken.into_iter().map(|(id,)| id).collect())
+}
+
+pub fn put_back() -> Result<()> {
+    statement(
+        r#"UPDATE "photo" SET "state" = 'new', "tries" = $1, "due" = $2
+           WHERE "id" IN (SELECT "id" FROM "photo" WHERE "state" = 'odd' AND "tries" > $1
+                          AND "due" <= $2 ORDER BY "due", "id" LIMIT $3)"#,
+    )
+    .bind(MOST_TRIES - 1)
+    .bind(Timestamp::now())
+    .bind(AT_NIGHT)
+    .execute()?;
+    Ok(())
 }
 
 pub fn tell(ids: Vec<i64>) -> Result<()> {

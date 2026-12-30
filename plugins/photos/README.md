@@ -20,6 +20,8 @@ All photos and videos of a person on one timeline. The files stay in Files; this
 | `src/comparing.rs`, `src/likeness.rs`, `src/twins.rs` | duplicates: what is noted of each file in the background, when two pictures look the same, and the groups on the page |
 | `src/correcting.rs`, `surface/correct/` | turn, crop, light and colour: the browser makes the new picture, the server checks it and saves it as a new version |
 | `src/roaming.rs`, `surface/map` | the map: the server puts pictures close to each other together for the part in sight, the browser draws the land |
+| `src/consent.rs`, `src/looking.rs`, `src/grouping.rs`, `src/people.rs` | faces: who switched them on, which picture is next, the groups, and the pages. `src/eyes` holds the models and is the one place that runs them |
+| `src/ruling.rs`, `src/nightly.rs` | what the administrator allows, and the job at night: it only fills the lists of the running part |
 | `src/marks.rs` | favourites, archive and the details of one picture |
 | `src/albums.rs`, `src/rights.rs`, `src/shelf.rs` | albums, who they are shared with, and their addresses |
 | `src/open.rs` | which pictures of an album the reader may open: asked once per folder, because rights in Files only add up on the way down, then file by file for at most 60 |
@@ -68,5 +70,7 @@ sh places/coast.sh
 It copies the file out of `node_modules` and checks its sum. Without it the map works, only coarser. Nothing is asked from outside, neither by the server nor by the browser.
 
 ## Data behind the faces
+
+The weights lie outside git. `models/models.sh` fetches them from pinned sources, makes them smaller and checks the sums; run it before a package is built. What people are told stands in [docs/faces.md](docs/faces.md), what the app cannot do in [docs/limits.md](docs/limits.md).
 
 `src/eyes/child.txt` was learnt from FairFace by Kimmo Kärkkäinen and Jungseock Joo, CC BY 4.0.

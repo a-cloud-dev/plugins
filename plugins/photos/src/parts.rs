@@ -36,7 +36,8 @@ mod service {
 
     #[step]
     fn announce(ids: Vec<i64>) -> Result<()> {
-        indexing::tell(ids)
+        indexing::tell(ids)?;
+        tell(FACES, "")
     }
 
     #[step]

@@ -10,7 +10,7 @@ use crate::narrowing::{self, View};
 use crate::sources::{self, Place, Reach};
 use crate::timeline::Lens;
 use crate::walking;
-use crate::{consent, marks, sight};
+use crate::{marks, ruling, sight};
 
 const FARTHEST: f64 = 85.0;
 const LARGEST_ZOOM: f64 = 18.0;
@@ -209,7 +209,7 @@ pub fn screen(photo: Option<i64>, seen: &str) -> Result<Answer> {
         unplaced: extent.unplaced,
         sources: reach.open,
         albums: albums::all()?,
-        faces: consent::IS_OFFERED,
+        faces: ruling::has_faces()?,
         view: seen.to_owned(),
     })?;
     let answer = files.iter().fold(answer, |answer, (photo, file)| {

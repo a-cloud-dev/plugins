@@ -26,7 +26,7 @@ fn sum_of(blob: &Blob) -> Result<String> {
     Ok(sum.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-fn wanted() -> impl Iterator<Item = (&'static str, &'static str)> {
+pub fn wanted() -> impl Iterator<Item = (&'static str, &'static str)> {
     SUMS.lines().filter_map(|line| {
         let (sum, file) = line.split_once("  ")?;
         Some((file.strip_suffix(".bin")?, sum))

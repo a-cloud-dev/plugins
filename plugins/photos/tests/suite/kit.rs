@@ -32,6 +32,13 @@ pub fn opened(app: &mut TestApp, address: &str) -> Answer {
     }
 }
 
+pub fn answered(app: &mut TestApp, method: Method, address: &str, input: &Value) -> Answer {
+    match app.visit(method, address, input) {
+        Answer::Redirect(to) if to.contains("w=") => app.visit(Method::Get, &to, &json!({})),
+        answer => answer,
+    }
+}
+
 pub fn see(app: &mut TestApp, address: &str) -> Value {
     let answer = opened(app, address);
     assert!(

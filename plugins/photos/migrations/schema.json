@@ -70,6 +70,22 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "zone",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "last",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ]
     },
@@ -464,6 +480,14 @@
         },
         {
           "name": "archived",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "single",
           "type": "bool",
           "nullable": false,
           "unique": false,

@@ -1,0 +1,34 @@
+[[data]]
+name = "YuNet, finds faces, made ready for the app by plugins/photos/models/small.py"
+source = "https://huggingface.co/opencv/face_detection_yunet at 3cc26e7f1014a5ee5d74a42acee58bafc9d0a310"
+licence = "MIT"
+files = ["../surface/assets/finder.bin"]
+text = "yunet.txt"
+
+[[data]]
+name = "SFace, tells faces apart. Changed: its numbers are stored with 8 bits by plugins/photos/models/small.py"
+source = "https://huggingface.co/opencv/face_recognition_sface at 3d7082438a6e4551e840c9b2bb60b71e8da4b524"
+licence = "Apache-2.0"
+files = ["../surface/assets/knower.bin"]
+text = "sface.txt"
+
+[[data]]
+name = "FairFace by Kimmo Kärkkäinen and Jungseock Joo. The app holds no picture of it, only 129 numbers learnt from one half of it"
+source = "https://github.com/joojs/fairface"
+licence = "CC-BY-4.0"
+files = ["../src/eyes/child.txt"]
+text = "cc-by-4.0.txt"
+
+[[data]]
+name = "GeoNames: places of 15,000 people and more, shortened and packed by plugins/photos/places/build.py"
+source = "https://download.geonames.org/export/dump/"
+licence = "CC-BY-4.0"
+files = ["../src/atlas/places.bin"]
+text = "geonames.txt"
+
+[[data]]
+name = "Coasts and borders of Natural Earth (public domain), as packed by world-atlas 2.0.2"
+source = "https://www.naturalearthdata.com, https://github.com/topojson/world-atlas"
+licence = "ISC"
+files = ["../surface/assets/coast.json"]
+text = "world-atlas.txt"

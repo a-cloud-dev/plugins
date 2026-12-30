@@ -1,6 +1,7 @@
 use acloud::db::statement;
 use acloud::events::platform;
 use acloud::farewell::GivenTo;
+use acloud::host::SettingValue;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
@@ -88,6 +89,9 @@ fn nothing_is_looked_for_until_a_person_switches_it_on() -> acloud::Result<()> {
         (&shown["on"], &shown["people"]),
         (&json!(false), &json!([]))
     );
+    assert_eq!(counts(&mut app), [0; 5]);
+    app.run_job("look_after", "")?;
+    crate::kit::work(&mut app)?;
     assert_eq!(counts(&mut app), [0; 5]);
     act(&mut app, "/people/on", &json!({}));
     assert_eq!(see(&mut app, "/people")["on"], true);
@@ -276,5 +280,62 @@ fn readers_of_an_album_learn_nothing_of_faces_in_it() -> acloud::Result<()> {
         assert!(shown.contains("beach.jpg"));
         assert!(!shown.contains("Secret name"), "{address}");
     }
+    Ok(())
+}
+
+#[test]
+fn where_an_administrator_forbids_faces_there_is_no_trace_of_them() -> acloud::Result<()> {
+    let mut app = started()?;
+    let (_, beach, _) = trip(&mut app)?;
+    act(&mut app, "/people/on", &json!({}));
+    let ada = seen(&mut app, "1", "Secret name", &[beach], 1);
+    assert_eq!(see(&mut app, "/search?q=secret")["total"], 1);
+
+    app.set_setting("faces", SettingValue::Boolean(false));
+
+    let range = json!({ "lens": "person", "album": null, "someone": ada, "from": 0, "to": 9 });
+    let on = json!({});
+    let named = format!("/people/{ada}");
+    for (method, address, input) in [
+        (Method::Get, "/people?w=a1", &on),
+        (Method::Get, named.as_str(), &on),
+        (Method::Post, "/people/on", &on),
+        (Method::Post, "/range", &range),
+    ] {
+        let answer = crate::kit::answered(&mut app, method, address, input);
+        assert_eq!(answer, Answer::NotFound, "{address}");
+    }
+    assert_eq!(see(&mut app, "/search?q=secret")["total"], 0);
+    for address in ["/", "/map", "/duplicates"] {
+        assert_eq!(see(&mut app, address)["faces"], false, "{address}");
+    }
+    Ok(())
+}
+
+#[test]
+fn an_assistant_and_the_search_of_the_cloud_learn_no_names() -> acloud::Result<()> {
+    let mut app = started()?;
+    let (_, beach, _) = trip(&mut app)?;
+    act(&mut app, "/people/on", &json!({}));
+    let ada = seen(&mut app, "1", "Secret", &[beach], 1);
+    act(
+        &mut app,
+        &format!("/people/{ada}/name"),
+        &json!({ "name": "Secret name" }),
+    );
+    act(
+        &mut app,
+        "/albums",
+        &json!({ "name": "Summer", "ids": [beach] }),
+    );
+
+    assert_eq!(
+        app.run(|| acloud::search::find("Summer", None, 10))?.len(),
+        1
+    );
+    assert_eq!(
+        app.run(|| acloud::search::find("Secret", None, 10))?.len(),
+        0
+    );
     Ok(())
 }

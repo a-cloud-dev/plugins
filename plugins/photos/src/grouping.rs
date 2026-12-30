@@ -3,9 +3,9 @@ use std::collections::HashSet;
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use crate::consent;
 use crate::eyes::{Group, Traits};
 use crate::looking::{Seen, Task};
+use crate::{consent, ruling};
 
 const AT_ONCE: i64 = 500;
 
@@ -195,6 +195,9 @@ pub fn forget_empty() -> Result<()> {
 }
 
 pub fn count_some_again() -> Result<bool> {
+    if !ruling::has_faces()? {
+        return Ok(false);
+    }
     let wrong: Option<(i64, String)> = statement(
         r#"SELECT "id", "owner" FROM "someone" WHERE "count" <> (
                SELECT count(*) FROM "face" WHERE "face"."someone" = "someone"."id") LIMIT 1"#,

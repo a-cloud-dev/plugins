@@ -7,7 +7,7 @@ Branch `app/photos`. Written 30 December 2026. SDK of a.cloud 0.8.3 (62e178d3) i
 | Proof of the models | decided for faces and the picture side of search; the word side is trained and **not good enough to show** |
 | 1 See everything | usable; deleting is missing because the platform has no way for it (see Needs) |
 | 2 Albums and sharing | usable; a shared picture needs its file shared in Files too (see Needs) |
-| 3 People | usable on the test server behind the switch, with tests for its privacy rules; the open points are listed below |
+| 3 People | usable, off until a person switches it on; see "Towards the first version" |
 | 4 Search | by person, day, camera, place, folder and file name: usable. Duplicates and almost the same pictures: usable |
 | 5 Map, small corrections | turn, crop, light and colour, the map: usable |
 
@@ -29,9 +29,9 @@ From their public documentation as I know it; Immich's list of functions looked 
 | Phone pictures in HEIC | partly, see HEIC | |
 | Upload from the device | yes, into a chosen folder | |
 | Upload by itself from the phone | no | belongs to the phone app of the cloud |
-| Find people | yes, behind the switch, not in a published version | decision of the owner |
+| Find people | yes, off until each person switches it on | |
 | Search by what is in the picture | no | later, quality too low |
-| Search by person, day, camera, place, file name | yes; people only behind the switch | |
+| Search by person, day, camera, place, file name | yes | |
 | Favourites, archive | yes | |
 | Delete, bin | partly: the way to the file in Files | needs the core (1) |
 | Albums, shared albums | yes; the file has to be shared too | needs the core (5) |
@@ -149,7 +149,7 @@ a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the mid
 - **Grouping in the app's own code,** the same NASA faces in four random orders: 92 to 96 % of a person in the main group, groups 93 to 95 % pure, 1.4 to 1.5 groups per person. The names still come from AuraFace, not from a person who checked.
 - **Small children are not grouped by the app itself.** A small sum over the face numbers says "child", learnt from one half of FairFace (CC BY 4.0) and measured on the other: right for 98 % at 0 to 2 years and 91 % at 3 to 9. It also says so for 31 % at 10 to 19 and 0.5 to 2.5 % of adults. Among people of 20 and over it differs by group of origin, 0.4 % to 4.5 %, highest for Black faces. For them the app asks more often; it does not group wrongly because of it.
 - **Weights:** 10 MB, not in git, fetched from pinned sources with checksums by `models/models.sh`. A component cannot read its own package, so the page hands them over when somebody switches faces on; the server takes only files with the right checksum. To be replaced by the package of data.
-- **Not in a published version:** without `PHOTOS_FACES` set while building, the app neither offers nor accepts faces. A test holds this, only `1` switches it on, and a test server built without it showed no trace of people.
+- **The switch at building time is gone** (30 December). In its place a test holds that a new person has faces off and that nothing is claimed or stored before they agree, also not by the job at night.
 - Only JPEG so far.
 
 ### People: what was checked
@@ -300,7 +300,6 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 - A HEIC picture that is cut to size in the file is noted with its coded size.
 - A video has a small picture only after somebody opened it, and is read whole before they play (at most 256 MB).
 - The line in the README and in `release-please-config.json` follow when `files::still` is used in the timeline, as you decided that no version goes out before.
-- The licence list (`licences/list.toml`) for the models and FairFace; it needs files that are in the package, and the weights are not yet.
 
 ## Needs from the core
 1. **Move a file into the bin**, by a person who may. Step 1 asks for it, the files interface has no such call.
@@ -326,5 +325,31 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 ## The sign of the app
 Taken unchanged from `agents/icons/photos.svg`. The four pictures of the catalog are made anew with it and show the app as it is delivered, without people. The other pictures in this file are older and still show the sign before.
 
+## Towards the first version
+**Not ready yet.** It waits for a.cloud 0.8.4: `main` pins 0.8.3, and no image or SDK of 0.8.4 can be fetched from here. Two things hang on it: `files::still` in the timeline, and the weights read from the package. `app/photos-ready` is cut when both are in.
+
+Done on `app/photos`, 30 December:
+- **Settings of the administrator:** forbid faces for the whole cloud; go through many photos "at any time" or "only at night", with the hours. Forbidding hides them everywhere at once and deletes them in the following night, so that a wrong click can be taken back. **Say if you want it deleted at once.**
+- **Only at night** means pictures that were there when somebody switched faces on, and folders gone through for the first time. The hours count in the time zone the person had when they switched it on. Dates and previews are still read at any time, since the timeline needs them.
+- **The job at night** (03:20) goes through all folders again, puts back up to 500 pictures that broke off, each with one more try, and wakes the counting of the groups. It reckons nothing itself.
+- **Where the models come from** stands on the page that asks and in `docs/faces.md`; `docs/limits.md` names what the app cannot do; the licence list has the models, FairFace, GeoNames and the coasts.
+
+Looked at with 384 NASA pictures, German, 390 px, dark, a finger as pointer:
+
+| What | Result |
+| --- | --- |
+| Name two people, join them | 10 and 5 pictures became one person with 15, the name stayed |
+| Hide, show everybody, show again | as expected |
+| Take a picture out | gone from the person, with a note |
+| Switch off while pictures are looked at | consent, faces, people and marks all 0 at once, and still 0 after 6 s; the pictures stay |
+| Only at night, by day | 384 pictures wait, one new picture was looked at within 20 s |
+| Forbidden | "People" gone from the side, its page "not found" |
+
+By test on a real PostgreSQL: a picture taken out and one like it that comes later both stay away from the person; a joined person gets later pictures of both; an account that is deleted leaves no row; names are not in the search of the cloud. The app offers no tools to assistants at all, so there is nothing they could ask.
+
+- **Mistake found:** after new pictures were read, nobody told the search for faces. On the server it slept until somebody opened the page (point 9 of the needs). Repaired; the test kit wakes by itself and cannot show it, the running server did.
+- **Limit:** if two groups are joined that look completely different, later pictures may start a group of their own again.
+- Not checked: that the pass really runs in a night on a real server (the hours are tested with the database only), a deleted account on a running server, Safari, Firefox, real phones, small children.
+
 ## Next
-The first version, `app/photos-ready`, as asked on 30 December: faces in, off by default, without the build switch; the weights read from the package and `files::still` in the timeline, both with a.cloud 0.8.4; where the models come from on the page and in `docs/`; the checks of the faces that were never looked at; the licence list. **Watch:** the component has 0.28 MB of room left.
+With 0.8.4: `files::still`, `package_files`, then `app/photos-ready` with the README line and `release-please-config.json`. Until then: room in the component.

@@ -11,6 +11,8 @@ CREATE TABLE "consent" (
     "id" bigint GENERATED ALWAYS AS IDENTITY,
     "person" text NOT NULL,
     "since" timestamptz NOT NULL,
+    "zone" text NOT NULL,
+    "last" bigint NOT NULL,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "consent_person_key" UNIQUE ("tenant", "person")
 );
@@ -53,6 +55,7 @@ CREATE TABLE "photo" (
     "glance" text NOT NULL,
     "favourite" boolean NOT NULL,
     "archived" boolean NOT NULL,
+    "single" boolean NOT NULL,
     "compared" boolean NOT NULL,
     "print" bytea NOT NULL,
     "sum" text NOT NULL,

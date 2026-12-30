@@ -67,6 +67,7 @@ pub struct Photo {
     pub glance: String,
     pub favourite: bool,
     pub archived: bool,
+    pub single: bool,
     pub compared: bool,
     pub print: Vec<u8>,
     pub sum: String,
@@ -146,6 +147,8 @@ pub struct Consent {
     #[unique]
     pub person: String,
     pub since: Timestamp,
+    pub zone: String,
+    pub last: i64,
 }
 
 #[derive(Table)]

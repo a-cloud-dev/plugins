@@ -4,13 +4,13 @@ use acloud::prelude::*;
 
 use crate::albums::{self, AlbumRow};
 use crate::asking::Asked;
-use crate::consent;
 use crate::correcting;
 use crate::days::{self, DAY};
 use crate::finding;
 use crate::narrowing::{self, Around, View};
 use crate::people::{self, Known, PersonRow};
 use crate::roaming;
+use crate::ruling;
 use crate::sight::{self, InSight};
 use crate::sources::{self, Place, Reach};
 
@@ -192,6 +192,7 @@ pub fn view(lens: Lens, one: Option<i64>, words: &str, reach: &Reach) -> Result<
                 .to_vec(),
             ..Asked::default()
         },
+        Lens::Person if !ruling::has_faces()? => return Err(Error::not_found()),
         _ => Asked::default(),
     };
     Ok(View { lens, one, asked })
@@ -291,7 +292,7 @@ fn shown(lens: Lens, only: Only, seen: &str) -> Result<Answer> {
         work,
         album: albums.iter().find(|row| Some(row.id) == album).cloned(),
         albums,
-        faces: consent::IS_OFFERED,
+        faces: ruling::has_faces()?,
         others: if person.is_some() {
             people::known()?
         } else {
