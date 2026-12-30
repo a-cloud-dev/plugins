@@ -45,6 +45,12 @@ pub struct Learning {}
 pub struct Mending {}
 
 #[data]
+pub struct Stripping {
+    pub person: String,
+    pub keyword: String,
+}
+
+#[data]
 pub struct Gone {
     pub person: String,
 }
@@ -54,7 +60,10 @@ pub mod work {
     use acloud::db::statement;
     use acloud::prelude::*;
 
-    use super::{Carrying, Delving, Gone, Learning, Leaving, Mending, Passing, Reply, Waking};
+    use super::{
+        Carrying, Delving, Gone, Learning, Leaving, Mending, Passing, Reply, Stripping, Waking,
+    };
+    use crate::deeds::Rest;
     use crate::office;
     use crate::store;
 
@@ -97,6 +106,21 @@ pub mod work {
         let letters: Vec<String> = letters.iter().map(i64::to_string).collect();
         crate::index::forget(&letters)?;
         CLEAR.enqueue(&gone)
+    }
+
+    #[job]
+    fn follow(rest: Rest) -> Result<()> {
+        crate::deeds::go_on(rest)
+    }
+
+    #[job]
+    fn expire(_: Learning) -> Result<()> {
+        crate::bin::empty(Timestamp::now())
+    }
+
+    #[job]
+    fn strip(stripping: Stripping) -> Result<()> {
+        crate::labels::go_on(&stripping)
     }
 
     #[job]

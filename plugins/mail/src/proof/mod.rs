@@ -110,6 +110,7 @@ impl Proof {
                 && (is_beneath(domain, &self.from) || is_beneath(&self.from, domain))
         };
         match self.dmarc {
+            _ if self.from.is_empty() => false,
             Outcome::Pass => true,
             Outcome::None => {
                 is_its_own(self.spf, &self.mailed) || is_its_own(self.dkim, &self.signed)

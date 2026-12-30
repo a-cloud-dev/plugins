@@ -148,9 +148,9 @@ mod handlers {
     #[post("/undo")]
     fn undo(whose: Query<Whose>, undo: Json<Undo>) -> Result<Answer> {
         let owner = whose.owner()?;
-        undo::take_back(&owner.id, &Folders::load()?, &undo)?;
+        let undone = undo::take_back(&owner.id, &Folders::load()?, &undo)?;
         wishes::follow(&owner.id, &undo)?;
-        Ok(done())
+        data(&undone)
     }
 
     #[post("/empty")]

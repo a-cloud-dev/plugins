@@ -1,9 +1,10 @@
 mod rules;
 mod waiting;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap};
 
+use acloud::peer;
 use acloud::prelude::*;
 
 use crate::addressees;
@@ -16,6 +17,7 @@ use crate::tables::{NewSender, Sender};
 pub use waiting::settle;
 
 pub const ALL: [&str; 4] = ["promotions", "social", "updates", "forums"];
+const CONTACTS: &str = "contacts";
 const PRIMARY: &str = "primary";
 const SIGN: &str = "$cat-";
 const WAITING: &str = "$unsorted";
@@ -103,6 +105,7 @@ pub struct Sorter<'a> {
     taught: HashMap<String, String>,
     written: RefCell<HashMap<String, bool>>,
     books: RefCell<BTreeSet<String>>,
+    is_silent: Cell<bool>,
 }
 
 impl<'a> Sorter<'a> {
@@ -119,6 +122,7 @@ impl<'a> Sorter<'a> {
                 .collect(),
             written: RefCell::default(),
             books: RefCell::default(),
+            is_silent: Cell::default(),
         })
     }
 
@@ -128,11 +132,19 @@ impl<'a> Sorter<'a> {
             .filter(|head| !head.draft && !self.me.is(&head.address))
             .map(|head| head.address.to_lowercase())
             .collect();
-        let senders: Vec<String> = senders.into_iter().collect();
-        self.books
-            .borrow_mut()
-            .extend(addressees::in_books(&senders)?.unwrap_or_default());
+        self.ask(&senders.into_iter().collect::<Vec<_>>())
+    }
+
+    pub fn ask(&self, senders: &[String]) -> Result<()> {
+        match addressees::in_books(senders)? {
+            Some(known) => self.books.borrow_mut().extend(known),
+            None => self.is_silent.set(peer::is_installed(CONTACTS)?),
+        }
         Ok(())
+    }
+
+    pub fn is_silent(&self) -> bool {
+        self.is_silent.get()
     }
 
     pub fn spare_known(&self, heads: &[Head]) -> Result<bool> {

@@ -38,7 +38,11 @@ pub fn run(me: &Me, folders: &Folders, input: AllInput) -> Result<AllDone> {
         )
     };
     if talks.is_empty() {
-        return Ok(AllDone { changed: 0, next });
+        return Ok(AllDone {
+            changed: 0,
+            next,
+            rest: false,
+        });
     }
     if !ACTS.contains(&input.act.as_str()) {
         return Err(Error::invalid("unknown action"));
@@ -53,5 +57,9 @@ pub fn run(me: &Me, folders: &Folders, input: AllInput) -> Result<AllDone> {
     };
     let undo = Doer::new(me, folders, &deed)?.run(&deed)?;
     wishes::follow(&me.id, &undo)?;
-    Ok(AllDone { changed, next })
+    Ok(AllDone {
+        changed,
+        next,
+        rest: !undo.rest.is_empty(),
+    })
 }

@@ -126,3 +126,13 @@ test('after "Spam" on one known person the message offers to block them', async 
     expect((await pressed(known)).all('Toast').at(-1)?.props.second).toBeUndefined()
   }
 })
+
+test('what is too much for one go says that the rest follows, and undo says what stays', async () => {
+  const page = await mail({}, () => ({ value: { moved: [], rest: '1/a', whole: false } }))
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'menu', data: { id: '5', act: 'archive' } })
+  const toast = page.all('Toast').at(-1)
+  expect(toast?.props.message).toBe('Conversation archived. The rest follows')
+  if (toast) await page.fire(toast, 'action', null)
+  expect(found(page.visits, '/undo')[0]).toMatchObject({ data: { rest: '1/a' } })
+  expect(page.all('Toast').at(-1)?.props.message).toMatch(/^Undone for the newest messages/)
+})

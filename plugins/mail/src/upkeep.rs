@@ -145,8 +145,8 @@ pub mod handlers {
     #[delete("/labels/{keyword}")]
     fn delete_label(whose: Query<Whose>, keyword: String) -> Result<Answer> {
         let owner = whose.owner()?;
-        labels::delete(&owner.id, &keyword)?;
-        Ok(done())
+        let rest = labels::delete(&owner.id, &keyword)?;
+        data(&Unlabelled { rest })
     }
 
     fn folder_name(input: &NameInput) -> Result<String> {

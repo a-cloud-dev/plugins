@@ -1,7 +1,8 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::slice;
 
 use acloud::db::statement;
+use acloud::http::Page;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 
@@ -13,7 +14,8 @@ use crate::people::Me;
 use crate::store;
 use crate::tables::Lesson;
 
-const MOST_LESSONS: i64 = 500;
+const MOST_LESSONS: u32 = 500;
+const KEPT_LESSONS: i64 = 2000;
 const TAUGHT_AT_ONCE: usize = 100;
 const SHORTEST: usize = 4;
 const LONGEST: usize = 40;
@@ -25,6 +27,7 @@ const ENOUGH: usize = 3;
 const REPORTERS: i64 = 2;
 const ASKED_AT_ONCE: i64 = 50;
 const GUESSED: &str = "$guessed";
+const PRESSED: &str = "$pressed";
 
 #[data]
 pub struct Learned {
@@ -48,6 +51,13 @@ fn held(person: &str, message: &str) -> Result<Option<Lesson>> {
 }
 
 pub fn learn(person: &str, heads: &[&Head], spam: bool) -> Result<Vec<Learned>> {
+    let mut met = HashSet::new();
+    let newest = heads
+        .iter()
+        .rev()
+        .filter(|head| met.insert((head.address.to_lowercase(), head.talk.clone())));
+    let mut heads: Vec<&Head> = newest.take(MOST_LESSONS as usize).copied().collect();
+    heads.reverse();
     if heads.is_empty() {
         return Ok(Vec::new());
     }
@@ -84,7 +94,7 @@ pub fn learn(person: &str, heads: &[&Head], spam: bool) -> Result<Vec<Learned>> 
          (SELECT id FROM lesson WHERE person = $1 ORDER BY id DESC LIMIT $2)",
     )
     .bind(person.to_owned())
-    .bind(MOST_LESSONS)
+    .bind(KEPT_LESSONS)
     .execute()?;
     let learned = heads.iter().map(|head| Learned {
         message: head.id.clone(),
@@ -137,12 +147,24 @@ fn everyday(folders: &Folders) -> Result<HashMap<String, usize>> {
     Ok(found)
 }
 
+pub fn is_guessed(head: &Head) -> bool {
+    head.labels.iter().any(|label| label == GUESSED)
+}
+
+pub fn is_pressed(head: &Head) -> bool {
+    head.labels.iter().any(|label| label == PRESSED)
+}
+
+pub fn guess(by_hand: bool) -> Vec<String> {
+    let words = [GUESSED, PRESSED].into_iter().map(str::to_owned);
+    words.take(1 + usize::from(by_hand)).collect()
+}
+
 pub fn settle<'h>(heads: impl IntoIterator<Item = &'h Head>) -> Result<()> {
-    let is_guessed = |head: &&Head| head.labels.iter().any(|label| label == GUESSED);
-    let guessed = heads.into_iter().filter(is_guessed);
+    let guessed = heads.into_iter().filter(|head| is_guessed(head));
     let guessed: Vec<String> = guessed.map(|head| head.id.clone()).collect();
     let marks = Marks {
-        remove: vec![GUESSED.to_owned()],
+        remove: guess(true),
         ..Marks::default()
     };
     mailbox::mark(&guessed, &marks)
@@ -177,6 +199,10 @@ impl Nose {
         let rows = Lesson::query()
             .filter(Lesson::PERSON.eq(person.to_owned()))
             .order_by_desc(Lesson::ID)
+            .page(Page {
+                offset: 0,
+                limit: MOST_LESSONS,
+            })
             .all()?;
         let mut nose = Self {
             senders: HashMap::new(),
@@ -225,7 +251,7 @@ impl Nose {
         let is_bad = is_reported || self.smells(&head.subject, &everyday(folders)?);
         if is_bad {
             let marks = Marks {
-                add: vec![GUESSED.to_owned()],
+                add: guess(false),
                 ..Marks::default()
             };
             mailbox::mark(slice::from_ref(&head.id), &marks)?;

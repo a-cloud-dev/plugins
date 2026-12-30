@@ -3,9 +3,8 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use acloud::prelude::*;
 
 use crate::category;
-use crate::index;
 use crate::language::refuse;
-use crate::mailbox::{self, Folders, Head, Kind, Marks, Narrow};
+use crate::mailbox::{self, Folders, Head, Kind, Marks};
 use crate::outbox::Outbox;
 use crate::people::Me;
 use crate::places::Place;
@@ -15,15 +14,20 @@ use crate::tables::{Mute, NewMute};
 use crate::twins::twins;
 use crate::undo::{self, Marked, Moved, Undo};
 use crate::weight;
-use crate::wishes;
 
+mod emptying;
+mod rest;
 mod unwanted;
 
+pub use emptying::empty;
+pub use rest::{Rest, call_off, go_on};
+
+use rest::Judged;
+
 const MOST: usize = 500;
-const A_STEP: u32 = 100;
 
 #[data]
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Deed {
     pub act: String,
     #[serde(default)]
@@ -43,6 +47,8 @@ pub struct Doer<'a> {
     place: Place,
     undo: Undo,
     by_hand: bool,
+    is_cut: bool,
+    is_rest: bool,
 }
 
 fn ids<'h>(heads: impl IntoIterator<Item = &'h Head>) -> Vec<String> {
@@ -57,10 +63,16 @@ impl<'a> Doer<'a> {
                 "Wähle 1 bis 500 Unterhaltungen.",
             ));
         }
-        let mut heads = mailbox::heads(&deed.talks)?;
-        if !deed.messages.is_empty() {
-            heads.retain(|head| deed.messages.contains(&head.id));
-        }
+        let (heads, is_cut) = match deed.messages.is_empty() {
+            true => mailbox::reach(&deed.talks)?,
+            false => (mailbox::lines(&deed.messages)?, false),
+        };
+        Self::over(me, folders, heads, deed).map(|doer| Self { is_cut, ..doer })
+    }
+
+    fn over(me: &'a Me, folders: &'a Folders, mut heads: Vec<Head>, deed: &Deed) -> Result<Self> {
+        let is_named = |head: &Head| deed.messages.is_empty() || deed.messages.contains(&head.id);
+        heads.retain(|head| deed.talks.contains(&head.talk) && is_named(head));
         heads.sort_by_key(|head| (head.at, head.id.parse::<i64>().unwrap_or(0)));
         let place = Place::read(&deed.place);
         if place == Place::Drafts {
@@ -74,6 +86,8 @@ impl<'a> Doer<'a> {
             place,
             undo: Undo::default(),
             by_hand: false,
+            is_cut: false,
+            is_rest: false,
         })
     }
 
@@ -249,6 +263,9 @@ impl<'a> Doer<'a> {
             };
             self.marking(messages, marks)?;
         }
+        if self.is_rest {
+            return Ok(());
+        }
         let addresses: BTreeSet<String> = foreign
             .iter()
             .map(|head| head.address.to_lowercase())
@@ -268,7 +285,7 @@ impl<'a> Doer<'a> {
             Kind::Trash => ids(self.outside(&[Kind::Trash])?),
             _ => ids(self.outside(&[Kind::Sent, Kind::Drafts, Kind::Trash])?),
         };
-        let chosen = match chosen.is_empty() {
+        let chosen = match chosen.is_empty() && !self.is_rest {
             true => ids(&self.heads),
             false => chosen,
         };
@@ -276,12 +293,13 @@ impl<'a> Doer<'a> {
     }
 
     fn delete(&mut self) -> Result<()> {
+        let mut room = emptying::IN_ONE_GO;
         for kind in [Kind::Trash, Kind::Spam] {
-            expel(
-                &self.me.id,
-                self.folders.of(kind)?,
-                &ids(self.within(kind)?),
-            )?;
+            let mut chosen = ids(self.within(kind)?);
+            self.is_cut |= chosen.len() > room;
+            chosen.truncate(room);
+            room -= chosen.len();
+            emptying::expel(&self.me.id, self.folders.of(kind)?, &chosen)?;
         }
         Ok(())
     }
@@ -312,6 +330,7 @@ impl<'a> Doer<'a> {
     }
 
     pub fn run(mut self, deed: &Deed) -> Result<Undo> {
+        let mut judged = Judged::default();
         let read = |read| Marks {
             read: Some(read),
             ..Marks::default()
@@ -324,7 +343,7 @@ impl<'a> Doer<'a> {
                 self.moving(&chosen, &trash)?;
             }
             "delete" => self.delete()?,
-            "spam" => self.condemn()?,
+            "spam" => judged = self.condemn()?,
             "inbox" => self.acquit()?,
             "read" => {
                 let chosen = ids(self.heads.iter().filter(|head| !head.read));
@@ -344,32 +363,7 @@ impl<'a> Doer<'a> {
             "unsnooze" => snooze::end(&self.me.id, self.folders, &deed.talks)?,
             _ => return Err(Error::invalid("unknown action")),
         }
+        self.leave_rest(deed, judged)?;
         Ok(self.undo)
     }
-}
-
-fn expel(person: &str, folder: &str, messages: &[String]) -> Result<()> {
-    let expelled = mailbox::expel(messages, folder)?;
-    let shelf = folder.parse().map_err(|_| Error::not_found())?;
-    wishes::deleted(person, &expelled.taken, shelf)?;
-    index::forget(&expelled.gone)
-}
-
-pub fn empty(person: &str, folders: &Folders, kind: Kind) -> Result<bool> {
-    let folder = folders.of(kind)?;
-    let narrow = Narrow {
-        folder: Some(folder.to_owned()),
-        ..Narrow::default()
-    };
-    for _ in 0..5 {
-        let page = mailbox::talks(&narrow, None, A_STEP)?;
-        let talks = page.talks;
-        if talks.is_empty() {
-            return Ok(true);
-        }
-        let heads = mailbox::heads(&talks)?;
-        let messages = ids(heads.iter().filter(|head| head.is_in(folder)));
-        expel(person, folder, &messages)?;
-    }
-    Ok(false)
 }

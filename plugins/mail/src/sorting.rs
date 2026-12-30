@@ -18,6 +18,8 @@ use crate::search::{self, Judge, parse};
 use crate::spam::{self, Nose};
 use crate::store::Added;
 use crate::tables::{Filter, Mute};
+use crate::undo::{Moved, Undo};
+use crate::wishes;
 
 fn mutes(person: &str) -> Result<HashSet<String>> {
     let rows = Mute::query()
@@ -70,8 +72,27 @@ fn treat(
 }
 
 fn bring_back(me: &Me, folders: &Folders, sorter: &Sorter<'_>, head: &Head) -> Result<()> {
-    spam::settle([head])?;
-    mailbox::move_to(slice::from_ref(&head.id), folders.of(Kind::Inbox)?)?;
+    let spam = folders.of(Kind::Spam)?;
+    let held = mailbox::alone(&head.id)?;
+    let Some(head) = held.filter(|head| head.is_in(spam) && spam::is_guessed(head)) else {
+        return Ok(());
+    };
+    spam::settle([&head])?;
+    let messages = vec![head.id.clone()];
+    mailbox::move_to(&messages, folders.of(Kind::Inbox)?)?;
+    if spam::is_pressed(&head) {
+        let moved = vec![Moved {
+            folder: spam.to_owned(),
+            messages,
+        }];
+        return wishes::follow(
+            &me.id,
+            &Undo {
+                moved,
+                ..Undo::default()
+            },
+        );
+    }
     let heads = mailbox::heads(slice::from_ref(&head.talk))?;
     let fresh: Vec<&Head> = heads.iter().filter(|one| one.id == head.id).collect();
     treat(me, folders, sorter, &heads, &fresh)?;

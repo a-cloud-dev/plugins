@@ -43,7 +43,8 @@ pub fn forward(passing: &Passing) -> Result<()> {
     let blob = rewritten(&blob, &written, head.size)?;
     let mark = store::parse_address(&passing.to);
     if let Some(owner) = mark.as_ref().map(store::owner).transpose()?.flatten() {
-        let arrived = store::prepare(blob)?;
+        let mut arrived = store::prepare(blob)?;
+        arrived.proof = held.proof.clone();
         return deliver(&Turn::take(&owner)?, &arrived, "");
     }
     if !may_post(person, 1)? {

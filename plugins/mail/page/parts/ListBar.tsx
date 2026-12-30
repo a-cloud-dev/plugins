@@ -1,6 +1,6 @@
 import { Button, Dialog, Menu, Row, SelectionBar, Spacer, Stack, Tabs, Text, ToggleChip, useState, useT } from '@a-cloud/ui'
 import { post } from '../generated.ts'
-import type { Teller } from '../shared/act.ts'
+import { saidOf, type Teller } from '../shared/act.ts'
 import { UndoLine } from '../shared/Frame.tsx'
 import { many } from '../shared/format.ts'
 import { isFar, mailPath, placePath } from '../shared/paths.ts'
@@ -22,21 +22,24 @@ function Everything({ view, box, teller }: Pick<Props, 'view' | 'box' | 'teller'
     let after: string | null = null
     let changed = 0
     let refused = false
+    let rest = false
     setProgress(0)
     for (let step = 0; step < STEPS; step += 1) {
-      const done: { changed: number; next: string | null } | null = await teller.ask('post', post('/everything'), { act, place: view.place, q: view.query, unread: view.unread, after })
+      const done: { changed: number; next: string | null; rest?: boolean } | null = await teller.ask('post', post('/everything'), { act, place: view.place, q: view.query, unread: view.unread, after })
       refused = done === null
       if (done === null) break
       changed += done.changed
+      rest ||= done.rest === true
       setProgress(changed)
-      after = done.changed === 0 || ['read', 'unread'].includes(act) || view.query !== '' ? done.next : null
+      after = rest || done.changed === 0 || ['read', 'unread'].includes(act) || view.query !== '' ? done.next : null
       if (done.next === null) break
     }
     setProgress(-1)
     box.choose([])
     await box.refresh()
-    if (!refused) teller.say(many(t, 'everything.done', changed))
-    else if (changed > 0) teller.add(many(t, 'everything.done', changed))
+    const words = saidOf({ words: many(t, 'everything.done', changed), note: rest ? t('rest') : '' })
+    if (!refused) teller.say(words)
+    else if (changed > 0) teller.add(words)
   }
   if (progress >= 0) return <Text tone="muted">{many(t, 'everything.done', progress)}</Text>
   const items = view.place === 'drafts' ? [{ id: 'trash', label: t('drafts.discard') }] : (['read', 'archive', 'trash'] as const).map((id) => ({ id, label: t(`act.${id}`) }))
@@ -50,10 +53,9 @@ function EmptyPlace({ view, teller, box }: Pick<Props, 'view' | 'teller' | 'box'
   const why = view.kept > 0 ? `${sure} ${many(t, 'kept', view.kept)}` : sure
   const empty = async () => {
     setAsking(false)
-    for (let step = 0; step < STEPS; step += 1) {
-      const done: { complete: boolean } | null = await teller.ask('post', post('/empty'), { place: view.place })
-      if (done === null || done.complete) break
-    }
+    let done: { complete: boolean } | null = null
+    do done = await teller.ask('post', post('/empty'), { place: view.place })
+    while (done?.complete === false)
     await box.refresh()
   }
   return (

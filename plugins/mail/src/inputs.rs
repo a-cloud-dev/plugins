@@ -39,6 +39,12 @@ pub struct AllInput {
 pub struct AllDone {
     pub changed: u32,
     pub next: Option<String>,
+    pub rest: bool,
+}
+
+#[data]
+pub struct Unlabelled {
+    pub rest: bool,
 }
 
 #[data]

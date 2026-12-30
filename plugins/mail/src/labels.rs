@@ -2,6 +2,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use acloud::prelude::*;
 
+use crate::jobs::{Stripping, work};
 use crate::language::refuse;
 use crate::mailbox;
 use crate::tables::{Label, NewLabel};
@@ -21,6 +22,8 @@ const COLOURS: [&str; 10] = [
 ];
 const MOST: usize = 190;
 const LONGEST: usize = 60;
+const STRIPPED_AT_ONCE: i64 = 500;
+const STRIPPED_IN_ONE_GO: usize = 8;
 
 #[data]
 #[derive(Clone)]
@@ -235,38 +238,40 @@ pub fn change(person: &str, keyword: &str, input: &LabelInput) -> Result<()> {
     }
 }
 
-pub fn delete(person: &str, keyword: &str) -> Result<()> {
+pub fn delete(person: &str, keyword: &str) -> Result<bool> {
     let label = held(person, keyword)?;
     if let Some(label) = label {
         Label::delete(label.id)?;
     }
-    strip(keyword)
+    strip(person, keyword)
 }
 
-fn strip(keyword: &str) -> Result<()> {
-    let narrow = mailbox::Narrow {
-        label: keyword.to_owned(),
-        ..mailbox::Narrow::default()
-    };
+pub fn go_on(stripping: &Stripping) -> Result<()> {
+    let Stripping { person, keyword } = stripping;
+    if held(person, keyword)?.is_some() {
+        return Ok(());
+    }
+    mailbox::on_behalf_of(person, || strip(person, keyword)).map(|_| ())
+}
+
+fn strip(person: &str, keyword: &str) -> Result<bool> {
     let marks = mailbox::Marks {
         remove: vec![keyword.to_owned()],
         ..mailbox::Marks::default()
     };
     let mut before = String::new();
-    loop {
-        let page = mailbox::talks(&narrow, None, 100)?;
-        let talks = page.talks;
-        let first = talks.first().cloned().unwrap_or_default();
-        if talks.is_empty() || first == before {
-            return Ok(());
+    for _ in 0..STRIPPED_IN_ONE_GO {
+        let messages = mailbox::labelled(keyword, STRIPPED_AT_ONCE)?;
+        let first = messages.first().cloned().unwrap_or_default();
+        if first == before {
+            return Ok(false);
         }
         before = first;
-        let heads = mailbox::heads(&talks)?;
-        let messages: Vec<String> = heads
-            .into_iter()
-            .filter(|head| head.labels.iter().any(|one| one == keyword))
-            .map(|head| head.id)
-            .collect();
         mailbox::mark(&messages, &marks)?;
     }
+    work::STRIP.enqueue(&Stripping {
+        person: person.to_owned(),
+        keyword: keyword.to_owned(),
+    })?;
+    Ok(true)
 }

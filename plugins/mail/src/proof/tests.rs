@@ -311,3 +311,14 @@ fn two_senders_prove_nothing_and_the_line_is_safe() {
     let line = proof.line("mail.example.org");
     assert!(line.contains("spf=pass smtp.mailfrom=unknown;\r\n\tdkim=none"));
 }
+
+#[test]
+fn a_mail_without_a_sender_is_never_certain() {
+    let proof = |from: &str| Proof {
+        from: from.to_owned(),
+        dmarc: Outcome::Pass,
+        ..Proof::default()
+    };
+    assert!(proof("example.com").is_certain());
+    assert!(!proof("").is_certain());
+}

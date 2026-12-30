@@ -5,7 +5,7 @@ import { boxed, inBoxOf, shownBox } from './paths.ts'
 import { isLost, useGoing } from './visit.ts'
 
 type Method = Parameters<ReturnType<typeof useGoing>>[0]
-export type Undo = { words: string; run: () => Promise<boolean>; seconds: number; quiet?: boolean; until?: number; also?: { words: string; run: () => Promise<boolean> } }
+export type Undo = { words: string; note?: string; run: () => Promise<boolean | string>; seconds: number; quiet?: boolean; until?: number; also?: { words: string; run: () => Promise<boolean> } }
 type Offered = Undo & { at: number; since: number }
 
 export type Teller = {
@@ -21,6 +21,8 @@ export type Teller = {
   run: (method: Method, path: string, data: object, then: string, done?: string) => Promise<boolean>
   block: (address: string, on: boolean) => Promise<boolean>
 }
+
+export const saidOf = ({ words, note = '' }: Pick<Undo, 'words' | 'note'>): string => (note === '' ? words : `${words}. ${note}`)
 
 export const within = (frame: { person: string }, teller: Teller): Teller => ({ ...teller, ask: (method, path, data, options) => teller.ask(method, inBoxOf(frame, path), data, options) })
 
@@ -70,7 +72,8 @@ function useUndo(say: (message: string) => void) {
     let done = Promise.resolve()
     setRunning(({ last }) => {
       done = last.then(async () => {
-        if (await taken.run()) return say(fill(t('undone'), { what: taken.words }))
+        const done = await taken.run()
+        if (done !== false) return say(done === true ? fill(t('undone'), { what: taken.words }) : done)
         setKept((held) => [...held, taken].slice(-KEPT))
       })
       return { last: done }

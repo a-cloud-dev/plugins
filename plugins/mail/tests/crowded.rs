@@ -4,8 +4,12 @@ use acloud::serde_json::json;
 use super::kit::Post;
 
 pub fn grow(post: &mut Post, subject: &'static str) {
+    double(post, subject, 10);
+}
+
+pub fn double(post: &mut Post, subject: &'static str, times: u32) {
     let grown = post.app.run(|| {
-        for _ in 0..10 {
+        for _ in 0..times {
             let sql = "INSERT INTO letter (person, talk, blob, size, arrived_at, subject, topic, \
                        sender, address, recipients, copies, files, preview, shape) \
                        SELECT person, talk, blob, size, arrived_at - interval '1 day', subject, \
@@ -14,13 +18,14 @@ pub fn grow(post: &mut Post, subject: &'static str) {
             statement(sql).bind(subject.to_owned()).execute()?;
         }
         let sql = "INSERT INTO slot (folder, uid, letter, seq, seen, answered, flagged, deleted, \
-                   draft, keywords, since) SELECT s.folder, 1000 + l.id, l.id, 1000 + l.id, true, \
-                   false, false, false, false, '[]'::jsonb, s.since FROM letter l \
-                   JOIN letter f ON f.talk = l.talk AND f.id < l.id JOIN slot s ON s.letter = f.id \
-                   WHERE l.subject = $1";
+                   draft, keywords, since) SELECT s.folder, 100000 + l.id, l.id, 1000 + l.id, true, \
+                   false, false, false, false, '[]'::jsonb, s.since FROM letter l, \
+                   (SELECT folder, since, letter FROM slot WHERE letter = \
+                   (SELECT min(id) FROM letter WHERE subject = $1)) s \
+                   WHERE l.subject = $1 AND l.id > s.letter";
         statement(sql).bind(subject.to_owned()).execute()
     });
-    assert!(grown.unwrap() > 1000);
+    assert_eq!(grown.unwrap() + 1, 1 << times);
 }
 
 fn crowded() -> Post {

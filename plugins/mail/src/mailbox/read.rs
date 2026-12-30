@@ -7,21 +7,64 @@ use super::{LETTERS_AT_ONCE, TALKS_AT_ONCE, names, number, numbers, person};
 use crate::drawn;
 use crate::mime;
 use crate::proof::Proof;
-use crate::store::{self, Content};
+use crate::store::{self, A_PORTION, Content, Turn};
 
 const LONGEST_TEXT: usize = 200 * 1024;
 const TEXT_AT_ONCE: usize = 1024 * 1024;
 
 pub fn heads(talks: &[String]) -> Result<Vec<Head>> {
+    reach(talks).map(|(heads, _)| heads)
+}
+
+pub fn reach(talks: &[String]) -> Result<(Vec<Head>, bool)> {
     let person = person()?;
-    let mut found = Vec::new();
+    let (mut found, mut is_cut) = (Vec::new(), false);
     for some in talks.chunks(TALKS_AT_ONCE) {
-        found.extend(store::rows(
-            &person,
-            &store::of_talks(&person, &numbers(some))?,
-        )?);
+        let ids = store::of_talks(&person, &numbers(some))?;
+        is_cut |= ids.len() >= A_PORTION;
+        found.extend(store::rows(&person, &ids)?);
     }
-    Ok(found.into_iter().map(Head::from).collect())
+    Ok((found.into_iter().map(Head::from).collect(), is_cut))
+}
+
+pub fn older(talks: &[String], than: i64) -> Result<Vec<String>> {
+    Ok(names(&store::older(&person()?, &numbers(talks), than)?))
+}
+
+pub fn inside(folder: &str, limit: i64) -> Result<Vec<String>> {
+    Ok(names(&store::inside(&person()?, number(folder)?, limit)?))
+}
+
+pub fn within(talk: &str, folder: &str) -> Result<Vec<String>> {
+    let (person, talk, folder) = (person()?, number(talk)?, number(folder)?);
+    let mut all: Vec<i64> = Vec::new();
+    loop {
+        let than = all.last().copied().unwrap_or(i64::MAX);
+        let some = store::within(&person, talk, folder, than)?;
+        let is_last = some.len() < A_PORTION;
+        all.extend(some);
+        if is_last {
+            return Ok(names(&all));
+        }
+    }
+}
+
+pub fn labelled(keyword: &str, limit: i64) -> Result<Vec<String>> {
+    Ok(names(&store::labelled(&person()?, keyword, limit)?))
+}
+
+pub fn senders(talks: &[String], but: &[&str]) -> Result<Vec<(String, String)>> {
+    let but: Vec<i64> = but.iter().filter_map(|id| id.parse().ok()).collect();
+    let found = store::senders(&person()?, &numbers(talks), &but)?;
+    let named = found.into_iter().map(|(talk, who)| (talk.to_string(), who));
+    Ok(named.collect())
+}
+
+pub fn alone(id: &str) -> Result<Option<Head>> {
+    let person = person()?;
+    Turn::take(&person)?;
+    let mut found = store::rows(&person, &[number(id)?])?;
+    Ok(found.pop().map(Head::from))
 }
 
 pub fn lines(ids: &[String]) -> Result<Vec<Head>> {

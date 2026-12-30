@@ -40,7 +40,10 @@ pub use names::{addresses, domains, give, host};
 pub use origin::judged;
 pub use people::{has_written, recent, written_to};
 pub use reach::{Mark, NOBODY, owner, parse_address};
-pub use read::{Content, Found, contents, lately_read, marked, newest, of_talks, rows};
+pub use read::{
+    A_PORTION, Content, Found, contents, inside, labelled, lately_read, marked, newest, of_talks,
+    older, rows, senders, within,
+};
 pub use rules::{Fate, fate, rules, set_rules};
 pub use shift::{expunge, link, move_letters, remove, transfer, unlink};
 pub use turn::{Turn, last, numbers};

@@ -1,7 +1,7 @@
 import { Button, NavAction, NavItem, NavSection, Page, Row, Text, Toast, useEffect, useRemember, useState, useT, type IconName } from '@a-cloud/ui'
 import { FolderDialog } from '../parts/FolderDialog.tsx'
 import { LabelDialog } from '../parts/LabelDialog.tsx'
-import { TOAST_SECONDS, type Teller } from './act.ts'
+import { saidOf, TOAST_SECONDS, type Teller } from './act.ts'
 import { boxTitle, count } from './format.ts'
 import { boxOf, boxPath, isFar, placePath, setupPath } from './paths.ts'
 import type { Search } from '../state/useSearch.ts'
@@ -94,7 +94,7 @@ export function UndoLine({ teller }: { teller: Teller }) {
   if (!undo || !isLong || over !== undo.at) return null
   return (
     <Row gap={1}>
-      <Text size="small">{undo.words}</Text>
+      <Text size="small">{saidOf(undo)}</Text>
       <Button variant="text" onPress={() => void teller.takeBack(undo)}>{t('undo')}</Button>
     </Row>
   )

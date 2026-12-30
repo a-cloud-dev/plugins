@@ -15,12 +15,15 @@ use crate::connected;
 use crate::people;
 use crate::store::{self, Wish};
 
+pub use crate::store::A_PORTION;
+
 pub use delivery::{
     Absence, Act, Look, Rule, absence, rules, set_absence, set_rules, set_signature, signature,
 };
 pub use read::{
-    Drawn, drawn, failed, heads, lately_read, letter, letters, letters_without_text, lines, marked,
-    part, source, still, unanswered, unsure, written_to,
+    Drawn, alone, drawn, failed, heads, inside, labelled, lately_read, letter, letters,
+    letters_without_text, lines, marked, older, part, reach, senders, source, still, unanswered,
+    unsure, within, written_to,
 };
 pub use types::{
     Contact, Fate, Folder, Group, Handed, Head, Identity, Kind, Letter, Part, Suggested, Taken,
