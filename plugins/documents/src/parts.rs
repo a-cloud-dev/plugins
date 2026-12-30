@@ -42,6 +42,16 @@ mod service {
     }
 
     #[step]
+    fn resume_papers() -> Result<()> {
+        queue::resume()
+    }
+
+    #[step]
+    fn has_paper_soon() -> Result<bool> {
+        queue::is_due_soon(SHORT * 5)
+    }
+
+    #[step]
     fn open_paper(paper: i64) -> Result<()> {
         queue::open(paper)
     }
@@ -159,8 +169,10 @@ mod service {
     #[worker]
     async fn reading(mut news: News) -> Result<()> {
         news.listen(source::PAPERS)?;
+        resume_papers().await?;
         let mut reader = None;
-        while news.next(LONGEST).await? {
+        let mut rest = SHORT;
+        while awake(&mut news, rest).await? {
             while let Some(task) = take_paper().await? {
                 let paper = task.paper;
                 if let Err(error) = work_on(task, &mut reader).await {
@@ -171,6 +183,11 @@ mod service {
                     return Ok(());
                 }
             }
+            rest = if has_paper_soon().await? {
+                SHORT
+            } else {
+                LONGEST / 6
+            };
         }
         Ok(())
     }

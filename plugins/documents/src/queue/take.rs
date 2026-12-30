@@ -59,6 +59,23 @@ pub fn take() -> Result<Option<Task>> {
     }))
 }
 
+pub fn resume() -> Result<()> {
+    statement(r#"UPDATE "paper" SET "due" = $1 WHERE "state" = 'reading' AND "due" > $1"#)
+        .bind(Timestamp::now())
+        .execute()
+        .map(|_| ())
+}
+
+pub fn is_due_soon(within: Duration) -> Result<bool> {
+    let found = statement(
+        r#"SELECT "id" FROM "paper"
+           WHERE "state" IN ('waiting', 'reading') AND "due" <= $1 LIMIT 1"#,
+    )
+    .bind(Timestamp::now().plus(within))
+    .one::<(i64,)>()?;
+    Ok(found.is_some())
+}
+
 fn next_work(paper: i64, (pages, tries): (i64, i64)) -> Result<Work> {
     let seen = statement(
         r#"SELECT count(*), min("number") FILTER (WHERE "state" = 'scan')

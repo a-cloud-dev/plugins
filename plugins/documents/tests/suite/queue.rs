@@ -1,6 +1,8 @@
 use acloud::serde_json::json;
 
-use super::world::{EMPTY, FAX, KEPT, LETTER, LOCKED, MIXED, folder_with, names, shelf, started};
+use super::world::{
+    EMPTY, FAX, KEPT, LETTER, LOCKED, MIXED, folder_with, give, names, shelf, started,
+};
 
 #[test]
 fn written_and_scanned_pages_are_found_by_a_word_with_its_passage() -> acloud::Result<()> {
@@ -113,5 +115,33 @@ fn no_picture_of_a_page_stays_and_no_text_is_logged() -> acloud::Result<()> {
     for word in ["name.pdf", "Süßmilch", "Übersee"] {
         assert!(!log.contains(word), "{log}");
     }
+    Ok(())
+}
+
+#[test]
+fn what_a_restart_cut_off_goes_on_at_once() -> acloud::Result<()> {
+    let mut app = started()?;
+    let folder = app.stand_ins().add_folder(None, "Letters");
+    let file = app.stand_ins().add_file(Some(&folder), "cut.pdf", LETTER);
+    give(&mut app, "1", &folder);
+    app.run(|| {
+        let version = acloud::files::get(&file)?.version;
+        let later = acloud::Timestamp::now().plus(std::time::Duration::from_secs(300));
+        acloud::db::statement(
+            r#"INSERT INTO "paper" ("file", "version", "name", "folded", "size", "changed",
+                                    "state", "turn", "due", "tries", "pages", "told")
+               VALUES ($1, $3, 'cut.pdf', 'cut.pdf', 1, $2, 'reading', 0, $2, 1, 0, 0)"#,
+        )
+        .bind(file.clone())
+        .bind(later)
+        .bind(version)
+        .execute()
+    })?;
+
+    app.run_workers()?;
+
+    let state =
+        app.run(|| acloud::db::statement(r#"SELECT "state" FROM "paper""#).one::<(String,)>())?;
+    assert_eq!(state, Some(("done".to_owned(),)));
     Ok(())
 }

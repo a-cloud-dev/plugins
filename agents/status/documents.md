@@ -2,6 +2,10 @@
 
 Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2).**
 
+## Mended: a document cut off while being read
+
+A restart in the middle of a document left it on "Is being read" for up to five minutes, and longer when the worker overslept (need 11). Now the worker takes up what was cut off as soon as it starts, and looks again after 2 seconds while something is due. A test shows it (it fails without the change), and in the real a.cloud a document cut off by a restart of the server was done within a second of the server being back.
+
 ## Ways in (2): photographing pages
 
 "Add", "Photograph pages": one page after the other with the camera of the phone, or several pictures at once, become one PDF in the inbox folder. From there it is read like any other.
