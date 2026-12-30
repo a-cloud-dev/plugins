@@ -1,4 +1,4 @@
-import { opened, things as read } from '../file/read.ts'
+import { opened, picturesOf, things as read } from '../file/read.ts'
 import type { Added, Pictures, Refusal } from '../file/pictures.ts'
 import { isPicture } from '../file/pictures.ts'
 import { elements } from '../file/write.ts'
@@ -13,8 +13,11 @@ import { made } from './style.ts'
 const MARK = 'data-board-things'
 const MOST_PASTED = 5000
 const WIDEST = 600
+const GAP = 24
+const MOST_CARRIED = 8_000_000
 
-type Told = { readonly refused: (why: Refusal | 'much') => void; readonly board: (text: string) => void }
+type Told = { readonly refused: (why: Refusal | 'much') => void }
+type Held = { readonly things: readonly Thing[]; readonly pictures: ReadonlyMap<string, string> }
 
 const escaped = (text: string): string => text.replace(/[&<>"]/g, (letter) => `&#${letter.charCodeAt(0)};`)
 
@@ -23,9 +26,9 @@ function heldIn(html: string): unknown {
   return holder ? parsed(holder.getAttribute(MARK) ?? '') : null
 }
 
-export function pasted(plain: string, html: string): readonly Thing[] | null {
+export function pasted(plain: string, html: string): Held | null {
   const held = html.includes(MARK) ? heldIn(html) : plain.startsWith('{"type":"excalidraw') ? parsed(plain) : null
-  return isRecord(held) && Array.isArray(held.elements) ? read(held.elements) : null
+  return isRecord(held) && Array.isArray(held.elements) ? { things: read(held.elements), pictures: picturesOf(held.files) } : null
 }
 
 export class Clip {
@@ -41,7 +44,7 @@ export class Clip {
     const things = this.editor.withContents(this.editor.chosen)
     if (things.length === 0 || !event.clipboardData) return
     event.preventDefault()
-    const body = JSON.stringify({ type: 'excalidraw/clipboard', elements: elements(things, this.measure) })
+    const body = JSON.stringify({ type: 'excalidraw/clipboard', elements: elements(things, this.measure), files: this.carried(things) })
     const words = reading(things).flatMap(({ text }) => (text === '' ? [] : [text])).join('\n')
     event.clipboardData.setData('text/plain', words === '' ? body : words)
     event.clipboardData.setData('text/html', `<div ${MARK}="${escaped(body)}">${escaped(words).replaceAll('\n', '<br>')}</div>`)
@@ -56,11 +59,19 @@ export class Clip {
     if (files.length > 0) return void this.files(files, this.at ?? this.editor.middle())
     const plain = clipboardData.getData('text/plain')
     const held = pasted(plain, clipboardData.getData('text/html'))
-    if (held) return this.put(held)
+    if (held) return void this.bring(held)
     if (plain.trim() !== '') this.words(plain)
   }
 
-  put(held: readonly Thing[], at: Point | null = this.at): void {
+  private carried(things: readonly Thing[]): Record<string, { dataURL: string }> {
+    const urls = things.flatMap(({ picture }) => {
+      const url = picture === null ? undefined : this.pictures.urls.get(picture)
+      return picture === null || url === undefined ? [] : [[picture, { dataURL: url }] as const]
+    })
+    return urls.reduce((sum, [, { dataURL }]) => sum + dataURL.length, 0) > MOST_CARRIED ? {} : Object.fromEntries(urls)
+  }
+
+  private put(held: readonly Thing[], at: Point | null = this.at): void {
     if (held.length > MOST_PASTED) return this.told.refused('much')
     const box = united(held.map((thing) => this.editor.stage.bounds(thing)))
     const middle = at ?? this.editor.middle()
@@ -81,7 +92,7 @@ export class Clip {
 
   async files(files: readonly File[], at: Point): Promise<void> {
     const boards = files.filter(({ name }) => /\.excalidraw$/i.test(name))
-    for (const board of boards) this.told.board(await board.text())
+    for (const board of boards) await this.board(await board.text(), at)
     const added: Added[] = []
     for (const file of files.filter((one) => !boards.includes(one))) {
       const result = isPicture(file) ? await this.pictures.add(file) : 'kind'
@@ -92,30 +103,34 @@ export class Clip {
   }
 
   show(added: readonly Added[], at: Point): void {
-    let x = at.x
-    const things = added.map(({ key, w, h }): Thing => {
-      const scale = Math.min(1, WIDEST / Math.max(w, h))
-      const thing = { ...PLAIN, id: freshId(), kind: 'picture' as const, picture: key, by: this.editor.me, x: round(x - (added.length === 1 ? (w * scale) / 2 : 0)), y: round(at.y - (h * scale) / 2), w: round(w * scale), h: round(h * scale) }
-      x += w * scale + 24
+    const sized = added.map(({ key, w, h }) => ({ key, w: w * Math.min(1, WIDEST / Math.max(w, h)), h: h * Math.min(1, WIDEST / Math.max(w, h)) }))
+    let x = at.x - sized.reduce((sum, { w }) => sum + w + GAP, -GAP) / 2
+    const things = sized.map(({ key, w, h }): Thing => {
+      const thing = { ...PLAIN, id: freshId(), kind: 'picture' as const, picture: key, by: this.editor.me, x: round(x), y: round(at.y - h / 2), w: round(w), h: round(h) }
+      x += w + GAP
       return thing
     })
     if (things.length > 0) this.editor.add(things)
   }
 
-  async board(text: string, at: Point | null = null): Promise<void> {
+  private async board(text: string, at: Point): Promise<void> {
     try {
-      const { things, pictures } = opened(text)
-      const keys = new Map<string, string>()
-      for (const [key, url] of pictures) {
-        if (!things.some(({ picture }) => picture === key)) continue
-        const result = await this.pictures.add(blobOf(url))
-        if (typeof result === 'string') this.told.refused(result)
-        else keys.set(key, result.key)
-      }
-      this.put(things.map((thing) => (thing.picture === null ? thing : { ...thing, picture: keys.get(thing.picture) ?? null })), at)
+      await this.bring(opened(text), at)
     } catch {
       this.told.refused('kind')
     }
+  }
+
+  private async bring({ things, pictures }: Held, at?: Point): Promise<void> {
+    const keys = new Map<string, string>()
+    for (const key of new Set(things.flatMap(({ picture }) => picture ?? []))) {
+      const url = pictures.get(key)
+      if (url === undefined || this.pictures.urls.has(key)) continue
+      const result = await this.pictures.add(blobOf(url))
+      if (typeof result === 'string') this.told.refused(result)
+      else keys.set(key, result.key)
+    }
+    this.put(things.map((thing) => ({ ...thing, picture: keys.get(thing.picture ?? '') ?? thing.picture })), at)
   }
 }
 

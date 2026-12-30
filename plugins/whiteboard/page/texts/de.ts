@@ -24,6 +24,7 @@ export const de: Record<keyof typeof en, string> = {
   folder: 'Wohin damit?',
   'folder.refused': 'In diesem Ordner ließ sich nichts speichern. Wähle einen anderen oder erlaube Änderungen darin.',
   editor: 'Board',
+  add: 'Welches Bild?',
   undo: 'Rückgängig',
   redo: 'Wiederholen',
   download: 'Herunterladen',

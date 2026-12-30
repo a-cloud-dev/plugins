@@ -130,12 +130,17 @@ export function things(elements: readonly unknown[]): Thing[] {
   return [...all.values()]
 }
 
+const isPictureUrl = (url: unknown): url is string => typeof url === 'string' && /^data:image\/(png|jpeg|webp|gif|svg\+xml|avif);base64,/.test(url)
+
+export function picturesOf(files: unknown): Map<string, string> {
+  const held = isRecord(files) ? Object.entries(files) : []
+  return new Map(held.flatMap(([key, file]) => (isRecord(file) && isPictureUrl(file.dataURL) ? [[key, file.dataURL] as const] : [])))
+}
+
 export function opened(text: string): Opened {
   const value = parsed(text)
   if (!isRecord(value) || !Array.isArray(value.elements)) throw new Error('not a board')
-  const files = isRecord(value.files) ? value.files : {}
-  const pictures = Object.entries(files).flatMap(([key, file]) => (isRecord(file) && typeof file.dataURL === 'string' && /^data:image\/(png|jpeg|webp|gif|svg\+xml|avif);base64,/.test(file.dataURL) ? [[key, file.dataURL] as const] : []))
   const state = isRecord(value.appState) ? value.appState : {}
   const board = isRecord(value.board) ? value.board : {}
-  return { things: things(value.elements), pictures: new Map(pictures), meta: plainOf({ ...board, paper: colourOf(state.viewBackgroundColor, '#ffffff') }) }
+  return { things: things(value.elements), pictures: picturesOf(value.files), meta: plainOf({ ...board, paper: colourOf(state.viewBackgroundColor, '#ffffff') }) }
 }

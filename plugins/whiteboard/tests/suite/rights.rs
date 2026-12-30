@@ -124,3 +124,30 @@ fn what_is_kept_goes_with_the_file_and_with_the_person() -> acloud::Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn a_picture_from_files_needs_its_own_right_and_is_only_a_picture() -> acloud::Result<()> {
+    let mut app = started()?;
+    let file = opened(&mut app, "Fair.excalidraw");
+    let hill = app.stand_ins().add_file(None, "Hill.JPG", PNG);
+    let secret = app.stand_ins().add_file(None, "Secret.jpg", PNG);
+    let notes = app.stand_ins().add_file(None, "Notes.txt", b"notes");
+    app.stand_ins().give_file("1", &hill, false);
+    app.stand_ins().give_file("1", &notes, false);
+    let with = |app: &mut TestApp, other: &str| {
+        app.visit(
+            Method::Get,
+            &format!("/edit/{file}/with/{other}"),
+            &json!({}),
+        )
+    };
+
+    let shown = props(with(&mut app, &hill));
+    let hidden = with(&mut app, &secret);
+    let refused = with(&mut app, &notes);
+
+    assert_eq!(shown["added"], json!({ "file": hill, "name": "Hill.JPG" }));
+    assert!(is_hidden(&hidden), "{hidden:?}");
+    assert!(matches!(refused, Answer::Invalid(_)), "{refused:?}");
+    Ok(())
+}

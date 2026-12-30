@@ -22,6 +22,7 @@ export const en = {
   folder: 'Where should it go?',
   'folder.refused': 'Nothing could be saved in this folder. Choose another one, or allow changes to it.',
   editor: 'Board',
+  add: 'Which picture?',
   undo: 'Undo',
   redo: 'Redo',
   download: 'Download',

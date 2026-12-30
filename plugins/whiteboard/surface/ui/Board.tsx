@@ -70,6 +70,11 @@ export function Board({ session }: { session: Session }) {
   const measure = useMemo(measurer, [])
   const link = useLinking(session)
   const doing = { comment: null, link: () => void link() }
+  const fromFiles = async (): Promise<void> => {
+    const at = editor.middle()
+    const file = await session.page.picked()
+    if (file) await clip.files([file], at)
+  }
   useBar(session)
   useEffect(() => {
     session.menu.open = (event) => {
@@ -113,7 +118,7 @@ export function Board({ session }: { session: Session }) {
   return (
     <>
       <Writing session={session} measure={measure} />
-      {writes ? <Tools session={session} onPicture={() => picker.current?.click()} /> : null}
+      {writes ? <Tools session={session} pictures={{ files: () => void fromFiles(), device: () => picker.current?.click() }} /> : null}
       <Chosen session={session} doing={doing} />
       <People session={session} />
       <Zoom session={session} />

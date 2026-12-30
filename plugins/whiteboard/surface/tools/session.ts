@@ -70,7 +70,7 @@ export async function begin(area: Area, host: HTMLElement, label: (thing: Thing)
   const peers = new Peers(room, stage, board, signals.of)
   Object.assign(parts, { room, peers })
   const desk: Desk = { editor, marks: noMarks(), preview: (things) => peers.lift(things), settle: () => peers.lift([]) }
-  const clip = new Clip(editor, pictures, measure, { refused: tell, board: (text) => void clip.board(text) })
+  const clip = new Clip(editor, pictures, measure, { refused: tell })
   const follow = (key: string | null): void => {
     if (key === peers.following) return
     peers.followed(key)

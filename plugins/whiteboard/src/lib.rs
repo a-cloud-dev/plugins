@@ -5,7 +5,7 @@ mod work;
 
 pub use model::{Opened, Picture, Place};
 pub use start::{Recent, Start};
-pub use work::{Editor, Outcome, Saved};
+pub use work::{Added, Editor, Outcome, Saved};
 
 #[acloud::pages]
 mod screens {
@@ -81,7 +81,12 @@ mod screens {
 
     #[get("/edit/{file}", read_only)]
     fn edit(file: String) -> Result<Answer> {
-        work::screen(&file)
+        work::screen(&file, None)
+    }
+
+    #[get("/edit/{file}/with/{other}", read_only)]
+    fn edit_with(file: String, other: String) -> Result<Answer> {
+        work::screen(&file, Some(&other))
     }
 
     #[post("/edit/{file}/seen")]

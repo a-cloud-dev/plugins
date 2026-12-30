@@ -13,6 +13,7 @@ const MEDIA_TYPE: &str = "application/json";
 const BLANK: &[u8] = include_bytes!("../assets/blank.json");
 const LARGEST_PICTURE: u64 = 12_000_000;
 const LONGEST_KEY: usize = 40;
+const PICTURES: [&str; 8] = ["png", "jpg", "jpeg", "webp", "gif", "svg", "avif", "bmp"];
 
 #[acloud::view]
 pub struct Editor {
@@ -23,6 +24,14 @@ pub struct Editor {
     pub person: String,
     pub me: String,
     pub pictures: Vec<String>,
+    pub added: Option<Added>,
+}
+
+#[data]
+#[derive(Clone)]
+pub struct Added {
+    pub file: String,
+    pub name: String,
 }
 
 #[data]
@@ -75,8 +84,19 @@ fn writable(file: &str) -> Result<Entry> {
     }
 }
 
-pub fn screen(file: &str) -> Result<Answer> {
+fn added(file: &str) -> Result<Added> {
+    let Entry { id, name, .. } = files::get(file)?;
+    let ending = parts(&name).1.to_lowercase();
+    if PICTURES.contains(&ending.as_str()) {
+        Ok(Added { file: id, name })
+    } else {
+        Err(Error::invalid("only pictures can be put here"))
+    }
+}
+
+pub fn screen(file: &str, other: Option<&str>) -> Result<Answer> {
     let entry = openable(file)?;
+    let added = other.map(added).transpose()?;
     let person = me()?;
     let pictures = model::pictures(&entry.id)?;
     let answer = show(&Editor {
@@ -87,8 +107,13 @@ pub fn screen(file: &str) -> Result<Answer> {
         person: person.name,
         me: person.id,
         pictures: pictures.iter().map(|held| held.key.clone()).collect(),
+        added: added.clone(),
     })?;
     let answer = answer.drive_file("content", &entry.id, Presentation::Download);
+    let answer = match &added {
+        Some(added) => answer.drive_file("added", &added.file, Presentation::Download),
+        None => answer,
+    };
     Ok(pictures.iter().fold(answer, |answer, held| {
         answer.kept_file(
             &format!("picture {}", held.key),

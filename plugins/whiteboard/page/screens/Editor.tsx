@@ -1,5 +1,5 @@
-import { Page, Surface, useCall, useEffect, useState, useSurface, useT, useVisit, type Json } from '@a-cloud/ui'
-import { get, post, type Editor as Props } from '../generated.ts'
+import { FilePicker, Page, Surface, useCall, useEffect, useState, useSurface, useT, useVisit, type Json } from '@a-cloud/ui'
+import { get, post, type Added, type Editor as Props } from '../generated.ts'
 import { Bar, type Told } from './Bar.tsx'
 
 type Asked = { [key: string]: Json }
@@ -8,6 +8,26 @@ const askedOf = (data: Json): Asked => (typeof data === 'object' && data !== nul
 const textsOf = (data: Json | undefined): string[] => (Array.isArray(data) ? data.filter((one) => typeof one === 'string') : [])
 
 const toldOf = ({ undo, redo, writes, state, saved, losing }: Asked): Told => ({ undo: undo === true, redo: redo === true, writes: writes === true, state: String(state), saved: String(saved), losing: losing === true })
+
+const PICTURES = ['image/*']
+
+function useAdding({ file, added, surface }: { file: string; added: Added | null; surface: ReturnType<typeof useSurface> }) {
+  const visit = useVisit()
+  const [asked, setAsked] = useState<string | null>(null)
+  const [wanted, setWanted] = useState<string | null>(null)
+  const answer = (given: Asked | null) => {
+    surface.send('answer', { id: asked, answer: given })
+    setAsked(null)
+    setWanted(null)
+  }
+  useEffect(() => void (wanted !== null && added?.file === wanted && answer({ key: `added ${added.file}`, name: added.name })), [wanted, added])
+  const choose = async (id: string) => {
+    setWanted(id)
+    const errors = await visit('get', get(`/edit/${file}/with/${id}`))
+    if (Object.keys(errors).length > 0) answer({ key: null })
+  }
+  return { ask: setAsked, isOpen: asked !== null && wanted === null, choose, leave: () => (answer(null), surface.focus()) }
+}
 
 function useAnswers({ file, version, surface }: { file: string; version: string; surface: ReturnType<typeof useSurface> }) {
   const call = useCall()
@@ -43,7 +63,7 @@ function useAnswers({ file, version, surface }: { file: string; version: string;
   }
 }
 
-export function Editor({ file = '', name = '', version = '', writable = false, person = '', me = '', pictures = [] }: Partial<Props>) {
+export function Editor({ file = '', name = '', version = '', writable = false, person = '', me = '', pictures = [], added = null }: Partial<Props>) {
   const t = useT()
   const call = useCall()
   const visit = useVisit()
@@ -51,6 +71,7 @@ export function Editor({ file = '', name = '', version = '', writable = false, p
   const [told, setTold] = useState<Told | null>(null)
   const [turn, setTurn] = useState(0)
   const answers = useAnswers({ file, version, surface })
+  const adding = useAdding({ file, added, surface })
   useEffect(() => void call('post', post(`/edit/${file}/seen`)), [file])
   const reopen = async () => {
     const errors = await visit('get', get(`/edit/${file}`))
@@ -61,13 +82,16 @@ export function Editor({ file = '', name = '', version = '', writable = false, p
   const hear = ({ type, data }: { type: string; data: Json }) => {
     if (type === 'state') return setTold(toldOf(askedOf(data)))
     if (type === 'again') return void reopen()
+    if (type === 'pick') return adding.ask(String(askedOf(data).id))
     answers(type, askedOf(data))
   }
-  const files = Object.fromEntries(['content', ...pictures.map((key) => `picture ${key}`)].map((key) => [key, key]))
+  const files: Record<string, string> = Object.fromEntries(['content', ...pictures.map((key) => `picture ${key}`)].map((key) => [key, key]))
+  if (added) files[`added ${added.file}`] = 'added'
   return (
     <Page title={name} fill nav="none" unsaved={told?.losing ?? false}>
       <Bar file={file} name={name} told={told} surface={surface} onBack={() => void visit('get', get('/'))} />
       <Surface key={`${file}.${turn}`} name="whiteboard" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, version, writable, person, me, pictures }} files={files} onMessage={hear} />
+      <FilePicker label={t('add')} kind="file" accept={PICTURES} open={adding.isOpen} onClose={adding.leave} onChoose={({ id }) => void adding.choose(String(id))} />
     </Page>
   )
 }

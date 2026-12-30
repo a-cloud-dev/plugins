@@ -75,7 +75,36 @@ function Choices({ tool, look, onLook }: { tool: Tool; look: Look; onLook: (look
 
 const HAS_CHOICES: readonly Tool[] = ['note', 'text', 'pen', 'marker', 'shape', 'line']
 
-export function Tools({ session, onPicture }: { session: Session; onPicture: () => void }) {
+type Pictures = { readonly files: () => void; readonly device: () => void }
+type More = { rest: readonly One[]; pictures: Pictures; onPick: (tool: Tool) => void; onClose: () => void }
+
+function Entry({ words, sign, onPress }: { words: Words; sign: Mark; onPress: () => void }) {
+  const say = useWords()
+  return (
+    <button type="button" role="menuitem" className="entry" onClick={onPress}>
+      <Sign name={sign} />
+      {say(words)}
+    </button>
+  )
+}
+
+function Rest({ rest, pictures, onPick, onClose }: More) {
+  const then = (run: () => void) => (): void => {
+    run()
+    onClose()
+  }
+  return (
+    <>
+      {rest.map(({ tool, words, sign }) => (
+        <Entry key={tool} words={words} sign={sign} onPress={then(() => onPick(tool))} />
+      ))}
+      <Entry words={['Picture from Files', 'Bild aus Dateien']} sign="picture" onPress={then(pictures.files)} />
+      <Entry words={['Picture from this device', 'Bild von diesem Gerät']} sign="upload" onPress={then(pictures.device)} />
+    </>
+  )
+}
+
+export function Tools({ session, pictures }: { session: Session; pictures: Pictures }) {
   const say = useWords()
   const isNarrow = useNarrow()
   const { editor } = session
@@ -85,16 +114,18 @@ export function Tools({ session, onPicture }: { session: Session; onPicture: () 
   const hasChosen = useStore(editor.store, (state) => state.chosen.size > 0)
   const [isOpen, setOpen] = useState(false)
   const more = useRef<HTMLButtonElement>(null)
-  const isDrawing = tool === 'pen' || tool === 'marker' || tool === 'eraser'
-  const pick = (one: Tool): void => editor.use(one, one === 'pen' || one === 'marker' || one === 'eraser' || (one === tool && !isKept))
-  const button = ({ tool: one, words, sign, keys }: One) => <SignButton key={one} words={words} sign={sign} keys={keys} pressed={tool === one} onPress={() => pick(one)} className={tool === one && isKept && !isDrawing ? 'kept' : ''} />
+  const isStroke = (one: Tool): boolean => one === 'pen' || one === 'marker' || one === 'eraser'
+  const pick = (one: Tool): void => editor.use(one, isStroke(one) || (one === tool && !isKept))
   const shown = isNarrow ? TOOLS.filter((one) => ON_PHONE.includes(one.tool)) : TOOLS
   const rest = TOOLS.filter((one) => !shown.includes(one))
+  const words: Words = isNarrow ? ['More tools', 'Weitere Werkzeuge'] : ['Picture', 'Bild']
   return (
     <div className="tools" hidden={isNarrow && hasChosen}>
       <div className="tray" role="toolbar" aria-label={say(['Tools', 'Werkzeuge'])} aria-orientation={isNarrow ? 'horizontal' : 'vertical'}>
-        {shown.map(button)}
-        {isNarrow ? <SignButton ref={more} words={['More tools', 'Weitere Werkzeuge']} sign="plus" expanded={isOpen} pressed={rest.some((one) => one.tool === tool)} onPress={() => setOpen(!isOpen)} /> : <SignButton words={['Picture', 'Bild']} sign="picture" onPress={onPicture} />}
+        {shown.map(({ tool: one, words: name, sign, keys }) => (
+          <SignButton key={one} words={name} sign={sign} keys={keys} pressed={tool === one} onPress={() => pick(one)} className={tool === one && isKept && !isStroke(one) ? 'kept' : ''} />
+        ))}
+        <SignButton ref={more} words={words} sign={isNarrow ? 'plus' : 'picture'} expanded={isOpen} pressed={rest.some((one) => one.tool === tool)} onPress={() => setOpen(!isOpen)} />
       </div>
       {HAS_CHOICES.includes(tool) && !hasChosen ? (
         <div className="tray choices" key={tool}>
@@ -102,17 +133,8 @@ export function Tools({ session, onPicture }: { session: Session; onPicture: () 
         </div>
       ) : null}
       {isOpen ? (
-        <Popup anchor={more} label={say(['More tools', 'Weitere Werkzeuge'])} onClose={() => setOpen(false)}>
-          {rest.map(({ tool: one, words, sign }) => (
-            <button key={one} type="button" role="menuitem" className="entry" onClick={() => (pick(one), setOpen(false))}>
-              <Sign name={sign} />
-              {say(words)}
-            </button>
-          ))}
-          <button type="button" role="menuitem" className="entry" onClick={() => (onPicture(), setOpen(false))}>
-            <Sign name="picture" />
-            {say(['Picture', 'Bild'])}
-          </button>
+        <Popup anchor={more} label={say(words)} onClose={() => setOpen(false)}>
+          <Rest rest={rest} pictures={pictures} onPick={pick} onClose={() => setOpen(false)} />
         </Popup>
       ) : null}
     </div>
