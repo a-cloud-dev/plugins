@@ -4,7 +4,7 @@ use acloud::prelude::*;
 use acloud::sharing::Grantee;
 use acloud::{ErrorKind, Subject};
 
-use crate::store;
+use crate::{orphaned, store};
 
 const CALENDAR: &str = "calendar";
 
@@ -22,7 +22,9 @@ pub fn calendars(gone: &Farewell) -> Result<()> {
             .filter(|one| one.kind != CALENDAR);
         match (&given_to, held) {
             (GivenTo::Person(to), held) => {
-                if held.map_or(Ok(true), |held| handed(gone, held, to))? {
+                if held.is_none() && !orphaned::manages(&calendar, to)? {
+                    orphaned::settle(calendar.id)?;
+                } else if held.map_or(Ok(true), |held| handed(gone, held, to))? {
                     for thing in others {
                         handed(gone, thing, to)?;
                     }
@@ -38,11 +40,12 @@ pub fn calendars(gone: &Farewell) -> Result<()> {
                 }
                 keep(Some(held), calendar.id)?;
             }
+            (_, None) => orphaned::settle(calendar.id)?,
             (_, held) => {
+                store::drop_calendar(calendar.id)?;
                 for thing in held.into_iter().chain(others) {
                     gone.unregister(thing)?;
                 }
-                store::drop_calendar(calendar.id)?;
             }
         }
     }

@@ -2,9 +2,7 @@ use acloud::db;
 use acloud::prelude::*;
 use acloud::sharing::Grantee;
 
-use super::searching::close_for_search;
 use super::tables::{NewOrphan, Orphan};
-use super::{Calendar, drop_calendar};
 
 fn word(grantee: &Grantee) -> String {
     match grantee {
@@ -51,25 +49,30 @@ fn forgotten(calendar: Id, grantee: &str) -> Result<bool> {
     Ok(removed > 0 && !is_orphan(calendar)?)
 }
 
-pub fn left(calendar: &Calendar, grantee: &Grantee) -> Result<()> {
-    if !forgotten(calendar.id, &word(grantee))? {
-        return Ok(());
-    }
-    close_for_search(calendar.id)
-        .and_then(|()| calendar.resource().unregister())
-        .unwrap_or_else(|why| acloud::log::warn!("{} is not let go: {why}", calendar.id));
-    drop_calendar(calendar.id)
+pub fn left(calendar: Id, grantee: &Grantee) -> Result<bool> {
+    forgotten(calendar, &word(grantee))
 }
 
-pub fn gone_from_all(grantee: &Grantee) -> Result<()> {
+pub fn without(grantee: &Grantee) -> Result<Vec<Id>> {
     let grantee = word(grantee);
     let found = Orphan::query()
         .filter(Orphan::GRANTEE.eq(grantee.clone()))
         .all()?;
+    let mut alone = Vec::new();
     for one in found {
         if forgotten(one.calendar, &grantee)? {
-            drop_calendar(one.calendar)?;
+            alone.push(one.calendar);
         }
     }
-    Ok(())
+    Ok(alone)
+}
+
+pub fn taken(calendar: Id) -> Result<()> {
+    db::statement(r#"DELETE FROM "orphan" WHERE "calendar" = $1"#)
+        .bind(calendar)
+        .execute()?;
+    db::statement(r#"DELETE FROM "searched" WHERE "calendar" = $1"#)
+        .bind(calendar)
+        .execute()
+        .map(drop)
 }

@@ -186,3 +186,14 @@ fn a_part_of_the_index_is_bounded_by_the_size_of_its_events() {
     assert!(first.entries.len() < 4, "{}", first.entries.len());
     assert_eq!(w.entries().len(), 4);
 }
+
+#[test]
+fn a_search_that_was_half_opened_is_opened_to_the_end() {
+    let mut w = World::new();
+    w.put("rowing.ics", &event("rowing", "20260401T090000Z", ""));
+    w.sql(r#"DELETE FROM "searched""#);
+
+    w.page("/");
+
+    assert_eq!(w.entries().len(), 1);
+}

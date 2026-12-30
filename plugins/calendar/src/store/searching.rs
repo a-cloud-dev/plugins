@@ -1,11 +1,11 @@
 use acloud::ErrorKind;
 use acloud::db;
 use acloud::prelude::*;
-use acloud::sharing::Grantee;
+use acloud::sharing::{Grantee, Resource};
 
 use super::events::texts;
 use super::roles::Role;
-use super::tables::{CalendarDetails, CalendarOwn, Event, NewSearched, Searched};
+use super::tables::{CalendarDetails, CalendarOwn, Event, Searched};
 use super::{Access, Calendar, Head};
 
 const AT_ONCE: u32 = 100;
@@ -70,24 +70,37 @@ pub fn unmirror_own(calendar: Id, myself: &Grantee) -> Result<()> {
     }
 }
 
+fn claim(thing: &Resource) -> Result<()> {
+    thing.register().or_else(|why| match why.kind() {
+        ErrorKind::Conflict => Ok(()),
+        _ => Err(why),
+    })
+}
+
+fn hand_on(thing: &Resource, owner: &str) -> Result<()> {
+    thing.transfer(owner).or_else(|why| match why.kind() {
+        ErrorKind::Denied => Ok(()),
+        _ => Err(why),
+    })
+}
+
 pub fn open_for_search(calendar: &Calendar) -> Result<bool> {
     if of(calendar.id)?.is_some() {
         return Ok(false);
     }
     let details = CalendarDetails::item(calendar.id);
     let own = CalendarOwn::item(calendar.id);
-    details.register()?;
-    own.register()?;
-    Searched::insert(NewSearched {
-        calendar: calendar.id,
-        seq: 0,
-        event: 0,
-        gone: 0,
-        gone_name: String::new(),
-    })?;
+    claim(&details)?;
+    claim(&own)?;
+    db::statement(
+        r#"INSERT INTO "searched" ("calendar", "seq", "event", "gone", "gone_name")
+           VALUES ($1, 0, 0, 0, '') ON CONFLICT DO NOTHING"#,
+    )
+    .bind(calendar.id)
+    .execute()?;
     if me()?.id != calendar.owner {
-        details.transfer(&calendar.owner)?;
-        own.transfer(&calendar.owner)?;
+        hand_on(&details, &calendar.owner)?;
+        hand_on(&own, &calendar.owner)?;
         return Ok(true);
     }
     for share in calendar.resource().shares()? {

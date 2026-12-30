@@ -105,7 +105,7 @@ pub fn revoke(access: &Access, share: i64) -> Outcome<()> {
     if found.grantee == Grantee::Everyone {
         listed::close_to_all(&access.calendar)?;
     }
-    orphans::left(&access.calendar, &found.grantee)?;
+    settled_later(access.calendar.id, &found.grantee)?;
     Ok(())
 }
 
@@ -120,7 +120,14 @@ pub fn leave(access: &Access) -> Outcome<()> {
     let myself = Grantee::User(me()?.id);
     withdraw(access, &myself, through_others)?;
     searching::unmirror_own(access.calendar.id, &myself)?;
-    Ok(orphans::left(&access.calendar, &myself)?)
+    Ok(settled_later(access.calendar.id, &myself)?)
+}
+
+fn settled_later(calendar: Id, grantee: &Grantee) -> acloud::Result<()> {
+    match orphans::left(calendar, grantee)? {
+        true => crate::orphaned::queue(calendar),
+        false => Ok(()),
+    }
 }
 
 fn withdraw(access: &Access, myself: &Grantee, through_others: Fault) -> Outcome<()> {

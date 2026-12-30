@@ -18,6 +18,7 @@ mod guests;
 mod ical;
 mod importing;
 mod invitations;
+mod orphaned;
 mod people;
 mod plain;
 mod proof;

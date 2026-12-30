@@ -13,14 +13,14 @@ mod heard {
 
     #[on(platform::GROUP_REMOVED)]
     fn group_removed(group: String) -> Result<()> {
-        crate::store::gone_from_all(&Grantee::Group(group))
+        crate::orphaned::gone(&Grantee::Group(group))
     }
 
     #[on(platform::PERSON_REMOVED)]
     fn person_removed(gone: Farewell) -> Result<()> {
         crate::departed::calendars(&gone)?;
         let person = gone.person().to_owned();
-        crate::store::gone_from_all(&Grantee::User(person.clone()))?;
+        crate::orphaned::gone(&Grantee::User(person.clone()))?;
         crate::transfer::forget(&person)?;
         crate::proof::forget(&person)?;
         crate::guests::forget(&person)?;

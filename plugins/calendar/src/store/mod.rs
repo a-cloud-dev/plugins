@@ -48,7 +48,7 @@ pub use found::{read_again, worded};
 pub use letters::{Received, drop_letter, leave_letter, letter, letter_text, letters};
 pub use listed::{list, offers};
 pub use many::take_in;
-pub use orphans::{gone_from_all, is_orphan, orphan};
+pub use orphans::{is_orphan, orphan, taken, without};
 pub use reach::{Held, first, free_name, held, unused};
 pub use roles::{Role, Sight};
 pub use searching::{Page, Stored, cursor, keep_cursor, page, searched_after};

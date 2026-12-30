@@ -112,6 +112,7 @@ fn the_calendar_of_a_gone_person_goes_with_its_last_share() {
         &json!({}),
     );
 
+    while w.app.run_jobs().unwrap() > 0 {}
     assert_eq!(rows(&mut w), 0);
 }
 
@@ -124,6 +125,7 @@ fn the_calendar_of_a_gone_person_goes_with_the_last_of_those_who_had_it() {
 
     w.gone(BEN.0, GivenTo::Nobody);
 
+    while w.app.run_jobs().unwrap() > 0 {}
     assert_eq!(rows(&mut w), 0);
 }
 
@@ -179,4 +181,38 @@ fn a_share_somebody_left_no_longer_shows_titles_in_their_search() {
     w.entries();
 
     assert!(!finds(&mut w, BEN, "Harbour review"));
+}
+
+fn handed_by_the_administrators(w: &mut World, calendar: &str, to: (&str, &str)) {
+    let all = ["busy", "view", "edit", "share"];
+    let calendar = calendar.to_owned();
+    w.app
+        .run(|| {
+            acloud::sharing::Resource::new("calendar", "calendar", calendar)
+                .share(&acloud::sharing::Grantee::User(to.0.to_owned()), &all)
+        })
+        .unwrap();
+}
+
+#[test]
+fn a_kept_calendar_somebody_was_given_since_is_never_deleted() {
+    let mut w = World::new();
+    let shared = w.own();
+    planned(&mut w, "Harbour review", "public");
+    planned(&mut w, "Doctor", "private");
+    w.share_with(BEN.0, &shared, "manage");
+    w.gone(ANNA.0, GivenTo::Nobody);
+    w.act(BEN);
+    handed_by_the_administrators(&mut w, &shared, MIA);
+
+    w.call(
+        Method::Post,
+        &format!("/calendars/{shared}/leave"),
+        &json!({}),
+    );
+    while w.app.run_jobs().unwrap() > 0 {}
+
+    assert_eq!(titles(&mut w, MIA), ["Doctor", "Harbour review"]);
+    w.page("/");
+    assert!(finds(&mut w, MIA, "Doctor"));
 }
