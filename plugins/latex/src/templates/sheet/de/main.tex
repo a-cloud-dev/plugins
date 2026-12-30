@@ -1,0 +1,25 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[ngerman]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{enumitem}
+
+\newcounter{exercise}
+\newcommand{\exercise}[1]{\stepcounter{exercise}\subsection*{Aufgabe \theexercise\hfill #1 Punkte}}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Übungsblatt 1}\\[1ex]
+  Name der Veranstaltung
+\end{center}
+\noindent Abgabe bis: Datum
+
+\exercise{4}
+Zeige, dass die Summe der ersten $n$ natürlichen Zahlen $\frac{n(n+1)}{2}$ ist.
+
+\exercise{3}
+Bestimme die Ableitung von $f(x) = x^2 \sin x$.
+
+\end{document}

@@ -1,0 +1,119 @@
+use acloud::pages::Answer;
+use acloud::serde_json::json;
+
+use crate::kit::{Desk, zipped};
+
+const MAIN: &[u8] = b"\\documentclass{article}\n\\begin{document}\nHi\n\\end{document}\n";
+
+fn bring(desk: &mut Desk, name: &str, bytes: &[u8]) -> Answer {
+    desk.app.stand_ins().attach(name, "application/zip", bytes);
+    desk.post("/projects/zip", json!({}))
+}
+
+#[test]
+fn a_zip_becomes_a_project_with_its_folders_and_pictures() {
+    let mut desk = Desk::start();
+    let picture = vec![7; 900_000];
+    let bytes = zipped(&[
+        ("main.tex", MAIN),
+        ("figures/quay.png", &picture),
+        ("chapters/one.tex", "Grüße".as_bytes()),
+        ("main.aux", b"left behind"),
+    ]);
+    let project = Desk::made(&bring(&mut desk, "Harbour report.zip", &bytes));
+    let shown = desk.props(&format!("/projects/{project}"));
+    assert_eq!(shown["title"], "Harbour report");
+    assert_eq!(shown["main"], "main.tex");
+    assert_eq!(
+        desk.paths(project),
+        [
+            "chapters",
+            "chapters/one.tex",
+            "figures",
+            "figures/quay.png",
+            "main.tex"
+        ]
+    );
+    let blob = shown["entries"][3]["blob"]
+        .as_str()
+        .expect("a blob")
+        .to_owned();
+    let held = desk.app.stand_ins();
+    let (content, is_kept) = held.blob(&blob).expect("the picture is held");
+    assert_eq!(content, picture);
+    assert!(is_kept);
+}
+
+#[test]
+fn a_folder_around_everything_is_left_out() {
+    let mut desk = Desk::start();
+    let bytes = zipped(&[("paper/main.tex", MAIN), ("paper/a/b.tex", b"b")]);
+    let project = Desk::made(&bring(&mut desk, "paper.zip", &bytes));
+    assert_eq!(desk.paths(project), ["a", "a/b.tex", "main.tex"]);
+}
+
+#[test]
+fn old_letters_become_readable() {
+    let mut desk = Desk::start();
+    let bytes = zipped(&[("main.tex", MAIN), ("old.tex", b"M\xfcnchen\r\nHafen")]);
+    let project = Desk::made(&bring(&mut desk, "old.zip", &bytes));
+    let old = desk.entry(project, "old.tex");
+    assert_eq!(
+        desk.state(project)["files"][old.to_string()],
+        "München\nHafen"
+    );
+}
+
+#[test]
+fn a_path_out_of_the_project_is_left_out_and_counted() {
+    let mut desk = Desk::start();
+    let bytes = zipped(&[("main.tex", MAIN), ("../../secret.tex", b"x")]);
+    let answer = bring(&mut desk, "odd.zip", &bytes);
+    let project = Desk::made(&answer);
+    assert_eq!(
+        answer,
+        Answer::Redirect(format!("/projects/{project}?left=1"))
+    );
+    assert_eq!(desk.paths(project), ["main.tex"]);
+}
+
+#[test]
+fn what_is_no_zip_is_refused_in_plain_words() {
+    let mut desk = Desk::start();
+    let answer = bring(&mut desk, "main.zip", b"not a zip at all");
+    assert!(
+        format!("{answer:?}").contains("zip file that can be read"),
+        "{answer:?}"
+    );
+}
+
+#[test]
+fn umlauts_in_the_names_of_old_zip_files_are_read() {
+    let mut desk = Desk::start();
+    let mut bytes = zipped(&[("main.tex", MAIN), ("Gr#ba.tex", b"x")]);
+    for at in 0..bytes.len() - 5 {
+        if bytes[at..].starts_with(b"Gr#ba") {
+            bytes[at + 2..at + 4].copy_from_slice(b"\x81\xe1");
+        }
+    }
+    let project = Desk::made(&bring(&mut desk, "old.zip", &bytes));
+    assert_eq!(desk.paths(project), ["Grüßa.tex", "main.tex"]);
+}
+
+#[test]
+fn a_name_from_the_root_and_a_second_one_that_differs_in_case_are_counted() {
+    let mut desk = Desk::start();
+    let bytes = zipped(&[
+        ("main.tex", MAIN),
+        ("/etc/a.tex", b"x"),
+        ("b.tex", b"one"),
+        ("B.tex", b"two"),
+    ]);
+    let answer = bring(&mut desk, "odd.zip", &bytes);
+    let project = Desk::made(&answer);
+    assert_eq!(
+        answer,
+        Answer::Redirect(format!("/projects/{project}?left=2"))
+    );
+    assert_eq!(desk.paths(project), ["b.tex", "main.tex"]);
+}
