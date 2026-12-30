@@ -33,13 +33,13 @@ pub fn is_administrator() -> Result<bool> {
 }
 
 pub fn open(id: Id) -> Result<Reach> {
+    let me = me()?;
     let actions = Chart::item(id).my_actions()?;
     let may = |action: &str| actions.iter().any(|one| one == action);
     if !may("view") {
         return Err(Error::not_found());
     }
     let chart = Chart::get(id)?;
-    let me = me()?;
     let own = own_seat(chart.id, &me.id)?;
     let part = match own {
         _ if may("edit") => Part::All,

@@ -87,6 +87,7 @@ pub fn differences(before: &Look, after: &Look, others: &Looks) -> Vec<Differenc
         ("lead", name(before.lead), name(after.lead)),
         ("second", name(before.second), name(after.second)),
         ("deputy", name(before.deputy), name(after.deputy)),
+        ("roles", before.roles.join(", "), after.roles.join(", ")),
         ("place", place(before), place(after)),
         (
             "address",

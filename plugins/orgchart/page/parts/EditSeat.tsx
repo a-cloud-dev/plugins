@@ -99,6 +99,7 @@ export function EditSeat(props: Props) {
         ) : null}
         <TextField label={t('title')} value={draft.title} maxLength={120} hint={draft.holders.length === 0 ? t('title.hint') : undefined} onChange={(title) => set({ title })} />
         <TextField label={t('department')} value={draft.department} maxLength={120} onChange={(department) => set({ department })} />
+        <TextField label={t('roles')} value={draft.roles} maxLength={600} hint={t('roles.hint')} onChange={(roles) => set({ roles })} />
         {draft.holders.length === 0 ? <TextField label={t('place')} value={draft.place} maxLength={120} onChange={(place) => set({ place })} /> : null}
         <SeatField label={t('lead')} chart={chart} value={draft.lead} onChange={(lead) => set({ lead })} without={(one) => below(one) || !mayLead(frame, one)} />
         <SeatField label={t('second')} chart={chart} value={draft.second} hint={t('second.hint')} onChange={(second) => set({ second })} without={(one) => one.id === seat?.id || one.id === draft.lead} />

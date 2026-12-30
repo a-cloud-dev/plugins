@@ -30,6 +30,7 @@ pub struct Seat {
     pub title: String,
     pub department: String,
     pub place: String,
+    pub roles: Json<Vec<String>>,
     pub gone: bool,
 }
 

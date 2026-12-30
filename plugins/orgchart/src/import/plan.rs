@@ -90,6 +90,12 @@ fn place(
     };
     put(&mut look.title, &row.title, LINE);
     put(&mut look.department, &row.department, LINE);
+    if !row.roles.is_empty() {
+        match text::roles(row.roles.split([',', ';', '\n'])) {
+            Ok(roles) => look.roles = roles,
+            Err(_) => plan.problem(row, "roles", &row.roles),
+        }
+    }
     if row.name.is_empty() {
         put(&mut look.place, &row.place, LINE);
     } else {

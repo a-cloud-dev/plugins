@@ -4,6 +4,8 @@ use acloud::prelude::*;
 pub const NAME: usize = 100;
 pub const LINE: usize = 120;
 pub const PHONE: usize = 50;
+pub const ROLE: usize = 60;
+pub const MOST_ROLES: usize = 10;
 
 fn is_clean(text: &str) -> bool {
     let mut before = b' ';
@@ -45,6 +47,23 @@ pub fn line(text: &str, most: usize) -> Result<String> {
         ));
     }
     Ok(text)
+}
+
+pub fn roles(wanted: impl Iterator<Item = impl AsRef<str>>) -> Result<Vec<String>> {
+    let mut found: Vec<String> = Vec::new();
+    for one in wanted {
+        let role = line(one.as_ref(), ROLE)?;
+        if !role.is_empty() && !found.iter().any(|held| key(held) == key(&role)) {
+            found.push(role);
+        }
+    }
+    if found.len() > MOST_ROLES {
+        return Err(refuse(
+            "One position holds at most 10 roles",
+            "Eine Position hat höchstens 10 Rollen",
+        ));
+    }
+    Ok(found)
 }
 
 pub fn key(text: &str) -> String {

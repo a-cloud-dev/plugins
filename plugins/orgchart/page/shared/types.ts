@@ -4,7 +4,7 @@ export type { Ahead, Board, Card, Changes, Difference, Exchange, Frame, ImportLi
 
 export type Candidate = { id: string; name: string; seat: number | null }
 export type Done = { step: string; seat: number; planned: number | null }
-export type Patch = { title?: string; department?: string; place?: string; lead?: number; second?: number; deputy?: number; holders?: Sitting[] }
+export type Patch = { title?: string; department?: string; place?: string; lead?: number; second?: number; deputy?: number; roles?: string[]; holders?: Sitting[] }
 
 export type Place = 'chart' | 'departments' | 'people' | 'changes' | 'exchange' | 'settings'
 

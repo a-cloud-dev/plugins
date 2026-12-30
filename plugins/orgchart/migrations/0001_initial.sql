@@ -90,6 +90,7 @@ CREATE TABLE "seat" (
     "title" text NOT NULL,
     "department" text NOT NULL,
     "place" text NOT NULL,
+    "roles" jsonb NOT NULL,
     "gone" boolean NOT NULL,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "seat_chart_fkey" FOREIGN KEY ("tenant", "chart") REFERENCES "chart" ("tenant", "id") ON DELETE CASCADE

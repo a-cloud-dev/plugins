@@ -13,7 +13,7 @@ import { drawLines, type Look } from './tree/lines.ts'
 import { listen } from './tree/pointer.ts'
 import { toolsIn } from './tree/tools.ts'
 
-const NOTHING: Columns = { ids: [], leads: [], seconds: [], names: [], titles: [], departments: [], places: [], words: [], mine: [] }
+const NOTHING: Columns = { ids: [], leads: [], seconds: [], names: [], titles: [], departments: [], places: [], roles: [], words: [], mine: [] }
 
 const add = <Name extends keyof HTMLElementTagNameMap>(name: Name, className: string, to: HTMLElement) => {
   const element = document.createElement(name)

@@ -115,6 +115,7 @@ export function SeatCard({ card, chart, frame, deeds, onOpen, onAsk, onOwn }: Pr
         <Properties label={t('position')}>
           {card.title === '' ? null : <Property label={t('title')}>{card.title}</Property>}
           {card.department === '' ? null : <Property label={t('department')}>{card.department}</Property>}
+          {card.roles.length === 0 ? null : <Property label={t('roles')}>{card.roles.join(', ')}</Property>}
           {isVacant && card.place !== '' ? <Property label={t('place')}>{card.place}</Property> : null}
         </Properties>
         {card.waiting.map((one) => (

@@ -6,12 +6,12 @@ use acloud::prelude::*;
 use crate::profile;
 
 const AT_ONCE: i64 = 1000;
-const SEATS: &str = r#"SELECT "id", "title", "department", "place", "lead", "second", "deputy"
+const SEATS: &str = r#"SELECT "id", "title", "department", "place", "lead", "second", "deputy", "roles"
     FROM "seat" WHERE "chart" = $1 AND "gone" = false AND "id" > $2 ORDER BY "id" LIMIT $3"#;
 const HOLDERS: &str = r#"SELECT "id", "seat", "person", "name", "address", "phone", "place", "since"
     FROM "holder" WHERE "chart" = $1 AND "id" > $2 ORDER BY "id" LIMIT $3"#;
 const SOME_SEATS: &str = r#"SELECT "id", "title", "department", "place", "lead", "second", "deputy",
-    "gone" FROM "seat" WHERE "chart" = $1
+    "roles", "gone" FROM "seat" WHERE "chart" = $1
     AND "id" IN (SELECT jsonb_array_elements_text($2)::bigint)"#;
 const SOME_HOLDERS: &str = r#"SELECT "id", "seat", "person", "name", "address", "phone", "place",
     "since" FROM "holder" WHERE "chart" = $1
@@ -25,6 +25,7 @@ type SeatRow = (
     Option<Id>,
     Option<Id>,
     Option<Id>,
+    Json<Vec<String>>,
 );
 type SomeSeat = (
     Id,
@@ -34,6 +35,7 @@ type SomeSeat = (
     Option<Id>,
     Option<Id>,
     Option<Id>,
+    Json<Vec<String>>,
     bool,
 );
 type HolderRow = (
@@ -67,6 +69,8 @@ pub struct Look {
     pub lead: Option<i64>,
     pub second: Option<i64>,
     pub deputy: Option<i64>,
+    #[serde(default)]
+    pub roles: Vec<String>,
     pub gone: bool,
     pub holders: Vec<Sitting>,
 }
@@ -152,19 +156,22 @@ fn every<Row: acloud::db::FromRow>(
 pub fn all(chart: Id) -> Result<Looks> {
     let seats = every::<SeatRow>(SEATS, chart, |row| row.0)?.into_iter();
     let mut looks: Looks = seats
-        .map(|(id, title, department, place, lead, second, deputy)| {
-            let look = Look {
-                title,
-                department,
-                place,
-                lead: plain(lead),
-                second: plain(second),
-                deputy: plain(deputy),
-                gone: false,
-                holders: Vec::new(),
-            };
-            (id.get(), look)
-        })
+        .map(
+            |(id, title, department, place, lead, second, deputy, roles)| {
+                let look = Look {
+                    title,
+                    department,
+                    place,
+                    lead: plain(lead),
+                    second: plain(second),
+                    deputy: plain(deputy),
+                    roles: roles.0,
+                    gone: false,
+                    holders: Vec::new(),
+                };
+                (id.get(), look)
+            },
+        )
         .collect();
     seated(&mut looks, every::<HolderRow>(HOLDERS, chart, |row| row.0)?);
     with_profiles(&mut looks)?;
@@ -179,7 +186,7 @@ pub fn some(chart: Id, ids: &[i64]) -> Result<Looks> {
             .bind(chart)
             .bind(Json(part.to_vec()))
             .rows()?;
-        for (id, title, department, place, lead, second, deputy, gone) in rows {
+        for (id, title, department, place, lead, second, deputy, roles, gone) in rows {
             let look = Look {
                 title,
                 department,
@@ -187,6 +194,7 @@ pub fn some(chart: Id, ids: &[i64]) -> Result<Looks> {
                 lead: plain(lead),
                 second: plain(second),
                 deputy: plain(deputy),
+                roles: roles.0,
                 gone,
                 holders: Vec::new(),
             };

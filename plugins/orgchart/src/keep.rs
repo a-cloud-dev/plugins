@@ -9,18 +9,18 @@ use crate::write::{Deed, Wanted};
 
 const AT_ONCE: usize = 500;
 const FRESH: &str = r#"INSERT INTO "seat"
-    ("chart", "title", "department", "place", "gone")
-    SELECT $1, '', '', '', false FROM jsonb_array_elements($2) RETURNING "id""#;
+    ("chart", "title", "department", "place", "roles", "gone")
+    SELECT $1, '', '', '', jsonb_build_array(), false FROM jsonb_array_elements($2) RETURNING "id""#;
 const LEAVE: &str = r#"DELETE FROM "holder" WHERE "chart" = $1 AND "seat" IN
     (SELECT ("one"->>'seat')::bigint FROM jsonb_array_elements(($2::text)::jsonb) AS "one")"#;
 const SEATS: &str = r#"UPDATE "seat" SET "title" = n."title", "department" = n."department",
     "place" = n."place", "lead" = n."lead", "second" = n."second", "deputy" = n."deputy",
-    "gone" = n."gone"
+    "roles" = n."roles", "gone" = n."gone"
     FROM (SELECT ("one"->>'seat')::bigint AS "id", "one"->'after'->>'title' AS "title",
       "one"->'after'->>'department' AS "department", "one"->'after'->>'place' AS "place",
       ("one"->'after'->>'lead')::bigint AS "lead",
       ("one"->'after'->>'second')::bigint AS "second",
-      ("one"->'after'->>'deputy')::bigint AS "deputy",
+      ("one"->'after'->>'deputy')::bigint AS "deputy", "one"->'after'->'roles' AS "roles",
       ("one"->'after'->>'gone')::boolean AS "gone"
       FROM jsonb_array_elements(($2::text)::jsonb) AS "one") AS n
     WHERE "seat"."id" = n."id" AND "seat"."chart" = $1"#;

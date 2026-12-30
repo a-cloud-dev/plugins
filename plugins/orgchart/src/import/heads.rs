@@ -6,6 +6,10 @@ use crate::text;
 
 const WORDS: &[(Field, &[&str])] = &[
     (
+        Field::Roles,
+        &["roles", "duties", "rollen", "funktionen", "aufgaben"],
+    ),
+    (
         Field::Name,
         &[
             "name",
@@ -195,6 +199,7 @@ pub enum Field {
     Deputy,
     Since,
     Number,
+    Roles,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -211,6 +216,7 @@ pub struct Row {
     pub deputy: String,
     pub since: String,
     pub number: String,
+    pub roles: String,
 }
 
 fn field(head: &str) -> Option<Field> {
@@ -265,6 +271,7 @@ fn of_cells(heads: &[Option<Field>], cells: Vec<String>, line: i32) -> Row {
             Field::Deputy => &mut found.deputy,
             Field::Since => &mut found.since,
             Field::Number => &mut found.number,
+            Field::Roles => &mut found.roles,
         };
         if place.is_empty() {
             *place = cell;

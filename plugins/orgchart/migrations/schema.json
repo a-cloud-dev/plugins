@@ -496,6 +496,14 @@
           "references": null
         },
         {
+          "name": "roles",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
           "name": "gone",
           "type": "bool",
           "nullable": false,

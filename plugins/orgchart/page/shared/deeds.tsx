@@ -1,4 +1,4 @@
-import { Hotkey, Toast, useAct, useFormat, useState, useT, type Act } from '@a-cloud/ui'
+import { Hotkey, Toast, useAct, useFormat, useState, useT, useVisit, type Act } from '@a-cloud/ui'
 import type { Done, Patch } from './types.ts'
 
 type Offer = { label: string; run: () => Promise<void> }
@@ -20,10 +20,11 @@ const NOTHING: Told = { message: '', step: '', seat: 0, offer: undefined, isRefu
 
 export function useDeeds(chart: number, here: string): Deeds {
   const act = useAct()
+  const visit = useVisit()
   const t = useT()
   const { fill, when } = useFormat()
   const [told, tell] = useState<Told>(NOTHING)
-  const renew = () => act.run('get', here, undefined, { only: ['frame', 'columns', 'card', 'steps', 'ahead'], background: true })
+  const renew = () => visit('get', here, undefined, { only: ['frame', 'columns', 'card', 'steps', 'ahead'], background: true })
   const send = async (method: 'post' | 'put' | 'delete', path: string, data: object | undefined, message: string, day = '', offer?: Offer) => {
     tell(NOTHING)
     act.say('')

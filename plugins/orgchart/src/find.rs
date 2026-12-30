@@ -30,7 +30,8 @@ pub fn path(chart: Id, seat: i64) -> String {
 fn entry(chart: &Chart, seat: i64, look: &Look) -> Entry {
     let is_hidden = chart.hidden.iter().any(|field| field == "place");
     let place = if is_hidden { "" } else { columns::place(look) };
-    let words = [look.title.as_str(), look.department.as_str(), place];
+    let roles = look.roles.join(", ");
+    let words = [&look.title, &look.department, place, &roles];
     let words: Vec<&str> = words.into_iter().filter(|word| !word.is_empty()).collect();
     Entry {
         id: key(seat),

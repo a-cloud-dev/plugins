@@ -16,6 +16,7 @@ export function columnsOf(lines: Line[]): Columns {
     titles: lines.map((line) => at(line[1])),
     departments: lines.map((line) => at(line[2])),
     places: lines.map(() => 0),
+    roles: lines.map(() => 0),
     words,
     mine: [],
   }

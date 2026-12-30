@@ -17,6 +17,7 @@ pub struct Columns {
     pub titles: Vec<i32>,
     pub departments: Vec<i32>,
     pub places: Vec<i32>,
+    pub roles: Vec<i32>,
     pub words: Vec<String>,
     pub mine: Vec<i32>,
 }
@@ -70,6 +71,7 @@ pub fn of(reach: &Reach, looks: &Looks) -> Columns {
         found.names.push(names.join("\n"));
         found.titles.push(words.at(&look.title));
         found.departments.push(words.at(&look.department));
+        found.roles.push(words.at(&look.roles.join("\n")));
         let shown = if reach.may_see("place", *id) {
             place(look)
         } else {

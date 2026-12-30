@@ -141,3 +141,32 @@ fn a_refusal_speaks_german() {
         "Niemand kann sich selbst leiten, auch nicht über andere"
     );
 }
+
+#[test]
+fn a_position_has_a_small_list_of_roles() {
+    let mut kit = Kit::start();
+    let seat = kit.person("Mara Lindqvist", "Director", None);
+    kit.changed(
+        seat,
+        json!({"roles": [" First  aid ", "May order", "first aid", ""]}),
+    );
+    assert_eq!(kit.card(seat)["roles"], json!(["First aid", "May order"]));
+    let step = kit.changed(seat, json!({"title": "Chair"}));
+    assert_eq!(kit.card(seat)["roles"], json!(["First aid", "May order"]));
+    assert_eq!(kit.undo(&step), Answer::Done);
+    let path = kit.at("/changes");
+    let steps = kit.props(&path)["steps"]["steps"].clone();
+    assert_eq!(
+        steps[2]["lines"][0]["differences"],
+        json!([{"field": "roles", "before": "", "after": "First aid, May order"}])
+    );
+    let many: Vec<String> = (0..11).map(|at| format!("Role {at}")).collect();
+    assert!(reason(kit.change(seat, json!({"roles": many}))).contains("10 roles"));
+    let long = "a".repeat(61);
+    assert!(reason(kit.change(seat, json!({"roles": [long]}))).contains("too long"));
+    kit.import(
+        "roles.csv",
+        b"name;roles\nMara Lindqvist;Fire safety, First aid\n",
+    );
+    assert_eq!(kit.card(seat)["roles"], json!(["Fire safety", "First aid"]));
+}

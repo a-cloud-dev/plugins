@@ -21,6 +21,8 @@ pub struct Patch {
     pub lead: Option<i64>,
     pub second: Option<i64>,
     pub deputy: Option<i64>,
+    #[serde(default)]
+    pub roles: Option<Vec<String>>,
     pub holders: Option<Vec<Sitting>>,
 }
 
@@ -94,6 +96,9 @@ impl Patch {
             if let Some(wanted) = wanted {
                 *field = chosen(wanted);
             }
+        }
+        if let Some(roles) = &self.roles {
+            next.roles = text::roles(roles.iter())?;
         }
         if let Some(holders) = &self.holders {
             if holders.len() > MOST_TOGETHER {

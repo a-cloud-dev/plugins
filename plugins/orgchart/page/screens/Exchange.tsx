@@ -4,7 +4,7 @@ import { DeedsTold, useDeeds } from '../shared/deeds.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import type { Exchange as ExchangeData, ImportLine, Preview, Problem } from '../shared/types.ts'
 
-const COLUMNS = ['name', 'address', 'title', 'department', 'place', 'phone', 'lead', 'second', 'deputy', 'since']
+const COLUMNS = ['name', 'address', 'title', 'department', 'place', 'phone', 'lead', 'second', 'deputy', 'since', 'roles']
 
 function Choose({ chart }: { chart: number }) {
   const t = useT()

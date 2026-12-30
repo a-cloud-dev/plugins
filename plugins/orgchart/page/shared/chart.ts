@@ -6,6 +6,7 @@ export type Columns = {
   titles: number[]
   departments: number[]
   places: number[]
+  roles: number[]
   words: string[]
   mine: number[]
 }
@@ -18,6 +19,7 @@ export type Seat = {
   title: string
   department: string
   place: string
+  roles: string[]
   lead: Seat | null
   second: Seat | null
   team: Seat[]
@@ -62,7 +64,7 @@ export function chartOf(columns: Columns): Chart {
     const name = columns.names[at] ?? ''
     const people = name === '' ? [] : name.split('\n')
     const title = word(columns.titles, at)
-    return { id, at, people, label: people.join(', ') || title, title, department: word(columns.departments, at), place: word(columns.places, at), lead: null, second: null, team: [], below: 0, depth: 0, isMine: false }
+    return { id, at, people, label: people.join(', ') || title, title, department: word(columns.departments, at), place: word(columns.places, at), roles: word(columns.roles, at).split('\n').filter(Boolean), lead: null, second: null, team: [], below: 0, depth: 0, isMine: false }
   })
   const tops = linked(columns, seats)
   const order = preorder(tops)
@@ -92,7 +94,7 @@ const plain = (text: string) => text.toLocaleLowerCase().normalize('NFD').replac
 
 const scoreOf = (seat: Seat, words: string[]): number => {
   const names = plain(seat.people.join(' '))
-  const all = [names, plain(seat.title), plain(seat.department)]
+  const all = [names, plain(seat.title), plain(seat.department), plain(seat.roles.join(' '))]
   if (!words.every((word) => all.some((text) => text.includes(word)))) return 0
   const begins = (text: string) => words.every((word) => ` ${text}`.includes(` ${word}`))
   if (names !== '' && begins(names)) return 4
