@@ -90,3 +90,14 @@ fn a_sender_two_colleagues_reported_goes_to_spam_for_the_others_too() {
     post.learn();
     assert_eq!(post.subjects("/?in=spam"), ["Prize"]);
 }
+
+#[test]
+fn one_click_on_a_conversation_teaches_its_words_once() {
+    let mut post = Post::start();
+    let first = post.arrive("a@example.net", "Harbour festival programme", "Look");
+    post.arrive("a@example.net", "Re: Harbour festival programme", "Look");
+    post.deed("spam", &[&first], "inbox", "");
+    post.arrive("b@example.com", "Harbour festival programme", "Hello");
+    post.learn();
+    assert_eq!(post.subjects("/"), ["Harbour festival programme"]);
+}

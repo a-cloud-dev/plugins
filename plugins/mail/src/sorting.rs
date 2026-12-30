@@ -77,7 +77,7 @@ fn sniff<'h>(
     let inbox = folders.of(Kind::Inbox)?;
     let (mut bad, mut kept) = (Vec::new(), Vec::new());
     for head in fresh {
-        match head.is_in(inbox) && nose.finds(head, sorter)? {
+        match head.is_in(inbox) && nose.finds(head, sorter, folders)? {
             true => bad.push(head),
             false => kept.push(head),
         }

@@ -87,6 +87,8 @@ mod sorting;
 #[cfg(test)]
 mod spam;
 #[cfg(test)]
+mod spam_effect;
+#[cfg(test)]
 mod taking_back;
 #[cfg(test)]
 mod tidying;
