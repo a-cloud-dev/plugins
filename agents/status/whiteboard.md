@@ -2,7 +2,7 @@
 
 ## Ready for a first release
 
-**`app/whiteboard` at commit `COMMIT`**, on the newest `main`; later commits there change only this file. The extra branch `app/whiteboard-ready` was not made: the order for this app allows pushing to `app/whiteboard` only. Proposal: the lead cuts it from that commit.
+**`app/whiteboard` at commit `83039103`**, on the newest `main`; later commits there change only this file. The extra branch `app/whiteboard-ready` was not made: the order for this app allows pushing to `app/whiteboard` only. Proposal: the lead cuts it from that commit.
 
 - **Needs** a.cloud 0.8.2 or newer (`min_acloud` in the package). It was tried with 0.8.3 only. The package is 0.95 MB, 0.34 MB of it the pictures for the store.
 - **In it:** drawing, working together, comments, templates, voting, timer, sorting, search on the board, presenting, links, saving as picture, SVG and PDF, printing, keys and outline.
