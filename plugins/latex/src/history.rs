@@ -5,9 +5,10 @@ use acloud::prelude::*;
 use sha2::{Digest, Sha256};
 
 use crate::access::Held;
-use crate::entries::{self, Holds};
+use crate::entries::{self, Holds, Item};
+use crate::long::{self, Part, Place};
 use crate::people::Names;
-use crate::tables::{Entry, Kept, NewVersion, Project, Version};
+use crate::tables::{Kept, NewVersion, Project, Version};
 use crate::{anchors, people, remarks, room};
 
 type Row = (Id, i32, String, String, Json<Vec<String>>, Timestamp);
@@ -58,27 +59,41 @@ pub fn digest(body: &str) -> String {
     digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-fn content(project: Id, body: &str) -> Result<Id> {
+pub fn content(project: Id, body: &str) -> Result<Id> {
     let digest = digest(body);
-    statement(
-        "INSERT INTO content (project, digest, body) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+    if let Some(id) = content_of(project, &digest)? {
+        return Ok(id);
+    }
+    let mut first = body.to_owned();
+    let rest = long::split(&mut first);
+    let made: Option<(Id,)> = statement(
+        "INSERT INTO content (project, digest, body) VALUES ($1, $2, $3)
+         ON CONFLICT DO NOTHING RETURNING id",
     )
     .bind(project)
     .bind(digest.clone())
-    .bind(body.to_owned())
-    .execute()?;
+    .bind(first)
+    .one()?;
+    if let Some((id,)) = made {
+        long::append(Place::Content, id, &rest)?;
+        return Ok(id);
+    }
+    content_of(project, &digest)?.ok_or_else(Error::not_found)
+}
+
+fn content_of(project: Id, digest: &str) -> Result<Option<Id>> {
     let found: Option<(Id,)> =
         statement("SELECT id FROM content WHERE project = $1 AND digest = $2")
             .bind(project)
-            .bind(digest)
+            .bind(digest.to_owned())
             .one()?;
-    found.map(|(id,)| id).ok_or_else(Error::not_found)
+    Ok(found.map(|(id,)| id))
 }
 
 fn kept(project: Id) -> Result<Vec<Kept>> {
-    let keep = |entry: Entry| {
+    let keep = |entry: Item| {
         let content = match entry.kind.as_str() {
-            "text" => Some(content(project, &entry.body)?),
+            "text" => Some(content(project, &entry.body()?)?),
             _ => None,
         };
         Ok(Kept {
@@ -222,22 +237,34 @@ pub fn get(project: Id, id: Id) -> Result<Version> {
         .ok_or_else(Error::not_found)
 }
 
-pub fn text(project: Id, version: Id, path: &str) -> Result<String> {
+pub fn text(project: Id, version: Id, path: &str, number: i32) -> Result<Part> {
     let version = get(project, version)?;
     let found = version.kept.0.iter().find(|kept| kept.path == path);
     let Some(content) = found.and_then(|kept| kept.content) else {
-        return Ok(String::new());
+        return Ok(Part {
+            text: String::new(),
+            is_last: true,
+        });
     };
-    body(project, content)
+    part(project, content, number)
 }
 
 fn body(project: Id, content: Id) -> Result<String> {
-    let found: Option<(String,)> =
-        statement("SELECT body FROM content WHERE project = $1 AND id = $2")
-            .bind(project)
-            .bind(content)
-            .one()?;
-    found.map(|(body,)| body).ok_or_else(Error::not_found)
+    owned(project, content)?;
+    long::read(Place::Content, content)
+}
+
+fn owned(project: Id, content: Id) -> Result<()> {
+    let found: Option<(Id,)> = statement("SELECT id FROM content WHERE project = $1 AND id = $2")
+        .bind(project)
+        .bind(content)
+        .one()?;
+    found.map(drop).ok_or_else(Error::not_found)
+}
+
+pub fn part(project: Id, content: Id, number: i32) -> Result<Part> {
+    owned(project, content)?;
+    long::part(Place::Content, content, number)
 }
 
 pub fn label(project: &Project, version: Option<Id>, label: &str) -> Result<()> {
@@ -299,7 +326,7 @@ fn anew(project: &Project, kept: &Kept, holds: Holds) -> Result<()> {
     .one()?;
     match last {
         Some((Some(last),)) if entry.kind == "text" => {
-            anchors::follow(entry.id, &body(project.id, last)?, &entry.body)
+            anchors::follow(entry.id, &body(project.id, last)?, &entry.body()?)
         }
         _ => Ok(()),
     }
@@ -315,16 +342,11 @@ fn put_back(project: &Project, kept: &Kept) -> Result<()> {
         _ => String::new(),
     };
     if entry.kind == "text" && kept.kind == "text" {
-        anchors::follow(entry.id, &entry.body, &body)?;
+        anchors::follow(entry.id, &entry.body()?, &body)?;
     }
-    let back = Entry {
-        kind: kept.kind.clone(),
-        body,
-        blob: kept.blob.clone(),
-        media_type: kept.media_type.clone(),
-        size: kept.size,
-        changed_at: Timestamp::now(),
-        ..entry
-    };
-    back.update().map(drop)
+    entries::becomes(&entry, kept)?;
+    if kept.kind == "text" {
+        long::write(entry.id, &body)?;
+    }
+    Ok(())
 }

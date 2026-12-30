@@ -73,6 +73,7 @@ fn ways(entry: i64, spare: i64, version: &Value) -> Vec<Way> {
             EDIT,
         ),
         way(Method::Post, "/files", json!({}), EDIT),
+        way(Method::Post, &format!("{at}/bring"), json!({}), EDIT),
         way(Method::Put, &at, json!({"path": "main.tex"}), EDIT),
         way(
             Method::Delete,

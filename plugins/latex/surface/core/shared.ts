@@ -1,5 +1,8 @@
 import { ChangeSet, Text } from '@codemirror/state'
 import { isRecord } from './fields.ts'
+import { bytesOf, cut, MOST_SENT, opened } from './pieces.ts'
+
+const LEAST_SENT = 2_000
 
 type Held = { base: Text; sent: ChangeSet | null; kept: ChangeSet | null }
 
@@ -29,13 +32,21 @@ const weight = (changes: ChangeSet): number => {
 export class Shared {
   private readonly files = new Map<string, Held>()
   private readonly begun = new Map<string, string>()
+  private readonly starting = new Map<string, string>()
+  private readonly partly = new Set<string>()
   private readonly mine = new Set<string>()
   private readonly decisions = new Map<string, boolean>()
+  private readonly bringing = new Map<string, string>()
+  private readonly isBringing = new Set<string>()
   private batch: string | null = null
   version = 0
 
   get ids(): string[] {
     return [...this.files.keys()]
+  }
+
+  get leftOver(): string[] {
+    return [...this.partly].filter((file) => !this.isBringing.has(file))
   }
 
   get isWaiting(): boolean {
@@ -70,12 +81,16 @@ export class Shared {
   }
 
   begin(file: string, words: string): void {
-    if (!this.files.has(file)) this.begun.set(file, words)
+    if (this.files.has(file)) return
+    this.begun.set(file, words)
+    this.bringing.set(file, words)
   }
 
   drop(file: string): void {
     this.files.delete(file)
     this.begun.delete(file)
+    this.partly.delete(file)
+    this.isBringing.delete(file)
   }
 
   edit(file: string, changes: ChangeSet): void {
@@ -89,16 +104,34 @@ export class Shared {
   }
 
   take(batch: string): string[] {
-    const operations = this.waiting()
+    const operations: string[] = []
+    let left = MOST_SENT
     this.batch = batch
     this.mine.add(batch)
-    this.begun.clear()
-    for (const held of this.files.values()) [held.sent, held.kept] = [held.kept, null]
+    for (const [f, t] of this.begun) {
+      const [first, rest] = opened(t)
+      const begin = JSON.stringify({ f, t: first, ...(rest ? { p: true } : {}) })
+      if (operations.length > 0 && bytesOf(begin) > left) return operations
+      operations.push(begin)
+      left -= bytesOf(begin)
+      this.starting.set(f, t)
+      this.begun.delete(f)
+    }
+    for (const [f, held] of this.files) {
+      if (left < LEAST_SENT) break
+      if (!held.kept) continue
+      ;[held.sent, held.kept] = cut(held.kept, left)
+      const isEnd = held.kept === null && this.partly.has(f) && this.isBringing.has(f)
+      operations.push(JSON.stringify({ f, c: held.sent.toJSON(), ...(isEnd ? { p: false } : {}) }))
+      left -= bytesOf(operations.at(-1) ?? '')
+    }
     return operations
   }
 
   refused(): void {
     this.batch = null
+    for (const [file, words] of this.starting) this.begin(file, words)
+    this.starting.clear()
     for (const held of this.files.values()) {
       if (held.sent) held.kept = held.kept ? held.sent.compose(held.kept) : held.sent
       held.sent = null
@@ -108,6 +141,7 @@ export class Shared {
   stored(batch: string, version: number): void {
     if (batch !== this.batch) return
     this.batch = null
+    this.starting.clear()
     this.version = Math.max(this.version, version)
     for (const held of this.files.values()) this.confirm(held)
   }
@@ -121,7 +155,8 @@ export class Shared {
     const read: unknown = JSON.parse(data)
     if (!isRecord(read) || typeof read.f !== 'string') return null
     if (isRecord(read.d)) this.decide(read.d)
-    if (typeof read.t === 'string') return this.beginning(read.f, read.t)
+    if (read.p === false) (this.partly.delete(read.f), this.isBringing.delete(read.f))
+    if (typeof read.t === 'string') return this.beginning(read.f, read.t, read.p === true, this.mine.has(batch))
     const held = this.files.get(read.f)
     if (!held) return null
     if (this.mine.has(batch)) {
@@ -139,9 +174,14 @@ export class Shared {
     return JSON.stringify({ f: file, c: changes.toJSON(), d: { [id]: isIn } })
   }
 
-  private beginning(file: string, words: string): Arrived | null {
+  private beginning(file: string, words: string, isPart: boolean, isOwn: boolean): Arrived | null {
     if (this.files.has(file)) return null
-    this.files.set(file, { base: textOf(words), sent: null, kept: null })
+    const base = textOf(words)
+    const rest = isPart && isOwn ? opened(this.bringing.get(file) ?? '')[1] : ''
+    this.bringing.delete(file)
+    if (isPart) this.partly.add(file)
+    if (rest) this.isBringing.add(file)
+    this.files.set(file, { base, sent: null, kept: rest ? ChangeSet.of({ from: base.length, insert: textOf(rest) }, base.length) : null })
     return { file, changes: null }
   }
 
@@ -160,6 +200,8 @@ export class Shared {
     this.version = version
     this.batch = null
     this.decisions.clear()
+    this.partly.clear()
+    if (isRecord(state) && Array.isArray(state.partly)) for (const file of state.partly) this.partly.add(String(file))
     if (isRecord(state) && isRecord(state.decided)) this.decide(state.decided)
     const arrived: Arrived[] = []
     for (const [file, words] of Object.entries(files)) {
@@ -184,6 +226,6 @@ export class Shared {
 
   snapshot(): string {
     const files = Object.fromEntries([...this.files].map(([file, { base }]) => [file, base.toString()]))
-    return JSON.stringify({ files, decided: Object.fromEntries(this.decisions) })
+    return JSON.stringify({ files, decided: Object.fromEntries(this.decisions), ...(this.partly.size > 0 ? { partly: [...this.partly] } : {}) })
   }
 }

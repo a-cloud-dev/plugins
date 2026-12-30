@@ -3,6 +3,7 @@ import { get, post, put, remove, type Desk as Props } from '../generated.ts'
 import { Bar, UNTOLD, type Told } from './Bar.tsx'
 import { useDrive } from './Drive.tsx'
 import { useBring } from './bring.ts'
+import { whole } from './whole.ts'
 import { hasWritten, hereIn, isTooLong, newsIn, NOWHERE, toldIn, wishIn, type Wish } from './heard.ts'
 import { Settings } from './Settings.tsx'
 import { Sharing } from './Sharing.tsx'
@@ -60,8 +61,8 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
     if (wrong !== undefined) say(wrong)
   }
   const read = async (entry: string) => {
-    const { data } = await call('get', get(`/projects/${id}/entries/${entry}`))
-    if (typeof data === 'string') surface.send('text', { id: entry, body: data })
+    const { errors, text } = await whole(call, () => `/projects/${id}/entries/${entry}`)
+    if (Object.keys(errors).length === 0) surface.send('text', { id: entry, body: text })
   }
   const talk = useTalk(id, say, surface)
   const drive = useDrive({ id, kept: kept ?? null, surface, tell: say })

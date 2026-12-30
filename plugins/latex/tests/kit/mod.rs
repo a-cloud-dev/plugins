@@ -91,6 +91,24 @@ impl Desk {
         }
     }
 
+    #[track_caller]
+    pub fn content(&mut self, project: i64, id: &Value) -> String {
+        self.whole(&format!("/projects/{project}/contents/{id}/{{part}}"))
+    }
+
+    #[track_caller]
+    pub fn whole(&mut self, path: &str) -> String {
+        let mut text = String::new();
+        for number in 0.. {
+            let part = self.data(&path.replace("{part}", &number.to_string()));
+            text.push_str(part["text"].as_str().expect("a text"));
+            if part["is_last"] == true {
+                break;
+            }
+        }
+        text
+    }
+
     pub fn count(&mut self, text: &'static str) -> i64 {
         let found = self.app.run(|| statement(text).one::<(i64,)>());
         found.expect("it is counted").expect("a row").0

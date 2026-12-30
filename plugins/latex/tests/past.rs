@@ -37,7 +37,9 @@ fn a_pause_makes_a_version_that_says_who_wrote() {
     assert_eq!(past["versions"][0]["people"], json!(["Ada Berg"]));
     let id = past["versions"][0]["id"].clone();
     assert_eq!(
-        desk.data(&format!("{path}/versions/{id}/text?path=main.tex")),
+        desk.whole(&format!(
+            "{path}/versions/{id}/text?path=main.tex&part={{part}}"
+        )),
         "First and more"
     );
 }
@@ -139,7 +141,9 @@ fn words_that_came_too_late_become_a_version_of_their_own() {
     assert_eq!(made["reason"], "left");
     let id = &made["id"];
     assert_eq!(
-        desk.data(&format!("{path}/versions/{id}/text?path=main.tex")),
+        desk.whole(&format!(
+            "{path}/versions/{id}/text?path=main.tex&part={{part}}"
+        )),
         "Second and late"
     );
     assert_eq!(
@@ -226,6 +230,8 @@ fn old_versions_get_fewer_and_named_ones_stay() {
     );
     assert_eq!(desk.count("SELECT count(*) FROM content"), 3);
     let last = &past[0]["id"];
-    let text = desk.data(&format!("{path}/versions/{last}/text?path=main.tex"));
+    let text = desk.whole(&format!(
+        "{path}/versions/{last}/text?path=main.tex&part={{part}}"
+    ));
     assert_eq!(text, "Text 5");
 }

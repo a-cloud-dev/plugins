@@ -2,16 +2,15 @@ import type { LiveMember, LiveRoom, SurfaceArea } from '@a-cloud/ui/surface'
 import type { ChangeSet, Text } from '@codemirror/state'
 import { Deciding, type Decided, type Decision } from './deciding.ts'
 import { paced } from './pace.ts'
+import { settlesIn } from './settling.ts'
 import { Shared, type Arrived } from './shared.ts'
 
 const PAUSE_MS = 400
+const PIECE_MS = 520
 const PLACE_MS = 600
 const HOLD_MS = 150
-const STILL_MS = 3000
+const STILL_MS = 5000
 const AGAIN_MS = 3000
-const SETTLE_MS = 1500
-const SETTLE_MS_PER_CHAR = 1 / 800
-const LATEST_MS = 10_000
 const MOST_LAST = 50_000
 
 type Place = { file: string; from: number; to: number } | null
@@ -96,6 +95,10 @@ export class Room {
 
   text(file: string): Text | undefined {
     return this.shared.text(file)
+  }
+
+  get leftOver(): readonly string[] {
+    return this.shared.leftOver
   }
 
   has(file: string): boolean {
@@ -213,14 +216,14 @@ export class Room {
   }
 
   private after(): void {
-    this.since ??= Date.now()
-    const rest = Math.max(0, this.since + LATEST_MS - Date.now())
-    if (rest === 0) void this.settle()
-    if (this.shared.hasMore || this.deciding.isWaiting) return this.soon()
-    if (rest === 0) return
-    if (this.settling) clearTimeout(this.settling)
+    const now = Date.now()
+    this.since ??= now
     const size = this.shared.ids.reduce((sum, id) => sum + (this.shared.text(id)?.length ?? 0), 0)
-    this.settling = setTimeout(() => void this.settle(), Math.min(rest, SETTLE_MS + size * SETTLE_MS_PER_CHAR))
+    const wait = settlesIn(now - this.since, size)
+    if (wait === 0) void this.settle()
+    if (this.shared.hasMore || this.deciding.isWaiting) return this.soon(this.shared.hasMore ? PIECE_MS : PAUSE_MS)
+    if (this.settling) clearTimeout(this.settling)
+    if (wait > 0) this.settling = setTimeout(() => void this.settle(), wait)
   }
 
   private async settle(): Promise<void> {
@@ -253,8 +256,13 @@ export class Room {
   }
 
   async still(): Promise<void> {
-    const end = Date.now() + STILL_MS
-    while ((this.shared.isWaiting || this.shared.hasMore) && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 50))
+    let { version } = this.shared
+    let end = Date.now() + STILL_MS
+    while ((this.shared.isWaiting || this.shared.hasMore) && Date.now() < end) {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      if (this.shared.version > version) end = Date.now() + STILL_MS
+      version = this.shared.version
+    }
     if (this.settling) clearTimeout(this.settling)
     await this.settle()
   }

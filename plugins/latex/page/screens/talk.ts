@@ -1,6 +1,7 @@
 import { useCall, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { get, post, put, remove } from '../generated.ts'
 import { noteIn, pastIn } from './heard.ts'
+import { whole } from './whole.ts'
 
 const BUSY = 'busy'
 
@@ -34,11 +35,18 @@ export function useTalk(id: string, tell: (wrong: string) => void, surface: Surf
     }
     if (act === 'list') await read(at, before > 0 ? { before: String(before) } : {})
     if (act === 'changes') await read(`${at}/${version}/changes`, { own: String(own) })
-    if (act === 'text') await read(`${at}/${version}/text`, { path })
+    if (act === 'text') {
+      const found = await whole(call, () => `${at}/${version}/text`, { path })
+      answer(key, found.errors, found.text)
+    }
     if (act === 'label') answer(key, await visit('post', post(at), { label, ...(version ? { version: Number(version) } : {}) }, { only: [] }))
     if (act === 'restore') answer(key, await visit('post', post(`/projects/${id}/restore`), { version: Number(version), anyway, ...(path ? { path } : {}) }))
     if (act === 'keep') {
       const found = await call('post', post(`/projects/${id}/keep`), { anyway })
+      answer(key, found.errors)
+    }
+    if (act === 'bring') {
+      const found = await call('post', post(`/projects/${id}/entries/${version}/bring`))
       answer(key, found.errors)
     }
     if (act === 'left') {

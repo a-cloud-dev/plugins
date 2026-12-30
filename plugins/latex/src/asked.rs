@@ -105,6 +105,14 @@ pub struct RestoreInput {
 }
 
 #[data]
+pub struct PartQuery {
+    #[serde(default)]
+    pub part: i32,
+}
+
+#[data]
 pub struct TextQuery {
     pub path: String,
+    #[serde(default)]
+    pub part: i32,
 }

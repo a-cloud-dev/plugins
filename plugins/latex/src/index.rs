@@ -5,6 +5,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::search::{Batch, Entry};
 
+use crate::long::{self, Place};
 use crate::tables::{Findable, NewFindable};
 use crate::work::{ProjectWork, jobs};
 
@@ -157,13 +158,11 @@ fn written(
     title: &str,
     changed_at: Timestamp,
 ) -> Result<Vec<Entry>> {
-    let body: Option<(String,)> = match entry {
-        Some(entry) => statement("SELECT body FROM entry WHERE id = $1")
-            .bind(entry)
-            .one()?,
-        None => None,
-    };
-    let text = body.map(|(body,)| plain(&body)).unwrap_or_default();
+    let body = entry.map(|entry| long::read(Place::Entry, entry));
+    let text = body
+        .transpose()?
+        .map(|body| plain(&body))
+        .unwrap_or_default();
     let path = entry.map_or_else(
         || format!("/projects/{project}"),
         |entry| format!("/projects/{project}?file={entry}"),

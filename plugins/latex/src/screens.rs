@@ -51,12 +51,13 @@ mod handlers {
     use super::{Desk, Open, Past, Projects};
     use crate::access::{Role, any, current};
     use crate::asked::{
-        At, Before, FolderInput, FromFiles, KeepInput, LabelInput, NewInput, On, Own, PathInput,
-        PdfInput, RestoreInput, SaveInput, ShareInput, TextQuery, Words,
+        At, Before, FolderInput, FromFiles, KeepInput, LabelInput, NewInput, On, Own, PartQuery,
+        PathInput, PdfInput, RestoreInput, SaveInput, ShareInput, TextQuery, Words,
     };
     use crate::entries::{self, Holds};
     use crate::history::Late;
     use crate::language::refuse;
+    use crate::long::{self, Place};
     use crate::people::{self, wrote};
     use crate::projects::{self, ProjectInput};
     use crate::remarks::{self, RemarkInput, StateInput};
@@ -203,6 +204,12 @@ mod handlers {
         Ok(done())
     }
 
+    #[post("/projects/{id}/entries/{entry}/bring")]
+    fn bring_text(id: Id, entry: Id) -> Result<Answer> {
+        room::bring(&current(id, Role::Edit)?, entry)?;
+        Ok(done())
+    }
+
     fn take(id: Id, folder: &str, blobs: Vec<Blob>) -> Result<Answer> {
         room::save(&current(id, Role::Edit)?, false)?;
         let project = changing(id)?;
@@ -260,13 +267,13 @@ mod handlers {
     }
 
     #[get("/projects/{id}/entries/{entry}", read_only)]
-    fn entry_text(id: Id, entry: Id) -> Result<Answer> {
+    fn entry_text(id: Id, entry: Id, asked: Query<PartQuery>) -> Result<Answer> {
         any(id, Role::View)?;
         let entry = entries::get(id, entry)?;
         if entry.kind != "text" {
             return Err(Error::not_found());
         }
-        data(&entry.body)
+        data(&long::part(Place::Entry, entry.id, asked.part)?)
     }
 
     #[put("/projects/{id}/entries/{entry}")]
@@ -319,7 +326,13 @@ mod handlers {
     #[get("/projects/{id}/versions/{version}/text", read_only)]
     fn version_text(id: Id, version: Id, asked: Query<TextQuery>) -> Result<Answer> {
         any(id, Role::View)?;
-        data(&history::text(id, version, &asked.path)?)
+        data(&history::text(id, version, &asked.path, asked.part)?)
+    }
+
+    #[get("/projects/{id}/contents/{content}/{part}", read_only)]
+    fn content(id: Id, content: Id, part: i32) -> Result<Answer> {
+        any(id, Role::View)?;
+        data(&history::part(id, content, part)?)
     }
 
     #[post("/projects/{id}/versions")]

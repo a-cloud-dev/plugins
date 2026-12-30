@@ -180,7 +180,7 @@ pub fn copy(held: &Held, title: &str) -> Result<Project> {
         let holds = match entries::blob_of(&entry)? {
             Some(blob) => Holds::File(blob),
             None if entry.kind == "folder" => Holds::Folder,
-            None => Holds::Text(entry.body),
+            None => Holds::Text(entry.body()?),
         };
         files.push((entry.path, holds));
     }

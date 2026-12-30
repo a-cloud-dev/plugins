@@ -42,14 +42,19 @@ fn a_text_taken_again_is_handed_to_the_room_and_not_written_beside_it() {
         file
     };
     let path = format!("/projects/{project}");
-    let before = desk.data(&format!("{path}/entries/{sources}"));
+    let before = desk.whole(&format!("{path}/entries/{sources}?part={{part}}"));
     let input = json!({"file": file, "folder": ""});
     let answer = desk.post(&format!("{path}/from-files"), input);
-    let expected = json!([{"id": sources, "body": "@book{new}\n"}]);
-    assert_eq!(Desk::answered(&answer), expected);
-    assert_eq!(desk.data(&format!("{path}/entries/{sources}")), before);
+    let fresh = Desk::answered(&answer);
+    assert_eq!(fresh[0]["id"], sources);
+    assert_eq!(desk.content(project, &fresh[0]["content"]), "@book{new}\n");
+    assert_eq!(
+        desk.whole(&format!("{path}/entries/{sources}?part={{part}}")),
+        before
+    );
     let answer = desk.send(&format!("{path}/files"), json!({}), "sources.bib", b"@a{b}");
-    assert_eq!(Desk::answered(&answer)[0]["body"], "@a{b}");
+    let content = &Desk::answered(&answer)[0]["content"];
+    assert_eq!(desk.content(project, content), "@a{b}");
 }
 
 #[test]
@@ -69,7 +74,9 @@ fn a_text_that_becomes_another_kind_of_file_is_a_new_one() {
     assert_ne!(desk.entry(project, "sources.bib"), sources);
     let past = desk.data(&format!("{path}/versions"));
     let version = past["versions"][0]["id"].clone();
-    let text = desk.data(&format!("{path}/versions/{version}/text?path=sources.bib"));
+    let text = desk.whole(&format!(
+        "{path}/versions/{version}/text?path=sources.bib&part={{part}}"
+    ));
     assert_eq!(text, "Last words");
 }
 
@@ -87,7 +94,9 @@ fn a_file_is_deleted_with_its_last_words_in_a_version() {
     desk.delete(&format!("{path}/entries/{sources}"));
     let past = desk.data(&format!("{path}/versions"));
     let version = past["versions"][0]["id"].clone();
-    let text = desk.data(&format!("{path}/versions/{version}/text?path=sources.bib"));
+    let text = desk.whole(&format!(
+        "{path}/versions/{version}/text?path=sources.bib&part={{part}}"
+    ));
     assert_eq!(text, "Last words");
 }
 
@@ -105,7 +114,10 @@ fn a_text_that_is_too_long_is_not_called_saved() {
         let answer = desk.post(&format!("{path}/save"), json!({"wrote": true}));
         assert_eq!(Desk::answered(&answer)["is_too_long"], true);
     }
-    assert_eq!(desk.data(&format!("{path}/entries/{sources}")), "@a{b}");
+    assert_eq!(
+        desk.whole(&format!("{path}/entries/{sources}?part={{part}}")),
+        "@a{b}"
+    );
     let answer = desk.post(&format!("{path}/keep"), json!({}));
     assert!(matches!(answer, Answer::Invalid(_)), "{answer:?}");
 }
@@ -136,4 +148,75 @@ fn a_picture_nobody_needs_is_let_go() {
     };
     assert!(is_kept(&mut desk, project));
     assert!(!is_kept(&mut desk, copy));
+}
+
+#[test]
+fn a_large_new_text_comes_into_the_room_by_the_server() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let path = format!("/projects/{project}");
+    let words = "A long line about the quay.\n".repeat(5000);
+    desk.send(
+        &format!("{path}/files"),
+        json!({}),
+        "long.tex",
+        words.as_bytes(),
+    );
+    let entry = desk.entry(project, "long.tex");
+    assert!(
+        desk.state(project)["files"]
+            .get(entry.to_string())
+            .is_none()
+    );
+    let answer = desk.post(&format!("{path}/entries/{entry}/bring"), json!({}));
+    assert_eq!(answer, Answer::Done);
+    assert_eq!(desk.state(project)["files"][entry.to_string()], words);
+}
+
+#[test]
+fn a_very_long_text_is_kept_copied_and_brought_back_whole() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let path = format!("/projects/{project}");
+    let words = "Häfen und Schiffe, viele.\n".repeat(60_000);
+    let files = json!({});
+    let answer = desk.send(
+        &format!("{path}/files"),
+        files,
+        "long.tex",
+        words.as_bytes(),
+    );
+    assert_eq!(Desk::answered(&answer), json!([]));
+    let entry = desk.entry(project, "long.tex");
+    desk.post(&format!("{path}/entries/{entry}/bring"), json!({}));
+    assert_eq!(desk.state(project)["files"][entry.to_string()], words);
+    let longer = format!("{words}The end.");
+    desk.typed(project, "1", json!({entry.to_string(): longer}));
+    assert_eq!(desk.post(&format!("{path}/keep"), json!({})), Answer::Done);
+    let version = desk.data(&format!("{path}/versions"))["versions"][0]["id"].clone();
+    let at = format!("{path}/versions/{version}/text?path=long.tex&part={{part}}");
+    assert_eq!(desk.whole(&at), longer);
+    desk.typed(project, "1", json!({entry.to_string(): "short"}));
+    let back = json!({"version": version, "path": "long.tex"});
+    assert_eq!(desk.post(&format!("{path}/restore"), back), Answer::Done);
+    assert_eq!(desk.state(project)["files"][entry.to_string()], longer);
+    let copy = Desk::made(&desk.post(&format!("{path}/copy"), json!({"title": "Copy"})));
+    let entry = desk.entry(copy, "long.tex");
+    assert_eq!(desk.state(copy)["files"][entry.to_string()], longer);
+}
+
+#[test]
+fn a_text_that_is_not_all_there_yet_is_not_written_over_the_whole_one() {
+    let mut desk = Desk::start();
+    let project = desk.project("article");
+    let path = format!("/projects/{project}");
+    let entry = desk.entry(project, "sources.bib");
+    let at = format!("{path}/entries/{entry}?part={{part}}");
+    let whole = desk.whole(&at);
+    let state = json!({"files": {entry.to_string(): "@bo"}, "partly": [entry.to_string()]});
+    desk.stored(project, "1", state);
+    assert_eq!(desk.whole(&at), whole);
+    let answer = desk.post(&format!("{path}/entries/{entry}/bring"), json!({}));
+    assert_eq!(answer, Answer::Done);
+    assert_eq!(desk.state(project)["files"][entry.to_string()], whole);
 }

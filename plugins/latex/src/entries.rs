@@ -5,7 +5,8 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::language::refuse;
-use crate::tables::{Entry, NewEntry, Project};
+use crate::long::{self, Place};
+use crate::tables::{Entry, Kept, NewEntry, Project};
 use crate::{history, paths, remarks, tidying};
 
 pub const MOST_ENTRIES: usize = 4000;
@@ -28,39 +29,75 @@ pub enum Holds {
     Folder,
 }
 
-pub fn of(project: Id) -> Result<Vec<Entry>> {
-    Entry::query()
-        .filter(Entry::PROJECT.eq(project))
-        .order_by(Entry::PATH)
-        .all()
+pub struct Item {
+    pub id: Id,
+    pub project: Id,
+    pub path: String,
+    pub kind: String,
+    pub blob: Option<String>,
+    pub media_type: String,
+    pub size: i64,
+}
+
+type Row = (Id, String, String, Option<String>, String, i64);
+
+impl Item {
+    fn from(project: Id, (id, path, kind, blob, media_type, size): Row) -> Self {
+        Self {
+            id,
+            project,
+            path,
+            kind,
+            blob,
+            media_type,
+            size,
+        }
+    }
+
+    pub fn body(&self) -> Result<String> {
+        long::read(Place::Entry, self.id)
+    }
+}
+
+pub fn of(project: Id) -> Result<Vec<Item>> {
+    let rows: Vec<Row> = statement(
+        "SELECT id, path, kind, blob, media_type, size FROM entry WHERE project = $1 ORDER BY path",
+    )
+    .bind(project)
+    .rows()?;
+    let item = |row| Item::from(project, row);
+    Ok(rows.into_iter().map(item).collect())
 }
 
 pub fn list(project: Id) -> Result<Vec<Shown>> {
-    let rows: Vec<(Id, String, String, i64, Option<String>)> =
-        statement("SELECT id, path, kind, size, blob FROM entry WHERE project = $1 ORDER BY path")
-            .bind(project)
-            .rows()?;
-    let shown = rows.into_iter().map(|(id, path, kind, size, blob)| Shown {
-        id,
-        path,
-        kind,
-        size,
-        blob,
-    });
-    Ok(shown.collect())
+    let shown = |item: Item| Shown {
+        id: item.id,
+        path: item.path,
+        kind: item.kind,
+        size: item.size,
+        blob: item.blob,
+    };
+    Ok(of(project)?.into_iter().map(shown).collect())
 }
 
-pub fn at(project: Id, path: &str) -> Result<Option<Entry>> {
-    Entry::query()
-        .filter(Entry::PROJECT.eq(project))
-        .filter(Entry::PATH.eq(path))
-        .first()
+pub fn at(project: Id, path: &str) -> Result<Option<Item>> {
+    let row: Option<Row> = statement(
+        "SELECT id, path, kind, blob, media_type, size FROM entry WHERE project = $1 AND path = $2",
+    )
+    .bind(project)
+    .bind(path.to_owned())
+    .one()?;
+    Ok(row.map(|row| Item::from(project, row)))
 }
 
-pub fn get(project: Id, id: Id) -> Result<Entry> {
-    let found = Entry::query().filter(Entry::ID.eq(id)).first()?;
-    found
-        .filter(|entry| entry.project == project)
+pub fn get(project: Id, id: Id) -> Result<Item> {
+    let row: Option<Row> = statement(
+        "SELECT id, path, kind, blob, media_type, size FROM entry WHERE project = $1 AND id = $2",
+    )
+    .bind(project)
+    .bind(id)
+    .one()?;
+    row.map(|row| Item::from(project, row))
         .ok_or_else(Error::not_found)
 }
 
@@ -101,6 +138,7 @@ pub fn new(project: Id, path: String, holds: Holds) -> Result<NewEntry> {
 pub fn put_all(project: Id, wanted: Vec<(String, Holds)>) -> Result<()> {
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut rows = Vec::new();
+    let mut long = Vec::new();
     for (path, holds) in wanted {
         for folder in paths::folders(&path) {
             if seen.insert(folder.clone()) {
@@ -108,7 +146,12 @@ pub fn put_all(project: Id, wanted: Vec<(String, Holds)>) -> Result<()> {
             }
         }
         if seen.insert(path.clone()) {
-            rows.push(new(project, path, holds)?);
+            let mut row = new(project, path, holds)?;
+            let rest = long::split(&mut row.body);
+            if !rest.is_empty() {
+                long.push((row.path.clone(), rest));
+            }
+            rows.push(row);
         }
     }
     if rows.len() > MOST_ENTRIES {
@@ -117,6 +160,10 @@ pub fn put_all(project: Id, wanted: Vec<(String, Holds)>) -> Result<()> {
     while !rows.is_empty() {
         let rest = rows.split_off(rows.len().min(200));
         Entry::insert_all(std::mem::replace(&mut rows, rest))?;
+    }
+    for (path, rest) in long {
+        let item = at(project, &path)?.ok_or_else(Error::not_found)?;
+        long::append(Place::Entry, item.id, &rest)?;
     }
     Ok(())
 }
@@ -148,7 +195,7 @@ pub fn taken() -> Error {
     )
 }
 
-pub fn add(project: &Project, path: &str, holds: Holds) -> Result<Entry> {
+pub fn add(project: &Project, path: &str, holds: Holds) -> Result<Item> {
     let path = paths::clean(path)?;
     if at(project.id, &path)?.is_some() {
         return Err(taken());
@@ -157,7 +204,11 @@ pub fn add(project: &Project, path: &str, holds: Holds) -> Result<Entry> {
         return Err(too_many());
     }
     above(project.id, &path)?;
-    Entry::insert(new(project.id, path, holds)?)
+    let mut row = new(project.id, path, holds)?;
+    let rest = long::split(&mut row.body);
+    let made = Entry::insert(row)?;
+    long::append(Place::Entry, made.id, &rest)?;
+    get(project.id, made.id)
 }
 
 fn of_count(project: Id) -> Result<usize> {
@@ -259,11 +310,26 @@ pub fn remove(project: &Project, id: Id) -> Result<()> {
     Ok(())
 }
 
-pub fn take_out(entry: &Entry) -> Result<()> {
+pub fn take_out(entry: &Item) -> Result<()> {
     remarks::park(entry.project, &entry.path)?;
     Entry::delete(entry.id)
 }
 
-pub fn blob_of(entry: &Entry) -> Result<Option<Blob>> {
+pub fn becomes(entry: &Item, kept: &Kept) -> Result<()> {
+    statement(
+        "UPDATE entry SET kind = $2, blob = $3, media_type = $4, size = $5, changed_at = $6, body = ''
+         WHERE id = $1",
+    )
+    .bind(entry.id)
+    .bind(kept.kind.clone())
+    .bind(kept.blob.clone())
+    .bind(kept.media_type.clone())
+    .bind(kept.size)
+    .bind(Timestamp::now())
+    .execute()?;
+    Ok(())
+}
+
+pub fn blob_of(entry: &Item) -> Result<Option<Blob>> {
     entry.blob.as_deref().map(blobs::get).transpose()
 }

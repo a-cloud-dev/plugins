@@ -55,13 +55,13 @@ export function noteIn(data: unknown): Note {
   return { key: words(key), act: oneOf(act, ['add', 'change', 'delete'], 'none'), remark: words(id), body }
 }
 
-export type Look = { key: string; act: 'list' | 'changes' | 'text' | 'label' | 'restore' | 'keep' | 'left' | 'none'; version: string; path: string; before: number; own: boolean; label: string; text: string; after: string; more: boolean; anyway: boolean }
+export type Look = { key: string; act: 'list' | 'changes' | 'text' | 'label' | 'restore' | 'keep' | 'bring' | 'left' | 'none'; version: string; path: string; before: number; own: boolean; label: string; text: string; after: string; more: boolean; anyway: boolean }
 
 export function pastIn(data: unknown): Look {
   const { key, do: act, version, path, before, own, label, text, after, more, anyway } = fields(data)
   return {
     key: words(key),
-    act: oneOf(act, ['list', 'changes', 'text', 'label', 'restore', 'keep', 'left'], 'none'),
+    act: oneOf(act, ['list', 'changes', 'text', 'label', 'restore', 'keep', 'bring', 'left'], 'none'),
     version: words(version),
     path: words(path),
     before: typeof before === 'number' ? before : 0,
@@ -73,6 +73,10 @@ export function pastIn(data: unknown): Look {
     anyway: anyway === true,
   }
 }
+
+export const partIn = (data: unknown): { text: string; isLast: boolean } => ({ text: words(fields(data).text), isLast: fields(data).is_last !== false })
+
+export const freshIn = (data: unknown): { id: string; content: string }[] => (Array.isArray(data) ? data.map(fields).map(({ id, content }) => ({ id: String(id), content: String(content) })) : [])
 
 export const hasWritten = (data: unknown): boolean => fields(data).wrote === true
 

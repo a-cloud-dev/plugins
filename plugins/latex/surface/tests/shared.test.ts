@@ -1,4 +1,5 @@
 import { ChangeSet, type Text } from '@codemirror/state'
+import { settlesIn } from '../core/settling.ts'
 import { expect, test } from 'vitest'
 import { difference, Shared } from '../core/shared.ts'
 
@@ -85,4 +86,18 @@ test('an own change that comes back is not written twice, whichever answer is fi
   own.forEach(late.hear)
   expect(String(early.shared.text('a'))).toBe('!zero one two three')
   expect(String(late.shared.text('a'))).toBe('zero one two three')
+})
+
+test('a copy for the database leaves out letters that are still on their way, and says which file they are in', () => {
+  const shared = new Shared()
+  shared.start(0, JSON.stringify({ files: { a: 'quay', b: 'pier' } }))
+  shared.edit('a', ChangeSet.of({ from: 4, insert: 's' }, 4))
+  expect(shared.unsent).toEqual(['a'])
+  expect(JSON.parse(shared.snapshot()).files).toEqual({ a: 'quay', b: 'pier' })
+})
+
+test('whoever types without a pause is kept after ten seconds at the latest', () => {
+  expect(settlesIn(0, 0)).toBeLessThan(10_000)
+  expect(settlesIn(9_900, 5_000_000)).toBe(100)
+  expect(settlesIn(12_000, 0)).toBe(0)
 })

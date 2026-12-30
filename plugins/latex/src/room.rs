@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use acloud::db::statement;
 use acloud::prelude::*;
@@ -7,8 +7,9 @@ use acloud::serde_json::{from_str, to_string};
 use crate::access::Held;
 use crate::entries::MOST_TEXT;
 use crate::language::refuse;
+use crate::long::{self, Place};
 use crate::tables::Project;
-use crate::{anchors, history, people, remarks};
+use crate::{anchors, entries, history, people, remarks};
 
 #[data]
 #[derive(Default)]
@@ -16,6 +17,8 @@ pub struct State {
     pub files: BTreeMap<String, String>,
     #[serde(default)]
     pub decided: BTreeMap<String, bool>,
+    #[serde(default)]
+    pub partly: BTreeSet<String>,
 }
 
 #[data]
@@ -31,10 +34,7 @@ pub fn state(project: Id) -> Result<State> {
             .rows()?;
     let mut files = BTreeMap::new();
     for (id,) in ids {
-        let body: Option<(String,)> = statement("SELECT body FROM entry WHERE id = $1")
-            .bind(id)
-            .one()?;
-        files.insert(id.to_string(), body.unwrap_or_default().0);
+        files.insert(id.to_string(), long::read(Place::Entry, id)?);
     }
     Ok(State {
         files,
@@ -71,6 +71,26 @@ pub fn start_again(project: Id) -> Result<()> {
         .bind(project)
         .execute()?;
     begin(project)
+}
+
+pub fn bring(held: &Held, entry: Id) -> Result<()> {
+    let project = held.project.id;
+    let entry = entries::get(project, entry)?;
+    history::hold(project)?;
+    let is_there = Project::item(project)
+        .live()
+        .read()?
+        .snapshot
+        .and_then(|state| from_str::<State>(&state).ok())
+        .is_some_and(|state| {
+            let id = entry.id.to_string();
+            state.files.contains_key(&id) && !state.partly.contains(&id)
+        });
+    if is_there || entry.kind != "text" {
+        return Ok(());
+    }
+    settled(held, false)?;
+    start_again(project)
 }
 
 pub fn save(held: &Held, has_written: bool) -> Result<Saved> {
@@ -110,16 +130,20 @@ pub fn save(held: &Held, has_written: bool) -> Result<Saved> {
 fn write(project: &Project, state: State) -> Result<bool> {
     let mut is_changed = false;
     for (id, body) in state.files {
+        if state.partly.contains(&id) {
+            continue;
+        }
         let Ok(id) = id.parse::<Id>() else { continue };
-        let before: Option<(String,)> =
-            statement("SELECT body FROM entry WHERE id = $1 AND project = $2 AND kind = 'text'")
+        let held: Option<(Id,)> =
+            statement("SELECT id FROM entry WHERE id = $1 AND project = $2 AND kind = 'text'")
                 .bind(id)
                 .bind(project.id)
                 .one()?;
-        let Some((before,)) = before.filter(|(before,)| *before != body) else {
+        if held.is_none() || body.len() > MOST_TEXT {
             continue;
-        };
-        if body.len() > MOST_TEXT {
+        }
+        let before = long::read(Place::Entry, id)?;
+        if before == body {
             continue;
         }
         if !is_changed {
@@ -127,12 +151,7 @@ fn write(project: &Project, state: State) -> Result<bool> {
             is_changed = true;
         }
         anchors::follow(id, &before, &body)?;
-        statement("UPDATE entry SET body = $2, size = $3, changed_at = $4 WHERE id = $1")
-            .bind(id)
-            .bind(body.clone())
-            .bind(i64::try_from(body.len())?)
-            .bind(Timestamp::now())
-            .execute()?;
+        long::write(id, &body)?;
     }
     Ok(is_changed)
 }

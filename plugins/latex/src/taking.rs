@@ -1,15 +1,15 @@
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 
-use crate::entries::{self, Holds, add, at, holding, room_left, taken};
-use crate::tables::{Entry, Project};
+use crate::entries::{self, Holds, Item, add, at, holding, room_left, taken};
+use crate::tables::{Kept, Project};
 use crate::{history, paths};
 
 #[data]
 #[derive(PartialEq, Eq)]
 pub struct Fresh {
     pub id: Id,
-    pub body: String,
+    pub content: Id,
 }
 
 pub fn take(project: &Project, folder: &str, blob: Blob) -> Result<Option<Fresh>> {
@@ -34,7 +34,7 @@ pub fn take(project: &Project, folder: &str, blob: Blob) -> Result<Option<Fresh>
     match holds {
         Holds::Text(body) if before.kind == "text" => Ok(Some(Fresh {
             id: before.id,
-            body,
+            content: history::content(project.id, &body)?,
         })),
         holds => {
             history::keep(project, "")?;
@@ -43,7 +43,7 @@ pub fn take(project: &Project, folder: &str, blob: Blob) -> Result<Option<Fresh>
     }
 }
 
-fn instead(project: &Project, before: Entry, holds: Holds) -> Result<()> {
+fn instead(project: &Project, before: Item, holds: Holds) -> Result<()> {
     let is_same_kind = matches!((&holds, before.kind.as_str()), (Holds::File(_), "file"));
     if !is_same_kind {
         let path = before.path.clone();
@@ -51,12 +51,13 @@ fn instead(project: &Project, before: Entry, holds: Holds) -> Result<()> {
         return add(project, &path, holds).map(drop);
     }
     let made = entries::new(project.id, before.path.clone(), holds)?;
-    let changed = Entry {
+    let kept = Kept {
+        path: made.path,
+        kind: made.kind,
+        content: None,
         blob: made.blob,
         media_type: made.media_type,
         size: made.size,
-        changed_at: made.changed_at,
-        ..before
     };
-    changed.update().map(drop)
+    entries::becomes(&before, &kept)
 }

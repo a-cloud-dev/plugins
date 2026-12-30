@@ -17,6 +17,7 @@ import { Readers } from './mentions.ts'
 import { factsIn, sourcesIn } from './sources.ts'
 import { savingOf, type Saving } from './saving.ts'
 import { handOver, keepLast } from './late.ts'
+import { Rescue } from './renewing.ts'
 import { Room } from './room.ts'
 import { Proposing } from './proposing.ts'
 import { type Arrived } from './shared.ts'
@@ -111,7 +112,7 @@ export class Workspace {
     this.seen.change({ ...now, isRich: before.isRich, ...(isGone ? { active: null } : {}) })
     this.suggest(now.role === 'comment' || (before.isSuggesting && mayWrite(now)))
     for (const file of this.proposing.met()) this.follow(file, null)
-    if (isGone) this.open(this.at(now.main)?.id ?? null)
+    if (isGone) (this.editor?.contentDOM.blur(), this.open(this.at(now.main)?.id ?? null))
     this.bringMissing()
     this.talk.mark()
     this.changed()
@@ -120,6 +121,8 @@ export class Workspace {
   private bringMissing(): void {
     for (const { id, kind } of this.seen.get().entries) if (kind === 'text' && this.seen.get().isReady && !this.room.has(id)) this.surface.send('text', id)
   }
+
+  private readonly rescue = new Rescue(this)
 
   readonly bring = (id: string, words: string): void => void (this.entry(id) && this.room.begin(id, words))
 
@@ -224,6 +227,7 @@ export class Workspace {
   }
 
   private arrived(arrived: readonly Arrived[]): void {
+    this.rescue.look()
     for (const { file, changes } of arrived) {
       if (!changes) continue
       this.talk.moved(file, changes)

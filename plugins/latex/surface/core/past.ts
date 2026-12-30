@@ -7,6 +7,8 @@ export type Change = { path: string; kind: string; what: 'added' | 'changed' | '
 export type Changes = { before: string | null; changes: Change[] }
 
 const PIECE = 40_000
+const TURN_MS = 200
+const MOST_PAUSE_MS = 2000
 const MOST_TURNS = 12
 
 const idOf = (value: unknown): string => (typeof value === 'number' || typeof value === 'string' ? String(value) : '')
@@ -30,6 +32,8 @@ export function changesIn(data: unknown): Changes {
     changes: listOf(held.changes).map(({ path, kind, what }) => ({ path: text(path), kind: text(kind), what: what === 'added' || what === 'removed' ? what : 'changed' })),
   }
 }
+
+const pause = (turn: number) => new Promise((resolve) => setTimeout(resolve, Math.min(turn * TURN_MS, MOST_PAUSE_MS)))
 
 export class Past {
   private readonly asking: Asking
@@ -60,11 +64,21 @@ export class Past {
     return (await this.asking.ask('past', { do: 'label', version, label })).done
   }
 
+  async bring(entry: string, still: () => Promise<void>): Promise<void> {
+    for (let turn = 1; turn <= MOST_TURNS; turn += 1) {
+      await still()
+      const { done, data } = await this.asking.ask('past', { do: 'bring', version: entry })
+      if (done || data !== 'busy') return
+      await pause(turn)
+    }
+  }
+
   private async quietly(wish: Record<string, Json>, still: () => Promise<void>): Promise<boolean> {
     for (let turn = 1; ; turn += 1) {
       await still()
       const { done, data } = await this.asking.ask('past', { ...wish, anyway: turn === MOST_TURNS })
       if (done || data !== 'busy') return done
+      await pause(turn)
     }
   }
 

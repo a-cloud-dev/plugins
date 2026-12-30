@@ -5,10 +5,11 @@ use acloud::prelude::*;
 
 use crate::access::{Held, Role};
 use crate::entries;
+use crate::entries::Item;
 use crate::language::refuse;
 use crate::notify;
 use crate::people::Names;
-use crate::tables::{Entry, NewRemark, Remark};
+use crate::tables::{NewRemark, Remark};
 
 const MOST_LETTERS: usize = 5000;
 const MOST_PUT: usize = 100_000;
@@ -111,7 +112,7 @@ pub fn park(project: Id, path: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn bring_back(entry: &Entry) -> Result<()> {
+pub fn bring_back(entry: &Item) -> Result<()> {
     statement(
         "UPDATE remark SET entry = $1, gone_from = NULL WHERE project = $2 AND gone_from = $3",
     )
