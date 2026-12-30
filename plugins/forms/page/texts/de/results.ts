@@ -1,0 +1,16 @@
+export const results = {
+  'results.empty': 'Noch keine Antworten',
+  'results.empty.open': 'Das Formular ist offen. Schicke den Link, dann erscheinen die Antworten hier von selbst.',
+  'results.empty.draft': 'Öffne das Formular in den Einstellungen, dann kann geantwortet werden.',
+  'results.count': '{n} Antworten',
+  'results.count.one': '1 Antwort',
+  'results.summary': 'Übersicht',
+  'results.list': 'Einzeln',
+  'results.save': 'Speichern als',
+  'results.none': 'Diese Frage hat niemand beantwortet.',
+  'results.average': 'Im Schnitt {n}',
+  'results.words': 'Was geschrieben wurde',
+  'results.nameless': 'Antwort {code}',
+  'results.erase': 'Diese Antwort endgültig löschen?',
+  'results.erase.body': 'Sie fehlt dann auch in der Übersicht. Das lässt sich nicht rückgängig machen.',
+}

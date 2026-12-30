@@ -39,7 +39,7 @@ pub struct Picture {
     pub blob: String,
 }
 
-#[derive(Table)]
+#[derive(Clone, Table)]
 pub struct Answer {
     pub id: Id,
     #[references(Form, on_delete = cascade)]

@@ -254,5 +254,6 @@ pub fn send(id: Id, sent: Filled, files: &[Blob]) -> Result<pages::Answer> {
     if !names && form.rules.once {
         join_crowd(id, &who)?;
     }
+    acloud::live::changed(Subject::new("results", id))?;
     pages::data(&form.rules.thanks)
 }

@@ -24,7 +24,7 @@ const FAMILIES: Record<string, string[]> = {
   'wrong.': ['needed', 'needed.rows', 'long', 'number', 'whole', 'low', 'high', 'letters.low', 'letters.high', 'count.low', 'count.high', 'day.low', 'day.high', 'mail', 'link', 'phone', 'digits', 'letters', 'has', 'mask', 'place'],
 }
 
-const WORDS = new Set(['stars', 'picture', 'date', 'saving', 'one', 'mail', 'scale', 'any', 'day', 'hint', 'datetime', 'full', 'both', 'edit', 'answers'])
+const WORDS = new Set(['open', 'list', 'stars', 'picture', 'date', 'saving', 'one', 'mail', 'scale', 'any', 'day', 'hint', 'datetime', 'full', 'both', 'edit', 'answers'])
 
 const sources = import.meta.glob(['./**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts'], { query: '?raw', import: 'default', eager: true })
 const source = Object.values(sources).join('\n')

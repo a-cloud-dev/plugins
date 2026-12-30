@@ -15,6 +15,7 @@ path = "tests/suite.rs"
 [dependencies]
 acloud = { path = "../../.sdk/crates/acloud" }
 chrono = { version = "0.4.46", default-features = false, features = ["std"] }
+crc32fast = { version = "1.5", default-features = false }
 
 [dev-dependencies]
 acloud = { path = "../../.sdk/crates/acloud", features = ["testing"] }

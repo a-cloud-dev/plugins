@@ -1,0 +1,16 @@
+export const results = {
+  'results.empty': 'No answers yet',
+  'results.empty.open': 'The form is open. Send its link, then the answers appear here by themselves.',
+  'results.empty.draft': 'Open the form in the settings, then people can answer.',
+  'results.count': '{n} answers',
+  'results.count.one': '1 answer',
+  'results.summary': 'Summary',
+  'results.list': 'One by one',
+  'results.save': 'Save as',
+  'results.none': 'Nobody answered this question.',
+  'results.average': 'On average {n}',
+  'results.words': 'What people wrote',
+  'results.nameless': 'Answer {code}',
+  'results.erase': 'Delete this answer for good?',
+  'results.erase.body': 'It is gone from the summary too. This cannot be undone.',
+}

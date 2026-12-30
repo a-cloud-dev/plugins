@@ -5,10 +5,11 @@ mod handlers {
 
     use crate::change::Change;
     use crate::paper::Rules;
+    use crate::results::{ExportKind, ResultsInput};
     use crate::sending::Filled;
     use crate::sharing::Given;
     use crate::views::{self, HomeInput};
-    use crate::{editing, forms, pictures, sending, sharing};
+    use crate::{editing, forms, pictures, results, sending, sharing};
 
     #[get("/", read_only)]
     fn home(input: Query<HomeInput>) -> Result<Answer> {
@@ -80,6 +81,27 @@ mod handlers {
     fn settings(id: Id) -> Result<Answer> {
         let page = show(&views::settings(id)?)?;
         Ok(page.watch(Subject::new("form", id), &["frame", "rules"]))
+    }
+
+    #[get("/forms/{id}/answers", read_only)]
+    fn answers(id: Id, input: Query<ResultsInput>) -> Result<Answer> {
+        results::answers(id, input.0)
+    }
+
+    #[delete("/forms/{id}/answers/{code}")]
+    fn remove_answer(id: Id, code: String) -> Result<Answer> {
+        results::remove(id, &code)?;
+        Ok(done())
+    }
+
+    #[data]
+    struct Wanted {
+        kind: ExportKind,
+    }
+
+    #[get("/forms/{id}/export")]
+    fn export(id: Id, input: Query<Wanted>) -> Result<Answer> {
+        results::exported(id, input.kind)
     }
 
     #[get("/forms/{id}/people", read_only)]
