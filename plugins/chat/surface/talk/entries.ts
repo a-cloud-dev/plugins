@@ -6,9 +6,10 @@ import type { MessageView } from './link.ts'
 import { readableOf } from './markup.ts'
 
 type Say = (key: string) => string
+export type Choice = Extract<SurfaceEntry, { label: string }>
 export type May = { canSend: boolean; canBegin: boolean; canManage: boolean; inChannel: boolean; inThread: boolean; isSealed?: boolean }
 
-export const withoutKeys = (entries: readonly SurfaceEntry[]): SurfaceEntry[] => entries.map(({ keys: _, ...entry }) => entry)
+export const withoutKeys = (entries: readonly Choice[]): Choice[] => entries.map(({ keys: _, ...entry }) => entry)
 
 export const MESSAGE_KEYS: Record<string, string> = { r: 'react', t: 'thread', q: 'quote', f: 'forward', x: 'choose', a: 'save', m: 'remind', u: 'unread', p: 'pin', l: 'link', c: 'copy', e: 'edit', Delete: 'delete', Backspace: 'delete' }
 
@@ -16,22 +17,22 @@ export const isSilent = ({ kind }: MessageView): boolean => kind === 'deleted' |
 
 export const linkOf = ({ room, id, thread }: MessageView): string => pathOf(room, { at: thread ?? id, thread })
 
-export function carrying(entries: readonly SurfaceEntry[], message: MessageView): SurfaceEntry[] {
+export function carrying(entries: readonly Choice[], message: MessageView): Choice[] {
   return entries.map((entry) => (entry.id === 'link' ? { ...entry, copy: linkOf(message) } : entry.id === 'copy' ? { ...entry, copy: { text: readableOf(message.text) } } : entry))
 }
 
 const NOT_SEALED = new Set(['forward', 'choose', 'save', 'remind', 'pin'])
 
-export const messageEntries = (message: MessageView, may: May, t: Say): SurfaceEntry[] => {
+export const messageEntries = (message: MessageView, may: May, t: Say): Choice[] => {
   const all = entriesOf(message, may, t)
   return may.isSealed ? all.filter((entry) => !NOT_SEALED.has(entry.id)) : all
 }
 
-function entriesOf(message: MessageView, may: May, t: Say): SurfaceEntry[] {
+function entriesOf(message: MessageView, may: May, t: Say): Choice[] {
   if (isSilent(message)) return []
   const isOwnText = message.mine && message.file === null && message.poll === null
   const canDelete = message.mine || may.canManage
-  const answers: SurfaceEntry[] = [
+  const answers: Choice[] = [
     ...(may.canSend ? [{ id: 'react', label: t('react.more'), icon: 'smile', keys: 'r' } as const] : []),
     ...(may.canSend && may.inChannel && !may.inThread ? [{ id: 'thread', label: t('thread.answer'), icon: 'comment', keys: 't' } as const] : []),
     ...(may.canBegin ? [{ id: 'quote', label: t('quote.answer'), icon: 'reply', keys: 'q' } as const] : []),
@@ -52,7 +53,7 @@ function entriesOf(message: MessageView, may: May, t: Say): SurfaceEntry[] {
   ]
 }
 
-export function rowEntries(row: RailRow, area: Rail['area'], shelves: Rail['shelves'], t: Say): SurfaceEntry[] {
+export function rowEntries(row: RailRow, area: Rail['area'], shelves: Rail['shelves'], t: Say): Choice[] {
   const isChat = area === 'chat'
   const moves = isChat ? shelvesOf({ shelf: row.shelf, shelves, isChannel: false }, t) : []
   return [
@@ -70,7 +71,7 @@ const LEVELS = [NORMAL, 'important', 'urgent']
 
 type Written = { isSealed?: boolean; isNarrow?: boolean; asks: boolean; asPost: boolean; isLarge: boolean; level: string }
 
-export function writingEntries({ asks, asPost, isLarge, level, isSealed = false, isNarrow = false }: Written, t: Say): SurfaceEntry[] {
+export function writingEntries({ asks, asPost, isLarge, level, isSealed = false, isNarrow = false }: Written, t: Say): Choice[] {
   const levels = asPost ? [...LEVELS, 'announcement'] : LEVELS
   return [
     ...(isNarrow && !isSealed ? [{ id: 'files', label: t('write.fromFiles'), icon: 'folder' } as const] : []),

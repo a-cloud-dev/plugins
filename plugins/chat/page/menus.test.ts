@@ -1,9 +1,8 @@
-import type { SurfaceEntry } from '@a-cloud/ui/surface'
 import { expect, test } from 'vitest'
 import type { MessageView } from './generated.ts'
 import { shelvesOf } from './shared/more.ts'
 import { talk as en } from './texts/en.talk.ts'
-import { MESSAGE_KEYS, messageEntries, rowEntries, withoutKeys, writingEntries } from '../surface/talk/entries.ts'
+import { type Choice, MESSAGE_KEYS, messageEntries, rowEntries, withoutKeys, writingEntries } from '../surface/talk/entries.ts'
 
 const MOST = 50
 const TOLD = /^(delete|[a-z])$/
@@ -11,7 +10,7 @@ const t = (key: string): string => Object.entries(en).find(([name]) => name === 
 const message: MessageView = { id: '$1', room: '!a', kind: 'text', person: '2', name: 'Ben Cole', about: '', at: '2026-05-04T09:00:00Z', text: 'Hello', mine: false, edited: false, file: null, reactions: [], replies: 0, thread: null, quote: null, saved: false, pinned: false, to_me: false, level: '', origin: null, sealed: null, change: null, poll: null, cursor: 1, key: '' }
 const all = { canSend: true, canBegin: true, canManage: false, inChannel: false, inThread: false }
 const row = { id: '!a', name: 'Ben Cole', kind: 'direct', unread: 0, loud: false, invited: false, starred: false, draft: false, muted: false, locked: false, shelf: null, words: '', at: null, level: '' }
-const ids = (entries: readonly SurfaceEntry[]) => entries.map((entry) => entry.id)
+const ids = (entries: readonly Choice[]) => entries.map((entry) => entry.id)
 
 test('every entry for a message has words and an icon, and tells the key that does the same', () => {
   const entries = messageEntries({ ...message, mine: true }, all, t)
