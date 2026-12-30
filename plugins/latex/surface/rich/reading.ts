@@ -2,7 +2,7 @@ import { Ahead, pairsIn } from '../editor/ahead.ts'
 type Span = { from: number; to: number }
 type Inner = Span & { inner: [number, number] }
 
-export type Style = 'bold' | 'italic' | 'code' | 'under' | 'caps' | 'plain'
+export type Style = 'bold' | 'italic' | 'code' | 'under' | 'caps' | 'plain' | 'link'
 export type Chip = 'cite' | 'ref' | 'label' | 'input' | 'web'
 export type Part =
   | (Inner & { kind: 'heading'; level: number })
@@ -22,7 +22,7 @@ export type Part =
 
 const HEADINGS: Record<string, number> = { title: 0, part: 1, chapter: 1, section: 2, subsection: 3, subsubsection: 4, paragraph: 5, subparagraph: 5, frametitle: 3 }
 const STYLES: Record<string, Style> = { textbf: 'bold', textit: 'italic', emph: 'italic', alert: 'bold', textsl: 'italic', texttt: 'code', underline: 'under', textsc: 'caps', textrm: 'plain', textsf: 'plain', enquote: 'plain', mbox: 'plain' }
-const CHIPS: Record<string, Chip> = { label: 'label', input: 'input', include: 'input', url: 'web' }
+const CHIPS: Record<string, Chip> = { label: 'label', input: 'input', include: 'input', url: 'web', href: 'web' }
 const MATHS = /^(equation|align|gather|multline|eqnarray|displaymath|math|flalign|alignat)\*?$/
 const RAW = /^(verbatim|lstlisting|minted|comment|filecontents|tikzpicture|Verbatim)\*?$/
 const LISTS = /^(itemize|enumerate|description)$/
@@ -143,6 +143,11 @@ class Reader {
     const whole = { from, to: inner[1] + 1, inner }
     const value = this.source.slice(...inner)
     this.at = whole.to
+    const words = name === 'href' ? this.argument(whole.to) : null
+    if (words) {
+      this.parts.push({ kind: 'mark', style: 'link', from, to: words[1] + 1, inner: words })
+      return void (this.at = words[0])
+    }
     const style = STYLES[name]
     const level = HEADINGS[name]
     if (level !== undefined) this.parts.push({ kind: 'heading', level, ...whole })

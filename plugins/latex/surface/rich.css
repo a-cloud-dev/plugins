@@ -13,6 +13,7 @@
 .rich-italic { font-style: italic; }
 .rich-under { text-decoration: underline; text-underline-offset: 3px; }
 .rich-caps { font-variant-caps: small-caps; }
+.rich-link { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
 .rich-code { padding: 1px var(--spacing); font-family: var(--font-mono); font-size: 0.9em; background: var(--muted); border-radius: var(--radius-sm); }
 .rich-comment { font-size: 0.85em; color: var(--muted-foreground); }
 .rich-comment span { color: inherit; }

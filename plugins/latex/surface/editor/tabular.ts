@@ -6,7 +6,7 @@ const MOST_CELLS = 5000
 const NUMBER = /^[-+−–]?[\d.,'’\s]*\d[\d.,'’\s]*(?:%|€|\$|£)?$/
 const SIGNS: Record<string, string> = { '\\': '\\textbackslash{}', '~': '\\textasciitilde{}', '^': '\\textasciicircum{}', '<': '$<$', '>': '$>$' }
 
-const escaped = (words: string): string => words.replace(/\s+/g, ' ').trim().replace(/[\\~^<>&%$#_{}]/g, (sign) => SIGNS[sign] ?? `\\${sign}`)
+export const escaped = (words: string): string => words.replace(/\s+/g, ' ').replace(/[\\~^<>&%$#_{}]/g, (sign) => SIGNS[sign] ?? `\\${sign}`)
 
 const widthOf = (rows: Pasted): number => Math.max(...rows.map((row) => row.reduce((sum, { across }) => sum + across, 0)))
 
@@ -14,7 +14,7 @@ export function rowsWords(rows: Pasted): string {
   const width = widthOf(rows)
   return rows
     .map((row) => {
-      const cells = row.map(({ words, across }) => (across > 1 ? `\\multicolumn{${across}}{c}{${escaped(words)}}` : escaped(words)))
+      const cells = row.map(({ words, across }) => (across > 1 ? `\\multicolumn{${across}}{c}{${escaped(words.trim())}}` : escaped(words.trim())))
       const missing = width - row.reduce((sum, { across }) => sum + across, 0)
       const line = [...cells, ...Array.from({ length: missing }, () => '')].join(' & ')
       return `${/^[[*]/.test(line) ? '{}' : ''}${line} \\\\`

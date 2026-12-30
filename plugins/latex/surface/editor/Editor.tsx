@@ -4,12 +4,13 @@ import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { People } from '../ui/People.tsx'
 import { useAround } from '../ui/around.ts'
-import { droppedIn, pastedIn, pasteTable, type Pasting } from '../ui/pasting.ts'
+import { droppedIn, pastedIn, pasteProse, pasteTable, type Pasting } from '../ui/pasting.ts'
 
 export function Editor({ isHidden, pasting }: { isHidden: boolean; pasting: Pasting }) {
-  const { work, runner } = useAround()
+  const around = useAround()
+  const { work, runner } = around
   const say = useWords()
-  const { isReady, active, isSuggesting } = useStore(work.seen)
+  const { isReady, active, isSuggesting, isRich } = useStore(work.seen)
   const { turn } = useStore(runner.state)
   const place = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -38,7 +39,9 @@ export function Editor({ isHidden, pasting }: { isHidden: boolean; pasting: Past
   const paste = (event: ClipboardEvent) => {
     const { target } = event
     const isInField = target instanceof Element && target.closest('.rich-table') !== null
-    if (!isInField && work.editor && pasteTable(work.editor, path ?? '', event.clipboardData.getData('text/html'))) {
+    const html = event.clipboardData.getData('text/html')
+    const { editor } = work
+    if (!isInField && editor && (pasteTable(editor, path ?? '', html) || (isRich && pasteProse(around, editor, path ?? '', html)))) {
       event.preventDefault()
       return event.stopPropagation()
     }
