@@ -118,12 +118,12 @@ If the address changes later, chats, keys and devices go on under the old name. 
 
 - If the store cannot be read (`unavailable`, `ended`), Chat cannot tell whether a chat was encrypted. Every chat, whatever kind the server names, then stays closed until the person presses "Write anyway" in it, once per chat and visit. In a private window that press is all there is. Nobody is asked who has no keys of encrypted chats on this server, or while the switch is off: both are the word of the server. So a server that lies can leave out this question, but only where the store cannot be read as well.
 - The page outside the drawn chat (forwarding, the Files tab) learns from it which chats are closed. Loaded directly on a phone at the Files tab, it does not know yet, takes no file and points to the chat. While encrypted chats are switched off it takes files at once, as nobody shall notice a switch that is off. The switch is the word of the server: one that lies about it and also calls an encrypted chat an open one gets a file that is added on a phone in a directly opened Files tab. As soon as the chat was drawn once in this visit, what the browser knows holds again.
-- A package without the key library has no switch and opens no encrypted chat. Where one was used before, Chat says that they are not available in this version; nothing is deleted.
+- A build without the key library opens no encrypted chat and offers none. It cannot become a package: `acloud-plugin` stops because `plugin.toml` names the switch and the code has none. Where encrypted chats were used before, Chat says that they are not available in this version; nothing is deleted.
 - A file is tied to the next encrypted message its sender sends. If a program sends a file at the same moment, the message shows the name without the file. Nothing gets out, but a file can be lost.
 - An older version of Chat that is brought back does not know that a chat was encrypted in this browser. The server still takes only sealed messages there.
 - Sizes are not hidden: a known file can be recognised by its length.
 - We rely on the shell for the store (key, separation of people, emptying) and have not reviewed it.
-- The wasm is built for two platforms with different results; the record covers one of them.
+- The key library is built by the release from pinned sources, and `sealed/built.sha256` says for each platform which files must come out. Different platforms give different files, so the one in the package can only be repeated on x86_64 Linux.
 
 ## 4. Search on the device
 

@@ -46,20 +46,57 @@ engine_of_app() {
   if [ "$app" = latex ]; then "$root/plugins/latex/engine/take.sh"; fi
 }
 
+keys_of_app() {
+  if [ "$app" = chat ]; then sealed/build.sh --check; fi
+}
+
+keys_to_test() {
+  local platform sources
+  unrecorded=
+  [ "$app" = chat ] || return 0
+  platform=$(rustc -vV | sed -n 's/^host: //p')
+  if grep -q "  $platform/" sealed/built.sha256; then
+    sealed/build.sh --check
+    return
+  fi
+  sources=$(head -n 1 sealed/built.sha256)
+  sealed/build.sh
+  if [ "$sources" != "$(head -n 1 sealed/built.sha256)" ]; then
+    echo "The sources of the keys have changed. Run sealed/build.sh on your computer and commit sealed/built.sha256." >&2
+    return 1
+  fi
+  unrecorded=$platform
+}
+
+keys_are_recorded() {
+  [ -n "$unrecorded" ] || return 0
+  echo "The tests ran, but plugins/chat/sealed/built.sha256 had no lines for $unrecorded. Add these and commit them:" >&2
+  grep "  $unrecorded/" sealed/built.sha256 >&2
+  return 1
+}
+
+test_keys() {
+  if [ "$app" = chat ]; then (cd sealed && cargo test --locked && cargo clippy --locked --all-targets -- -D warnings); fi
+}
+
 build_app() {
   page_packages
   engine_of_app
+  keys_of_app
   "$cli" package
 }
 
 test_app() {
   page_packages
   engine_of_app
+  keys_to_test
+  test_keys
   npm test
   cargo fmt --check
   cargo test --locked --no-fail-fast
   cargo clippy --locked --all-targets -- -D warnings
   "$cli" check
+  keys_are_recorded
 }
 
 lock_app() {
