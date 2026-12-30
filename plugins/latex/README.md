@@ -17,14 +17,21 @@ A document is a program from a stranger. It sees its own project and the package
 npm install
 ```
 
-The engine is not in git. This builds it into `surface/assets` and needs Docker, Node 22 and about 30 GB of space:
+The engine is not in git. This takes the released one, compares its checksum and puts it into `surface/assets`:
+
+```bash
+./engine/take.sh
+```
+
+To build it from its sources, which needs Docker, Node 22 and about 30 GB of space:
 
 ```bash
 ./engine/engine.sh
 ```
 
-It also leaves `latex-engine.tar.xz` and `latex-engine-sources.tar.xz` with their checksums in the folder `release` of
-`LATEX_ENGINE`. Whoever has the first one puts it in `engine/built/got` and runs `LATEX_ENGINE_FROM=<its https address> ./engine/take.sh`.
+It leaves `latex-engine.tar.xz` and `latex-engine-sources.tar.xz` with their checksums in the folder `release` of
+`LATEX_ENGINE`. The same sources give the same archive. A new engine is a release of its own: its checksum goes into
+`engine/release.txt`, its address into `engine/take.sh`.
 
 After a change in `engine/worker` only this is needed:
 
