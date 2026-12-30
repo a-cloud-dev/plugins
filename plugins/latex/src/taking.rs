@@ -37,7 +37,7 @@ pub fn take(project: &Project, folder: &str, blob: Blob) -> Result<Option<Fresh>
             content: history::content(project.id, &body)?,
         })),
         holds => {
-            history::keep(project, "")?;
+            history::keep(project, history::BEFORE)?;
             instead(project, before, holds).map(|()| None)
         }
     }

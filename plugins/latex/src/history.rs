@@ -39,6 +39,7 @@ pub struct Late {
 }
 
 const LEFT: &str = "left";
+pub const BEFORE: &str = "before";
 
 pub fn hold(project: Id) -> Result<()> {
     let _: Vec<(Id,)> = statement("SELECT id FROM project WHERE id = $1 FOR UPDATE")
@@ -115,6 +116,10 @@ pub fn keep(project: &Project, reason: &str) -> Result<Id> {
     if let Some(last) = &last {
         let is_same = last.kept.0 == kept && last.main == project.main;
         if is_same && last.program == project.program {
+            statement("UPDATE version SET reason = $2 WHERE id = $1 AND reason = ''")
+                .bind(last.id)
+                .bind(reason.to_owned())
+                .execute()?;
             return Ok(last.id);
         }
     }
@@ -290,7 +295,7 @@ fn holding(project: Id, kept: &Kept) -> Result<Holds> {
 
 pub fn restore(project: &Project, version: Id, path: Option<&str>) -> Result<()> {
     let version = get(project.id, version)?;
-    keep(project, "")?;
+    keep(project, BEFORE)?;
     if let Some(path) = path {
         let kept = version.kept.0.iter().find(|kept| kept.path == path);
         let kept = kept.ok_or_else(Error::not_found)?;

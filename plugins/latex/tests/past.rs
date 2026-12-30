@@ -235,3 +235,31 @@ fn old_versions_get_fewer_and_named_ones_stay() {
     ));
     assert_eq!(text, "Text 5");
 }
+
+#[test]
+fn what_was_kept_before_a_deletion_stays_when_versions_get_fewer() {
+    let mut desk = Desk::start();
+    let project = desk.project("article");
+    let path = format!("/projects/{project}");
+    let main = desk.entry(project, "main.tex").to_string();
+    let sources = desk.entry(project, "sources.bib");
+    let words = json!({main.clone(): "Same", sources.to_string(): "Last words"});
+    desk.typed(project, "1", words);
+    desk.post(&format!("{path}/versions"), json!({"label": ""}));
+    desk.delete(&format!("{path}/entries/{sources}"));
+    let before = desk.data(&format!("{path}/versions"))["versions"][0]["id"].clone();
+    for at in 0..3 {
+        desk.typed(project, "1", json!({main.clone(): format!("Text {at}")}));
+        desk.post(&format!("{path}/versions"), json!({"label": ""}));
+    }
+    let work = || {
+        statement("UPDATE version SET made_at = date_trunc('day', now()) - interval '40 days'")
+            .execute()
+    };
+    desk.app.run(work).expect("time passes");
+    desk.app
+        .run(|| latex::tidying::thin(project.into()))
+        .expect("it is tidied");
+    let at = format!("{path}/versions/{before}/text?path=sources.bib&part={{part}}");
+    assert_eq!(desk.whole(&at), "Last words");
+}

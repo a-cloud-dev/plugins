@@ -299,7 +299,7 @@ fn follow(project: &Project, from: &str, to: &str) -> Result<()> {
 
 pub fn remove(project: &Project, id: Id) -> Result<()> {
     let entry = get(project.id, id)?;
-    history::keep(project, "")?;
+    history::keep(project, history::BEFORE)?;
     remarks::park(project.id, &entry.path)?;
     statement(
         "DELETE FROM entry WHERE project = $1 AND (path = $2 OR starts_with(path, $2 || '/'))",

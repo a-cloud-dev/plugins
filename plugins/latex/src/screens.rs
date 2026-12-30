@@ -200,7 +200,7 @@ mod handlers {
     #[post("/projects/{id}/keep")]
     fn keep(id: Id, input: Json<KeepInput>) -> Result<Answer> {
         room::settled(&current(id, Role::Edit)?, input.anyway)?;
-        history::keep(&current(id, Role::Edit)?.project, "")?;
+        history::keep(&current(id, Role::Edit)?.project, history::BEFORE)?;
         Ok(done())
     }
 
