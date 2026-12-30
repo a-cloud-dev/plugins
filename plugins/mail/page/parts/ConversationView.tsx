@@ -9,6 +9,7 @@ import type { Sought } from '../../surface/list/types.ts'
 import type { Act, Conversation, Frame, Message } from '../shared/types.ts'
 import { shownIds, type Mailbox } from '../state/useMailbox.ts'
 import { ClosedLetters } from './ClosedLetters.tsx'
+import { Keeping } from './Keeping.tsx'
 import type { LettersEvents } from './Letters.tsx'
 import { Inset, MessageCard, type Answer, type CardAct } from './MessageCard.tsx'
 import { useGoing } from '../shared/visit.ts'
@@ -127,6 +128,7 @@ export function ConversationView(props: Props) {
   const isOpen = (message: Message) => !message.draft && !shut.includes(message.id) && (message.body !== null || message.id === last)
   const runs = runsOf(messages, isOpen)
   const acted = useActs({ open, box, teller, onFilter })
+  const [keeping, setKeeping] = useState('')
   const own = frame.identities.map((one) => one.address.toLowerCase())
   const show = (id: string) => {
     const message = messages.find((one) => one.id === id)
@@ -149,11 +151,12 @@ export function ConversationView(props: Props) {
         const answering = written !== null && after === first.id
         return (
           <Stack key={first.id} gap={4}>
-            <MessageCard allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} onNeed={(file) => void box.show(shownIds(open), file)} marked={marked.text} wanted={box.wanted} onFound={box.found} teller={teller} onKey={onKey} onWrite={onWrite} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => acted(first, act)} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
+            <MessageCard allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} onNeed={(file) => void box.show(shownIds(open), file)} marked={marked.text} wanted={box.wanted} onFound={box.found} teller={teller} onKey={onKey} onWrite={onWrite} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => (act === 'keep' ? setKeeping(first.id) : acted(first, act))} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
             {answering ? <Inset narrow={narrow}>{written.node}</Inset> : null}
           </Stack>
         )
       })}
+      {keeping === '' ? null : <Keeping key={keeping} message={keeping} files={[]} teller={teller} onClose={() => setKeeping('')} />}
       {open.hidden > 0 ? <Text tone="muted" size="small">{many(t, 'hidden', open.hidden)}</Text> : null}
     </Stack>
   )

@@ -12,7 +12,7 @@ import { Letters, type LettersEvents } from './Letters.tsx'
 import type { Body, Contact, Leave, Message } from '../shared/types.ts'
 
 export type Answer = 'reply' | 'all' | 'forward' | 'edit'
-export type CardAct = 'star' | 'unread' | 'trash' | 'delete' | 'original' | 'filter' | 'block' | 'unblock' | 'print' | 'search' | 'left'
+export type CardAct = 'star' | 'unread' | 'trash' | 'delete' | 'original' | 'keep' | 'filter' | 'block' | 'unblock' | 'print' | 'search' | 'left'
 type Children = Parameters<typeof Stack>[0]['children']
 type MenuItems = Parameters<typeof Menu>[0]['items']
 type Props = Omit<LettersEvents, 'on'> & {
@@ -87,6 +87,7 @@ function menuOf(t: Texts, message: Message, last: boolean): MenuItems {
     { id: 'unread', label: t('act.unread.from'), icon: 'eye', separator: true },
     { id: message.kind === 'trash' ? 'delete' : 'trash', label: t(message.kind === 'trash' ? 'message.delete' : 'message.trash'), icon: 'trash' },
     { id: 'original', label: t('original'), icon: 'file' },
+    { id: 'keep', label: t('file.keep'), icon: 'folder' },
   ]
   if (message.mine) return items
   return [

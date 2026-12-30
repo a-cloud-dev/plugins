@@ -1,5 +1,6 @@
 import { boxesEn } from './boxes.en.ts'
 import { domainsEn } from './domains.en.ts'
+import { filesEn } from './files.en.ts'
 import { actsEn, settingsEn } from './more.en.ts'
 
 export const en = {
@@ -8,6 +9,7 @@ export const en = {
   ...settingsEn,
   ...boxesEn,
   ...domainsEn,
+  ...filesEn,
   me: 'me',
   'me.to': 'me',
   to: 'To',
@@ -146,9 +148,6 @@ export const en = {
   'file.huge': 'This file is too large to be taken out here. The original message holds it: download that and open it with a mail program.',
   'file.no_text': 'No text was found inside. Download the file to see it.',
   'file.text': 'Content',
-  'file.keep': 'Save to Files',
-  'file.kept': 'Saved to Files',
-  'file.drive': 'Attach from Files',
   unsubscribe: 'Unsubscribe',
   reply: 'Reply',
   'reply.all': 'Reply to all',

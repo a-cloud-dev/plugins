@@ -40,6 +40,8 @@ mod invitations;
 #[cfg(test)]
 mod judge;
 #[cfg(test)]
+mod keeping;
+#[cfg(test)]
 mod kit;
 #[cfg(test)]
 mod leaving;

@@ -1,4 +1,4 @@
-#[acloud::pages(with = [crate::connected::pages::handlers, crate::signing::pages::handlers, crate::upkeep::handlers, crate::writing::handlers])]
+#[acloud::pages(with = [crate::connected::pages::handlers, crate::keeping::handlers, crate::signing::pages::handlers, crate::upkeep::handlers, crate::writing::handlers])]
 mod handlers {
     use acloud::pages::{Answer, Presentation, data, done, show};
     use acloud::prelude::*;
@@ -196,14 +196,6 @@ mod handlers {
             input.index,
             &input.answer,
         )?)
-    }
-
-    #[post("/keep")]
-    fn keep(whose: Query<Whose>, input: Json<KeepInput>) -> Result<Answer> {
-        let _owner = whose.owner()?;
-        let blob = mailbox::part(&input.message, input.index)?;
-        acloud::files::create(&input.folder, &blob.name, &blob)?;
-        Ok(done())
     }
 
     #[get("/original/{id}")]
