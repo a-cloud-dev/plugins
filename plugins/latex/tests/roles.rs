@@ -38,12 +38,6 @@ fn past_ways(version: &Value) -> Vec<Way> {
             json!({}),
             VIEW,
         ),
-        way(
-            Method::Get,
-            &format!("/contents/{version}/0"),
-            json!({}),
-            VIEW,
-        ),
         way(Method::Post, "/versions", label, EDIT),
         way(Method::Post, "/keep", json!({}), EDIT),
         way(
@@ -200,4 +194,19 @@ fn a_file_of_files_and_a_pdf_are_only_for_who_may() {
     assert_eq!(reader, Answer::Denied);
     let reader = desk.send(&format!("{path}/pdf"), keep, "a.pdf", b"%PDF");
     assert_eq!(reader, Answer::Done);
+}
+
+#[test]
+fn a_text_that_was_kept_is_read_only_through_its_own_project() {
+    let mut desk = Desk::start();
+    let project = desk.project("article");
+    let content = desk.count("SELECT min(id) FROM content");
+    let at = format!("/projects/{project}/contents/{content}/0");
+    assert!(matches!(desk.get(&at), Answer::Data(_)));
+    let own = desk.ben().project("blank");
+    assert_eq!(desk.get(&at), Answer::NotFound);
+    let through = format!("/projects/{own}/contents/{content}/0");
+    assert_eq!(desk.get(&through), Answer::NotFound);
+    desk.ada().shared(project, "2", "view");
+    assert!(matches!(desk.ben().get(&at), Answer::Data(_)));
 }
