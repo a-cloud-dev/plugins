@@ -1,11 +1,12 @@
 import { useCall, useRef, useState, useT, type useSurface } from '@a-cloud/ui'
 import { get, post, put, remove } from '../generated.ts'
 
-export type Change = { path: string; what: 'new' | 'changed' | 'gone' }
+export type Change = { path: string; what: 'new' | 'changed' | 'gone'; mark: string }
+export type Inside = { isText: boolean; before: string; after: string; isCut: boolean }
 export type Choice = 'ours' | 'theirs' | 'both'
 export type Repository = { page: string; server: string; branch: string; at: string | null; hasKey: boolean; isFetched: boolean; changed: Change[] }
 export type Far = { page: string; branch: string; key: string }
-type Counts = { head: string; taken: number; merged: number; gone: number; left: number; conflicts: string[]; goneThere: string[]; sent: number; hasMore: boolean; isBehind: boolean; tooLarge: string[]; kept: string[] }
+type Counts = { head: string; taken: number; merged: number; gone: number; left: number; conflicts: string[]; goneThere: string[]; sent: number; hasMore: boolean; isBehind: boolean; isOther: boolean; tooLarge: string[]; kept: string[] }
 type Answer = { errors: Record<string, string>; data?: unknown }
 
 const MOST_TURNS = 6
@@ -21,13 +22,18 @@ const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 
 export function repositoryIn(data: unknown): Repository | null {
   if (!isRecord(data)) return null
-  const changed = list(data.changed).map(fields).map(({ path, what }) => ({ path: words(path), what: WHATS.find((one) => one === what) ?? 'changed' }))
+  const changed = list(data.changed).map(fields).map(({ path, what, mark }) => ({ path: words(path), what: WHATS.find((one) => one === what) ?? 'changed', mark: words(mark) }))
   return { page: words(data.page), server: words(data.server), branch: words(data.branch), at: words(data.at) || null, hasKey: data.has_key === true, isFetched: data.is_fetched === true, changed }
 }
 
 export function countsIn(data: unknown): Counts {
   const given = fields(data)
-  return { head: words(given.head), taken: count(given.taken), merged: count(given.merged), gone: count(given.gone), left: count(given.left_out), conflicts: list(given.conflicts).map(words), goneThere: list(given.gone_there).map(words), sent: count(given.sent), hasMore: given.more === true, isBehind: given.is_behind === true, tooLarge: list(given.too_large).map(words), kept: list(given.kept).map(words) }
+  return { head: words(given.head), taken: count(given.taken), merged: count(given.merged), gone: count(given.gone), left: count(given.left_out), conflicts: list(given.conflicts).map(words), goneThere: list(given.gone_there).map(words), sent: count(given.sent), hasMore: given.more === true, isBehind: given.is_behind === true, isOther: given.is_other === true, tooLarge: list(given.too_large).map(words), kept: list(given.kept).map(words) }
+}
+
+export function insideOf(data: unknown): Inside {
+  const given = fields(data)
+  return { isText: given.is_text === true, before: words(given.before), after: words(given.after), isCut: given.is_cut === true }
 }
 
 export function useCode(id: string, surface: ReturnType<typeof useSurface>) {
@@ -85,16 +91,17 @@ export function useCode(id: string, surface: ReturnType<typeof useSurface>) {
     begin('send')
     let total = 0
     let turn = countsIn(null)
-    const files = repository?.changed ?? []
+    const { page = '', branch = '', changed: files = [] } = repository ?? {}
     const [large, kept] = [new Set<string>(), new Set<string>()]
     do {
-      const answer = await quietly((anyway) => call('post', post(`${at}/send`), { message, files, anyway }))
+      const answer = await quietly((anyway) => call('post', post(`${at}/send`), { message, page, branch, files, anyway }))
       if (failed(answer)) break
       turn = countsIn(answer.data)
       total += turn.sent
       turn.tooLarge.forEach((path) => large.add(path))
       turn.kept.forEach((path) => kept.add(path))
       if (turn.isBehind) setWrong(t('code.behind'))
+      if (turn.isOther) setWrong(t('code.other'))
     } while (turn.hasMore && turn.sent > 0)
     const named = (text: 'code.large' | 'code.kept', paths: Set<string>) => (paths.size > 0 ? [t(text).replace('{names}', [...paths].slice(0, 5).join(', '))] : [])
     setDone([...filled('code.sent', total), ...named('code.large', large), ...named('code.kept', kept)].join(' '))
@@ -102,7 +109,12 @@ export function useCode(id: string, surface: ReturnType<typeof useSurface>) {
     setDoing(null)
     return total > 0
   }
+  const inside = async (path: string): Promise<Inside | null> => {
+    const found = await call('get', get(`${at}/change`), { q: path })
+    return failed(found) ? null : insideOf(found.data)
+  }
   return {
+    inside,
     repository, doing, wrong, done, open, load, fetch, send,
     heardStill: () => still.current(),
     link: (far: Far) => simply(call('put', put(at), far)),

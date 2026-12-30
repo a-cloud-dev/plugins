@@ -1,5 +1,6 @@
 mod compare;
 mod hosts;
+mod looking;
 mod news;
 mod plan;
 mod pointing;
@@ -24,6 +25,7 @@ use crate::tables::{Mirror, NewMirror};
 use crate::{contents, doi, paths};
 use compare::{Base, Bases};
 use hosts::{Host, Kind};
+pub use looking::inside;
 use news::News;
 use pull::Choices;
 pub use pull::pull;
@@ -47,6 +49,7 @@ pub struct Repository {
 pub struct Changed {
     pub path: String,
     pub what: String,
+    pub mark: String,
 }
 
 #[data]
@@ -77,6 +80,8 @@ pub struct PullInput {
 pub struct PushInput {
     #[serde(default)]
     pub message: String,
+    pub page: String,
+    pub branch: String,
     pub files: Vec<Changed>,
     #[serde(default)]
     pub anyway: bool,
@@ -195,24 +200,26 @@ fn reached(project: Id, head: &str) -> Result<()> {
 }
 
 fn changed(locals: &Locals, bases: &Bases) -> Vec<Changed> {
-    let one = |path: &str, what: &str| Changed {
+    let one = |path: &str, what: &str, mark: &str| Changed {
         path: path.to_owned(),
         what: what.to_owned(),
+        mark: mark.to_owned(),
     };
     let here = locals.iter().filter_map(|(path, local)| {
         if !["text", "file"].contains(&local.item.kind.as_str()) {
             return None;
         }
         match bases.get(path) {
-            None => Some(one(path, "new")),
-            Some(base) if base.ours != local.mark => Some(one(path, "changed")),
+            None => Some(one(path, "new", &local.mark)),
+            Some(base) if base.ours != local.mark => Some(one(path, "changed", &local.mark)),
             Some(_) => None,
         }
     });
     let gone = bases
-        .keys()
-        .filter(|path| !locals.contains_key(*path) && !paths::is_leaving(path));
-    here.chain(gone.map(|path| one(path, "gone"))).collect()
+        .iter()
+        .filter(|(path, _)| !locals.contains_key(*path) && !paths::is_leaving(path));
+    here.chain(gone.map(|(path, base)| one(path, "gone", &base.theirs)))
+        .collect()
 }
 
 pub fn shown(held: &Held) -> Result<Option<Repository>> {

@@ -125,10 +125,9 @@ impl Code {
     }
 
     pub fn send(&mut self, message: &str) -> Answer {
-        let files = self.changed();
-        let path = self.path("/send");
-        self.desk
-            .post(&path, json!({"message": message, "files": files}))
+        let shown = self.desk.data(&self.path(""));
+        let input = json!({"message": message, "page": shown["page"], "branch": shown["branch"], "files": shown["changed"]});
+        self.desk.post(&self.path("/send"), input)
     }
 
     #[track_caller]
@@ -166,6 +165,15 @@ impl Code {
     pub fn changed(&mut self) -> Value {
         let path = self.path("");
         self.desk.data(&path)["changed"].clone()
+    }
+
+    #[track_caller]
+    pub fn kinds(&mut self) -> Vec<(String, String)> {
+        let changed = self.changed();
+        let word = |one: &Value| one.as_str().expect("a word").to_owned();
+        let all = changed.as_array().expect("a list").iter();
+        all.map(|one| (word(&one["path"]), word(&one["what"])))
+            .collect()
     }
 
     pub fn sent(&mut self) -> Vec<(Method, String, Value)> {

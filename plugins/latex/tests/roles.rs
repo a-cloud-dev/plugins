@@ -76,11 +76,12 @@ fn ways(entry: i64, spare: i64, linked: i64, packed: i64, version: &Value) -> Ve
         way(Method::Put, "/code", json!({"page": "x"}), OWNER),
         way(Method::Delete, "/code", json!({}), OWNER),
         way(Method::Put, "/code/key", json!({"key": "x"}), EDIT),
+        way(Method::Get, "/code/change?q=main.tex", json!({}), EDIT),
         way(Method::Post, "/code/fetch", json!({}), EDIT),
         way(
             Method::Post,
             "/code/send",
-            json!({"message": "x", "files": []}),
+            json!({"message": "x", "page": "x", "branch": "x", "files": []}),
             EDIT,
         ),
         way(Method::Get, &zip, json!({}), EDIT),

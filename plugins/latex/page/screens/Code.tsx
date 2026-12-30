@@ -1,5 +1,5 @@
-import { Button, Callout, DateText, Dialog, Form, List, ListItem, Row, Section, Select, Stack, Text, TextField, useEffect, useState, useT } from '@a-cloud/ui'
-import type { Change, Choice, Code as Coding, Repository } from './coding.ts'
+import { Button, Callout, DateText, Dialog, Diff, Form, List, ListItem, Row, Section, Select, Stack, Text, TextField, useEffect, useState, useT } from '@a-cloud/ui'
+import type { Change, Choice, Code as Coding, Inside, Repository } from './coding.ts'
 import { FarForm, KeyHelp } from './Far.tsx'
 
 type Props = { code: Coding; isOwner: boolean; onClose: () => void }
@@ -28,14 +28,39 @@ function Clashes({ code }: { code: Coding }) {
   )
 }
 
-function Changes({ changed, title }: { changed: Change[]; title: string }) {
+function Look({ inside, path }: { inside: Inside; path: string }) {
+  const t = useT()
+  if (!inside.isText) return <Text tone="muted">{t('code.no.text')}</Text>
+  return (
+    <Stack gap={2}>
+      <Diff label={path} before={inside.before} after={inside.after} />
+      {inside.isCut ? <Text tone="muted">{t('code.cut')}</Text> : null}
+    </Stack>
+  )
+}
+
+function Changes({ code, changed, title }: { code: Coding; changed: Change[]; title: string }) {
   const t = useT()
   const [isAll, setIsAll] = useState(false)
+  const [open, setOpen] = useState<{ path: string; mark: string; inside: Inside } | null>(null)
+  const isStill = open !== null && changed.some(({ path, mark }) => path === open.path && mark === open.mark)
+  const look = async ({ path, mark }: Change) => {
+    const inside = await code.inside(path)
+    if (inside) setOpen({ path, mark, inside })
+  }
+  if (isStill) {
+    return (
+      <Section title={open.path}>
+        <Look inside={open.inside} path={open.path} />
+        <Button variant="text" onPress={() => setOpen(null)}>{t('code.back')}</Button>
+      </Section>
+    )
+  }
   return (
     <Section title={title}>
       <List label={title} empty={t('code.none')}>
-        {(isAll ? changed : changed.slice(0, MOST_SHOWN)).map(({ path, what }) => (
-          <ListItem key={path} title={path} meta={t(`code.is.${what}`)} leading={[{ kind: 'icon', icon: ICONS[what], label: t(`code.is.${what}`) }]} />
+        {(isAll ? changed : changed.slice(0, MOST_SHOWN)).map(({ path, what, mark }) => (
+          <ListItem key={path} onPress={() => void look({ path, what, mark })} title={path} meta={t(`code.is.${what}`)} leading={[{ kind: 'icon', icon: ICONS[what], label: t(`code.is.${what}`) }]} />
         ))}
       </List>
       {changed.length > MOST_SHOWN && !isAll ? <Button variant="text" onPress={() => setIsAll(true)}>{t('code.all').replace('{count}', String(changed.length))}</Button> : null}
@@ -71,7 +96,7 @@ function Linked({ code, repository, isOwner }: { code: Coding; repository: Repos
       </Row>
       {repository.at ? <Row><Text tone="muted">{t('code.at')}</Text><DateText value={repository.at} show="relative" /></Row> : null}
       <Button variant={repository.isFetched ? 'outlined' : 'filled'} disabled={isBusy} onPress={() => void code.fetch()}>{t(code.doing === 'fetch' ? 'code.fetching' : 'code.fetch')}</Button>
-      {repository.isFetched ? <Changes changed={repository.changed} title={repository.hasKey && repository.changed.length > 0 ? inBranch('code.goes') : t('code.changed')} /> : <Text tone="muted">{t('code.first')}</Text>}
+      {repository.isFetched ? <Changes code={code} changed={repository.changed} title={repository.hasKey && repository.changed.length > 0 ? inBranch('code.goes') : t('code.changed')} /> : <Text tone="muted">{t('code.first')}</Text>}
       {repository.hasKey ? null : <Keying code={code} repository={repository} />}
       {repository.isFetched && repository.changed.length > 0 && repository.hasKey ? (
         <Form onSubmit={send}>

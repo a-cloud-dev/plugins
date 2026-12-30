@@ -75,11 +75,8 @@ fn what_changed_there_comes_and_what_changed_here_stays() {
     assert_eq!(code.text("b.tex"), "mine");
     assert_eq!(code.text("c/d.tex"), "d");
     assert!(!code.desk.paths(code.project).contains(&"gone.tex".into()));
-    let changed = json!([
-        {"path": "b.tex", "what": "changed"},
-        {"path": "main.tex", "what": "changed"},
-    ]);
-    assert_eq!(code.changed(), changed);
+    let changed = ["b.tex", "main.tex"].map(|path| (path.to_owned(), "changed".to_owned()));
+    assert_eq!(code.kinds(), changed);
 }
 
 #[test]

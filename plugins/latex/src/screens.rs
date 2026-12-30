@@ -96,6 +96,11 @@ mod handlers {
         data(&code::pull(&current(id, Role::Edit)?, &input)?)
     }
 
+    #[get("/projects/{id}/code/change")]
+    fn code_change(id: Id, asked: Query<Words>) -> Result<Answer> {
+        data(&code::inside(&current(id, Role::Edit)?, &asked.q)?)
+    }
+
     #[post("/projects/{id}/code/send")]
     fn code_send(id: Id, input: Json<PushInput>) -> Result<Answer> {
         data(&code::push(&current(id, Role::Edit)?, input.0)?)
@@ -213,10 +218,9 @@ mod handlers {
     fn add_entry(id: Id, input: Json<PathInput>) -> Result<Answer> {
         let project = changing(id)?;
         let PathInput { path, folder, text } = input.0;
-        let holds = if folder {
-            Holds::Folder
-        } else {
-            Holds::Text(text)
+        let holds = match folder {
+            true => Holds::Folder,
+            false => Holds::Text(text),
         };
         entries::add(&project, &path, holds)?;
         written(id)
@@ -224,7 +228,6 @@ mod handlers {
 
     #[post("/projects/{id}/files")]
     fn add_files(id: Id, input: Json<FolderInput>) -> Result<Answer> {
-        current(id, Role::Edit)?;
         take(id, &input.folder, files())
     }
 
@@ -240,7 +243,6 @@ mod handlers {
 
     #[post("/projects/{id}/from-files")]
     fn take_file(id: Id, input: Json<FromFiles>) -> Result<Answer> {
-        current(id, Role::Edit)?;
         if links::link(&changing(id)?, &input.folder, &input.file)? {
             wrote(id)?;
             return Ok(done());

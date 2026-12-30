@@ -88,10 +88,10 @@ impl Tree {
     pub fn fit(&self, change: &Change) -> Fit {
         let there = self.files.get(&change.path);
         if matches!(change.sent, Sent::Gone) {
-            return if there.is_some() {
-                Fit::Send
-            } else {
-                Fit::Same
+            return match there {
+                None => Fit::Same,
+                Some(far) if change.before.as_ref() == Some(&far.mark) => Fit::Send,
+                Some(_) => Fit::Kept,
             };
         }
         match (there, &change.before) {

@@ -14,7 +14,7 @@ use super::{
 use crate::access::Held;
 use crate::entries;
 use crate::language::refuse;
-use crate::{contents, room};
+use crate::{contents, history, room};
 
 const MOST_FILES: usize = 20;
 const MOST_AT_ONCE: u64 = 5 * 1024 * 1024;
@@ -28,6 +28,7 @@ pub struct Pushed {
     pub sent: usize,
     pub more: bool,
     pub is_behind: bool,
+    pub is_other: bool,
     pub too_large: Vec<String>,
     pub kept: Vec<String>,
 }
@@ -37,7 +38,7 @@ struct Packed {
     base: Option<Base>,
 }
 
-fn body(local: &Local, contents: &Contents) -> Result<(Sent, Base)> {
+fn body(project: Id, local: &Local, contents: &Contents) -> Result<(Sent, Base)> {
     let mut base = Base {
         theirs: String::new(),
         ours: local.mark.clone(),
@@ -47,13 +48,17 @@ fn body(local: &Local, contents: &Contents) -> Result<(Sent, Base)> {
         let blob = entries::blob_of(&local.item)?.ok_or_else(Error::not_found)?;
         return Ok((Sent::Bytes(blob.bytes()?), base));
     }
-    base.content = contents.get(&local.item.id).map(|(content, _)| *content);
-    Ok((Sent::Text(local.item.body()?), base))
+    let known = contents.get(&local.item.id);
+    let content = known.filter(|(_, digest)| *digest == local.mark);
+    let content = content.map(|(content, _)| *content).ok_or_else(busy)?;
+    base.content = Some(content);
+    Ok((Sent::Text(history::body(project, content)?), base))
 }
 
 type Contents = BTreeMap<Id, (Id, String)>;
 
 struct Sending<'a> {
+    project: Id,
     contents: Contents,
     most: u64,
     locals: &'a Locals,
@@ -84,7 +89,7 @@ impl Sending<'_> {
                 return Ok(());
             }
             taken = (weight, usize::from(is_file));
-            let (body, kept) = body(local, &self.contents)?;
+            let (body, kept) = body(self.project, local, &self.contents)?;
             sent = body;
             base = Some(kept);
         }
@@ -122,6 +127,20 @@ fn settle(project: Id, done: Vec<Packed>) -> Result<()> {
     Ok(())
 }
 
+fn other() -> Pushed {
+    Pushed {
+        is_other: true,
+        ..Pushed::default()
+    }
+}
+
+fn busy() -> Error {
+    refuse(
+        "Somebody is writing at this moment. Try again",
+        "Gerade schreibt jemand. Versuch es noch einmal",
+    )
+}
+
 fn message_of(typed: &str) -> Result<String> {
     let message: String = typed.trim().chars().take(MOST_MESSAGE).collect();
     if message.is_empty() {
@@ -133,15 +152,32 @@ fn message_of(typed: &str) -> Result<String> {
     Ok(message)
 }
 
+fn is_as_shown(shown: &[Changed], now: &[Changed], locals: &Locals) -> bool {
+    shown.iter().all(
+        |one| match now.iter().find(|known| known.path == one.path) {
+            Some(known) => known == one,
+            None => match locals.get(&one.path) {
+                Some(local) => local.mark == one.mark,
+                None => one.what == "gone",
+            },
+        },
+    )
+}
+
 fn prepared(
     project: Id,
     kind: Kind,
     tree: &Tree,
     files: Vec<Changed>,
 ) -> Result<(Pushed, Vec<Packed>, Vec<Packed>)> {
-    let shown: BTreeSet<Changed> = files.into_iter().collect();
     let (locals, bases) = (locals(project)?, bases(project)?);
+    let now = changed(&locals, &bases);
+    if !is_as_shown(&files, &now, &locals) {
+        return Ok((other(), Vec::new(), Vec::new()));
+    }
+    let shown: BTreeSet<Changed> = files.into_iter().collect();
     let mut sending = Sending {
+        project,
         contents: contents::of(project)?,
         most: match kind {
             Kind::Github => MOST_FILE,
@@ -156,7 +192,7 @@ fn prepared(
         size: 0,
         files: 0,
     };
-    for one in changed(&locals, &bases) {
+    for one in now {
         if shown.contains(&one) {
             sending.add(one.path)?;
         }
@@ -168,6 +204,9 @@ pub fn push(held: &Held, input: PushInput) -> Result<Pushed> {
     let message = message_of(&input.message)?;
     let project = held.project.id;
     let (mirror, host) = linked(project)?;
+    if input.page != mirror.page || input.branch != mirror.branch {
+        return Ok(other());
+    }
     room::settled(held, input.anyway)?;
     db::save()?;
     if host.head(&mirror.branch)? != mirror.head {
@@ -179,6 +218,9 @@ pub fn push(held: &Held, input: PushInput) -> Result<Pushed> {
     let tree = host.tree(&mirror.head)?;
     let (mut told, packed, same) = prepared(project, host.kind, &tree, input.files)?;
     db::save()?;
+    if told.is_other {
+        return Ok(told);
+    }
     if packed.is_empty() {
         still(&mirror)?;
         settle(project, same)?;

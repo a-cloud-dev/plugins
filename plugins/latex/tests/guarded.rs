@@ -4,7 +4,7 @@ use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
 use crate::kit::Desk;
-use crate::kit::coded::{API, Code, FIRST, MAIN, SECOND, blob, far, mark};
+use crate::kit::coded::{API, Code, FIRST, MAIN, PAGE, SECOND, blob, far, mark};
 
 const FLOW: &str = ".github/workflows/build.yml";
 const POINTER: &[u8] =
@@ -30,8 +30,8 @@ fn hidden_folders_neither_come_nor_go() {
     assert_eq!(code.desk.paths(code.project).len(), 3);
     code.typed("main.tex", "new");
     assert_eq!(
-        code.changed(),
-        json!([{"path": "main.tex", "what": "changed"}])
+        code.kinds(),
+        [("main.tex".to_owned(), "changed".to_owned())]
     );
 }
 
@@ -194,13 +194,78 @@ fn only_what_was_shown_goes_out() {
     code.typed("main.tex", "new");
     code.typed("a.tex", "secret");
     code.takes(SECOND);
-    let shown = json!([{"path": "main.tex", "what": "changed"}, {"path": "a.tex", "what": "gone"}]);
+    let shown = code.changed();
     let path = code.path("/send");
-    let input = json!({"message": "Mine", "files": shown});
-    assert_eq!(Desk::answered(&code.desk.post(&path, input))["sent"], 1);
+    let good = json!({"message": "Mine", "page": PAGE, "branch": "main", "files": [shown[1]]});
+    let mut ways = Vec::new();
+    for (name, other) in [
+        ("page", json!("https://github.com/harbour/old")),
+        ("branch", json!("next")),
+        (
+            "files",
+            json!([shown[1], {"path": "a.tex", "what": "gone", "mark": ""}]),
+        ),
+        (
+            "files",
+            json!([{"path": "b.tex", "what": "new", "mark": "x"}]),
+        ),
+    ] {
+        let mut input = good.clone();
+        input[name] = other;
+        ways.push(input);
+    }
+    for input in ways {
+        let told = Desk::answered(&code.desk.post(&path, input.clone()));
+        assert_eq!(
+            (&told["is_other"], &told["sent"]),
+            (&json!(true), &json!(0)),
+            "{input}"
+        );
+    }
+    code.typed("main.tex", "newer");
+    let told = Desk::answered(&code.desk.post(&path, good));
+    assert_eq!(told["is_other"], true);
+    assert!(code.sent().is_empty());
+    let shown = code.changed();
+    let good = json!({"message": "Mine", "page": PAGE, "branch": "main", "files": [shown[1]]});
+    assert_eq!(Desk::answered(&code.desk.post(&path, good))["sent"], 1);
     assert_eq!(paths(&code.tree_sent()), ["main.tex"]);
     let unseen = code.desk.post(&path, json!({"message": "Mine"}));
     assert!(matches!(unseen, Answer::Invalid(_)), "{unseen:?}");
+}
+
+#[test]
+fn what_changed_inside_a_file_is_shown_before_it_goes_out() {
+    let mut code = Code::start(&[("main.tex", MAIN.as_bytes()), ("a.pdf", b"%PDF")]);
+    code.typed("main.tex", &MAIN.replace("two", "zwei"));
+    code.put("", "a.pdf", b"%PDF 2");
+    code.put("", "b.tex", b"fresh");
+    let mut inside = |path: &str| {
+        let at = code.path(&format!("/change?q={path}"));
+        match code.desk.get(&at) {
+            Answer::NotFound => None,
+            answer => Some(Desk::answered(&answer)),
+        }
+    };
+    let main = inside("main.tex").expect("a change");
+    assert_eq!(main["before"], "\\begin{document}\none\ntwo\nthree\nfour\n");
+    assert_eq!(main["after"], "\\begin{document}\none\nzwei\nthree\nfour\n");
+    assert_eq!(inside("b.tex").expect("a change")["after"], "fresh");
+    assert_eq!(inside("a.pdf").expect("a change")["is_text"], false);
+    assert_eq!(inside("c.tex"), None);
+}
+
+#[test]
+fn a_file_another_one_took_the_place_of_is_not_deleted_there() {
+    let mut code = Code::start(&[("main.tex", MAIN.as_bytes()), ("a.tex", b"a")]);
+    code.delete("a.tex");
+    code.far(FIRST, &[("main.tex", MAIN.as_bytes()), ("a.tex", b"other")]);
+    code.takes(SECOND);
+    let told = Desk::answered(&code.send("Mine"));
+    assert_eq!(
+        (&told["kept"], &told["sent"]),
+        (&json!(["a.tex"]), &json!(0))
+    );
 }
 
 #[test]
