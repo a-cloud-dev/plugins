@@ -11,6 +11,7 @@ mod incoming;
 mod index;
 mod letter;
 mod lines;
+mod membership;
 mod merged;
 pub mod model;
 mod moved;

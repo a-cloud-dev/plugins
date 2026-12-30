@@ -33,7 +33,8 @@ export type Participant = {
   note?: string
   proposed?: Proposed | null
   isHere?: boolean
-  memberOf?: string
+  memberOf?: string[]
+  invitedAlone?: boolean
 }
 
 export const isOnePerson = ({ kind }: Pick<Participant, 'kind'>): boolean => kind !== 'group'

@@ -33,14 +33,14 @@ test('a group invites the people it has now and stays named', async () => {
   const page = await editor()
   const found = await invite(page)
   expect(found).toMatchObject({ title: 'Team', description: 'Group · 2 people' })
-  expect(rows(page)).toEqual(expect.arrayContaining([['Team', '2 invited · who joins later is not'], ['Ben', undefined], ['Mia', undefined]]))
+  expect(rows(page)).toEqual(expect.arrayContaining([['Team', 'Later members are not invited'], ['Ben', undefined], ['Mia', undefined]]))
   await page.change(page.find('TextField', 'Add title'), 'Crew')
   await page.fire(page.find('Form'), 'submit', null)
   const sent = page.visits.find(({ method, path }) => method === 'post' && path === '/events')?.data as { fields: { participants: Record<string, object> } }
   const guests = Object.values(sent.fields.participants)
   expect(guests).toEqual(expect.arrayContaining([
     expect.objectContaining({ name: 'Team', kind: 'group', email: team.address }),
-    expect.objectContaining({ name: 'Ben', kind: 'individual', memberOf: team.address }),
+    expect.objectContaining({ name: 'Ben', kind: 'individual', memberOf: [team.address] }),
   ]))
 })
 
@@ -51,20 +51,41 @@ test('removing the group removes the people it brought', async () => {
   expect(rows(page)).toEqual([])
 })
 
-test('the card names the group on two lines, so that nothing is cut off', async () => {
+async function card(members: Record<string, string[]>) {
   const at = `${today()}T12:00:00`
+  const person = (name: string) => ({ name, email: name.toLowerCase(), roles: ['attendee' as const], participationStatus: 'needs-action' as const, kind: 'individual' as const, memberOf: members[name] })
   const participants: CalendarEvent['participants'] = {
     a: { name: 'Mara', email: 'mara', roles: ['owner'], participationStatus: 'accepted', kind: 'individual' },
     t: { name: 'Team', email: team.address, roles: ['attendee'], participationStatus: 'needs-action', kind: 'group' },
-    b: { name: 'Ben', email: 'ben', roles: ['attendee'], participationStatus: 'needs-action', kind: 'individual', memberOf: team.address },
+    ...Object.fromEntries(Object.keys(members).map((name) => [name, person(name)])),
   }
   const event = { ...makeEvent('crew', { title: 'Crew', start: at, duration: 'PT1H', timeZone: 'UTC' }), calendarId: 'work', participants: participants }
   const page = await open(nothing, true, { events: [event] })
   await page.fire(page.find('Calendar'), 'open', page.all('Calendar')[0]?.props.entries[0]?.id ?? '')
+  return page
+}
+
+test('the card says how many of the group are invited, on a line of its own', async () => {
+  const page = await card({ Ben: [team.address], Mia: ['other', team.address], Zoe: [] })
   const row = page.find('ListItem', 'Team')
-  expect(row.props.description).toBe('1 invited · who joins later is not')
+  expect(row.props.description).toBe('Group · 2 people')
   expect(row.props.oneLine).not.toBe(true)
   expect(page.find('ListItem', 'Ben').props.description).toBeUndefined()
+})
+
+test('the card says it for a single person', async () => {
+  const page = await card({ Ben: [team.address] })
+  expect(page.find('ListItem', 'Team').props.description).toBe('Group · 1 person')
+})
+
+test('removing the group keeps who was invited by themselves', async () => {
+  const page = await editor()
+  await page.fire(page.find('PeopleField'), 'change', [{ id: 'ben@example.org', title: 'ben@example.org' }])
+  await page.fire(page.find('PeopleField'), 'search', 'Te')
+  const [found] = page.find('PeopleField').props.found?.people ?? []
+  await page.fire(page.find('PeopleField'), 'change', [found])
+  await page.fire(page.find('ListItem', 'Team'), 'action', 'remove')
+  expect(rows(page).map(([title]) => title)).toEqual(['ben@example.org'])
 })
 
 test('birthdays stand under other calendars and offer nothing but to show them alone', async () => {

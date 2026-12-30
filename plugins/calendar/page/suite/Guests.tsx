@@ -18,7 +18,10 @@ export function Guests({ occurrence, onAccept }: { occurrence: Occurrence; onAcc
   const { t, myAddresses } = env
   const guests = Object.values(occurrence.fields.participants)
   const people = guests.filter(isOnePerson)
-  const invited = (group: string) => people.filter(({ memberOf }) => memberOf === group).length
+  const invited = (group: string) => {
+    const n = people.filter(({ memberOf }) => memberOf?.includes(group)).length
+    return t(n === 1 ? 'cal.guests.group.one' : 'cal.guests.group', { n })
+  }
   const count = (status: ParticipationStatus) => people.filter((guest) => !guest.roles.includes('owner') && guest.participationStatus === status).length
   const isMine = guests.some((guest) => guest.roles.includes('owner') && isMe(myAddresses, guest.email))
   const summary = REPLIES.filter(([status]) => count(status) > 0).map(([status, key]) => t(key, { n: count(status) }))
@@ -37,7 +40,7 @@ export function Guests({ occurrence, onAccept }: { occurrence: Occurrence; onAcc
               key={guest.email}
               title={guest.name || guest.email}
               leading={[isOne ? { kind: 'avatar', name: (guest.name || guest.email).slice(0, 100), size: 'small' } : { kind: 'sign', icon: 'people' }]}
-              {...(isOne ? { oneLine: true, trailing: [{ kind: 'text' as const, text: [role, status].filter(Boolean).join(' · '), tone: 'muted' as const }] } : { description: t('cal.guests.group.invited', { n: invited(guest.email) }) })}
+              {...(isOne ? { oneLine: true, trailing: [{ kind: 'text' as const, text: [role, status].filter(Boolean).join(' · '), tone: 'muted' as const }] } : { description: invited(guest.email) })}
               {...(told
                 ? {
                     below: (
