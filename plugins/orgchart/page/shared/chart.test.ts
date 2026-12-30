@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { layout, CARD } from '../../surface/tree/layout.ts'
-import { above, chartOf, departmentsOf, isBelow, preorder, search } from './chart.ts'
+import { above, chartOf, departmentsOf, isBelow, joined, preorder, search } from './chart.ts'
 import { company, columnsOf } from './made-up.ts'
 
 const small = () => chartOf(columnsOf([['Mara', 'Director', 'Top', -1], ['Jonas', 'Head', 'Works', 0], ['Elif', 'Head', 'Sales', 0], ['Omar', 'Shift', 'Works', 1], ['', 'Toolmaker', 'Works', 1]]))
@@ -48,4 +48,11 @@ test('the cards stand in the order in which they are read', () => {
   const open = new Set(chartOf(company(300)).seats.filter(({ team }) => team.length > 0).map(({ id }) => id))
   const order = preorder(tops)
   expect(layout(order, open).places.map(({ seat }) => seat.id)).toEqual(order.map(({ id }) => id))
+})
+
+test('a chart that came in parts is the same as one in one piece', () => {
+  const first = { ...columnsOf([['Mara', 'Director', 'Top', -1], ['Jonas', 'Head', 'Works', 0]]), total: 4 }
+  const next = { ...columnsOf([['Omar', 'Shift', 'Works', 1], ['Elif', 'Head', 'Sales', 0]]), ids: [3, 4], total: 4 }
+  const whole = columnsOf([['Mara', 'Director', 'Top', -1], ['Jonas', 'Head', 'Works', 0], ['Omar', 'Shift', 'Works', 1], ['Elif', 'Head', 'Sales', 0]])
+  expect(chartOf(joined(first, next)).seats).toEqual(chartOf(whole).seats)
 })

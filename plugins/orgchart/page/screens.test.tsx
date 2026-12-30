@@ -164,3 +164,11 @@ test('the preview of a list tells what will change and what does not fit', async
   expect(page.visits.findLast(({ method }) => method === 'post')?.path).toBe('/c/4/import/9')
   page.close()
 })
+
+test('a chart that is too large for one answer is asked for in parts', async () => {
+  const first = { ...columnsOf([['Mara Lindqvist', 'Director', 'Management', -1]]), total: 2 }
+  const rest = { ...columnsOf([['Jonas Barkholt', 'Head of Production', 'Production', 0]]), ids: [2], total: 2 }
+  const page = await openPage({ view: 'Board', data: { ...board, columns: first }, narrow: true, visit: ({ path }) => (path === '/c/4/columns?from=1' ? { value: rest } : {}) })
+  expect(titles(page)).toEqual(['Jonas Barkholt', 'Mara Lindqvist'])
+  page.close()
+})

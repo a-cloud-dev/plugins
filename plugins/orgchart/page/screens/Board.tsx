@@ -1,4 +1,4 @@
-import { Hotkey, NavAction, useMemo, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
+import { Hotkey, NavAction, ProgressBar, useMemo, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
 import { Departments } from '../parts/Departments.tsx'
 import { EditSeat, type Editing } from '../parts/EditSeat.tsx'
 import { MoveTo } from '../parts/MoveTo.tsx'
@@ -8,10 +8,11 @@ import { People } from '../parts/People.tsx'
 import { SeatCard } from '../parts/SeatCard.tsx'
 import { Tree } from '../parts/Tree.tsx'
 import { Walk } from '../parts/Walk.tsx'
-import { chartOf, search, type Seat } from '../shared/chart.ts'
+import { search, type Seat } from '../shared/chart.ts'
 import { DeedsTold, useDeeds } from '../shared/deeds.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useMoves } from '../shared/moves.ts'
+import { useWhole } from '../shared/whole.ts'
 import { boardPath, exportPath, mayMove, type Board as BoardData } from '../shared/types.ts'
 
 type Asked = Editing | { kind: 'move' | 'own'; seat: Seat }
@@ -22,8 +23,7 @@ export function Board({ frame, show, at, columns, card }: BoardData) {
   const t = useT()
   const visit = useVisit()
   const isPhone = useNarrow()
-  const text = useMemo(() => JSON.stringify(columns), [columns])
-  const chart = useMemo(() => chartOf(columns), [text])
+  const { chart, text, isReady, share } = useWhole(frame.id, columns)
   const [typed, setTyped] = useState('')
   const [asked, ask] = useState<Asked>()
   const here = boardPath(frame.id, show, at)
@@ -51,7 +51,7 @@ export function Board({ frame, show, at, columns, card }: BoardData) {
   }
   const isPeople = show === 'people'
   const view = show === 'departments' ? views.departments : isPeople ? views.people : views.chart
-  const isEmpty = chart.seats.length === 0
+  const isEmpty = columns.total === 0
   return (
     <Frame
       frame={frame}
@@ -65,7 +65,7 @@ export function Board({ frame, show, at, columns, card }: BoardData) {
       onSearchChange={setTyped}
       onCommand={(id) => open(Number(id))}
     >
-      {isEmpty ? <NoSeats frame={frame} onAdd={begin} /> : view()}
+      {isEmpty ? <NoSeats frame={frame} onAdd={begin} /> : isReady ? view() : <ProgressBar label={t('loading')} value={share} />}
       {card && at !== null ? <SeatCard key={card.seat} card={card} chart={chart} frame={frame} deeds={deeds} onOpen={open} onAsk={tell} onOwn={() => chosen && ask({ kind: 'own', seat: chosen })} /> : null}
       {editing ? <EditSeat key={editing.kind + editing.seat?.id} editing={editing} chart={chart} frame={frame} deeds={deeds} onClose={close} onAdded={(seat) => open(seat)} /> : null}
       {asked?.kind === 'move' ? <MoveTo seat={asked.seat} chart={chart} frame={frame} moves={moves} onClose={close} /> : null}

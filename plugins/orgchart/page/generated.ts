@@ -23,7 +23,7 @@ export type Export = { frame: Frame; columns: Columns; from: number | null; kept
 export type Settings = { frame: Frame; leads_edit: boolean; own_details: boolean; hidden: Array<string>; access: Access }
 export type Start = { is_administrator: boolean }
 export type Frame = { id: number; name: string; charts: Array<ChartName>; is_administrator: boolean; may_edit: boolean; may_share: boolean; part: string; own: number | null; today: string }
-export type Columns = { ids: Array<number>; leads: Array<number>; seconds: Array<number>; names: Array<string>; titles: Array<number>; departments: Array<number>; places: Array<number>; roles: Array<number>; words: Array<string>; mine: Array<number> }
+export type Columns = { ids: Array<number>; leads: Array<number>; seconds: Array<number>; names: Array<string>; titles: Array<number>; departments: Array<number>; places: Array<number>; roles: Array<number>; words: Array<string>; mine: Array<number>; total: number; stamp: number }
 export type Card = { seat: number; title: string; department: string; place: string; roles: Array<string>; holders: Array<Sitting>; lead: Named | null; second: Named | null; deputy: Named | null; stands_in: Array<Named>; may_change: boolean; is_own: boolean; mine: number | null; may_own: boolean; waiting: Array<Waiting> }
 export type Steps = { steps: Array<Step>; next: number | null }
 export type Ahead = { id: number; seat: number | null; day: string; label: string; by: string; problem: string; may_cancel: boolean; differences: Array<Difference> }
@@ -41,7 +41,7 @@ export type Problem = { line: number; kind: string; value: string }
 export type Entry = { id: string; title: string; group: boolean; role: string }
 export type ChangeLine = { seat: number; label: string; kind: string; differences: Array<Difference> }
 
-export type GetPath = '/' | `/c/${string}` | `/c/${string}/access` | `/c/${string}/changes` | `/c/${string}/changes/earlier` | `/c/${string}/export` | `/c/${string}/import` | `/c/${string}/import/${string}` | `/c/${string}/people` | `/c/${string}/seats/${string}` | `/c/${string}/settings`
+export type GetPath = '/' | `/c/${string}` | `/c/${string}/access` | `/c/${string}/changes` | `/c/${string}/changes/earlier` | `/c/${string}/columns` | `/c/${string}/export` | `/c/${string}/import` | `/c/${string}/import/${string}` | `/c/${string}/people` | `/c/${string}/seats/${string}` | `/c/${string}/settings`
 export type PostPath = `/c/${string}/export` | `/c/${string}/export/files` | `/c/${string}/import` | `/c/${string}/import/${string}` | `/c/${string}/seats` | `/c/${string}/undo` | '/charts'
 export type PutPath = `/c/${string}/access` | `/c/${string}/me` | `/c/${string}/seats/${string}` | `/c/${string}/settings`
 export type DeletePath = `/c/${string}` | `/c/${string}/import/${string}` | `/c/${string}/planned/${string}` | `/c/${string}/seats/${string}`

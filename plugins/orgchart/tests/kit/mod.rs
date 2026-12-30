@@ -55,6 +55,30 @@ fn numbers(value: &Value) -> Vec<i64> {
     all.filter_map(Value::as_i64).collect()
 }
 
+fn join(all: &mut Value, mut part: Value) {
+    let moved = texts(&all["words"]).len() as i64;
+    for name in ["titles", "departments", "places", "roles"] {
+        let shifted = numbers(&part[name]).into_iter().map(|at| at + moved);
+        part[name] = shifted.collect();
+    }
+    for name in [
+        "ids",
+        "leads",
+        "seconds",
+        "names",
+        "titles",
+        "departments",
+        "places",
+        "roles",
+        "words",
+        "mine",
+    ] {
+        let more = part[name].as_array().cloned().unwrap_or_default();
+        assert!(name != "ids" || !more.is_empty(), "a part is never empty");
+        all[name].as_array_mut().expect("a column").extend(more);
+    }
+}
+
 pub fn places(columns: &Value) -> Vec<Place> {
     let words = texts(&columns["words"]);
     let word = |list: &[i64], at: usize| words[usize::try_from(list[at]).expect("a word")].clone();
@@ -157,7 +181,15 @@ impl Kit {
     #[track_caller]
     pub fn places(&mut self) -> Vec<Place> {
         let path = self.at("");
-        places(&self.props(&path)["columns"])
+        let mut all = self.props(&path)["columns"].clone();
+        loop {
+            let from = numbers(&all["ids"]).len();
+            if all["total"].as_u64() == Some(from as u64) {
+                return places(&all);
+            }
+            let path = self.at(&format!("/columns?from={from}"));
+            join(&mut all, value(self.get(&path)));
+        }
     }
 
     #[track_caller]

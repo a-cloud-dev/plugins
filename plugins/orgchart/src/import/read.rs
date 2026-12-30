@@ -8,10 +8,11 @@ use zip::ZipArchive;
 
 use crate::language::refuse;
 use crate::text;
-use crate::write::MOST_SEATS;
+use crate::write::{MOST_SEATS, too_much};
 
 const MOST_BYTES: u64 = 8 * 1024 * 1024;
-const MOST_CELL: usize = 500;
+const MOST_TEXT: usize = 2_500_000;
+const MOST_CELL: usize = 700;
 const MOST_COLUMNS: usize = 100;
 const MOST_UNPACKED: u64 = 24 * 1024 * 1024;
 const MOST_PARTS: usize = 1_000;
@@ -66,6 +67,9 @@ pub fn of_bytes(bytes: &[u8]) -> Result<Cells> {
     };
     if found.len() > MOST_SEATS + 1 {
         return Err(too_long());
+    }
+    if found.iter().flatten().map(String::len).sum::<usize>() > MOST_TEXT {
+        return Err(too_much());
     }
     Ok(found)
 }

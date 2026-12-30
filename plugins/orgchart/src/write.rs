@@ -10,8 +10,19 @@ use crate::{find, keep, tree};
 
 pub const MOST_SEATS: usize = 6_000;
 const MOST_PEOPLE: i64 = 8_000;
-const OTHERS: &str = r#"SELECT count(*) FROM "holder" WHERE "chart" = $1
-    AND "seat" NOT IN (SELECT jsonb_array_elements_text($2)::bigint)"#;
+const MOST_TEXT: i64 = 7_000_000;
+const MOST_IN_STEP: usize = 5_500_000;
+const OTHERS: &str = r#"SELECT
+    (SELECT count(*) FROM "holder" WHERE "chart" = $1
+      AND "seat" NOT IN (SELECT jsonb_array_elements_text($2)::bigint)),
+    (SELECT coalesce(sum(octet_length("name") + octet_length("address")
+        + octet_length("phone") + octet_length("place")), 0)::bigint
+      FROM "holder" WHERE "chart" = $1
+      AND "seat" NOT IN (SELECT jsonb_array_elements_text($2)::bigint)),
+    (SELECT coalesce(sum(octet_length("title") + octet_length("department")
+        + octet_length("place") + octet_length("roles"::text)), 0)::bigint
+      FROM "seat" WHERE "chart" = $1 AND "gone" = false
+      AND "id" NOT IN (SELECT jsonb_array_elements_text($2)::bigint))"#;
 const LOCK: &str = r#"SELECT "id" FROM "chart" WHERE "id" = $1 FOR UPDATE"#;
 const TAKEN: &str = r#"SELECT "name" FROM "holder" WHERE "chart" = $1
     AND "person" IN (SELECT jsonb_array_elements_text($2))
@@ -70,6 +81,11 @@ pub fn put(chart: &Chart, deed: &Deed, before: Looks, wanted: Vec<Wanted>) -> Re
     if changes.is_empty() {
         return Ok(Vec::new());
     }
+    let held = changes.iter().filter_map(|one| before.get(&one.seat));
+    let looks = held.chain(changes.iter().map(|one| &one.look));
+    if looks.map(Look::size).sum::<usize>() > MOST_IN_STEP {
+        return Err(too_much());
+    }
     check(chart, &changes)?;
     let made = keep::fresh(chart.id, &mut changes)?;
     find::changed(chart, &changes)?;
@@ -115,18 +131,33 @@ pub fn check(chart: &Chart, changes: &[Wanted]) -> Result<()> {
 
 fn crowd(chart: &Chart, changes: &[Wanted]) -> Result<()> {
     let seats: Vec<i64> = changes.iter().map(|one| one.seat).collect();
-    let others: Option<(i64,)> = db::statement(OTHERS)
+    let others: Option<(i64, i64, i64)> = db::statement(OTHERS)
         .bind(chart.id)
         .bind(Json(seats))
         .one()?;
+    let (people, of_people, of_seats) = others.unwrap_or_default();
     let here: usize = changes.iter().map(|one| one.look.holders.len()).sum();
-    if others.map_or(0, |(count,)| count) + i64::try_from(here)? > MOST_PEOPLE {
+    if people + i64::try_from(here)? > MOST_PEOPLE {
         return Err(refuse(
             "A chart holds at most 8,000 people",
             "Ein Organigramm fasst höchstens 8.000 Personen",
         ));
     }
+    let here: usize = changes.iter().map(|one| one.look.size()).sum();
+    if of_people + of_seats + i64::try_from(here)? > MOST_TEXT {
+        return Err(refuse(
+            "The chart is full: all titles, departments and roles together are too long",
+            "Das Organigramm ist voll: Titel, Abteilungen und Rollen sind zusammen zu lang",
+        ));
+    }
     Ok(())
+}
+
+pub fn too_much() -> Error {
+    refuse(
+        "This is too much text at once. Bring the list in parts, half of the rows each",
+        "Das ist zu viel Text auf einmal. Übernimm die Liste in Teilen, je die Hälfte der Zeilen",
+    )
 }
 
 fn once_each(chart: &Chart, changes: &[Wanted]) -> Result<()> {

@@ -1,6 +1,7 @@
 export const de: Record<string, string> = {
   app: 'Organigramm',
   search: 'Name, Titel, Abteilung suchen',
+  loading: 'Organigramm wird geladen',
   save: 'Speichern',
   open: 'Offene Stelle',
   undo: 'Rückgängig',

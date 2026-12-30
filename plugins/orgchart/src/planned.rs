@@ -2,7 +2,7 @@ use acloud::prelude::*;
 use acloud::{ErrorKind, db};
 
 use crate::access::{self, Reach, Who};
-use crate::history::{Difference, differences, links};
+use crate::history::{Difference, Room, brief, differences, links};
 use crate::hooks::work;
 use crate::language::refuse;
 use crate::later::Later;
@@ -11,7 +11,7 @@ use crate::tables::{Chart, NewPlanned, Planned};
 use crate::write::{self, Deed, Wanted};
 use crate::{day, edit};
 
-const MOST_WAITING: i64 = 300;
+const MOST_WAITING: i64 = 200;
 const AT_ONCE: u32 = 20;
 const CHARTS: &str = r#"SELECT DISTINCT "chart" FROM "planned" WHERE "problem" = ''"#;
 const AHEAD: &str = r#"SELECT "id", "day", "seat", "patch", "by", "by_name", "problem" FROM
@@ -33,8 +33,8 @@ pub fn add(reach: &Reach, seat: Option<i64>, on: &str, patch: Later) -> Result<P
     let waiting = Planned::query().filter(Planned::CHART.eq(reach.chart.id));
     if waiting.count()? >= MOST_WAITING {
         return Err(refuse(
-            "At most 300 changes can wait for their day",
-            "Höchstens 300 Änderungen können auf ihren Tag warten",
+            "At most 200 changes can wait for their day",
+            "Höchstens 200 Änderungen können auf ihren Tag warten",
         ));
     }
     let row = Planned::insert(NewPlanned {
@@ -178,7 +178,7 @@ fn rows_of(reach: &Reach) -> Result<Vec<Row>> {
     }
 }
 
-fn shown(reach: &Reach, row: Row, looks: &Looks) -> Option<Ahead> {
+fn shown(reach: &Reach, row: Row, looks: &Looks, room: &mut Room) -> Option<Ahead> {
     let (id, day, seat, patch, by, by_name, problem) = row;
     let seat = seat.map(Id::get);
     let nothing = Look::default();
@@ -191,11 +191,11 @@ fn shown(reach: &Reach, row: Row, looks: &Looks) -> Option<Ahead> {
         id: id.get(),
         seat,
         day,
-        label: if seat.is_some() { before } else { &after }.label(),
+        label: brief(if seat.is_some() { before } else { &after }.label()),
         by: by_name,
         problem,
         may_cancel: may_cancel(reach, &by),
-        differences: differences(before, &after, looks),
+        differences: room.take(differences(before, &after, looks)),
     })
 }
 
@@ -206,6 +206,9 @@ pub fn ahead(reach: &Reach) -> Result<Vec<Ahead>> {
     let named = state::some(reach.chart.id, &asked)?;
     asked.extend(links(named.values()));
     let looks = state::some(reach.chart.id, &asked)?;
+    let mut room = Room::default();
     let all = rows.into_iter();
-    Ok(all.filter_map(|row| shown(reach, row, &looks)).collect())
+    Ok(all
+        .filter_map(|row| shown(reach, row, &looks, &mut room))
+        .collect())
 }

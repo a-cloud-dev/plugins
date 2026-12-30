@@ -8,7 +8,7 @@ import { toolsIn } from './tools.ts'
 
 export type Stage = { surface: Area; view: HTMLElement; world: HTMLElement; board: Board; camera: Camera; cards: Cards; soon: () => void; paint: () => void }
 
-const NOTHING: Columns = { ids: [], leads: [], seconds: [], names: [], titles: [], departments: [], places: [], roles: [], words: [], mine: [] }
+const NOTHING: Columns = { ids: [], leads: [], seconds: [], names: [], titles: [], departments: [], places: [], roles: [], words: [], mine: [], total: 0, stamp: 0 }
 
 const add = <Name extends keyof HTMLElementTagNameMap>(name: Name, className: string, to: HTMLElement) => {
   const element = document.createElement(name)

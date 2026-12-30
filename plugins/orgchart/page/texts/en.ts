@@ -1,6 +1,7 @@
 export const en: Record<string, string> = {
   app: 'Org chart',
   search: 'Search name, title, department',
+  loading: 'Loading the chart',
   save: 'Save',
   open: 'Open position',
   undo: 'Undo',

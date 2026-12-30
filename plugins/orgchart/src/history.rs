@@ -13,6 +13,7 @@ use crate::write::{self, Deed, Wanted};
 const STEPS_SHOWN: i64 = 50;
 const LINES_SHOWN: i64 = 5;
 const LONGEST: usize = 300;
+const MOST_BYTES: usize = 300_000;
 const STEPS: &str = r#"SELECT "step", max("id"), min("action"), min("by_name"), max("at"),
     count(*), bool_and("undone") FROM "change" WHERE "chart" = $1
     AND ($4::jsonb IS NULL OR "seat" IN (SELECT jsonb_array_elements_text($4)::bigint))
@@ -127,7 +128,29 @@ pub fn differences(before: &Look, after: &Look, others: &Looks) -> Vec<Differenc
         .collect()
 }
 
-fn brief(text: String) -> String {
+pub struct Room(usize);
+
+impl Default for Room {
+    fn default() -> Self {
+        Self(MOST_BYTES)
+    }
+}
+
+impl Room {
+    pub fn take(&mut self, differences: Vec<Difference>) -> Vec<Difference> {
+        let each = differences
+            .iter()
+            .map(|one| one.before.len() + one.after.len());
+        let size = 2 * each.sum::<usize>() + 60 * differences.len();
+        if size > self.0 {
+            return Vec::new();
+        }
+        self.0 -= size;
+        differences
+    }
+}
+
+pub fn brief(text: String) -> String {
     if text.chars().count() <= LONGEST {
         return text;
     }
@@ -224,8 +247,11 @@ pub fn read(reach: &Reach, before: Option<i64>) -> Result<Steps> {
         .flat_map(|row| row.2.iter().map(|look| &look.0).chain([&row.3.0]));
     let others = state::some(reach.chart.id, &links(looks))?;
     let mut lines: BTreeMap<String, Vec<ChangeLine>> = BTreeMap::new();
+    let mut room = Room::default();
     for row in found {
-        let (step, shown) = line(reach, row, &others);
+        let (step, mut shown) = line(reach, row, &others);
+        shown.differences = room.take(shown.differences);
+        shown.label = brief(shown.label);
         lines.entry(step).or_default().push(shown);
     }
     let steps = rows.into_iter().map(|row| {

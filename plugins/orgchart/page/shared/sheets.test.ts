@@ -6,7 +6,7 @@ const A4 = { width: 786, height: 490 }
 
 function made(leads: number[]): Chart {
   const none = leads.map(() => 0)
-  return chartOf({ ids: leads.map((_, at) => at + 1), leads, seconds: leads.map(() => -1), names: leads.map((_, at) => `P${at}`), titles: none, departments: none, places: none, roles: none, words: [''], mine: [] })
+  return chartOf({ ids: leads.map((_, at) => at + 1), leads, seconds: leads.map(() => -1), names: leads.map((_, at) => `P${at}`), titles: none, departments: none, places: none, roles: none, words: [''], mine: [], total: leads.length, stamp: 0 })
 }
 
 const tree = (count: number, each: number) => made(Array.from({ length: count }, (_, at) => (at === 0 ? -1 : Math.floor((at - 1) / each))))

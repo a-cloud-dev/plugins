@@ -3,8 +3,9 @@ use std::fmt::Write;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
-use crate::kit::{Kit, holder};
+use crate::kit::{Kit, holder, reason};
 
+const MOST_OF_A_PAGE: usize = 1 << 20;
 const PEOPLE: usize = 5000;
 const MOST_CALLS: u32 = 300;
 const MOST_ANSWER: usize = 1024 * 1024;
@@ -57,7 +58,7 @@ fn five_thousand_people_fit_the_limits_of_the_cloud() {
     assert_eq!(kit.undo(&step), Answer::Done);
 }
 
-fn longest(count: usize) -> String {
+fn longest(lines: std::ops::Range<usize>) -> String {
     let mut text = String::from("name;email;title;department;place;phone;roles;manager\n");
     let long = |start: &str, at: usize, most: usize| {
         let mut word = format!("{start} {at} ");
@@ -66,7 +67,7 @@ fn longest(count: usize) -> String {
         }
         word
     };
-    for at in 0..count {
+    for at in lines {
         let roles: Vec<String> = (0..10).map(|role| long("R", role, 58)).collect();
         let lead = if at == 0 {
             String::new()
@@ -100,10 +101,14 @@ fn crowd(at: usize) -> Value {
 #[test]
 fn the_longest_entries_fit_the_limits_of_the_cloud() {
     let mut kit = Kit::start();
-    kit.import("long.csv", longest(PEOPLE).as_bytes());
+    for start in (0..PEOPLE).step_by(PEOPLE / 4) {
+        let list = longest(start..start + PEOPLE / 4);
+        kit.import("long.csv", list.as_bytes());
+    }
     let all = kit.places();
     assert_eq!(all.len(), PEOPLE);
     let lead = all[0].id;
+    assert_eq!(kit.card(lead)["roles"].as_array().map(Vec::len), Some(10));
     let roles: Vec<String> = (0..10)
         .map(|at| format!("{at}{}", "\"".repeat(59)))
         .collect();
@@ -121,6 +126,11 @@ fn the_longest_entries_fit_the_limits_of_the_cloud() {
         Some(20)
     );
     assert_eq!(kit.places().len(), PEOPLE + seats.len());
+    for show in ["", "/export", "/changes"] {
+        let path = kit.at(show);
+        let size = kit.props(&path).to_string().len();
+        assert!(size < MOST_OF_A_PAGE, "{show}: {size}");
+    }
     let path = kit.at("/changes");
     let mut seen = 0;
     let mut steps = kit.props(&path)["steps"].clone();
@@ -131,7 +141,7 @@ fn the_longest_entries_fit_the_limits_of_the_cloud() {
         };
         steps = crate::kit::value(kit.get(&format!("{path}/earlier?before={next}")));
     }
-    assert_eq!(seen, 121);
+    assert_eq!(seen, 124);
     kit.app
         .run_jobs()
         .expect("the search is brought up to date");
@@ -150,4 +160,53 @@ fn the_longest_entries_fit_the_limits_of_the_cloud() {
             break;
         }
     }
+}
+
+#[test]
+fn a_list_with_more_text_than_one_request_can_take_is_refused_in_words() {
+    let mut kit = Kit::start();
+    let path = kit.at("/import");
+    let list = longest(0..PEOPLE);
+    kit.app
+        .stand_ins()
+        .attach("long.csv", "text/csv", list.as_bytes());
+    let why = reason(kit.post(&path, json!({})));
+    assert!(why.contains("in parts"), "{why}");
+}
+
+#[test]
+fn a_chart_takes_no_more_text_than_it_can_show() {
+    let mut kit = Kit::start();
+    let seat = kit.person("Mara Lindqvist", "Director", None);
+    kit.app
+        .run(|| {
+            acloud::db::statement(
+                r#"UPDATE "seat" SET "department" = $2 || $2 || $2 || $2 || $2 || $2 || $2 || $2 WHERE "id" = $1"#,
+            )
+            .bind(seat)
+            .bind("x".repeat(900_000))
+            .execute()
+        })
+        .expect("a chart full of text");
+    let path = kit.at("/seats");
+    let input = json!({"patch": {"title": "Driver"}});
+    let why = reason(kit.post(&path, input));
+    assert!(why.contains("full"), "{why}");
+}
+
+#[test]
+fn many_long_changes_that_wait_fit_one_page() {
+    let mut kit = Kit::start();
+    let seat = kit.add(json!({"title": "Desk", "holders": crowd(0)}));
+    let path = kit.at(&format!("/seats/{seat}"));
+    for at in 0..200 {
+        let patch = json!({"title": format!("{at} {}", "\"".repeat(110)), "department": "\"".repeat(120),
+            "place": "\"".repeat(120), "holders": crowd(at + 1)});
+        kit.put(&path, json!({"patch": patch, "day": "2199-01-01"}));
+    }
+    let path = kit.at("/changes");
+    let shown = kit.props(&path);
+    assert_eq!(shown["ahead"].as_array().map(Vec::len), Some(200));
+    let size = shown.to_string().len();
+    assert!(size < MOST_OF_A_PAGE, "{size}");
 }

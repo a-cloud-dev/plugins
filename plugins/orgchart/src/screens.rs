@@ -26,6 +26,11 @@ mod handlers {
     }
 
     #[data]
+    struct ColumnsQuery {
+        from: usize,
+    }
+
+    #[data]
     struct WordsQuery {
         #[serde(default)]
         q: String,
@@ -61,7 +66,7 @@ mod handlers {
         let reach = access::open(id)?;
         let columns = if wants("columns") {
             names::refresh(&reach.chart, &day::today(&reach.chart.zone)?)?;
-            columns::of(&reach, &state::all(id)?)
+            columns::of(&reach, &state::all(id)?, 0)?
         } else {
             Columns::default()
         };
@@ -78,6 +83,12 @@ mod handlers {
             card: opened(&reach, query.at)?,
         })?;
         Ok(answer.watch(&reach.chart, &["frame", "columns", "card"]))
+    }
+
+    #[get("/c/{id}/columns")]
+    fn more_columns(id: Id, query: Query<ColumnsQuery>) -> Result<Answer> {
+        let reach = access::open(id)?;
+        data(&columns::of(&reach, &state::all(id)?, query.from)?)
     }
 
     fn opened(reach: &Reach, at: Option<i64>) -> Result<Option<card::Card>> {
@@ -154,13 +165,13 @@ mod handlers {
 
     fn exported(reach: &Reach, from: Option<i64>, made: bool) -> Result<Answer> {
         let columns = if wants("columns") {
-            columns::of(reach, &state::all(reach.chart.id)?)
+            columns::of(reach, &state::all(reach.chart.id)?, 0)?
         } else {
             Columns::default()
         };
         show(&views::Export {
             frame: Frame::of(reach)?,
-            from: from.filter(|seat| columns.ids.contains(seat)),
+            from,
             columns,
             kept: filed::all(reach)?,
             made,

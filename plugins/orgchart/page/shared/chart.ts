@@ -9,6 +9,8 @@ export type Columns = {
   roles: number[]
   words: string[]
   mine: number[]
+  total: number
+  stamp: number
 }
 
 export type Seat = {
@@ -56,6 +58,23 @@ export function preorder(tops: readonly Seat[], isOpen: (seat: Seat) => boolean 
     if (isOpen(seat)) waiting.push(...seat.team.toReversed())
   }
   return found
+}
+
+export function joined(first: Columns, next: Columns): Columns {
+  const moved = (list: number[]) => list.map((at) => at + first.words.length)
+  return {
+    ...first,
+    ids: [...first.ids, ...next.ids],
+    leads: [...first.leads, ...next.leads],
+    seconds: [...first.seconds, ...next.seconds],
+    names: [...first.names, ...next.names],
+    titles: [...first.titles, ...moved(next.titles)],
+    departments: [...first.departments, ...moved(next.departments)],
+    places: [...first.places, ...moved(next.places)],
+    roles: [...first.roles, ...moved(next.roles)],
+    words: [...first.words, ...next.words],
+    mine: [...first.mine, ...next.mine],
+  }
 }
 
 export function chartOf(columns: Columns): Chart {

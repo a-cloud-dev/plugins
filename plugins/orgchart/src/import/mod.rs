@@ -10,7 +10,7 @@ use acloud::prelude::*;
 use acloud::{directory, pages};
 
 use crate::access::Reach;
-use crate::history::{Difference, differences};
+use crate::history::{Difference, Room, brief, differences, links};
 use crate::language::refuse;
 use crate::state::{self, Looks};
 use crate::tables::{Import, NewImport};
@@ -102,6 +102,29 @@ fn planned(reach: &Reach, import: &Import) -> Result<(usize, Looks, Plan)> {
     Ok((rows.len(), current, plan))
 }
 
+fn named(current: &Looks, planned: &Looks) -> Looks {
+    let both = planned.iter().filter_map(|(id, look)| {
+        let before = current.get(id)?;
+        (before != look).then_some([before, look])
+    });
+    let asked = links(both.flatten()).into_iter();
+    let found = asked.filter_map(|id| {
+        let look = planned.get(&id).or_else(|| current.get(&id))?;
+        Some((id, look.clone()))
+    });
+    found.collect()
+}
+
+fn fitting(lines: Vec<ImportLine>) -> Vec<ImportLine> {
+    let mut room = Room::default();
+    let short = lines.into_iter().map(|line| ImportLine {
+        label: brief(line.label),
+        differences: room.take(line.differences),
+        ..line
+    });
+    short.collect()
+}
+
 pub fn preview(reach: &Reach, id: Id) -> Result<Preview> {
     let import = mine(reach, id)?;
     if !import.step.is_empty() {
@@ -114,8 +137,7 @@ pub fn preview(reach: &Reach, id: Id) -> Result<Preview> {
         });
     }
     let (rows, current, plan) = planned(reach, &import)?;
-    let mut everyone = current.clone();
-    everyone.extend(plan.looks.iter().map(|(id, look)| (*id, look.clone())));
+    let everyone = named(&current, &plan.looks);
     let mut added = Vec::new();
     let mut changed = Vec::new();
     let mut same_count = 0;
@@ -144,6 +166,7 @@ pub fn preview(reach: &Reach, id: Id) -> Result<Preview> {
     let (added_count, changed_count) = (number(added.len()), number(changed.len()));
     added.truncate(MOST_SHOWN);
     changed.truncate(MOST_SHOWN);
+    let changed = fitting(changed);
     let mut problems = plan.problems;
     let problem_count = number(problems.len());
     problems.sort_by_key(|problem| problem.line);

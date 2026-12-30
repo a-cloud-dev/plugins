@@ -1,11 +1,12 @@
-import { Button, Callout, Empty, FileLink, Hotkey, Menu, Row, Section, Select, Stack, Surface, Text, useEffect, useFormat, useMemo, useNarrow, useRef, useState, useSurface, useT, type Json } from '@a-cloud/ui'
+import { Button, Callout, Empty, FileLink, Hotkey, Menu, ProgressBar, Row, Section, Select, Stack, Surface, Text, useEffect, useFormat, useMemo, useNarrow, useRef, useState, useSurface, useT, type Json } from '@a-cloud/ui'
 import { Kept } from '../parts/Kept.tsx'
 import { SeatField } from '../parts/SeatField.tsx'
-import { chartOf, type Chart } from '../shared/chart.ts'
+import type { Chart } from '../shared/chart.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { useOutput, type Kind, type Output } from '../shared/output.ts'
 import { partsOf } from '../shared/parts.ts'
 import type { Export as ExportData } from '../shared/types.ts'
+import { useWhole } from '../shared/whole.ts'
 
 type Wish = { from: number; levels: number; size: string; turned: boolean; one: boolean }
 type Told = { type: string; data: Json }
@@ -91,7 +92,7 @@ function Making({ frame, chart, text, from, kept, made }: Omit<ExportData, 'colu
   const surface = useSurface()
   const output = useOutput(frame.id, surface)
   const { pages, hear } = useSheets(text, surface, output)
-  const [wish, setWish] = useState<Wish>({ from: from ?? 0, levels: 0, size: 'A4', turned: true, one: false })
+  const [wish, setWish] = useState<Wish>({ from: from !== null && chart.byId.has(from) ? from : 0, levels: 0, size: 'A4', turned: true, one: false })
   const print = () => surface.send('print')
   const day = when(frame.today, 'date')
   const texts = { open: t('open'), goesOn: t('paper.goes.on'), from: t('paper.from'), page: t('paper.page'), part: t('paper.part') }
@@ -117,11 +118,10 @@ function Making({ frame, chart, text, from, kept, made }: Omit<ExportData, 'colu
 
 export function Export({ columns, ...rest }: ExportData) {
   const t = useT()
-  const text = useMemo(() => JSON.stringify(columns), [columns])
-  const chart = useMemo(() => chartOf(columns), [text])
+  const { chart, text, isReady, share } = useWhole(rest.frame.id, columns)
   return (
     <Frame frame={rest.frame} at="export" readable>
-      {chart.seats.length === 0 ? <Empty icon="people" title={t('empty.title')} body={t('export.empty')} /> : <Making {...rest} chart={chart} text={text} />}
+      {columns.total === 0 ? <Empty icon="people" title={t('empty.title')} body={t('export.empty')} /> : !isReady ? <ProgressBar label={t('loading')} value={share} /> : <Making {...rest} chart={chart} text={text} />}
     </Frame>
   )
 }

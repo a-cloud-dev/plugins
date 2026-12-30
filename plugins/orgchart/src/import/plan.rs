@@ -31,7 +31,7 @@ struct Placed<'a> {
 
 fn put(field: &mut String, wanted: &str, most: usize) {
     if !wanted.is_empty() {
-        *field = text::cut(wanted, most);
+        text::within(wanted, most).clone_into(field);
     }
 }
 
@@ -159,7 +159,7 @@ fn sit(look: &mut Look, row: &Row, account: Option<&(String, String)>) {
             one.person = Some(person.clone());
             one.name.clone_from(name);
         }
-        None if one.person.is_none() => one.name = text::cut(&row.name, NAME),
+        None if one.person.is_none() => one.name = text::within(&row.name, NAME).to_owned(),
         None => {}
     }
     put(&mut one.address, &row.address, NAME * 2);

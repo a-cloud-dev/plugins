@@ -19,6 +19,8 @@ export function columnsOf(lines: Line[]): Columns {
     roles: lines.map(() => 0),
     words,
     mine: [],
+    total: lines.length,
+    stamp: 0,
   }
 }
 

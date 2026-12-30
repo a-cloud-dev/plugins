@@ -74,6 +74,16 @@ pub struct Look {
 pub type Looks = BTreeMap<i64, Look>;
 
 impl Look {
+    pub fn size(&self) -> usize {
+        let of_people = self
+            .holders
+            .iter()
+            .map(|one| one.name.len() + one.address.len() + one.phone.len() + one.place.len());
+        let of_roles = self.roles.iter().map(String::len);
+        let words = self.title.len() + self.department.len() + self.place.len();
+        words + of_people.chain(of_roles).sum::<usize>()
+    }
+
     pub fn label(&self) -> String {
         match self.holders.as_slice() {
             [] => self.title.clone(),
