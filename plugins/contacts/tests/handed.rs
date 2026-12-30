@@ -167,6 +167,26 @@ fn a_decision_about_a_kind_nobody_knows_is_not_called_done() {
 }
 
 #[test]
+fn books_given_on_again_and_again_are_counted_on() {
+    let mut kit = Kit::start();
+    let first = bens(&mut kit);
+    leave(&mut kit, GivenTo::Person("1".to_owned()));
+    kit.app.sign_in("3", "Cleo Diaz");
+    kit.create(json!({"name": "Mia Moor"}));
+    let second = kit.book();
+    let rename = "UPDATE address_book SET name = 'Contacts 2' WHERE owner = '3'";
+    kit.app.run(|| statement(rename).execute()).unwrap();
+    kit.app
+        .stand_ins()
+        .remove_person("3", GivenTo::Person("1".to_owned()));
+    kit.app.deliver(PERSON_REMOVED, "3").unwrap();
+    let names: Vec<_> = kit.ada().shelves().into_iter().collect();
+    let called = |id: &str| names.iter().find(|one| one.id == id).map(|one| &*one.name);
+    assert_eq!(called(&first), Some("Contacts 2"));
+    assert_eq!(called(&second), Some("Contacts 3"));
+}
+
+#[test]
 fn an_empty_book_bothers_neither_an_administrator_nor_an_heir() {
     for given_to in [team(), GivenTo::Person("1".to_owned())] {
         let mut kit = Kit::start();

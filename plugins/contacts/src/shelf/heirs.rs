@@ -122,7 +122,16 @@ pub fn forget_private(book: Id) -> Result<()> {
 }
 
 fn free_name(name: &str, taken: &BTreeSet<String>) -> String {
-    let mut names = (2..).map(|number| format!("{name} {number}"));
+    let is_numbered_usual = name
+        .strip_prefix(super::USUAL_NAME)
+        .and_then(|rest| rest.strip_prefix(' '))
+        .is_some_and(|number| number.parse::<u32>().is_ok());
+    let base = if is_numbered_usual {
+        super::USUAL_NAME
+    } else {
+        name
+    };
+    let mut names = (2..).map(|number| format!("{base} {number}"));
     match taken.contains(name) {
         true => names.find(|one| !taken.contains(one)),
         false => None,
