@@ -29,6 +29,8 @@ export class Cloud {
     },
   }
 
+  tries = 0
+  private kept = 0
   private readonly room: LiveRoom = {
     send: async (operations, { after, batch = '' }) => {
       this.last = []
@@ -49,7 +51,12 @@ export class Cloud {
     },
     presence: () => Promise.resolve(),
     signal: () => Promise.resolve(),
-    snapshot: () => Promise.resolve(),
+    snapshot: (version) => {
+      this.tries += 1
+      if (version <= this.kept) return Promise.reject(new Error('the snapshot failed with status 409'))
+      this.kept = version
+      return Promise.resolve()
+    },
     leave: () => Promise.resolve(),
   }
 

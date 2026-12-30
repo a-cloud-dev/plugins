@@ -3,6 +3,7 @@ import type { ChangeSet, Text } from '@codemirror/state'
 import { Deciding, type Decided, type Decision } from './deciding.ts'
 import { paced } from './pace.ts'
 import { bytesOf } from './pieces.ts'
+import { isBusy, isFine, wasRefused } from './refusals.ts'
 import { settlesIn } from './settling.ts'
 import { Shared, type Arrived } from './shared.ts'
 
@@ -26,8 +27,6 @@ type Told = {
 
 const named = (): string => Array.from(crypto.getRandomValues(new Uint32Array(3)), (part) => part.toString(36)).join('')
 
-const isBusy = (cause: unknown): boolean => cause instanceof Error && cause.message.includes('too many')
-const wasRefused = (cause: unknown): boolean => cause instanceof Error && cause.message.includes('status 422')
 
 export class Room {
   readonly seat = named()
@@ -257,7 +256,7 @@ export class Room {
     this.touched = new Set(this.shared.unsent)
     this.since = null
     try {
-      await this.room.snapshot(this.shared.version, this.shared.snapshot())
+      await this.room.snapshot(this.shared.version, this.shared.snapshot()).catch(isFine)
       this.isUnsettled = this.touched.size > 0
       this.claimed = this.written
       this.told.onSettled(this.claimed > 0)
