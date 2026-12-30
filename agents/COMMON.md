@@ -71,3 +71,7 @@ The lead reads it, merges it, and starts the release. Publishing runs through th
 ## a.cloud 0.8.4 is published (30 December)
 
 The SDK of it is `421c95cb9cb5385f08b9b0ed2321c4e1942712be`, kit 0.145.0. Raise `sdk.commit` to it at the next good moment and run your own tests once. New: reading all files of a kind with the person's consent (Documents, Photos), files that a package brings, "Begin something there", things left to administrators when a person goes. A `Denied` from Files is never "gone": hide and keep, delete only on `NotFound`.
+
+## A closed folder looks like a deleted one (30 December)
+
+Tried by Photos on a real a.cloud 0.8.4: when an administrator's rule closes a folder, a running part gets `NotFound`, the folder is missing in `files::granted` and `folder.withdrawn` is told, exactly as if it had been deleted. The rule may be a mistake and be lifted a minute later. So no sign from Files deletes anything at once: **hide it immediately, keep it for 30 days, then let a job delete it; when the file comes back, everything belonging to it comes back.** Say so in your `docs/limits.md`.
