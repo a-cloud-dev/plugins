@@ -62,6 +62,12 @@ export class Cloud {
     return true
   }
 
+  heard(data: string): void {
+    const one = { seq: this.log.length + 1, by: '2', batch: `other${this.log.length}`, data }
+    this.log.push(one)
+    this.handlers.onOps?.([one])
+  }
+
   get asks(): boolean {
     return bytes([...(this.unanswered?.operations ?? []), ...this.last, ...this.last]) > MOST_CLOSING
   }

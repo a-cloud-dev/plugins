@@ -63,11 +63,11 @@ export class Room {
   get state(): { isDone: boolean; isOffline: boolean; isLosing: boolean } {
     const isDone = !this.deciding.isWaiting && !this.shared.isWaiting && !this.shared.hasMore && !this.isUnsettled
     const isStuck = this.hasFailed || this.isRefused || this.deciding.isWaiting
-    return { isDone, isOffline: this.hasFailed, isLosing: (this.isAsking || this.shared.hasMore || this.deciding.isWaiting) && (isStuck || !this.fits(this.shared.waiting())) }
+    return { isDone, isOffline: this.hasFailed, isLosing: (this.isAsking || this.shared.isWaiting || this.shared.hasMore || this.deciding.isWaiting) && (isStuck || !this.fits(this.shared.waiting())) }
   }
 
   private fits(more: readonly string[]): boolean {
-    const sent = this.isAsking ? (this.flight?.operations ?? []) : []
+    const sent = this.isAsking || this.shared.isWaiting ? (this.flight?.operations ?? []) : []
     return bytesOf(JSON.stringify([...sent, ...more, ...more])) <= MOST_LAST
   }
 
@@ -90,6 +90,7 @@ export class Room {
         })
         this.deciding.heard(new Set(operations.map(({ batch }) => batch)))
         this.told.onArrived(arrived)
+        this.holdNow()
         if (this.deciding.isWaiting) this.soon()
       },
       onPresence: (members) => this.told.onPeople(members),

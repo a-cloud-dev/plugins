@@ -181,16 +181,29 @@ export class Shared {
   receive({ batch, data }: Operation): Arrived | null {
     const read: unknown = JSON.parse(data)
     if (!isRecord(read) || typeof read.f !== 'string') return null
+    const change = this.changeIn(read)
+    if (change === 'unfit') return null
     if (isRecord(read.d)) this.decide(read.d)
     if (read.p === false) this.whole(read.f)
     if (typeof read.t === 'string') return this.beginning(read.f, read.t, read.p === true, this.mine.has(batch))
     const held = this.files.get(read.f)
-    if (!held) return null
+    if (!held || !change) return null
     if (this.mine.has(batch)) {
       if (batch === this.batch) this.confirm(held)
       return null
     }
-    return { file: read.f, changes: this.merged(held, ChangeSet.fromJSON(read.c)) }
+    return { file: read.f, changes: this.merged(held, change) }
+  }
+
+  private changeIn({ f, c }: Record<string, unknown>): ChangeSet | 'unfit' | null {
+    const held = typeof f === 'string' ? this.files.get(f) : undefined
+    if (!held || c === undefined) return null
+    try {
+      const changes = ChangeSet.fromJSON(c)
+      return changes.length === held.base.length ? changes : 'unfit'
+    } catch {
+      return 'unfit'
+    }
   }
 
   private decide(told: Record<string, unknown>): void {

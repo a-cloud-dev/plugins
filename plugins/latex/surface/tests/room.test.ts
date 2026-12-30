@@ -80,3 +80,28 @@ test('a change too long for the room is put back and the next one still goes in'
   expect([await long, await short]).toEqual(['long', 'done'])
   expect(kept()).toBe(`Here: ${START}`)
 })
+
+test('closing after letters of somebody else keeps the words of both and breaks nothing', async () => {
+  const other = JSON.stringify({ f: 'a', c: ChangeSet.of({ from: 0, insert: 'Look: ' }, START.length).toJSON() })
+  for (let after = 160; after < 1500; after += 60) {
+    const { cloud, room, type, kept } = await writing()
+    await vi.advanceTimersByTimeAsync(1000)
+    type(' one')
+    await vi.advanceTimersByTimeAsync(Math.min(after, 390))
+    cloud.heard(other)
+    await vi.advanceTimersByTimeAsync(Math.max(0, after - 390))
+    expect(room.state.isLosing || cloud.asks).toBe(false)
+    cloud.close()
+    expect(kept()).toBe(`Look: ${START} one`)
+    vi.clearAllTimers()
+  }
+})
+
+test('a change that fits no text is left out by everybody', () => {
+  const shared = new Shared()
+  shared.start(0, STATE)
+  const change = (length: number) => JSON.stringify({ f: 'a', c: ChangeSet.of({ from: 0, insert: 'x' }, length).toJSON() })
+  for (const data of [change(3), JSON.stringify({ f: 'a', c: 'broken' })]) expect(shared.receive({ batch: 'late', data })).toBeNull()
+  shared.receive({ batch: 'good', data: change(START.length) })
+  expect(String(shared.text('a'))).toBe(`x${START}`)
+})
