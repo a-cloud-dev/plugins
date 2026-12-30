@@ -1,6 +1,59 @@
 # Documents: status
 
-Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2).**
+Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found.**
+
+## Pictures and Office files (3)
+
+Read now, beside PDF: JPEG, PNG, TIFF with several pages, WebP; Word, Excel and PowerPoint (`docx`, `xlsx`, `pptx`) and `odt`, `ods`, `odp`. All ways in take them: folders, upload, inbox folder, and programs for paperless-ngx. What a file is, is seen by its content, not by its name.
+
+| | |
+|---|---|
+| ![A photographed letter](documents/formats-picture.webp) | ![A Word file](documents/formats-word.webp) |
+| ![A table, dark](documents/formats-dark.webp) | <img src="documents/formats-phone.webp" width="260" alt="A Word file on a phone"> |
+
+- **Photos without words stay out.** A folder with holiday pictures would bury the letters. A picture that was read and has fewer than 20 letters appears in no list and no count. It does appear in the inbox folder, because somebody put it there, and when it could not be read, then with the reason. A test shows that the counts agree. The page says so where folders are chosen.
+- **Beside the fields** a picture is shown as it is; an Office file and a TIFF as the text read from it, because browsers do not draw them. "Open the file" leads to the real thing.
+- **`kit/office`:** I looked. Its engines are made for the browser and are several MB each, so they do not fit into the server part. The text comes from `quick-xml` and `rawzip`, about the size of a small library.
+- An Office file is unpacked to at most 24 MB, 12 MB for one part.
+
+**Measured in the real a.cloud 0.8.3**, 16 files made for it. Read right: phone photos of 12 and 48 million dots, one of them lying on its side; colour scans at 300 dpi as PNG, packed TIFF and plain TIFF (26 MB); a fax of five pages; the Word, Excel, PowerPoint and `odt` files. Two faults showed only there and are mended: a picture of one page was read eight times, and large TIFFs went over the limit for one step (4.8 G; now 0.1 G at most between two pauses, 21 MiB).
+
+**Not read:**
+
+| | Limit | What happens |
+|---|---|---|
+| WebP | more than 0.9 million dots | listed as "could not be read"; unpacking cannot pause (need 1). About 950 × 950, so most WebP photos of a letter are too large |
+| Progressive JPEG | more than 3 million dots | the same |
+| TIFF with JPEG inside or with a colour table, interlaced PNG | | listed with the reason |
+| HEIC, old `.doc`, `.xls`, `.ppt` | | not taken, and counted as "not supported" in the inbox folder |
+| Office file with a password | | "protected by a password" |
+
+**Room:** the server part is 8.05 MB of 8.39, **0.33 MB are left**. The package is 6.9 MB.
+Files has no preview for Office files, so each such row asks for one, gets a 404 and shows the sign of its kind. It looks right, but the browser notes the 404 in its console.
+
+## Amounts, again
+
+120 new letters by two separate agents, in several languages. I worked on 60 and never looked into the other 60; of those I saw only the sums, three times while working. 39 of these 60 have an amount, 21 have none.
+
+| 60 letters never looked into | Before | Now |
+|---|---|---|
+| Amount found, of 39 | 28 | **33** |
+| Rightly none, of 21 | **19** | 18 |
+| Kind, of 59 | 45 | 46 |
+
+- **One more amount is proposed where none belongs.** That is the price of finding five more.
+- On the 60 letters I worked on it is 40 of 40, before 26; that number is flattering. The 120 older letters did not get worse against what is noted below, except for single ones: 24 of 27, 22 of 24 and 21 of 23 now.
+- The earlier 13 of 22 came from other letters and cannot be compared.
+- New: labels and sums that were torn apart into two blocks find each other; what is left to pay wins over the whole; a sum that adds up from the lines above counts more; amounts in brackets, prices per piece and "from 48 to 55 €" no longer count.
+- Senders are the weakest now: 41 of 60, with upper and lower case taken as equal.
+
+## Sign of the app
+
+`agents/icons/documents.svg` is in, unchanged, and the three pictures of the catalog are made anew.
+
+## A first release
+
+I read "First release: it need not be complete". The brief of the owner lets me push only to `app/documents`, so I have not made `app/documents-ready`; I ask the owner.
 
 ## Programs made for paperless-ngx (14): the first part
 
@@ -159,7 +212,7 @@ From its public documentation, ordered by how often I think people need it. "Ord
 | Learns from what was confirmed | yes | how much it helps is not measured |
 | Inbox: go through what is new | yes | |
 | Programs made for it (API) | first part, sign-in of phone apps missing | need 12 |
-| Upload and drop | yes, PDF only | pictures and Office: order 3 |
+| Upload and drop | yes, PDF, pictures and Office | |
 | Watched folder | yes, with folders inside as tags | filing what arrives needs 7 below |
 | Views kept | partly: in the side bar | columns of one's own, on the start page: order 5 and 11 |
 | Matching: any word, all words, exact, pattern, similar | partly: all words, plus the sender | grows into workflows: order 4 |
@@ -176,7 +229,6 @@ From its public documentation, ordered by how often I think people need it. "Ord
 | Split, join, turn, remove pages | no | order 7 |
 | Archive number, separator pages, barcodes | no | order 7 and 8 |
 | Searchable copy as PDF/A | no | order 12 |
-| Programs through its API | no | order 14 |
 | Share links | left out | sharing goes through the file in Files |
 | Users, groups, rights | left out | the cloud does that; working together is order 10 |
 | Taking over from it | no | order 13 |
@@ -393,7 +445,7 @@ From its public documentation. The documentation counts nothing, so the order is
 1. **A pause inside long computing.** The permanent part gets a new computing budget only when it waits for something. One long piece of work from a library, such as unpacking a 600 dpi picture, cannot be cut from outside. Smallest general form: a function `acloud::service::breathe()` that counts as a wait, gives the budget back and keeps what arrived meanwhile. Until then such pages are named as "too large to read".
 2. **Which of these files may this person still see?** One call for up to some hundred numbers. Today it is one call per file: about 650 of the 850 ms that the list of 50 rows needs. Counts and lists of senders also rely on news that can be a minute late.
 3. **"This app may read all my PDFs"**, as planned.
-4. **Larger scans.** Limits today: 30 MB per file, 500 pages, 16 MiB and 50 million dots per photo or scan. A usual photo is read at any size below that. A large *progressive* photo is not: one with 12 million dots needs 1.5 G of computing and 56 MiB, so that page is named as not read.
+4. **Larger scans.** Limits today: 30 MB per file, 500 pages, 16 MiB and 50 million dots per photo or scan. A usual photo is read at any size below that. A large *progressive* photo is not: one with 12 million dots needs 1.5 to 2.4 G of computing and 56 MiB, so that page is named as not read. The same holds for WebP from 0.9 million dots.
 5. **One bad file and the permanent part.** Ten failures switch the permanent part off, and the count goes back only after ten quiet minutes. I therefore try unknown pictures in a separate step first. A failure inside such a step should never count.
 
 6. **Files that belong to the server part.** The owner wants the languages of the recognition as a setting of the administrator. One language model is about 1.5 MB, and the server part has 625 KB left, so models cannot be built in. The guide shows no way for the server part to read a file of its own package; only pages and templates have that. Smallest general form: a folder in the package whose files the server part may read in pieces, such as `acloud::package::read("models/fra", from, many)`. It works without internet, and the package stays below 50 MB.
@@ -424,4 +476,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-The API (14) goes on when needs 12 and 13 are decided. Until then: pictures and Office (3), for which there is room again, or the amounts first (13 of 22 unseen). I begin with the amounts unless you say otherwise.
+The API (14) goes on when needs 12 and 13 are decided. Until then workflows (4).
