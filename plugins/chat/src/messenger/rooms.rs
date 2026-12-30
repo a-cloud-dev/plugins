@@ -46,7 +46,7 @@ macro_rules! rooms {
                 s."at", CASE WHEN s."event" IS NOT NULL THEN jsonb_build_object(
                     'id', s."event", 'person', s."person",
                     'text', CASE WHEN s."kind" <> 'message' THEN '' WHEN s."text" = '' AND s."file" IS NOT NULL
-                        THEN s."file" ->> 'name' ELSE left(s."text", 300) END,
+                        THEN s."file" ->> 'name' ELSE left(s."text", 300) END, 'carries', s."node" IS NOT NULL,
                     'sender_name', coalesce((SELECT o."name" FROM "membership" o
                         WHERE o."room" = s."room" AND o."person" = s."person"), '')) END FROM "membership" m JOIN "conversation" t ON t."room" = m."room"
             LEFT JOIN LATERAL (SELECT * FROM "said" s WHERE s."room" = t."room"

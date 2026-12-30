@@ -2,6 +2,7 @@ import { Button, CommandPicker, Crumbs, DropArea, Empty, FileField, Row, Table, 
 import type { Talk } from '../generated.ts'
 import type { Wished } from '../room/Wishes.tsx'
 import type { Act } from '../shared/act.ts'
+import { isPicture } from '../shared/carried.ts'
 import { Inset } from '../shared/Inset.tsx'
 import { pathOf } from '../shared/rooms.ts'
 import { columnsOf, foldersOf, pageOf, rowsOf, turned } from './rows.ts'
@@ -35,7 +36,7 @@ export function Files({ data, files, act, onWish, onKey }: Props) {
   const press = (id: string) => {
     if (id.startsWith('folder:')) return does.show({ folder: id.slice(7) })
     const message = files.messages.find((one) => one.id === id)
-    if (message?.file?.ready && message.file.media_type.startsWith('image/')) onWish({ wish: 'file', message, more: [] })
+    if (message?.file && (message.file.node !== null || (message.file.ready && isPicture(message)))) onWish({ wish: 'file', message, more: [] })
     else if (message) void does.save(message)
   }
   const choose = ({ row, action }: { row: string; action: string }) => {

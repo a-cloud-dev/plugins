@@ -32,6 +32,7 @@ pub struct RoomLine {
     pub muted: bool,
     pub shelf: Option<Id>,
     pub draft: bool,
+    pub carries: bool,
     pub team: Option<Id>,
     pub general: bool,
     pub posts: bool,
@@ -233,6 +234,7 @@ fn line(room: Room, own: &Own) -> RoomLine {
         starred: place.is_some_and(|found| found.starred),
         shelf: place.and_then(|found| found.shelf),
         draft: draft.is_some(),
+        carries: draft.is_none() && latest.is_some_and(|entry| entry.carries),
         said: draft
             .cloned()
             .or_else(|| latest.map(|entry| shortened(&entry.text, 90)))

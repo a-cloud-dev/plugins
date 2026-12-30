@@ -16,6 +16,8 @@ pub struct Kept {
     pub event: String,
     pub text: String,
     pub file: Option<Blob>,
+    #[serde(default)]
+    pub node: Option<String>,
 }
 
 impl Kept {
@@ -24,6 +26,7 @@ impl Kept {
             event: said.event.clone(),
             text: said.text.clone(),
             file: said.file.as_ref().map(|file| file.0.clone()),
+            node: said.node.clone(),
         }
     }
 }
@@ -57,7 +60,7 @@ fn count_answer(said: &Said, by: i32) -> Result<()> {
 
 fn wipe(said: &Said) -> Result<()> {
     acloud::db::statement(
-        r#"UPDATE "said" SET "text" = '', "file" = NULL, "blob" = NULL, "redacted" = true
+        r#"UPDATE "said" SET "text" = '', "file" = NULL, "blob" = NULL, "node" = NULL, "redacted" = true
             WHERE "event" = $1 OR ("about" = $1 AND "kind" IN ('edit', 'change'))"#,
     )
     .bind(said.event.clone())
@@ -139,12 +142,13 @@ pub fn hide(caller: &Caller, room: &str, event: &str, key: &str) -> Result<bool>
 fn put_back(said: &Said, parting: Parting) -> Result<()> {
     for one in parting.kept.0 {
         acloud::db::statement(
-            r#"UPDATE "said" SET "text" = $2, "file" = $3, "blob" = $4, "redacted" = false WHERE "event" = $1"#,
+            r#"UPDATE "said" SET "text" = $2, "file" = $3, "blob" = $4, "node" = $5, "redacted" = false WHERE "event" = $1"#,
         )
         .bind(one.event)
         .bind(one.text)
         .bind(one.file.clone().map(Json))
         .bind(one.file.map(|file| file.id))
+        .bind(one.node)
         .execute()?;
     }
     let mentions = parting.mentions.0.into_iter().map(|person| NewMention {

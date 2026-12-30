@@ -67,6 +67,11 @@ fn fresh(me: &str, message: &Message) -> Result<Fresh> {
             made.text.clone_from(caption);
             made.file = Some(blob.clone());
         }
+        Content::Linked { node, caption } => {
+            short_enough(caption)?;
+            made.text.clone_from(caption);
+            made.node = Some(node.clone());
+        }
         Content::Sealed(content) => {
             made.kind = "encrypted";
             made.text = sealed_enough(content)?;

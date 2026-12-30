@@ -77,12 +77,16 @@ pub fn ring(event: &str) -> Result<()> {
             Some(blob) if said.text.is_empty() => blob.0.name.as_str(),
             _ => said.text.as_str(),
         };
-        let kind = if mentions.is_empty() {
-            "message"
-        } else {
-            "mention"
+        let kind = match (mentions.is_empty(), &said.node) {
+            (true, Some(_)) if words.is_empty() => "file",
+            (true, _) => "message",
+            _ => "mention",
         };
-        told(kind).argument("text", shortened(words, LONGEST))
+        let told = told(kind);
+        match kind {
+            "file" => told,
+            _ => told.argument("text", shortened(words, LONGEST)),
+        }
     };
     for some in people.chunks(AT_ONCE) {
         told.send(some)?;

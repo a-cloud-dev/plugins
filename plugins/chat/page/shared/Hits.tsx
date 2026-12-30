@@ -1,10 +1,8 @@
 import { List, ListItem, type Mark, useT } from '@a-cloud/ui'
 import type { Hit } from '../generated.ts'
 import { whenOf } from './clock.ts'
-import { plainOf } from './plain.ts'
+import { nameOf, wordsOf } from './carried.ts'
 import { pathOf } from './rooms.ts'
-
-const wordsOf = (hit: Hit): string => plainOf(hit.message.text) || (hit.message.file?.name ?? '')
 
 export function Hits({ hits, label, empty, withRoom = true, marked = [] }: { hits: Hit[]; marked?: string[]; label: string; empty?: string; withRoom?: boolean }) {
   const t = useT()
@@ -15,13 +13,13 @@ export function Hits({ hits, label, empty, withRoom = true, marked = [] }: { hit
         const place = withRoom ? ` · ${hit.room_name || t('room.nameless')}` : ''
         const marks: Mark[] = [
           ...(message.thread ? [{ kind: 'icon' as const, icon: 'comment' as const, label: t('thread.title') }] : []),
-          ...(message.file ? [{ kind: 'icon' as const, icon: 'paperclip' as const, label: message.file.name }] : []),
+          ...(message.file ? [{ kind: 'icon' as const, icon: 'paperclip' as const, label: nameOf(message.file, t) }] : []),
           ...(message.saved ? [{ kind: 'icon' as const, icon: 'bookmark' as const, label: t('save.is') }] : []),
         ]
         return (
           <ListItem
             key={message.id}
-            title={wordsOf(hit).slice(0, 400) || t('message.deleted')}
+            title={wordsOf(message, t).slice(0, 400) || t('message.deleted')}
             description={`${message.name}${place}`}
             marked={marked}
             meta={whenOf(message.at, t('locale'))}

@@ -5,7 +5,7 @@ import { post, remove, type MemberView, type Talk } from '../generated.ts'
 import { newKey, talkTo, type Act, type Outcome } from '../shared/act.ts'
 import { whenOf } from '../shared/clock.ts'
 import { PeoplePicker, type Chosen } from '../shared/PeoplePicker.tsx'
-import { plainOf } from '../shared/plain.ts'
+import { wordsOf } from '../shared/carried.ts'
 import { choicesOf, doingOf, notifyOf, placedOf, type Placed } from '../shared/more.ts'
 import { isChannel, pathOf, titleOf } from '../shared/rooms.ts'
 import { presenceText, SIGNAL_OF, statusText } from '../shared/status.ts'
@@ -90,7 +90,7 @@ function Pins({ data: { room, head, pins }, act }: Props) {
           {pins.map((message) => (
             <ListItem
               key={message.id}
-              title={plainOf(message.text) || (message.file?.name ?? '')}
+              title={wordsOf(message, t)}
               description={`${message.name} · ${whenOf(message.at, t('locale'))}`}
               to={pathOf(room.id, { at: message.thread ?? message.id, thread: message.thread })}
               actions={head.can_begin ? [{ id: 'unpin', icon: 'close', label: t('pin.undo') }] : undefined}

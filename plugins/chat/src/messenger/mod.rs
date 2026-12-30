@@ -31,6 +31,7 @@ pub use members::{
     set_typing, walk_in,
 };
 pub use names::{others, partners, together};
+pub use reach::rooms_with;
 pub use removal::{clear, hidden, hide, redact, restore};
 pub use rest::rest;
 pub use rooms::{open, rooms, summaries};

@@ -1,13 +1,13 @@
 use std::collections::BTreeSet;
 
-use acloud::blobs::Blob;
 use acloud::pages::{Answer, show};
 use acloud::prelude::*;
 
 use crate::context::Caller;
 use crate::frame::{Frame, RoomLine, frame, is_direct};
+use crate::linked;
 use crate::live::with_inbox;
-use crate::media;
+use crate::media::{self, Carried};
 use crate::messages::MessageView;
 use crate::messenger as chat;
 use crate::people::{self, PersonLine};
@@ -65,10 +65,11 @@ fn line_of(caller: &Caller, frame: &Frame, to: &[String]) -> Result<Option<RoomL
     Ok(found.cloned())
 }
 
-fn meet(caller: &Caller, line: RoomLine) -> Result<(Met, Vec<Blob>)> {
+fn meet(caller: &Caller, line: RoomLine) -> Result<(Met, Vec<Carried>)> {
     let mut opened = room::open(caller, &line.id, &Place::default())?;
+    linked::fill(opened.messages.iter_mut())?;
     let copies = media::offered(opened.messages.iter().rev(), None)?;
-    media::mark_ready(&mut opened.messages, &copies);
+    media::mark_ready(opened.messages.iter_mut(), &copies);
     let met = Met {
         room: line,
         head: opened.head,

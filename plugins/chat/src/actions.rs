@@ -9,7 +9,7 @@ pub mod said {
     use crate::polls::WantedPoll;
     use crate::shelf::WantedReminder;
     use crate::writing::{Outcome, Words};
-    use crate::{commands, live, polls, shelf, threads, writing};
+    use crate::{commands, linked, live, polls, shelf, threads, writing};
 
     #[data]
     struct Pointed {
@@ -98,8 +98,10 @@ pub mod said {
     fn say(room: String, words: Json<Words>) -> Result<Answer> {
         let caller = caller()?;
         takes_open_text(&caller, &room)?;
-        let files = files();
+        let mut files = files();
+        files.extend(linked::brought(&words)?);
         if files.is_empty()
+            && words.nodes.is_empty()
             && let Some(outcome) = commands::run(&caller, &room, &words.0)?
         {
             return data(&outcome);

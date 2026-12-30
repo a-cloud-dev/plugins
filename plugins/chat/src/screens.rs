@@ -7,14 +7,15 @@ use crate::channels::ListedChannel;
 use crate::context::Caller;
 use crate::folders::{self, FilesView};
 use crate::frame::{Frame, RoomLine};
+use crate::linked;
 use crate::live::with_room;
-use crate::media;
+use crate::media::{self, Carried};
 use crate::meetings;
 use crate::messages::MessageView;
 use crate::messenger as chat;
 use crate::notices::{self, NoticeLine};
 use crate::people::PersonLine;
-use crate::room::{self, Place, RoomHead, Seen, ThreadView};
+use crate::room::{self, Opened, Place, RoomHead, Seen, ThreadView};
 use crate::search::Hit;
 use crate::shelf::SavedLine;
 
@@ -78,6 +79,29 @@ pub fn newest(frame: &Frame, channels: bool) -> Option<RoomLine> {
     open.max_by_key(|line| line.at).cloned()
 }
 
+fn carried(
+    opened: &mut Opened,
+    files: Option<&mut FilesView>,
+    first: Option<&str>,
+) -> Result<Vec<Carried>> {
+    let listed = files.map_or_else(Vec::new, |files| files.messages.iter_mut().collect());
+    let threaded = opened.thread.iter_mut().flat_map(|one| &mut one.messages);
+    let mut newest_first: Vec<&mut MessageView> = listed
+        .into_iter()
+        .chain(threaded.rev())
+        .chain(opened.messages.iter_mut().rev())
+        .collect();
+    linked::fill(
+        newest_first
+            .iter_mut()
+            .map(|message| &mut **message)
+            .chain(&mut opened.pins),
+    )?;
+    let copies = media::offered(newest_first.iter().map(|message| &**message), first)?;
+    media::mark_ready(newest_first.into_iter(), &copies);
+    Ok(copies)
+}
+
 pub fn opened(
     caller: &Caller,
     frame: Frame,
@@ -104,20 +128,7 @@ pub fn opened(
     } else {
         Vec::new()
     };
-    let threaded = opened.thread.iter().flat_map(|thread| &thread.messages);
-    let newest_first = files
-        .iter()
-        .flat_map(|files| &files.messages)
-        .chain(threaded.rev())
-        .chain(opened.messages.iter().rev());
-    let copies = media::offered(newest_first, place.file.as_deref())?;
-    media::mark_ready(&mut opened.messages, &copies);
-    if let Some(thread) = &mut opened.thread {
-        media::mark_ready(&mut thread.messages, &copies);
-    }
-    if let Some(files) = &mut files {
-        media::mark_ready(&mut files.messages, &copies);
-    }
+    let copies = carried(&mut opened, files.as_mut(), place.file.as_deref())?;
     let meeting = meetings::of_room(&room)?;
     let answer = show(&Talk {
         frame,
@@ -147,7 +158,7 @@ pub fn opened(
     Ok(with_room(answer, &caller.id, &room))
 }
 
-#[acloud::pages(with = [crate::actions::said, crate::rooms::kept, crate::folders::sorted, crate::closing::closed, crate::areas::shown, crate::calls::answering::answered])]
+#[acloud::pages(with = [crate::actions::said, crate::rooms::kept, crate::folders::sorted, crate::linked::filed, crate::closing::closed, crate::areas::shown, crate::calls::answering::answered])]
 mod pages {
     use acloud::ErrorKind;
     use acloud::pages::{Answer, show};

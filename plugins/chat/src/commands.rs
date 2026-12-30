@@ -91,6 +91,8 @@ fn message_to(caller: &Caller, words: &Words, rest: &str) -> Result<Outcome> {
             everywhere: false,
             level: String::new(),
             mentions: Vec::new(),
+            nodes: Vec::new(),
+            copies: Vec::new(),
             key: words.key.clone(),
         };
         say(caller, &room, &sent, &[])?;
@@ -186,6 +188,8 @@ fn shrug(caller: &Caller, room: &str, words: &Words, rest: &str) -> Result<Outco
         everywhere: false,
         level: words.level.clone(),
         mentions: Vec::new(),
+        nodes: Vec::new(),
+        copies: Vec::new(),
         key: words.key.clone(),
     };
     say(caller, room, &shrugged, &[])

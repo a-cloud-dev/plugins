@@ -115,7 +115,7 @@ fn is_file(what: &str) -> bool {
 
 fn has(entry: &Entry, what: &str, around: &Around) -> bool {
     match what {
-        _ if is_file(what) => entry.file.is_some(),
+        _ if is_file(what) => entry.file.is_some() || entry.node.is_some(),
         "link" => entry.text().contains("http://") || entry.text().contains("https://"),
         "pin" => around.pinned.contains(&entry.id),
         "reaction" => !entry.reactions.is_empty(),
@@ -271,10 +271,9 @@ pub fn find(
             break;
         }
     }
-    Ok(Found {
-        hits: hits(kept, &asked),
-        next,
-    })
+    let mut hits = hits(kept, &asked);
+    crate::linked::fill(hits.iter_mut().map(|hit| &mut hit.message))?;
+    Ok(Found { hits, next })
 }
 
 fn hits(entries: Vec<Entry>, asked: &Asked<'_>) -> Vec<Hit> {

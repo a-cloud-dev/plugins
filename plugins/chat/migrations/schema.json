@@ -1,5 +1,5 @@
 {
-  "migration": 21,
+  "migration": 22,
   "floor": 7,
   "tables": [
     {
@@ -1710,6 +1710,14 @@
         },
         {
           "name": "blob",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "node",
           "type": "text",
           "nullable": true,
           "unique": false,

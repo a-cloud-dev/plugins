@@ -5,9 +5,12 @@ use super::entries::in_turn;
 use super::tables::{Folder, NewFolder, Said};
 use super::types::Entry;
 use crate::context::Caller;
+use crate::linked;
 
 const MOST_FOLDERS: i64 = 100;
 const MOST_MOVED: usize = 100;
+const MOST_SORTED: i64 = 1000;
+const MOST_ASKED: usize = 200;
 
 pub struct Order<'a> {
     pub by: &'a str,
@@ -22,7 +25,7 @@ pub struct Span {
 pub fn folders(caller: &Caller, room: &str) -> Result<Vec<(Id, String, i64)>> {
     acloud::db::statement(
         r#"SELECT f."id", f."name", (SELECT count(*) FROM "filed" i
-                JOIN "said" s ON s."event" = i."event" AND s."blob" IS NOT NULL
+                JOIN "said" s ON s."event" = i."event" AND (s."blob" IS NOT NULL OR s."node" IS NOT NULL)
                 WHERE i."folder" = f."id" AND s."position" >= m."since")
             FROM "folder" f JOIN "membership" m ON m."room" = f."room" AND m."person" = $1 AND m."state" = 'join'
             WHERE f."room" = $2 ORDER BY lower(f."name")"#,
@@ -32,6 +35,34 @@ pub fn folders(caller: &Caller, room: &str) -> Result<Vec<(Id, String, i64)>> {
     .rows()
 }
 
+macro_rules! filed {
+    ($rest:literal) => {
+        concat!(
+            r#"FROM "said" s
+            JOIN "membership" m ON m."room" = s."room" AND m."person" = $1 AND m."state" = 'join'
+            LEFT JOIN "membership" o ON o."room" = s."room" AND o."person" = s."person"
+            LEFT JOIN "filed" i ON i."event" = s."event"
+            WHERE s."room" = $2 AND s."kind" = 'message' AND (s."blob" IS NOT NULL OR s."node" IS NOT NULL)
+                AND s."position" >= m."since" AND i."folder" IS NOT DISTINCT FROM $3::bigint "#,
+            $rest
+        )
+    };
+}
+
+const TURNED: &str = concat!(
+    r#"SELECT s."event", count(*) OVER () "#,
+    filed!(
+        r#"ORDER BY CASE WHEN $4 AND NOT $5 THEN lower(o."name") END, CASE WHEN $4 AND $5 THEN lower(o."name") END DESC,
+            CASE WHEN NOT $5 THEN s."position" END, s."position" DESC LIMIT $6 OFFSET $7"#
+    )
+);
+const MEASURED: &str = concat!(
+    r#"SELECT s."event", s."node", coalesce(s."file"->>'name', ''), coalesce((s."file"->>'size')::bigint, 0) "#,
+    filed!(r#"ORDER BY s."position" DESC LIMIT $4"#)
+);
+
+type Measured = (String, Option<String>, String, i64);
+
 pub fn filed(
     caller: &Caller,
     room: &str,
@@ -39,31 +70,58 @@ pub fn filed(
     order: &Order<'_>,
     span: &Span,
 ) -> Result<(Vec<Entry>, i64)> {
-    let found: Vec<(String, i64)> = acloud::db::statement(
-        r#"SELECT w."event", count(*) OVER () FROM (SELECT s."event",
-                CASE $4 WHEN 'name' THEN lower(s."file"->>'name') WHEN 'by' THEN lower(o."name") END AS "word",
-                CASE $4 WHEN 'size' THEN (s."file"->>'size')::bigint ELSE s."position" END AS "number"
-            FROM "said" s
-            JOIN "membership" m ON m."room" = s."room" AND m."person" = $1 AND m."state" = 'join'
-            LEFT JOIN "membership" o ON o."room" = s."room" AND o."person" = s."person"
-            LEFT JOIN "filed" i ON i."event" = s."event"
-            WHERE s."room" = $2 AND s."kind" = 'message' AND s."blob" IS NOT NULL
-                AND s."position" >= m."since" AND i."folder" IS NOT DISTINCT FROM $3::bigint) w
-            ORDER BY CASE WHEN NOT $5 THEN w."word" END, CASE WHEN $5 THEN w."word" END DESC,
-                CASE WHEN NOT $5 THEN w."number" END, CASE WHEN $5 THEN w."number" END DESC
-            LIMIT $6 OFFSET $7"#,
-    )
-    .bind(caller.id.clone())
-    .bind(room.to_owned())
-    .bind(folder)
-    .bind(order.by.to_owned())
-    .bind(order.down)
-    .bind(span.limit)
-    .bind(span.skip)
-    .rows()?;
+    let found: Vec<(String, i64)> = if matches!(order.by, "name" | "size") {
+        measured(caller, room, folder, order, span)?
+    } else {
+        acloud::db::statement(TURNED)
+            .bind(caller.id.clone())
+            .bind(room.to_owned())
+            .bind(folder)
+            .bind(order.by == "by")
+            .bind(order.down)
+            .bind(span.limit)
+            .bind(span.skip)
+            .rows()?
+    };
     let total = found.first().map_or(0, |(_, total)| *total);
     let ids: Vec<String> = found.into_iter().map(|(event, _)| event).collect();
     Ok((in_turn(caller, &ids)?, total))
+}
+
+fn measured(
+    caller: &Caller,
+    room: &str,
+    folder: Option<Id>,
+    order: &Order<'_>,
+    span: &Span,
+) -> Result<Vec<(String, i64)>> {
+    let rows: Vec<Measured> = acloud::db::statement(MEASURED)
+        .bind(caller.id.clone())
+        .bind(room.to_owned())
+        .bind(folder)
+        .bind(MOST_SORTED)
+        .rows()?;
+    let total = i64::try_from(rows.len()).map_err(Error::internal)?;
+    let nodes = rows.iter().filter_map(|(_, node, ..)| node.as_ref());
+    let known = linked::known(nodes.take(MOST_ASKED))?;
+    let (mut seen, hidden): (Vec<Measured>, Vec<Measured>) = rows
+        .into_iter()
+        .map(|row| known.measured(row))
+        .partition(|(_, node, ..)| node.is_none());
+    seen.sort_by_cached_key(|(_, _, name, size)| match order.by {
+        "name" => (name.to_lowercase(), 0),
+        _ => (String::new(), *size),
+    });
+    if order.down {
+        seen.reverse();
+    }
+    let all = seen
+        .into_iter()
+        .chain(hidden)
+        .map(|(event, ..)| (event, total));
+    let skip = usize::try_from(span.skip).unwrap_or_default();
+    let limit = usize::try_from(span.limit).unwrap_or_default();
+    Ok(all.skip(skip).take(limit).collect())
 }
 
 fn sorting(caller: &Caller, room: &str) -> Result<Access> {
@@ -140,9 +198,9 @@ pub fn put_away(caller: &Caller, room: &str, ids: &[String], folder: Option<Id>)
         .filter(Said::ROOM.eq(room))
         .filter(Said::EVENT.is_in(wanted.iter().cloned()))
         .all()?;
-    let is_fine = known
-        .iter()
-        .all(|said| said.blob.is_some() && said.position >= access.own.since);
+    let is_fine = known.iter().all(|said| {
+        (said.blob.is_some() || said.node.is_some()) && said.position >= access.own.since
+    });
     if known.len() != wanted.len() || !is_fine {
         return Err(Error::not_found());
     }

@@ -41,6 +41,8 @@ mod kit;
 #[path = "../matrix/line.rs"]
 mod line;
 #[cfg(test)]
+mod linked;
+#[cfg(test)]
 mod meetings;
 #[cfg(test)]
 mod naming;

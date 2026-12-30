@@ -42,6 +42,8 @@ pub struct Said {
     pub file: Option<Json<Blob>>,
     #[index]
     pub blob: Option<String>,
+    #[index]
+    pub node: Option<String>,
     pub shown: bool,
     #[index]
     pub root: Option<String>,

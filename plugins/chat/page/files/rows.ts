@@ -1,6 +1,7 @@
 import type { Table } from '@a-cloud/ui'
 import type { FilesView, FolderLine, MessageView } from '../generated.ts'
 import { whenOf } from '../shared/clock.ts'
+import { nameOf } from '../shared/carried.ts'
 import { signOf } from '../shared/kinds.ts'
 import { sizeOf } from '../shared/sizes.ts'
 
@@ -32,7 +33,7 @@ const folderRow = ({ id, name, count }: FolderLine, canMove: boolean, t: Say): R
 const fileRow = ({ id, name, at, file }: MessageView, canMove: boolean, t: Say): Row => ({
   id,
   cells: [
-    [{ kind: 'icon', icon: signOf(file?.media_type ?? '', file?.name ?? ''), label: t('files.file') }, { kind: 'text', text: cut(file?.name ?? '') }],
+    [{ kind: 'icon', icon: file?.hidden ? 'lock' : signOf(file?.media_type ?? '', file?.name ?? ''), label: t('files.file') }, { kind: 'text', text: file ? cut(nameOf(file, t)) : '' }],
     cut(name),
     whenOf(at, t('locale')),
     file && file.size > 0 ? sizeOf(file.size, t('locale')) : '',

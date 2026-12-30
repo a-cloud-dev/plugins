@@ -29,6 +29,15 @@ pub fn reachable(caller: &Caller, people: &[String]) -> Result<Vec<String>> {
     Ok(rows.into_iter().map(|(person,)| person).collect())
 }
 
+pub fn rooms_with(node: &str, most: usize) -> Result<Vec<String>> {
+    let rows: Vec<(String,)> =
+        acloud::db::statement(r#"SELECT DISTINCT "room" FROM "said" WHERE "node" = $1 LIMIT $2"#)
+            .bind(node.to_owned())
+            .bind(i64::try_from(most).map_err(Error::internal)?)
+            .rows()?;
+    Ok(rows.into_iter().map(|(room,)| room).collect())
+}
+
 pub fn may_read(caller: &Caller, blob: &str) -> Result<bool> {
     let found: Option<(bool,)> = acloud::db::statement(
         r#"SELECT EXISTS (SELECT 1 FROM "said" s JOIN "membership" m ON m."room" = s."room"

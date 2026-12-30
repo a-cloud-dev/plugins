@@ -11,6 +11,7 @@ mod today {
 #[acloud::events]
 mod heard {
     use acloud::events::platform;
+    use acloud::files::Node;
     use acloud::prelude::*;
 
     use crate::calendar;
@@ -18,6 +19,16 @@ mod heard {
     #[on(calendar::DATES_CHANGED)]
     fn dates_changed(calendar: String) -> Result<()> {
         crate::live::dates_changed(&calendar)
+    }
+
+    #[on(platform::FILE_CHANGED)]
+    fn file_changed(node: Node) -> Result<()> {
+        crate::linked::changed(node.id())
+    }
+
+    #[on(platform::FILE_REMOVED)]
+    fn file_removed(node: Node) -> Result<()> {
+        crate::linked::changed(node.id())
     }
 
     #[on(platform::PERSON_REMOVED)]

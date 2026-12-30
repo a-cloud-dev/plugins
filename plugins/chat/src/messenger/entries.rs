@@ -14,7 +14,7 @@ macro_rules! entry {
             'kind', CASE WHEN s."emote" THEN 'emote' ELSE s."kind" END, 'whom', s."whom",
             'text', s."text", 'file', coalesce(s."file", (SELECT b."file" FROM "brought" b
                 WHERE b."event" = s."event" AND s."kind" = 'encrypted' AND NOT s."redacted"
-                ORDER BY (b."file" ->> 'size')::bigint DESC NULLS LAST LIMIT 1)),
+                ORDER BY (b."file" ->> 'size')::bigint DESC NULLS LAST LIMIT 1)), 'node', s."node",
             'change', CASE WHEN s."kind" = 'encrypted' THEN (SELECT jsonb_build_object('id', c."event", 'cursor',
                 c."position", 'at', floor(extract(epoch FROM c."at") * 1000)::bigint, 'sealed', c."text")
                 FROM "said" c WHERE c."about" = s."event" AND c."kind" = 'change' AND NOT c."redacted"
@@ -71,7 +71,7 @@ const CHANGED: &str = said!(
         WHERE s."room" = $2 AND NOT s."redacted" ORDER BY n."last" LIMIT $4"#
 );
 const FILES: &str = said!(
-    r#"WHERE s."room" = $2 AND s."kind" = 'message' AND s."blob" IS NOT NULL AND s."position" < $3
+    r#"WHERE s."room" = $2 AND s."kind" = 'message' AND (s."blob" IS NOT NULL OR s."node" IS NOT NULL) AND s."position" < $3
         ORDER BY s."position" DESC LIMIT $4"#
 );
 

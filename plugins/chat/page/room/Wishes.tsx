@@ -1,8 +1,8 @@
-import { Button, Dialog, FileLink, Form, Image, MomentPicker, Row, Text, TextField, ToggleChip, useState, useT } from '@a-cloud/ui'
+import { Button, Dialog, FileActions, FileLink, Form, Image, MomentPicker, Row, Text, TextField, ToggleChip, useState, useT } from '@a-cloud/ui'
 import { post, type Frame, type MessageView } from '../generated.ts'
 import { newKey, type Act } from '../shared/act.ts'
 import { whenOf } from '../shared/clock.ts'
-import { plainOf } from '../shared/plain.ts'
+import { isPicture, nameOf, wordsOf } from '../shared/carried.ts'
 import { remindersIn } from '../shared/remind.ts'
 import { Jump } from '../shared/Frame.tsx'
 import { useOpen } from '../shared/closed.ts'
@@ -36,7 +36,7 @@ function Forwarding({ frame, message, more, act, onClose }: { frame: Frame; mess
           {state === 'known' ? <Button onPress={() => setPicking(true)}>{t('forward.to')}</Button> : <Text tone="muted">{t('forward.unsure')}</Text>}
         </Row>
         <TextField label={t('forward.words')} value={text} onChange={setText} />
-        {[message, ...more].slice(0, 3).map((one) => <Text key={one.id} tone="muted" size="small">{`${one.name}: ${(plainOf(one.text) || (one.file?.name ?? '')).slice(0, 200)}`}</Text>)}
+        {[message, ...more].slice(0, 3).map((one) => <Text key={one.id} tone="muted" size="small">{`${one.name}: ${wordsOf(one, t).slice(0, 200)}`}</Text>)}
         {more.length > 2 ? <Text tone="muted" size="small">{t('forward.more').replace('{count}', String(more.length - 2))}</Text> : null}
         <Row align="end" gap={2}>
           <Button onPress={onClose}>{t('cancel')}</Button>
@@ -52,12 +52,13 @@ function Opened({ message, onClose }: { message: MessageView; onClose: () => voi
   const t = useT()
   const { file } = message
   if (file === null) return null
-  const isPicture = message.kind === 'image' || file.media_type.startsWith('image/')
   return (
-    <Dialog title={file.name} description={`${message.name} · ${whenOf(message.at, t('locale'))}`} open onClose={onClose}>
-      {file.ready ? null : <Text tone="muted">{t(file.size > MOST_BYTES ? 'write.tooLarge' : 'file.waits')}</Text>}
-      {isPicture && file.ready ? <Image file={`i:${file.address}`} alt={file.name} /> : null}
-      {file.ready ? <FileLink label={file.size > 0 ? `${t('file.load')} · ${sizeOf(file.size, t('locale'))}` : t('file.load')} file={`d:${file.address}`} /> : null}
+    <Dialog title={nameOf(file, t)} description={`${message.name} · ${whenOf(message.at, t('locale'))}`} open onClose={onClose}>
+      {file.ready || file.node !== null ? null : <Text tone="muted">{t(file.size > MOST_BYTES ? 'write.tooLarge' : 'file.waits')}</Text>}
+      {isPicture(message) && file.ready ? <Image file={`i:${file.address}`} alt={file.name} /> : null}
+      {file.hidden ? <Text tone="muted">{t('file.hiddenAbout')}</Text> : null}
+      {file.node !== null && !file.hidden ? <Row gap={2} wrap><FileLink label={t('file.open')} node={Number(file.node)} name={file.name} variant="filled" /><FileActions node={file.node} actions={['share', 'download']} /></Row> : null}
+      {file.ready && file.node === null ? <FileLink label={file.size > 0 ? `${t('file.load')} · ${sizeOf(file.size, t('locale'))}` : t('file.load')} file={`d:${file.address}`} /> : null}
     </Dialog>
   )
 }

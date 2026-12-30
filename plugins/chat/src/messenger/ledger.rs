@@ -16,6 +16,7 @@ pub struct Removed {
 #[data]
 pub struct Line {
     pub event: String,
+    pub room: String,
     pub person: String,
     pub kind: String,
     pub emote: bool,
@@ -23,6 +24,7 @@ pub struct Line {
     pub whom_name: String,
     pub text: String,
     pub file: Option<Blob>,
+    pub node: Option<String>,
     pub root: Option<String>,
     pub quoted: Option<String>,
     pub about: Option<String>,
@@ -81,10 +83,10 @@ pub struct Reach {
 
 macro_rules! line {
     () => {
-        r#"SELECT s."position", s."at", jsonb_build_object('event', s."event", 'person', s."person",
+        r#"SELECT s."position", s."at", jsonb_build_object('event', s."event", 'room', s."room", 'person', s."person",
             'kind', s."kind", 'emote', s."emote", 'whom', s."whom", 'whom_name', coalesce((
                 SELECT o."name" FROM "membership" o WHERE o."room" = s."room" AND o."person" = s."whom"), ''),
-            'text', s."text", 'file', s."file", 'root', s."root", 'quoted', s."quoted", 'about', s."about",
+            'text', s."text", 'file', s."file", 'node', s."node", 'root', s."root", 'quoted', s."quoted", 'about', s."about",
             'redacted', s."redacted", 'key', CASE WHEN s."person" = $1 THEN s."key" END,
             'mentions', coalesce((SELECT jsonb_agg(n."person" ORDER BY n."id") FROM "mention" n
                 WHERE n."event" = s."event"), '[]'::jsonb),
