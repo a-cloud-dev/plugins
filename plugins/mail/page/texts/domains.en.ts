@@ -39,6 +39,8 @@ export const domainsEn = {
   silent: 'The mail server of this app is not running. Mail neither arrives nor leaves.',
   'silent.why': 'Most often the server of your a.cloud has no certificate for apps: set PLUGIN_TLS_CERT and PLUGIN_TLS_KEY and start it again. Its log names the reason.',
   'unsigned': 'Mail from {domain} is no longer signed. Others may put it in spam.',
+  'unsigned.waiting': 'Mail is waiting because it could not be signed.',
+  'unsigned.waiting.why': 'It leaves by itself as soon as signing works again. After five days it goes back to the sender.',
   'unsigned.show': 'Show the entry',
   'domains.key.now': 'The key is being changed. The old one goes by itself when the new one has been used for a week.',
   'domains.key.change': 'Change key',

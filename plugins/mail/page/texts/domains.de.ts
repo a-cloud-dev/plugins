@@ -39,6 +39,8 @@ export const domainsDe = {
   silent: 'Der Mailserver dieser App läuft nicht. E-Mails kommen weder an noch hinaus.',
   'silent.why': 'Meist hat der Server deiner a.cloud kein Zertifikat für Apps: Setze PLUGIN_TLS_CERT und PLUGIN_TLS_KEY und starte ihn neu. Sein Protokoll nennt den Grund.',
   'unsigned': 'E-Mails von {domain} werden nicht mehr signiert. Andere legen sie vielleicht in den Spam.',
+  'unsigned.waiting': 'E-Mails warten, weil sie nicht signiert werden konnten.',
+  'unsigned.waiting.why': 'Sie gehen von selbst hinaus, sobald das Signieren wieder klappt. Nach fünf Tagen gehen sie an den Absender zurück.',
   'unsigned.show': 'Eintrag zeigen',
   'domains.key.now': 'Der Schlüssel wird gerade gewechselt. Der alte verschwindet von selbst, wenn der neue eine Woche in Gebrauch ist.',
   'domains.key.change': 'Schlüssel wechseln',

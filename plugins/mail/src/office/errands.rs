@@ -6,6 +6,7 @@ use acloud::prelude::*;
 
 use super::post::{FAILED, SENT, WAITING};
 use super::returned::{Returned, Undelivered, give_back};
+use super::unsigned::{Failed, ready};
 use crate::abroad::{Fate, Load};
 use crate::connected;
 use crate::gate;
@@ -14,11 +15,11 @@ use crate::store::tables::{Errand, NewErrand, Parcel};
 use crate::store::{self, Turn};
 
 const LEASE: i64 = 3600;
-const LIFETIME: i64 = 5 * 86_400;
+pub const LIFETIME: i64 = 5 * 86_400;
 const MOST_A_DAY: i64 = 2000;
 const AT_ONCE: usize = 100;
+const LOOKED_AT: usize = 200;
 const TOLD_AT: i32 = 9;
-const UNSIGNED: &str = "The mail could not be signed yet";
 const PAUSES: [i64; 8] = [300, 900, 1800, 3600, 7200, 14_400, 28_800, 43_200];
 
 pub struct Outgoing<'a> {
@@ -30,7 +31,7 @@ pub struct Outgoing<'a> {
     pub is_signed: bool,
 }
 
-fn soon(seconds: i64) -> Timestamp {
+pub fn soon(seconds: i64) -> Timestamp {
     Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() + seconds)
 }
 
@@ -50,9 +51,13 @@ pub fn may_post(person: &str, count: usize) -> Result<bool> {
 }
 
 fn sealed(blob: &Blob) -> Option<String> {
-    let made = signing::seal(blob);
-    made.inspect_err(|error| acloud::log::warn!("a mail waits for its signature: {error}"))
-        .ok()
+    match signing::seal(blob, &mut Failed::new()) {
+        Ok(seal) => Some(seal.unwrap_or_default()),
+        Err(error) => {
+            acloud::log::warn!("a mail waits for its signature: {error}");
+            None
+        }
+    }
 }
 
 pub fn dispatch(outgoing: &Outgoing<'_>, addresses: &[String]) -> Result<()> {
@@ -112,30 +117,11 @@ fn claim() -> Result<Option<Errand>> {
     }
 }
 
-fn ready(errand: Errand) -> Result<Option<Errand>> {
-    if errand.seal.is_some() {
-        return Ok(Some(errand));
-    }
-    let blob = blobs::get(&errand.blob);
-    if let Some(seal) = blob.ok().as_ref().and_then(sealed) {
-        let size = errand.size + i64::try_from(seal.len())?;
-        let seal = Some(seal);
-        return Errand {
-            seal,
-            size,
-            ..errand
-        }
-        .update()
-        .map(Some);
-    }
-    let later = Fate::Later(UNSIGNED.to_owned());
-    settle(errand.id.into(), &vec![later; errand.people.0.len()])?;
-    Ok(None)
-}
-
 pub fn next() -> Result<Option<Load>> {
-    while let Some(errand) = claim()? {
-        if let Some(found) = ready(errand)? {
+    let mut failed = Failed::new();
+    for _ in 0..LOOKED_AT {
+        let Some(errand) = claim()? else { break };
+        if let Some(found) = ready(errand, &mut failed)? {
             return Ok(Some(Load {
                 errand: i64::from(found.id),
                 sender: found.sender,
@@ -151,14 +137,17 @@ pub fn next() -> Result<Option<Load>> {
 pub fn piece(errand: i64, start: u64, size: u32) -> Result<Vec<u8>> {
     let found = Errand::query().filter(Errand::ID.eq(errand)).first()?;
     let found = found.ok_or_else(Error::not_found)?;
-    let seal = found.seal.unwrap_or_default().into_bytes();
+    let seal = found
+        .seal
+        .ok_or_else(|| Error::conflict("it is signed anew"))?;
+    let seal = seal.into_bytes();
     match seal.get(usize::try_from(start)?..) {
         Some(rest) if !rest.is_empty() => Ok(rest.to_vec()),
         _ => blobs::get(&found.blob)?.read(start - seal.len() as u64, size),
     }
 }
 
-fn note(parcel: Option<i64>, fates: &[(&String, &Fate)]) -> Result<()> {
+pub fn note(parcel: Option<i64>, fates: &[(&String, &Fate)]) -> Result<()> {
     let Some(parcel) = parcel else {
         return Ok(());
     };
@@ -196,8 +185,15 @@ fn picked(told: &[(&String, &Fate)], of: impl Fn(&Fate) -> Option<String>) -> Ve
     found.collect()
 }
 
-fn tell_sender(errand: &Errand, people: &[Returned], is_given_up: bool) -> Result<()> {
-    if people.is_empty() || errand.sender.is_empty() {
+pub fn tell_sender(errand: &Errand, people: &[Returned], is_given_up: bool) -> Result<()> {
+    if people.is_empty() {
+        return Ok(());
+    }
+    if errand.sender.is_empty() {
+        if is_given_up {
+            let (domain, reason) = (&errand.domain, &people[0].reason);
+            acloud::log::warn!("automatic mail to {domain} is given up: {reason}");
+        }
         return Ok(());
     }
     let undelivered = Undelivered {

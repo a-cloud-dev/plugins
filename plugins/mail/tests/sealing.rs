@@ -97,7 +97,7 @@ fn a_mail_that_cannot_be_signed_waits_and_never_leaves_unsigned() {
     let (attempts, said) = post.app.run(waiting).unwrap().unwrap();
     assert_eq!(
         (attempts, said.as_str()),
-        (1, "The mail could not be signed yet")
+        (0, "The mail could not be signed yet")
     );
 
     post.app.run(|| secrets::public_key("acloud-a")).unwrap();

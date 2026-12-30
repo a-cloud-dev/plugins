@@ -86,6 +86,7 @@ export function Notices({ frame, here, teller }: Shown & { frame: Frame }) {
   if (far && frame.stuck > 0) things.push({ key: 'stuck', tone: 'warning', title: fill(many(t, 'stuck', frame.stuck), { address }), body: <StuckBody here={here} teller={teller} /> })
   if (!isFar(frame.person)) {
     if (frame.alarm.silent) things.push({ key: 'silent', tone: 'danger', title: t('silent'), body: <Text tone="muted">{t('silent.why')}</Text> })
+    if (frame.alarm.waiting) things.push({ key: 'waiting', tone: 'danger', title: t('unsigned.waiting'), body: <Stack gap={2}><Text tone="muted">{t('unsigned.waiting.why')}</Text>{going('domains', t('unsigned.show'))}</Stack> })
     for (const domain of frame.alarm.unsigned) things.push({ key: `unsigned${domain}`, tone: 'warning', title: fill(t('unsigned'), { domain }), body: going('domains', t('unsigned.show')) })
   }
   if (frame.away) things.push({ key: 'away', tone: 'info', title: t('away.on'), body: going('writing', t('away.change')) })

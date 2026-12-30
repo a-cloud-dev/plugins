@@ -5,6 +5,7 @@ use super::keys::{self, Key, OVERLAP};
 use super::records::{POLICY, name_of, permitting, value_of};
 use super::tables::{State, Zone};
 use super::zones::{self, SETTLED};
+use crate::office::unsigned::is_waiting;
 use crate::store;
 
 #[data]
@@ -12,6 +13,7 @@ use crate::store;
 pub struct Alarm {
     pub unsigned: Vec<String>,
     pub silent: bool,
+    pub waiting: bool,
 }
 
 #[data]
@@ -148,8 +150,9 @@ pub fn alarm() -> Result<Alarm> {
     let alarm = Alarm {
         unsigned: stopped.map(|zone| zone.domain.clone()).collect(),
         silent: zones.iter().any(zones::is_forgotten),
+        waiting: is_waiting()?,
     };
-    let is_quiet = alarm.unsigned.is_empty() && !alarm.silent;
+    let is_quiet = alarm.unsigned.is_empty() && !alarm.silent && !alarm.waiting;
     match is_quiet || is_administrator().unwrap_or(false) {
         true => Ok(alarm),
         false => Ok(Alarm::default()),

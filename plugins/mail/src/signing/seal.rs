@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 use acloud::secrets;
@@ -70,17 +72,20 @@ fn named(fields: &[&[u8]]) -> Vec<String> {
     names
 }
 
-pub fn seal(blob: &Blob) -> Result<String> {
+pub fn seal(blob: &Blob, failed: &mut BTreeSet<String>) -> Result<Option<String>> {
     let start = blob.read(0, PIECE)?;
     let Ok(head) = head::read(&start) else {
         acloud::log::warn!("a mail leaves unsigned, its head cannot be read");
-        return Ok(String::new());
+        return Ok(Some(String::new()));
     };
     let whole = &start[..head.size];
     let from = head.only_address("from").unwrap_or_default();
     let Some((domain, key)) = keys::in_use(&from)? else {
-        return Ok(String::new());
+        return Ok(Some(String::new()));
     };
+    if key.is_empty() || failed.contains(&domain) {
+        return Ok(None);
+    }
     let fields = fields(whole);
     let named = named(&fields);
     let now = Timestamp::now().unix_seconds();
@@ -94,9 +99,13 @@ pub fn seal(blob: &Blob) -> Result<String> {
     if bytes.len() > MOST_AT_ONCE {
         let size = bytes.len();
         acloud::log::warn!("a mail of {domain} leaves unsigned, its head has {size} bytes");
-        return Ok(String::new());
+        return Ok(Some(String::new()));
     }
-    own.push_str(&folded(&base64(&secrets::sign(&key, &bytes)?)));
+    let signed = secrets::sign(&key, &bytes);
+    let signed = signed.inspect_err(|_| {
+        failed.insert(domain);
+    })?;
+    own.push_str(&folded(&base64(&signed)));
     own.push_str("\r\n");
-    Ok(own)
+    Ok(Some(own))
 }

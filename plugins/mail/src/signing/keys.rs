@@ -84,6 +84,7 @@ pub fn replace_at_once() -> Result<()> {
     let next = NAMES.into_iter().find(|name| Some(*name) != last);
     make(next.unwrap_or(NAMES[0]))?;
     statement("UPDATE zone SET seen_at = NULL, stopped_at = NULL").execute()?;
+    crate::office::unsigned::sign_anew()?;
     super::zones::ask_again()
 }
 
@@ -116,6 +117,6 @@ pub fn in_use(address: &str) -> Result<Option<(String, String)>> {
     let zone = Zone::query()
         .filter(Zone::DOMAIN.eq(mark.domain.clone()))
         .first()?;
-    let key = zone.map(|zone| zone.key).filter(|key| !key.is_empty());
-    Ok(key.map(|key| (mark.domain, key)))
+    let zone = zone.filter(|zone| zone.stopped_at.is_none());
+    Ok(zone.map(|zone| (mark.domain, zone.key)))
 }

@@ -47,6 +47,11 @@ const NO_DOMAIN: Words = (
     "There is no such domain. Is the address spelled right?",
     "Diese Domain gibt es nicht. Ist die Adresse richtig geschrieben?",
 );
+pub const UNSIGNED: &str = "The mail could not be signed yet";
+const NO_SIGNATURE: Words = (
+    "The message could not be signed. Whoever manages your a.cloud sees this in Mail.",
+    "Die Nachricht konnte nicht signiert werden. Wer deine a.cloud verwaltet, sieht das in Mail.",
+);
 const NO_ANSWER: Words = (
     "The other mail server could not be reached for five days.",
     "Der andere Mailserver war fünf Tage lang nicht zu erreichen.",
@@ -65,6 +70,9 @@ const DELAYED: Words = (
 );
 
 fn explained(reason: &str) -> Words {
+    if reason == UNSIGNED {
+        return NO_SIGNATURE;
+    }
     let has = |codes: &[&str]| {
         let mut words = reason.split_whitespace().take(3);
         words.any(|word| codes.contains(&word))
@@ -98,7 +106,7 @@ fn text(from: &Undelivered<'_>, refused: &[Returned]) -> String {
     })
     .to_owned();
     for one in refused {
-        let known = match from.is_given_up {
+        let known = match from.is_given_up || one.reason == UNSIGNED {
             true => format!("{}\n", say(explained(&one.reason))),
             false => String::new(),
         };
@@ -167,7 +175,10 @@ pub fn give_back(from: &Undelivered<'_>, refused: &[Returned]) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{FULL, LARGE, NO_ANSWER, NO_DOMAIN, NO_MAIL, NOBODY, UNWANTED, explained};
+    use super::{
+        FULL, LARGE, NO_ANSWER, NO_DOMAIN, NO_MAIL, NO_SIGNATURE, NOBODY, UNSIGNED, UNWANTED,
+        explained,
+    };
 
     #[test]
     fn a_reason_is_said_in_plain_words() {
@@ -181,6 +192,7 @@ mod tests {
             ("554 5.7.1 looks like spam", UNWANTED),
             ("451 4.7.1 later", NO_ANSWER),
             ("the connection broke off", NO_ANSWER),
+            (UNSIGNED, NO_SIGNATURE),
         ] {
             assert_eq!(explained(reason), wanted, "{reason}");
         }
