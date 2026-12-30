@@ -157,7 +157,7 @@ When 1 to 3 are pushed I run the tests myself and merge.
 2. **Closing the page can break the room for all:** `last` holds changes against an older text; when letters of somebody else arrive, hold again (`holdNow()` at the end of `onOps`), and `receive` skips a change whose length does not fit, instead of throwing. `isLosing` also asks while `shared.isWaiting`. Test with two writers.
 3. **The zip** names linked files it had to leave out.
 4. **Status:** line 406 ("without a change to their sources"), 25 and 92 (4,000).
-5. **`package-lock.json` holds only the Linux builds** of rolldown, esbuild and canvas (`@rolldown/binding-linux-x64-gnu` ...). On a Mac nothing installs. Make it anew so that all platforms stand in it, as in `plugins/projects`, with the same versions.
+5. **`package-lock.json` carries your machine's `../../.sdk/ui/node_modules/...`** (esbuild, rolldown and their Linux builds, react and others of the kit's own folder). Whoever installs the app would write into the kit's folder, on other systems with builds that do not fit. The lock file holds only the app's own packages and the link to `../../.sdk/ui`, as in `plugins/projects`; make it with a clean `.sdk/ui` that has no `node_modules`, versions unchanged.
 
 Before the first release:
 - Say to whoever links that others need the right to the file in Files; say in the versions that a linked file always shows its present state. No bare file number in `/versions/{id}` for those without the right. A size limit for links as for copies (64 MB). `.bib` in Windows-1252 again. `/own` in `tests/roles.rs`.
