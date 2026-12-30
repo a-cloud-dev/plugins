@@ -7,6 +7,7 @@ use crate::history;
 
 const MOST_SHOWN: usize = 9_000;
 const AROUND: usize = 2;
+const BEFORE: usize = 200;
 
 #[data]
 pub struct Inside {
@@ -22,6 +23,19 @@ fn cut(text: &str) -> (String, bool) {
     (found, is_cut)
 }
 
+fn near(before: &str, after: &str) -> ((String, bool), (String, bool)) {
+    let same = before.chars().zip(after.chars());
+    let same = same.take_while(|(a, b)| a == b).count();
+    if same < MOST_SHOWN / 2 {
+        return (cut(before), cut(after));
+    }
+    let from = |text: &str| {
+        let rest: String = text.chars().skip(same - BEFORE).collect();
+        cut(&format!("… {rest}"))
+    };
+    (from(before), from(after))
+}
+
 fn narrowed(before: &str, after: &str) -> Inside {
     let old: Vec<&str> = before.split_inclusive('\n').collect();
     let new: Vec<&str> = after.split_inclusive('\n').collect();
@@ -31,8 +45,8 @@ fn narrowed(before: &str, after: &str) -> Inside {
     let end = same.take_while(|(a, b)| a == b).count();
     let end = end.min(shorter - start).saturating_sub(AROUND);
     let start = start.saturating_sub(AROUND);
-    let middle = |lines: &[&str]| cut(&lines[start..lines.len() - end].concat());
-    let ((before, is_before_cut), (after, is_after_cut)) = (middle(&old), middle(&new));
+    let middle = |lines: &[&str]| lines[start..lines.len() - end].concat();
+    let ((before, is_before_cut), (after, is_after_cut)) = near(&middle(&old), &middle(&new));
     Inside {
         is_text: true,
         before,
@@ -82,6 +96,10 @@ mod tests {
         );
         let found = narrowed("a\na\n", "a\na\na\n");
         assert_eq!((&*found.before, &*found.after), ("a\na\n", "a\na\na\n"));
+        let long = "é ".repeat(9_000);
+        let found = narrowed(&format!("{long}old"), &format!("{long}new"));
+        assert!(found.before.starts_with("… ") && found.before.ends_with("é old"));
+        assert!(found.after.ends_with("é new") && found.after.chars().count() == 205);
         let found = narrowed("", &"é\n".repeat(9_000));
         assert!(found.is_cut && found.after.chars().count() == MOST_SHOWN);
     }

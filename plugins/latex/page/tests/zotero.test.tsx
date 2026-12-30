@@ -7,7 +7,7 @@ import '../index.tsx'
 const desk = { id: 7, title: 'Harbour', main: 'main.tex', role: 'edit', me: 'user:1', entries: [], remarks: [], saved: 0, left_out: 0, past: [], has_zotero: true }
 const shelves = [{ source: 'users/12', name: '', inside: false }, { source: 'users/12/collections/ABCD2345', name: 'Tides', inside: true }]
 const open = async (shown: Json, more: Record<string, Json | boolean> = {}) => {
-  const page = await openPage({ view: 'Desk', data: { ...desk, ...more }, visit: ({ path, method }) => (path === '/projects/7/zotero' ? { value: method === 'get' ? shown : [] } : {}) })
+  const page = await openPage({ view: 'Desk', data: { ...desk, ...more }, visit: ({ path, method }) => (path === '/projects/7/zotero' ? { value: method === 'get' ? shown : { fresh: [], missing: 6, names: ['Chart.pdf', 'Ask the pilot'] } } : {}) })
   return page
 }
 
@@ -31,6 +31,7 @@ test('a list is chosen and fetched', async () => {
   await page.press(page.find('Button', 'Fetch the list'))
   expect(page.visits.find(({ method }) => method === 'post')).toMatchObject({ path: '/projects/7/zotero', data: { source: 'users/12/collections/ABCD2345', name: 'Tides' } })
   await expect.poll(() => JSON.stringify(page.all('Text'))).toContain('zotero.bib is up to date')
+  expect(JSON.stringify(page.all('Text'))).toMatch(/no source for 6 of them.*Chart\.pdf, Ask the pilot …/)
   page.close()
 })
 

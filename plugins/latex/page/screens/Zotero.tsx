@@ -51,6 +51,7 @@ export function Zotero({ id, bring, onClose }: Props) {
     <Dialog title={t('zotero')} open onClose={onClose}>
       <Stack gap={3}>
         {work.done ? <Callout tone="success"><Text>{t('zotero.done')}</Text></Callout> : null}
+        {work.done && work.done.count > 0 ? <Callout tone="warning"><Text>{[t('zotero.missing').replace('{count}', String(work.done.count)), work.done.names.join(', ') + (work.done.count > work.done.names.length && work.done.names.length > 0 ? ' …' : '')].filter(Boolean).join(' ')}</Text></Callout> : null}
         {work.wrong ? <Callout tone="danger"><Text>{work.wrong}</Text></Callout> : null}
         {held === null && !work.wrong ? <Text tone="muted">{t('code.busy')}</Text> : null}
         {held && (!held.hasKey || held.isRefused) ? <Keying work={work} isRefused={held.isRefused} /> : null}

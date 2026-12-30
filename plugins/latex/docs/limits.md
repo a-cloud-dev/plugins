@@ -28,12 +28,12 @@
 - GitLab: up to 2,000 files and folders. GitHub: as long as GitHub hands out the whole list at once. More is refused when connecting.
 - What does not fit into one step comes in several. A file above 64 MB is left out and named, the rest comes.
 - Sending: 20 files or 5 MB in one commit, then the next. One file up to 10 MB on GitHub and 6 MB on GitLab, Gitea and Forgejo; a larger one is named and the rest goes out.
-- A comparison shows the first 9,000 characters around a change. A very long line is shown as one line.
+- A comparison shows the first 9,000 characters around a change. In a long line it begins shortly before the change.
 
 ## Zotero
 
 - Up to 1,500 sources for each list. A longer library is fetched as one of its collections.
-- What Zotero does not give out as a source, such as a loose note or a file without details, is missing in `zotero.bib` and is not counted.
+- What Zotero does not give out as a source, such as a loose note or a file without details, is missing in `zotero.bib`. How many they are is said, with the names of the first five.
 - A group that the key may not read is not in the list.
 - Changes in `zotero.bib` are not sent back.
 
