@@ -1,4 +1,4 @@
-pub use jobs::{ALARM, CLEAR, REMIND, RING, STAGE, UNANSWERED};
+pub use jobs::{ALARM, CLEAR, FIND, REMIND, RING, STAGE, UNANSWERED};
 
 #[acloud::jobs]
 mod jobs {
@@ -30,6 +30,11 @@ mod jobs {
     #[job]
     fn ring(rung: Rung) -> Result<()> {
         crate::messenger::ring(&rung.event)
+    }
+
+    #[job]
+    fn find(room: String) -> Result<()> {
+        crate::messenger::take_in(&room)
     }
 
     #[job]

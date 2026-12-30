@@ -123,3 +123,24 @@ pub struct Filed {
     #[index]
     pub folder: Id,
 }
+
+#[acloud::resource("view", "share")]
+#[derive(Table)]
+pub struct Searched {
+    pub id: Id,
+    #[unique]
+    pub room: String,
+    pub upto: i64,
+    pub open: bool,
+    pub settled: bool,
+}
+
+#[acloud::resource("view", "share")]
+#[derive(Table)]
+#[table(unique(room, begins))]
+pub struct Circle {
+    pub id: Id,
+    pub room: String,
+    pub begins: i64,
+    pub open: bool,
+}

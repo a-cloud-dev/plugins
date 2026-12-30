@@ -8,6 +8,11 @@ mod today {
     }
 }
 
+#[acloud::search_source]
+fn everything(after: Option<String>, _limit: u32) -> acloud::Result<acloud::search::Batch> {
+    crate::messenger::everything(after.as_deref())
+}
+
 #[acloud::events]
 mod heard {
     use acloud::events::platform;

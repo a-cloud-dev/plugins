@@ -6,7 +6,7 @@ use super::access::{self, Access, MANAGES, OWNS, membership};
 use super::log::{self, Fresh, Placed};
 use super::tables::{Conversation, Membership, NewMembership};
 use super::types::{Mark, MembershipChange, Notify, Role, Settings};
-use super::{names, tally};
+use super::{circles, names, tally};
 use crate::context::Caller;
 use crate::live;
 
@@ -42,16 +42,17 @@ fn moved(member: Membership, state: &str, position: i64) -> Result<()> {
 
 pub fn join(caller: &Caller, room: &str) -> Result<()> {
     let access = access::known(caller, room)?;
-    bring_in(room, &access.me)
+    bring_in(caller, room, &access.me)
 }
 
 pub fn return_to(caller: &Caller, room: &str) -> Result<()> {
-    bring_in(room, &caller.id)
+    bring_in(caller, room, &caller.id)
 }
 
 pub fn leave(caller: &Caller, room: &str) -> Result<()> {
     let access = access::known(caller, room)?;
-    gone(access.own, &access.me)
+    gone(access.own, &access.me)?;
+    circles::settle(caller, room)
 }
 
 fn gone(member: Membership, by: &str) -> Result<()> {
@@ -66,13 +67,14 @@ fn gone(member: Membership, by: &str) -> Result<()> {
     log::announce(&room)
 }
 
-fn bring_in(room: &str, person: &str) -> Result<()> {
+fn bring_in(caller: &Caller, room: &str, person: &str) -> Result<()> {
     let member = membership(room, person)?.ok_or_else(Error::not_found)?;
     if member.state == "join" {
         return Ok(());
     }
     let placed = stated(room, person, person, "join")?;
     moved(member, "join", placed.position)?;
+    circles::settle(caller, room)?;
     log::announce(room)
 }
 
@@ -185,7 +187,8 @@ pub fn walk_in(caller: &Caller, room: &str) -> Result<()> {
         state: "join",
         from: None,
     };
-    seat(&access::talk(room)?, known, coming)
+    seat(&access::talk(room)?, known, coming)?;
+    circles::settle(caller, room)
 }
 
 fn paired(two: &str, person: &str) -> bool {
@@ -204,7 +207,7 @@ pub fn change_membership(
         return if change == MembershipChange::Invite {
             Ok(())
         } else {
-            bring_in(room, person)
+            bring_in(caller, room, person)
         };
     }
     if access.own.power < MANAGES {
@@ -216,7 +219,8 @@ pub fn change_membership(
     if person != access.me && member.power >= access.own.power {
         return Err(Error::denied());
     }
-    gone(member, &access.me)
+    gone(member, &access.me)?;
+    circles::shown_out(caller, room)
 }
 
 pub fn set_role(caller: &Caller, room: &str, person: &str, role: Role) -> Result<()> {
@@ -250,6 +254,7 @@ pub fn set_role(caller: &Caller, room: &str, person: &str, role: Role) -> Result
         ..Fresh::default()
     };
     log::append(&mut numbers, &[given])?;
+    circles::settle(caller, room)?;
     log::announce(room)
 }
 
@@ -317,6 +322,9 @@ pub fn set_room(caller: &Caller, room: &str, wanted: &Settings) -> Result<()> {
     .bind(sealed)
     .bind(led)
     .execute()?;
+    if sealed {
+        circles::settle(caller, room)?;
+    }
     log::announce(room)
 }
 
@@ -382,6 +390,7 @@ pub fn forget(person: &str) -> Result<()> {
         .order_by("room")
         .all()?;
     for member in inside {
+        circles::unsettle(&member.room)?;
         gone(member, person)?;
     }
     for forgotten in [

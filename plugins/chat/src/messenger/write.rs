@@ -6,7 +6,7 @@ use super::access::{self, Access};
 use super::log::{self, Fresh};
 use super::tables::{Conversation, Membership, Said};
 use super::types::{Content, Message};
-use super::{bell, names, tally};
+use super::{bell, names, seeking, tally};
 use crate::context::Caller;
 
 const MOST_AT_ONCE: usize = 20;
@@ -157,6 +157,9 @@ pub fn send(caller: &Caller, messages: &[Message]) -> Result<Vec<String>> {
         }
     }
     for one in &access {
+        if !one.talk.encrypted {
+            seeking::said(caller, &one.talk.room, &sent)?;
+        }
         log::announce(&one.talk.room)?;
     }
     Ok(sent)
@@ -215,6 +218,7 @@ pub fn edit(caller: &Caller, room: &str, event: &str, text: &str, key: &str) -> 
     .bind(event.to_owned())
     .bind(text.to_owned())
     .execute()?;
+    seeking::refresh(room, &[event.to_owned()])?;
     log::announce(room)
 }
 

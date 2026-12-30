@@ -6,8 +6,8 @@ use acloud::prelude::*;
 use super::access::{self, Access, MANAGES};
 use super::log::{self, Fresh};
 use super::tables::{Mention, NewMention, NewParting, Parting, Said};
-use super::tally;
 use super::write::message_in;
+use super::{seeking, tally};
 use crate::context::Caller;
 
 #[data]
@@ -108,6 +108,7 @@ pub fn redact(caller: &Caller, room: &str, event: &str, key: &str) -> Result<()>
     }
     log::append(&mut numbers, &[removal(room, &access.me, event, key)?])?;
     wipe(&said)?;
+    seeking::refresh(room, std::slice::from_ref(&said.event))?;
     let_go(said.blob.as_deref())?;
     log::announce(room)
 }
@@ -135,6 +136,7 @@ pub fn hide(caller: &Caller, room: &str, event: &str, key: &str) -> Result<bool>
         mentions: Json(mentions.into_iter().map(|one| one.person).collect()),
     })?;
     wipe(&said)?;
+    seeking::refresh(room, &[said.event])?;
     log::announce(room)?;
     Ok(true)
 }
@@ -175,6 +177,7 @@ pub fn restore(caller: &Caller, room: &str, event: &str) -> Result<()> {
         .ok_or_else(|| Error::invalid("problem.gone"))?;
     forget(event)?;
     put_back(&message_in(room, event)?, parting)?;
+    seeking::refresh(room, &[event.to_owned()])?;
     log::announce(room)
 }
 

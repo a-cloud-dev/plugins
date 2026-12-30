@@ -32,6 +32,8 @@ mod entering;
 #[cfg(test)]
 mod folders;
 #[cfg(test)]
+mod found;
+#[cfg(test)]
 mod here;
 #[cfg(test)]
 mod keeping;

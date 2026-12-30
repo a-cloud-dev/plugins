@@ -3,7 +3,7 @@ use acloud::prelude::*;
 
 use super::tables::Said;
 use super::write::message_in;
-use super::{access, log, tally};
+use super::{access, log, seeking, tally};
 use crate::context::Caller;
 
 fn own(caller: &Caller, room: &str, event: &str) -> Result<Said> {
@@ -33,5 +33,6 @@ pub fn own_copy(caller: &Caller, room: &str, event: &str, copy: Blob) -> Result<
     .bind(Json(copy.clone()))
     .bind(copy.id)
     .execute()?;
+    seeking::refresh(room, &[event.to_owned()])?;
     log::announce(room)
 }

@@ -7,7 +7,7 @@ use super::log::{self, Fresh};
 use super::members;
 use super::tables::{Conversation, Membership, NewMembership};
 use super::types::{MembershipChange, NewRoom, Notify};
-use super::{bell, names, tally};
+use super::{bell, circles, names, tally};
 use crate::context::Caller;
 
 const MOST_PEOPLE: usize = 500;
@@ -206,6 +206,9 @@ fn made(wanted: &Wanted<'_>, room: String) -> Result<String> {
         })
         .collect();
     Membership::insert_all(members)?;
+    if !wanted.room.sealed {
+        circles::settle(wanted.me, &room)?;
+    }
     log::announce(&room)?;
     Ok(room)
 }

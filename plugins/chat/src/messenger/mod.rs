@@ -1,9 +1,11 @@
 mod access;
 mod bell;
 mod carry;
+mod circles;
 mod entries;
 mod finding;
 mod folders;
+mod granting;
 pub mod ledger;
 mod log;
 mod make;
@@ -13,6 +15,7 @@ pub mod reach;
 mod removal;
 mod rest;
 mod rooms;
+mod seeking;
 mod tables;
 mod tally;
 mod types;
@@ -21,6 +24,7 @@ mod write;
 pub use access::seated;
 pub use bell::{Rung, ring, tell_available};
 pub use carry::{linked_in, own_copy};
+pub use circles::settle_some;
 pub use entries::{answered_by, blobs, changed, events, files, placed, read};
 pub use finding::{Sought, find};
 pub use folders::{
@@ -37,6 +41,7 @@ pub use reach::rooms_with;
 pub use removal::{clear, hidden, hide, redact, restore};
 pub use rest::rest;
 pub use rooms::{open, rooms, summaries};
+pub use seeking::{everything, take_in};
 pub use tally::hold;
 pub use types::{
     Change, Details, Entry, Mark, Member, MembershipChange, Message, NewRoom, Notify, Position,
