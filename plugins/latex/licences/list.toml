@@ -76,6 +76,13 @@ files = ["../surface/assets/katex"]
 text = "tex/ofl-1.1.txt"
 
 [[data]]
+name = "The worker that reads files of Word and Markdown, with the packages named in the text"
+source = "https://github.com/a-cloud-dev/plugins"
+licence = "AGPL-3.0-or-later, with packages under MIT, BSD-2-Clause, BSD-3-Clause and Apache-2.0"
+files = ["../surface/assets/word.js"]
+text = "word.txt"
+
+[[data]]
 name = "The worker that typesets"
 source = "https://github.com/a-cloud-dev/plugins"
 licence = "AGPL-3.0-or-later, with fzstd (MIT) and the start code of Emscripten (MIT)"

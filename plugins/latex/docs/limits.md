@@ -20,7 +20,7 @@
 
 - Pictures in the formats EMF and WMF are left out and named.
 - Numbers typed by hand before a heading stay as words.
-- Comments and tracked changes of Word are not taken over.
+- Tracked changes of Word are taken as accepted, comments are left out.
 
 ## Repositories
 
