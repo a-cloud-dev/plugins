@@ -26,3 +26,4 @@ The core does not have this yet; the lead builds it (read with the names of peop
 - **Undo** must never overwrite what somebody else changed since: then say so and offer the newest state.
 - **Pictures of people** are noted for the core. Initials until then.
 - "Forms", "Whiteboard" and you are built at the same time. A missing part of the kit goes into your status file, not into the app.
+- **Coming later, leave room for it (the owner's wish):** departments, teams of a lead, positions and roles ("First aid", "May order") shall be usable as groups for rights in the whole cloud, also in a company's own apps. The core will get a general way for an app to keep groups. Until then: roles as a small list on a position, one place in the code that says who belongs to a department, a team, a position or a role at this moment, and the call between apps "who leads this person, who stands in". Give no rights yourself and make no groups.
