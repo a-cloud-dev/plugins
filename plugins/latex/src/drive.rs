@@ -59,8 +59,8 @@ pub fn copied(file: &str) -> Result<Blob> {
 pub fn begin(file: &str) -> Result<(Project, usize)> {
     let blob = opened(file)?;
     let is_zip = blob.name.to_lowercase().ends_with(".zip");
-    if is_zip {
-        projects::from_zip(blob)
+    if is_zip || projects::is_document(&blob.name) {
+        projects::from_file(blob)
     } else {
         projects::from_text(&blob).map(|project| (project, 0))
     }

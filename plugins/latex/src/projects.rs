@@ -155,7 +155,7 @@ pub fn from_template(title: &str, template: &str) -> Result<Project> {
     make(title, templates::brought(template)?)
 }
 
-pub fn from_zip(blob: Blob) -> Result<(Project, usize)> {
+fn from_zip(blob: Blob) -> Result<(Project, usize)> {
     let name = blob.name.clone();
     let title = name.strip_suffix(".zip").unwrap_or(&name).to_owned();
     let title = if title.trim().is_empty() {
@@ -172,6 +172,39 @@ pub fn from_zip(blob: Blob) -> Result<(Project, usize)> {
     }
     let left_out = brought.left_out;
     Ok((make(&title, brought)?, left_out))
+}
+
+pub fn is_document(name: &str) -> bool {
+    matches!(paths::ending(name).as_str(), "docx" | "md" | "markdown")
+}
+
+pub fn from_file(blob: Blob) -> Result<(Project, usize)> {
+    if is_document(&blob.name) {
+        return Ok((from_document(blob)?, 0));
+    }
+    let used = blob.id.clone();
+    let made = from_zip(blob)?;
+    acloud::blobs::release(&used)?;
+    Ok(made)
+}
+
+fn from_document(blob: Blob) -> Result<Project> {
+    let path = paths::clean(blob.name.rsplit(['/', '\\']).next().unwrap_or_default())?;
+    let title = path.rsplit_once('.').map_or("LaTeX", |(name, _)| name);
+    let title = title.to_owned();
+    let mut room = entries::MOST_TEXTS;
+    let used = blob.id.clone();
+    let holds = entries::holding(&path, blob, &mut room)?;
+    if matches!(holds, Holds::Text(_)) {
+        acloud::blobs::release(&used)?;
+    }
+    let brought = Brought {
+        files: vec![(path, holds)],
+        main: String::new(),
+        program: "pdftex".to_owned(),
+        left_out: 0,
+    };
+    make(&title, brought)
 }
 
 pub fn from_text(blob: &Blob) -> Result<Project> {

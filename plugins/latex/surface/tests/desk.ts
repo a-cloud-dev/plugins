@@ -8,13 +8,13 @@ import { Cloud } from './cloud.ts'
 
 type Dialog = { title: string; fields?: object; errors?: object }
 type Filled = { values: Record<string, string>; changed: string[] } | null
-type Wanted = { role: string; files: Record<string, string>; more?: Entry[]; blobs?: Record<string, string>; refuses?: string; answer?: (type: string, wish: Record<string, unknown>) => Json; hasDoi?: boolean; fills?: (dialog: Dialog) => Filled }
+type Wanted = { role: string; main?: string; files: Record<string, string>; more?: Entry[]; blobs?: Record<string, string>; refuses?: string; answer?: (type: string, wish: Record<string, unknown>) => Json; hasDoi?: boolean; fills?: (dialog: Dialog) => Filled }
 
 const none = () => () => undefined
 const nothing = () => Promise.resolve(null)
 const refused = () => Promise.reject(new Error('not on this desk'))
 
-export async function deskOf({ role, files, more = [], blobs = {}, refuses = '', answer, hasDoi = false, fills = () => null }: Wanted) {
+export async function deskOf({ role, main, files, more = [], blobs = {}, refuses = '', answer, hasDoi = false, fills = () => null }: Wanted) {
   vi.stubGlobal('document', { addEventListener: () => undefined, hidden: false })
   vi.stubGlobal('window', globalThis)
   const sent: { type: string; data: Json }[] = []
@@ -23,7 +23,7 @@ export async function deskOf({ role, files, more = [], blobs = {}, refuses = '',
   const saved = new Map<string, Blob>()
   let hear = (_: SurfaceMessage): void => undefined
   const surface: SurfaceArea = {
-    data: { id: '1', title: 'Quay', main: paths[0] ?? '', program: 'pdflatex', language: 'en', role, me: 'me', isRich: false, isPages: false, hasDoi, goal: '', remarks: [], entries: [...paths.map((path, at) => ({ id: String(at + 1), path, kind: 'text', size: 1, blob: null, linked: null })), ...more] },
+    data: { id: '1', title: 'Quay', main: main ?? paths[0] ?? '', program: 'pdflatex', language: 'en', role, me: 'me', isRich: false, isPages: false, hasDoi, goal: '', remarks: [], entries: [...paths.map((path, at) => ({ id: String(at + 1), path, kind: 'text', size: 1, blob: null, linked: null })), ...more] },
     theme: { dark: false, locale: 'en', tokens: {} },
     files: [],
     assets: '',

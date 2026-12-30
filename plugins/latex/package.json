@@ -19,13 +19,18 @@
     "@codemirror/view": "6.44.5",
     "@lezer/highlight": "1.2.5",
     "@replit/codemirror-vim": "6.4.0",
+    "dwml-ts": "0.7.1",
+    "entities": "8.1.0",
     "fflate": "0.8.4",
     "fzstd": "0.1.1",
     "katex": "0.19.4",
     "lucide-react": "1.96.0",
+    "mammoth": "1.13.1",
+    "marked": "18.4.5",
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "txml": "6.0.4"
   },
   "devDependencies": {
     "@types/react": "19.3.4",

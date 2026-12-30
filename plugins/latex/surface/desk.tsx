@@ -15,6 +15,7 @@ import './rich.css'
 import { Runner } from './tex/running.ts'
 import { App } from './ui/App.tsx'
 import { AroundContext, type Around } from './ui/around.ts'
+import { convertFirst } from './ui/converting.ts'
 import { citeNew, NEW_SOURCE } from './ui/describing.ts'
 import { bringSource, fetchSource, sourcesElsewhere } from './ui/sourcing.ts'
 
@@ -53,5 +54,5 @@ export default function draw(surface: SurfaceArea): void {
   root.id = 'latex'
   document.body.append(root)
   createRoot(root).render(<Root around={around} />)
-  void work.start().catch(() => surface.send('again'))
+  void work.start().then(() => convertFirst(around)).catch(() => surface.send('again'))
 }

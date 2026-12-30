@@ -2,6 +2,7 @@ import { text as field } from '@a-cloud/ui/surface'
 import { said, type Words } from '../core/words.ts'
 import type { Entry } from '../core/given.ts'
 import type { Around } from './around.ts'
+import { convert, isWord } from './converting.ts'
 import { folderOf, joinedPath, nameOf } from './tree.ts'
 
 const MOST_AT_ONCE = 20
@@ -59,13 +60,19 @@ export class Filing {
     this.send({ kind: 'remove', id: entry.id })
   }
 
-  async bring(files: readonly File[], folder: string): Promise<void> {
+  async turned(entry: Entry): Promise<void> {
+    await convert(this.around, entry, folderOf(entry))
+  }
+
+  async bring(given: readonly File[], folder: string): Promise<void> {
+    const files = given.filter(({ name }) => !isWord(name))
     const { work, tell } = this.around
     const uploads: string[] = []
     try {
       for (const file of files.slice(0, MOST_AT_ONCE)) uploads.push(await work.surface.upload(file.name, file))
       if (uploads.length > 0) this.send({ kind: 'files', path: folder, uploads })
       if (files.length > MOST_AT_ONCE) tell(this.say([`Only the first ${MOST_AT_ONCE} files were taken. Bring the others afterwards.`, `Nur die ersten ${MOST_AT_ONCE} Dateien wurden übernommen. Bring die anderen danach.`]))
+      for (const file of given.filter(({ name }) => isWord(name))) await convert(this.around, file, folder)
     } catch {
       tell(this.say(['The files could not be sent. Try again.', 'Die Dateien ließen sich nicht übertragen. Versuch es noch einmal.']))
     }

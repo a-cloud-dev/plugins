@@ -20,6 +20,8 @@ const TEMPLATES = [
 
 type Template = (typeof TEMPLATES)[number]['id']
 
+const ZIP = '.zip,application/zip'
+const DOCUMENT = '.docx,.md,.markdown'
 const EMPTY: Record<Place, Texts> = { all: 'projects.empty', starred: 'starred.empty', archive: 'archive.empty', trash: 'trash.empty' }
 
 const isIn = (place: Place, tag: string, isSought: boolean, row: Row): boolean => {
@@ -74,7 +76,7 @@ export function Projects({ query = '', projects = [], has_code: hasCode = false 
   const [tag, setTag] = useState('')
   const [labelled, setLabelled] = useState('')
   const [words, setWords] = useState(query)
-  const [isBringing, setBringing] = useState(false)
+  const [bringing, setBringing] = useState<'zip' | 'word' | null>(null)
   const [isTaking, setTaking] = useState(false)
   const [isReaching, setReaching] = useState(false)
   const [unreached, setUnreached] = useState<string | null>('')
@@ -94,7 +96,7 @@ export function Projects({ query = '', projects = [], has_code: hasCode = false 
     else if (own) beginFrom(id, own.title)
     else if (id === 'files') setTaking(true)
     else if (id === 'code') setReaching(true)
-    else setBringing(true)
+    else setBringing(id === 'word' ? 'word' : 'zip')
   }
   const reach = async (far: Far) => {
     setUnreached(null)
@@ -102,7 +104,7 @@ export function Projects({ query = '', projects = [], has_code: hasCode = false 
     setUnreached(wrong === undefined ? '' : wrong.startsWith('failed') ? t('refused') : wrong)
   }
   const taken = (files: readonly { id: string }[]) => {
-    setBringing(false)
+    setBringing(null)
     if (files[0]) bring(files[0].id)
   }
   const tags = [...new Set(projects.flatMap((row) => (row.trashed ? [] : row.tags)))].toSorted((one, other) => one.localeCompare(other))
@@ -113,7 +115,7 @@ export function Projects({ query = '', projects = [], has_code: hasCode = false 
   const turn = (to: Place, name = '') => (setPlace(to), setTag(name))
   return (
     <Page title={title} search={{ placeholder: t('search'), value: words }} onSearch={seek} onSearchChange={seek}>
-      <NavAction label={t('new')} icon="plus" items={[...templates, { id: 'zip', icon: 'archive', label: t('zip'), separator: true }, { id: 'files', icon: 'folder', label: t('files.take') }, ...(hasCode ? [{ id: 'code', icon: 'refresh' as const, label: t('code.from') }] : [])]} onChoose={choose} />
+      <NavAction label={t('new')} icon="plus" items={[...templates, { id: 'zip', icon: 'archive', label: t('zip'), separator: true }, { id: 'word', icon: 'document', label: t('word') }, { id: 'files', icon: 'folder', label: t('files.take') }, ...(hasCode ? [{ id: 'code', icon: 'refresh' as const, label: t('code.from') }] : [])]} onChoose={choose} />
       <NavSection>
         <NavItem label={t('all')} icon="folder" active={place === 'all' && known === ''} onPress={() => turn('all')} />
         <NavItem label={t('starred')} icon="star" active={place === 'starred'} onPress={() => turn('starred')} />
@@ -128,7 +130,7 @@ export function Projects({ query = '', projects = [], has_code: hasCode = false 
         </NavSection>
       ) : null}
       {place === 'all' && !words && !known ? (
-        <Section title={t('begin')} hint={t('begin.hint')} actions={[{ id: 'zip', label: t('zip') }, { id: 'files', label: t('files.take') }, ...(hasCode ? [{ id: 'code', label: t('code.from') }] : [])]} onAction={choose}>
+        <Section title={t('begin')} hint={t('begin.hint')} actions={[{ id: 'zip', label: t('zip') }, { id: 'word', label: t('word') }, { id: 'files', label: t('files.take') }, ...(hasCode ? [{ id: 'code', label: t('code.from') }] : [])]} onAction={choose}>
           <List label={t('begin')} tiles="row">
             {templates.map(({ id, icon, label }) => (
               <ListItem key={id} title={label} leading={[{ kind: 'icon', icon, label }]} onPress={() => choose(id)} />
@@ -153,10 +155,10 @@ export function Projects({ query = '', projects = [], has_code: hasCode = false 
         </List>
       </Section>
       <FilePicker label={t('files.pick')} kind="file" open={isTaking} onClose={() => setTaking(false)} onChoose={({ id: file }) => (setTaking(false), take(file))} />
-      <DropArea label={t('zip.drop')} accept=".zip,application/zip" onDrop={taken} />
-      <Dialog title={t('zip')} open={isBringing} onClose={() => setBringing(false)}>
-        <Text>{t('zip.about')}</Text>
-        <FileField label={t('zip.field')} accept=".zip,application/zip" onChange={taken} />
+      <DropArea label={t('zip.drop')} accept={`${ZIP},${DOCUMENT}`} onDrop={taken} />
+      <Dialog title={t(bringing ?? 'zip')} open={bringing !== null} onClose={() => setBringing(null)}>
+        <Text>{t(bringing === 'word' ? 'word.about' : 'zip.about')}</Text>
+        <FileField label={t(bringing === 'word' ? 'word.field' : 'zip.field')} accept={bringing === 'word' ? DOCUMENT : ZIP} onChange={taken} />
       </Dialog>
       <Dialog title={t('code.from')} open={isReaching} onClose={() => (setReaching(false), setUnreached(''))}>
         <FarForm label={t('code.from.do')} about={t('code.from.about')} wrong={unreached ?? ''} isBusy={unreached === null} onLink={(far) => void reach(far)} />

@@ -13,7 +13,7 @@ const encoder = new TextEncoder()
 
 type Packed = { files: Zippable; missing: string[]; hasLinked: boolean }
 
-async function read({ surface }: Workspace, blob: string): Promise<Uint8Array> {
+export async function read({ surface }: Workspace, blob: string): Promise<Uint8Array> {
   for (let turn = 1; ; turn += 1) {
     try {
       return new Uint8Array(await surface.read(blob))

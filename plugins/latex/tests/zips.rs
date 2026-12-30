@@ -117,3 +117,18 @@ fn a_name_from_the_root_and_a_second_one_that_differs_in_case_are_counted() {
     );
     assert_eq!(desk.paths(project), ["b.tex", "main.tex"]);
 }
+
+#[test]
+fn a_word_or_markdown_file_begins_a_project_that_holds_it_untouched() {
+    let mut desk = Desk::start();
+    let word = zipped(&[("word/document.xml", b"<w:document/>")]);
+    for (name, title, bytes) in [
+        ("Tide report.docx", "Tide report", word.as_slice()),
+        ("Notes.md", "Notes", b"# Quay".as_slice()),
+    ] {
+        let project = Desk::made(&bring(&mut desk, name, bytes));
+        let shown = desk.props(&format!("/projects/{project}"));
+        assert_eq!((&shown["title"], &shown["main"]), (&json!(title), &json!("")));
+        assert_eq!(desk.paths(project), [name]);
+    }
+}
