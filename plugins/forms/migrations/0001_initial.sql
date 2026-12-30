@@ -27,6 +27,7 @@ CREATE TABLE "form" (
     "wide" boolean NOT NULL,
     "rev" bigint NOT NULL,
     "news" bigint NOT NULL,
+    "reminded_at" timestamptz,
     "created_at" timestamptz NOT NULL,
     "edited_at" timestamptz NOT NULL,
     "deleted_at" timestamptz,
@@ -47,6 +48,8 @@ CREATE TABLE "answer" (
     "sent_at" timestamptz,
     "changed_at" timestamptz,
     "given" jsonb NOT NULL,
+    "by_hand" jsonb NOT NULL,
+    "state" text NOT NULL,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "answer_form_fkey" FOREIGN KEY ("tenant", "form") REFERENCES "form" ("tenant", "id") ON DELETE CASCADE
 );
@@ -70,6 +73,19 @@ CREATE TABLE "answer_file" (
 
 CREATE INDEX "answer_file_answer_idx" ON "answer_file" ("tenant", "answer");
 
+CREATE TABLE "approver" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "form" bigint NOT NULL,
+    "person" text NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "approver_form_fkey" FOREIGN KEY ("tenant", "form") REFERENCES "form" ("tenant", "id") ON DELETE CASCADE
+);
+
+CREATE INDEX "approver_form_idx" ON "approver" ("tenant", "form");
+
+CREATE INDEX "approver_person_idx" ON "approver" ("tenant", "person");
+
 CREATE TABLE "crowd" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
@@ -80,6 +96,20 @@ CREATE TABLE "crowd" (
 );
 
 CREATE INDEX "crowd_form_idx" ON "crowd" ("tenant", "form");
+
+CREATE TABLE "decider" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "answer" bigint NOT NULL,
+    "person" text NOT NULL,
+    "agreed" boolean NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "decider_answer_fkey" FOREIGN KEY ("tenant", "answer") REFERENCES "answer" ("tenant", "id") ON DELETE CASCADE
+);
+
+CREATE INDEX "decider_answer_idx" ON "decider" ("tenant", "answer");
+
+CREATE INDEX "decider_person_idx" ON "decider" ("tenant", "person");
 
 CREATE TABLE "follower" (
     "tenant" text NOT NULL,
@@ -127,3 +157,19 @@ CREATE TABLE "picture" (
 CREATE INDEX "picture_form_idx" ON "picture" ("tenant", "form");
 
 CREATE INDEX "picture_blob_idx" ON "picture" ("tenant", "blob");
+
+CREATE TABLE "step" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "answer" bigint NOT NULL,
+    "person" text NOT NULL,
+    "word" text NOT NULL,
+    "words" text NOT NULL,
+    "at" timestamptz NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "step_answer_fkey" FOREIGN KEY ("tenant", "answer") REFERENCES "answer" ("tenant", "id") ON DELETE CASCADE
+);
+
+CREATE INDEX "step_answer_idx" ON "step" ("tenant", "answer");
+
+CREATE INDEX "step_person_idx" ON "step" ("tenant", "person");

@@ -30,6 +30,7 @@ export function Frame({ title, at, act, search, titled = false, unsaved, offer =
       <NavAction icon="plus" {...(main ?? { label: t('form.new'), items: starters, onChoose: start })} />
       <NavSection>
         <NavItem label={t('nav.forms')} icon="checklist" to="/" active={at === 'forms'} />
+        <NavItem label={t('nav.me')} icon="inbox" to="/for-me" active={at === 'fill'} />
         <NavItem label={t('nav.brands')} icon="picture" to="/brands" active={at === 'brands'} />
         <NavItem label={t('nav.bin')} icon="trash" to="/?part=bin" active={at === 'bin'} />
       </NavSection>

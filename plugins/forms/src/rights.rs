@@ -1,6 +1,6 @@
 use acloud::prelude::*;
 
-use crate::tables::{Form, Results, Sheet};
+use crate::tables::{Form, Office, Results, Sheet};
 
 pub struct Mine {
     pub edit: bool,
@@ -51,22 +51,23 @@ pub fn to_edit(id: Id) -> Result<Held> {
 pub fn register(id: Id) -> Result<()> {
     Form::item(id).register()?;
     Results::item(id).register()?;
+    Office::item(id).register()?;
     Sheet::item(id).register()
 }
 
 pub fn unregister(id: Id) -> Result<()> {
     Form::item(id).unregister()?;
     Results::item(id).unregister()?;
+    Office::item(id).unregister()?;
     Sheet::item(id).unregister()
 }
 
 pub fn owned(id: Id) -> Result<Form> {
-    if mine(id)?.is_none() {
+    let Some(mine) = mine(id)? else {
         return Err(Error::not_found());
-    }
-    let form = Form::get(id)?;
-    if form.owner == me()?.id {
-        Ok(form)
+    };
+    if mine.share {
+        Form::get(id)
     } else {
         Err(Error::denied())
     }

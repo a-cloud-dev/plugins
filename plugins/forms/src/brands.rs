@@ -304,14 +304,19 @@ pub fn set_file(id: Id, part: Part, sent: &[Blob]) -> Result<()> {
 }
 
 pub fn remove(id: Id) -> Result<()> {
-    let brand = allowed(id, "share")?;
+    allowed(id, "share")?;
+    Brand::item(id).unregister()?;
+    drop_rows(id)
+}
+
+pub fn drop_rows(id: Id) -> Result<()> {
+    let brand = Brand::get(id)?;
     for blob in [&brand.logo, &brand.picture].into_iter().flatten() {
         blobs::release(blob)?;
     }
     statement(r#"UPDATE "form" SET "brand" = NULL WHERE "brand" = $1"#)
         .bind(id)
         .execute()?;
-    Brand::item(id).unregister()?;
     Brand::delete(id)
 }
 

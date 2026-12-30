@@ -6,7 +6,7 @@ use crate::language::{Speaker, pick, refuse};
 use crate::paper::{Head, Paper, Retired, Rules};
 use crate::starters;
 use crate::tables::{Form, NewForm};
-use crate::{brands, pictures, rights};
+use crate::{brands, finding, pictures, results, rights};
 
 const MOST_FORMS: i64 = 2000;
 const TITLE: usize = 180;
@@ -35,11 +35,13 @@ pub fn make(owner: &Speaker, head: Head, paper: Paper, rules: Rules) -> Result<F
         wide: false,
         rev: 1,
         news: 0,
+        reminded_at: None,
         created_at: now,
         edited_at: now,
         deleted_at: None,
     })?;
     rights::register(form.id)?;
+    finding::write(&form)?;
     Ok(form)
 }
 
@@ -76,6 +78,7 @@ pub fn put_away(id: Id, is_away: bool) -> Result<()> {
         ..form
     }
     .update()?;
+    finding::write(&form)?;
     acloud::live::changed(&form)
 }
 
@@ -87,12 +90,14 @@ pub fn erase(id: Id) -> Result<()> {
             "Lösche zuerst das Formular, dann leere den Papierkorb.",
         ));
     }
+    finding::forget(id)?;
     rights::unregister(id)?;
     drop_rows(id)
 }
 
 pub fn drop_rows(id: Id) -> Result<()> {
     pictures::drop_all(id)?;
+    results::drop_files(id)?;
     statement(r#"DELETE FROM "form" WHERE "id" = $1"#)
         .bind(id)
         .execute()?;

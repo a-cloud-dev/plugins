@@ -9,8 +9,8 @@ const items = [
   { ...BLANK, id: 'count', kind: 'number', title: 'How many?' },
 ]
 const head = { title: 'Harbour festival', intro: '', colour: '', picture: null, position: 50, logo: null }
-const data = { id: 7, head, brand: null, items, left: {}, door: 'open', from: null, closed: '', names: true, once: false, progress: true, answered: false }
-const open = (part: object = {}, visit = (_: Visit): Reply => ({ value: '' }), remembered = {}) => openPage({ view: 'Fill', data: { ...data, ...part }, visit, locale: 'de', remembered })
+const data = { id: 7, head, brand: null, items, left: {}, door: 'open', from: null, closed: '', names: true, once: false, progress: true, answered: false, own: null, start: {}, given: {}, code: null }
+const open = (part: object = {}, visit = (_: Visit): Reply => ({ value: { thanks: '', code: null, marks: null } }), remembered = {}) => openPage({ view: 'Fill', data: { ...data, ...part }, visit, locale: 'de', remembered })
 const wordsOf = (shown: Awaited<ReturnType<typeof open>>) => shown.all('Text').map(({ children }) => children.join(''))
 
 test('nobody goes on past a missing answer, and the answer is sent in the way the server reads it', async () => {

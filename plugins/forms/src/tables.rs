@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use acloud::prelude::*;
 
 use crate::answer::Values;
@@ -37,6 +39,7 @@ pub struct Form {
     pub wide: bool,
     pub rev: i64,
     pub news: i64,
+    pub reminded_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub edited_at: Timestamp,
     pub deleted_at: Option<Timestamp>,
@@ -47,6 +50,9 @@ pub struct Results;
 
 #[acloud::resource("fill", "share", to_see = "fill")]
 pub struct Sheet;
+
+#[acloud::resource("decide", "share", to_see = "decide")]
+pub struct Office;
 
 #[derive(Table)]
 pub struct Picture {
@@ -72,6 +78,8 @@ pub struct Answer {
     pub sent_at: Option<Timestamp>,
     pub changed_at: Option<Timestamp>,
     pub given: Json<Values>,
+    pub by_hand: Json<BTreeMap<String, u32>>,
+    pub state: String,
 }
 
 #[derive(Table)]
@@ -121,4 +129,41 @@ pub struct Copied {
     #[references(AnswerFile, on_delete = cascade)]
     #[index]
     pub file: Id,
+}
+
+#[derive(Table)]
+pub struct Approver {
+    pub id: Id,
+    #[references(Form, on_delete = cascade)]
+    #[index]
+    pub form: Id,
+    #[person(goes)]
+    #[index]
+    pub person: String,
+}
+
+#[derive(Table)]
+pub struct Decider {
+    pub id: Id,
+    #[references(Answer, on_delete = cascade)]
+    #[index]
+    pub answer: Id,
+    #[person(goes)]
+    #[index]
+    pub person: String,
+    pub agreed: bool,
+}
+
+#[derive(Table)]
+pub struct Step {
+    pub id: Id,
+    #[references(Answer, on_delete = cascade)]
+    #[index]
+    pub answer: Id,
+    #[person(stays)]
+    #[index]
+    pub person: String,
+    pub word: String,
+    pub words: String,
+    pub at: Timestamp,
 }

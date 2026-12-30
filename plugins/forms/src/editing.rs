@@ -6,7 +6,7 @@ use crate::change::{self, Change};
 use crate::language::refuse;
 use crate::paper::{Item, Kind, Paper, Rules, check_head, check_items};
 use crate::tables::Form;
-use crate::{pictures, rights, sending};
+use crate::{finding, pictures, rights, sending};
 
 pub fn locked(id: Id) -> Result<Form> {
     let held: Option<(Id,)> = statement(r#"SELECT "id" FROM "form" WHERE "id" = $1 FOR UPDATE"#)
@@ -62,6 +62,7 @@ pub fn save(form: Form) -> Result<Saved> {
     }
     .update()?;
     acloud::live::changed(&form)?;
+    finding::write(&form)?;
     Ok(Saved { rev: form.rev })
 }
 
@@ -140,6 +141,12 @@ pub fn set_rules(id: Id, rules: Rules) -> Result<()> {
         return Err(refuse(
             "The end has to be later than the start.",
             "Das Ende muss nach dem Anfang liegen.",
+        ));
+    }
+    if rules.approval && !rules.names {
+        return Err(refuse(
+            "Whoever decides has to know who asks. Keep names first.",
+            "Wer entscheidet, muss wissen, wer fragt. Speichere zuerst Namen.",
         ));
     }
     let is_kept = form.rules.names == rules.names && form.rules.once == rules.once;

@@ -4,11 +4,15 @@ use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::sharing::accessible;
 
+use crate::answer::Values;
 use crate::brands::{self, Dress, Named};
 use crate::paper::{Head, Item, Rules};
+use crate::reminding::{self, Turnout};
 use crate::rights::{self, Held};
 use crate::sending::{self, Door};
+use crate::sharing::Who;
 use crate::visitor::visitor;
+use crate::{approval, replies};
 
 const AT_ONCE: i64 = 50;
 
@@ -49,7 +53,7 @@ const FORMS: &str = r#"SELECT "id", "title", "state", "edited_at", "owner" = $2,
 
 type Found = (Id, String, String, Timestamp, bool, i64);
 
-fn ids(kind: &str, action: &str) -> Result<Json<Vec<String>>> {
+pub fn ids(kind: &str, action: &str) -> Result<Json<Vec<String>>> {
     let held = accessible(kind, action)?;
     Ok(Json(held.into_iter().map(|one| one.id).collect()))
 }
@@ -153,7 +157,7 @@ pub fn look(id: Id) -> Result<Look> {
     Ok(Look {
         frame: frame(&held)?,
         brand: brands::dress(held.form.brand)?,
-        left: sending::left(&held.form)?,
+        left: sending::left(&held.form, None)?,
         head: held.form.head.0,
         items: held.form.paper.0.items,
         rules: held.form.rules.0,
@@ -174,6 +178,10 @@ pub struct Fill {
     pub once: bool,
     pub progress: bool,
     pub answered: bool,
+    pub own: Option<Own>,
+    pub start: Values,
+    pub given: BTreeMap<String, String>,
+    pub code: Option<String>,
 }
 
 fn without_solutions(item: Item) -> Item {
@@ -185,13 +193,35 @@ fn without_solutions(item: Item) -> Item {
     }
 }
 
-pub fn fill(id: Id) -> Result<Fill> {
+#[data]
+pub struct Own {
+    pub code: String,
+    pub changes: bool,
+}
+
+const MOST_GIVEN: usize = 100;
+const MOST_LETTERS: usize = 2000;
+
+pub fn fill(id: Id, mut given: BTreeMap<String, String>) -> Result<Fill> {
     let (who, form) = visitor(id)?;
     let door = sending::door(&form)?;
     let answered = form.rules.once && sending::has_answered(&form, &who)?;
-    let is_shown = door == Door::Open && !answered;
+    let code = given.remove("change");
+    given.retain(|key, text| form.paper.find(key).is_some() && text.len() <= MOST_LETTERS);
+    let start = match &code {
+        Some(code) => replies::own_values(&form, &who.person, code)?,
+        None => Values::new(),
+    };
+    let own = match sending::own(&form, &who)? {
+        Some(answer) => Some(Own {
+            changes: replies::can_change(&form, &answer)?,
+            code: answer.code,
+        }),
+        None => None,
+    };
+    let is_shown = code.is_some() || (door == Door::Open && !answered);
     let left = if is_shown {
-        sending::left(&form)?
+        sending::left(&form, code.as_deref())?
     } else {
         BTreeMap::new()
     };
@@ -213,7 +243,11 @@ pub fn fill(id: Id) -> Result<Fill> {
         names: rules.names,
         once: rules.once,
         progress: rules.progress,
-        answered,
+        answered: answered && code.is_none(),
+        own,
+        start,
+        given: given.into_iter().take(MOST_GIVEN).collect(),
+        code,
     })
 }
 
@@ -222,12 +256,21 @@ pub struct Settings {
     pub frame: Frame,
     pub rules: Rules,
     pub answered: bool,
+    pub approvers: Vec<Who>,
+    pub turnout: Option<Turnout>,
 }
 
 pub fn settings(id: Id) -> Result<Settings> {
     let held = rights::to_edit(id)?;
+    let turnout = if held.mine.share {
+        reminding::turnout(&held.form)?
+    } else {
+        None
+    };
     Ok(Settings {
         frame: frame(&held)?,
+        approvers: approval::list(id)?,
+        turnout,
         rules: held.form.rules.0,
         answered: sending::count(id)? > 0,
     })

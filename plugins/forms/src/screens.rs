@@ -1,16 +1,23 @@
 #[acloud::pages]
 mod handlers {
+    use std::collections::BTreeMap;
+
     use acloud::pages::{Answer, data, done, files, redirect, show};
     use acloud::prelude::*;
 
+    use crate::approval::Spoken;
     use crate::brands::{BrandInput, Chosen, Part, Standard};
     use crate::change::Change;
     use crate::paper::Rules;
+    use crate::replies::Points;
     use crate::results::{ExportKind, Place, ResultsInput, Wish};
     use crate::sending::Filled;
     use crate::sharing::Given;
     use crate::views::{self, HomeInput};
-    use crate::{brands, editing, forms, pictures, results, sending, sharing, telling};
+    use crate::{
+        approval, brands, editing, for_me, forms, pictures, reminding, replies, results, sending,
+        sharing, telling,
+    };
 
     #[get("/", read_only)]
     fn home(input: Query<HomeInput>) -> Result<Answer> {
@@ -68,13 +75,13 @@ mod handlers {
     }
 
     #[get("/f/{id}", read_only)]
-    fn fill(id: Id) -> Result<Answer> {
-        brands::dressed(id, pictures::shown(id, show(&views::fill(id)?)?)?)
+    fn fill(id: Id, given: Query<BTreeMap<String, String>>) -> Result<Answer> {
+        brands::dressed(id, pictures::shown(id, show(&views::fill(id, given.0)?)?)?)
     }
 
     #[post("/f/{id}")]
     fn send(id: Id, input: Json<Filled>) -> Result<Answer> {
-        sending::send(id, input.0, &files())
+        sending::send(id, &input, &files())
     }
 
     #[put("/forms/{id}/rules")]
@@ -233,6 +240,39 @@ mod handlers {
     fn set_standard(id: Id, input: Json<Standard>) -> Result<Answer> {
         brands::set_standard(id, input.standard)?;
         Ok(done())
+    }
+
+    #[get("/for-me", read_only)]
+    fn for_me() -> Result<Answer> {
+        show(&for_me::show()?)
+    }
+
+    #[get("/a/{code}", read_only)]
+    fn reply(code: String) -> Result<Answer> {
+        replies::show(&code)
+    }
+
+    #[post("/a/{code}/say")]
+    fn say(code: String, input: Json<Spoken>) -> Result<Answer> {
+        replies::say(&code, &input)?;
+        Ok(done())
+    }
+
+    #[put("/a/{code}/points")]
+    fn mark(code: String, input: Json<Points>) -> Result<Answer> {
+        replies::mark(&code, &input)?;
+        Ok(done())
+    }
+
+    #[put("/forms/{id}/approvers")]
+    fn choose_approver(id: Id, input: Json<approval::Chosen>) -> Result<Answer> {
+        approval::choose(id, &input)?;
+        Ok(done())
+    }
+
+    #[post("/forms/{id}/remind")]
+    fn remind(id: Id) -> Result<Answer> {
+        data(&reminding::remind(id)?)
     }
 
     #[get("/people", read_only)]

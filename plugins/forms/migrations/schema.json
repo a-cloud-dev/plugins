@@ -53,6 +53,22 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "by_hand",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ]
     },
@@ -90,6 +106,28 @@
           "nullable": false,
           "unique": false,
           "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "approver",
+      "columns": [
+        {
+          "name": "form",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "form",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
           "references": null
         }
       ]
@@ -193,6 +231,36 @@
         {
           "name": "people",
           "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "decider",
+      "columns": [
+        {
+          "name": "answer",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "answer",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "agreed",
+          "type": "bool",
           "nullable": false,
           "unique": false,
           "index": false,
@@ -370,6 +438,14 @@
           "references": null
         },
         {
+          "name": "reminded_at",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
           "name": "created_at",
           "type": "timestamp",
           "nullable": false,
@@ -413,6 +489,52 @@
           "nullable": false,
           "unique": false,
           "index": true,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "step",
+      "columns": [
+        {
+          "name": "answer",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "answer",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "word",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "words",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
           "references": null
         }
       ]

@@ -1,5 +1,7 @@
-import { AppHeader, Button, Callout, Page, Row, Stack, Text, useState, useT } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, Page, Properties, Property, Row, Stack, Text, useLocale, useState, useT } from '@a-cloud/ui'
 import { Filling } from '../ask/Filling.tsx'
+import { linkOf } from '../ask/prefill.ts'
+import { canonicalAll } from '../ask/words.ts'
 import type { Values } from '../ask/value.ts'
 import type { Dress, FrameData, Head, Item, Rules } from '../shared/types.ts'
 
@@ -10,6 +12,7 @@ export function Look({ frame, head, brand, items, rules, left }: LookData) {
   const [values, setValues] = useState<Values>({})
   const [at, setAt] = useState(0)
   const [isDone, setDone] = useState(false)
+  const link = linkOf(frame.id, items, canonicalAll(items, values, useLocale()))
   const back = `/forms/${frame.id}`
   const again = () => {
     setValues({})
@@ -22,7 +25,12 @@ export function Look({ frame, head, brand, items, rules, left }: LookData) {
         <Button variant="outlined" to={back}>{t(frame.edit ? 'look.back' : 'back')}</Button>
       </AppHeader>
       <Stack gap={4}>
-        <Callout>{t('look.told')}</Callout>
+        <Callout>
+          <Stack gap={2}>
+            <Text>{t('look.told')}</Text>
+            {link === `/f/${frame.id}` ? null : <Properties><Property label={t('look.link')} to={link} copy={link}>{t('look.link.open')}</Property></Properties>}
+          </Stack>
+        </Callout>
         {isDone ? (
           <Stack gap={3}>
             <Text size="large">{t('fill.thanks')}</Text>

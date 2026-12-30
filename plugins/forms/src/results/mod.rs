@@ -2,9 +2,10 @@ mod excel;
 mod export;
 mod keeping;
 mod pack;
-mod summary;
+pub mod summary;
 
 use acloud::blobs;
+use acloud::db::statement;
 use acloud::pages::{self, Presentation};
 use acloud::prelude::*;
 
@@ -14,7 +15,7 @@ use crate::paper::{Item, OTHER};
 use crate::rights::{self, Held};
 use crate::tables::{Answer, AnswerFile, Form};
 use crate::views::{Frame, frame};
-use crate::{editing, sending, telling};
+use crate::{editing, quiz, sending, telling};
 
 pub use export::Kind as ExportKind;
 pub use keeping::{Linked, Place, Wish, connect, follower, leave, refresh, save};
@@ -65,7 +66,7 @@ fn each(
     }
 }
 
-fn asked(form: &Form) -> Vec<Item> {
+pub fn asked(form: &Form) -> Vec<Item> {
     let retired = form.retired.items.iter();
     let items = form.paper.items.iter().chain(retired);
     items.filter(|item| item.kind.is_asked()).cloned().collect()
@@ -99,6 +100,9 @@ pub struct AnswerRow {
     pub name: Option<String>,
     pub sent_at: Option<Timestamp>,
     pub said: Vec<Said>,
+    pub state: String,
+    pub points: Option<u32>,
+    pub of: Option<u32>,
 }
 
 #[data]
@@ -145,7 +149,7 @@ pub struct Answers {
     pub rows: Vec<AnswerRow>,
 }
 
-fn said(items: &[Item], answer: &Answer, files: &[AnswerFile]) -> Vec<Said> {
+pub fn said(items: &[Item], answer: &Answer, files: &[AnswerFile]) -> Vec<Said> {
     let words = |item: &Item| {
         let value = answer.given.get(&item.id).cloned().unwrap_or_default();
         let is_here = |file: &&AnswerFile| file.answer == answer.id && file.item == item.id;
@@ -166,50 +170,81 @@ pub fn words_of(item: &Item, value: &Value) -> String {
     spoken(item, value)
 }
 
-pub fn answers(id: Id, input: ResultsInput) -> Result<pages::Answer> {
-    let held = held(id)?;
-    let form = &held.form;
-    let items = asked(form);
-    let is_list = input.part == "list";
-    let fits = |answer: &Answer| input.fits(answer);
-    let is_picked = !input.item.is_empty() && !input.is.is_empty();
-    let mut total = sending::count(id)?;
-    let mut answers = Vec::new();
-    let mut summary = Vec::new();
-    if is_list && !is_picked {
-        answers = page(form, input.from, AT_ONCE)?;
-    } else if is_list {
-        total = 0;
-        let shown = i64::from(input.from)..i64::from(input.from + AT_ONCE);
-        each(form, fits, |answer| {
+pub fn files_of(answers: &[Answer]) -> Result<Vec<AnswerFile>> {
+    let ids: Vec<Id> = answers.iter().map(|answer| answer.id).collect();
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    AnswerFile::query()
+        .filter(AnswerFile::ANSWER.is_in(ids))
+        .all()
+}
+
+pub fn drop_files(form: Id) -> Result<()> {
+    let blobs: Vec<(String,)> = statement(
+        r#"SELECT "f"."blob" FROM "answer_file" AS "f"
+           JOIN "answer" AS "a" ON "a"."id" = "f"."answer" WHERE "a"."form" = $1"#,
+    )
+    .bind(form)
+    .rows()?;
+    blobs.iter().try_for_each(|(blob,)| blobs::release(blob))
+}
+
+struct Picked {
+    total: i64,
+    answers: Vec<Answer>,
+}
+
+fn picked(form: &Form, input: &ResultsInput) -> Result<Picked> {
+    if input.item.is_empty() || input.is.is_empty() {
+        return Ok(Picked {
+            total: sending::count(form.id)?,
+            answers: page(form, input.from, AT_ONCE)?,
+        });
+    }
+    let shown = i64::from(input.from)..i64::from(input.from + AT_ONCE);
+    let (mut total, mut answers) = (0, Vec::new());
+    each(
+        form,
+        |answer| input.fits(answer),
+        |answer| {
             if shown.contains(&total) {
                 answers.push(answer.clone());
             }
             total += 1;
             Ok(())
-        })?;
+        },
+    )?;
+    Ok(Picked { total, answers })
+}
+
+pub fn answers(id: Id, input: ResultsInput) -> Result<pages::Answer> {
+    let held = held(id)?;
+    let form = &held.form;
+    let items = asked(form);
+    let is_list = input.part == "list";
+    let (picked, summary) = if is_list {
+        (picked(form, &input)?, Vec::new())
     } else {
-        summary = summary::of(form, &items, fits)?;
-    }
-    let mut files = Vec::new();
-    if items
-        .iter()
-        .any(|item| item.kind == crate::paper::Kind::File)
-    {
-        for answer in &answers {
-            files.extend(
-                AnswerFile::query()
-                    .filter(AnswerFile::ANSWER.eq(answer.id))
-                    .all()?,
-            );
-        }
-    }
+        let total = sending::count(id)?;
+        let answers = Vec::new();
+        let summary = summary::of(form, &items, |answer| input.fits(answer))?;
+        (Picked { total, answers }, summary)
+    };
+    let Picked { total, answers } = picked;
+    let files = files_of(&answers)?;
     let names = names_of(answers.iter())?;
-    let row = |answer: &Answer| AnswerRow {
-        code: answer.code.clone(),
-        name: name_of(&names, answer),
-        sent_at: answer.sent_at,
-        said: said(&items, answer, &files),
+    let row = |answer: &Answer| {
+        let marks = quiz::marks(form, &answer.given, &answer.by_hand);
+        AnswerRow {
+            code: answer.code.clone(),
+            name: name_of(&names, answer),
+            sent_at: answer.sent_at,
+            said: said(&items, answer, &files),
+            state: answer.state.clone(),
+            points: marks.as_ref().map(|marks| marks.got),
+            of: marks.as_ref().map(|marks| marks.of),
+        }
     };
     let shown = pages::show(&Answers {
         frame: frame(&held)?,

@@ -2,11 +2,12 @@ import { Button, Callout, DateField, Properties, Property, Row, Section, Stack, 
 import { put } from '../generated.ts'
 import { People } from '../settings/People.tsx'
 import { localOf, momentOf } from '../settings/when.ts'
+import { Approval, Reminding, type Turnout, type Who } from '../settings/Approval.tsx'
 import { FormHeader } from '../shared/FormHeader.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import type { FrameData, Rules, State } from '../shared/types.ts'
 
-export type SettingsData = { frame: FrameData; rules: Rules; answered: boolean }
+export type SettingsData = { frame: FrameData; rules: Rules; answered: boolean; approvers: Who[]; turnout: Turnout | null }
 type Part = { rules: Rules; set: (part: Partial<Rules>) => Promise<void> }
 
 function Moment({ label, value, otherwise, onChange }: { label: string; value: string | null; otherwise: string; onChange: (value: string | null) => void }) {
@@ -44,8 +45,24 @@ function Answering({ rules, set, answered }: Part & { answered: boolean }) {
         <Text tone="muted">{t(rules.names ? 'rules.names.on' : 'rules.names.off')}</Text>
         <Switch label={t('rules.once')} checked={rules.once} disabled={answered} onChange={(once) => void set({ once })} />
         {answered ? <Text tone="muted">{t('rules.fixed')}</Text> : null}
+        <Switch label={t('rules.change')} checked={rules.change && rules.names} disabled={!rules.names} onChange={(change) => void set({ change })} />
+        {rules.names ? null : <Text tone="muted">{t('rules.change.names')}</Text>}
         <Switch label={t('rules.progress')} checked={rules.progress} onChange={(progress) => void set({ progress })} />
         <Words label={t('rules.thanks')} hint={t('rules.thanks.hint')} value={rules.thanks} onSave={(thanks) => void set({ thanks })} />
+      </Stack>
+    </Section>
+  )
+}
+
+function Quiz({ rules, set }: Part) {
+  const t = useT()
+  return (
+    <Section title={t('quiz')}>
+      <Stack gap={3}>
+        <Switch label={t('quiz.on')} checked={rules.quiz} onChange={(quiz) => void set({ quiz })} />
+        <Text tone="muted">{t('quiz.told')}</Text>
+        {rules.quiz ? <Switch label={t('quiz.now')} checked={rules.marks_now} onChange={(marks_now) => void set({ marks_now })} /> : null}
+        {rules.quiz && !rules.marks_now ? <Text tone="muted">{t(rules.names ? 'quiz.later' : 'quiz.later.nameless')}</Text> : null}
       </Stack>
     </Section>
   )
@@ -66,7 +83,7 @@ function Window({ rules, set }: Part) {
   )
 }
 
-export function Settings({ frame, rules: kept, answered }: SettingsData) {
+export function Settings({ frame, rules: kept, answered, approvers, turnout }: SettingsData) {
   const t = useT()
   const act = useAct()
   const [rules, setRules] = useState(kept)
@@ -90,8 +107,11 @@ export function Settings({ frame, rules: kept, answered }: SettingsData) {
           </Stack>
         </Callout>
         {frame.share ? <People form={frame.id} /> : null}
+        {turnout === null ? null : <Reminding frame={frame} names={rules.names} turnout={turnout} />}
         <Answering rules={rules} set={set} answered={answered} />
         <Window rules={rules} set={set} />
+        <Quiz rules={rules} set={set} />
+        <Approval form={frame.id} rules={rules} set={set} approvers={approvers} canShare={frame.share} act={act} />
       </Stack>
     </Frame>
   )

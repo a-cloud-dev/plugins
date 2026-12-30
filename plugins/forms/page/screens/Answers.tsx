@@ -1,14 +1,15 @@
-import { Button, Dialog, Empty, FileLink, List, ListItem, Properties, Property, Row, Select, Stack, Text, useAct, useFormat, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Dialog, Empty, List, ListItem, Row, Select, Stack, Text, useAct, useFormat, useState, useT, useVisit } from '@a-cloud/ui'
 import { get, remove } from '../generated.ts'
 import { KeptNote, LinkedTable, SaveMenu, Telling, useKeeping, type Linked } from '../results/Keeping.tsx'
 import { Summary, type Summed } from '../results/Summary.tsx'
 import { OTHER } from '../ask/value.ts'
+import { SIGNALS_OF, type Decision } from '../shared/decisions.ts'
 import { FormHeader } from '../shared/FormHeader.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { hasOptions, type FrameData, type Item } from '../shared/types.ts'
 
 type Said = { item: string; title: string; words: string; files: [string, string][] }
-type AnswerRow = { code: string; name: string | null; sent_at: string | null; said: Said[] }
+type AnswerRow = { code: string; name: string | null; sent_at: string | null; said: Said[]; state: Decision; points: number | null; of: number | null }
 export type AnswersData = { frame: FrameData; part: string; names: boolean; total: number; from: number; item: string; is: string; items: Item[]; linked: Linked | null; tell: string; summary: Summed[]; rows: AnswerRow[] }
 
 const AT_ONCE = 50
@@ -26,7 +27,6 @@ export function Answers({ frame, part, names, total, from, item, is, items, link
   const { many, when, fill } = useFormat()
   const act = useAct()
   const visit = useVisit()
-  const [open, setOpen] = useState<string | null>(null)
   const [doomed, setDoomed] = useState<string | null>(null)
   const path = get(`/forms/${frame.id}/answers`)
   const isList = part === 'list'
@@ -37,11 +37,14 @@ export function Answers({ frame, part, names, total, from, item, is, items, link
   const picks = sorted ? picksOf(sorted, t('ask.other')) : []
   const isPicked = sorted !== undefined && is !== ''
   const titleOf = ({ name, code }: AnswerRow) => (names ? name || t('people.gone') : fill('results.nameless', { code: code.slice(0, 4) }))
+  const factsOf = ({ state, points, of }: AnswerRow) => [
+    ...(points === null || of === null ? [] : [{ kind: 'text' as const, text: fill('marks.of', { got: points, of }), tone: 'muted' as const }]),
+    ...(state === '' ? [] : [{ kind: 'chip' as const, label: t(`decision.${state}`), signal: SIGNALS_OF[state] }]),
+  ]
   const take = async (code: string) => {
     setDoomed(null)
     await act.run('delete', remove(`/forms/${frame.id}/answers/${code}`))
   }
-  const said = rows.find(({ code }) => code === open)
   return (
     <Frame title={frame.title || t('form.untitled')} at="form" act={act}>
       <FormHeader frame={frame} tab="answers" />
@@ -67,7 +70,7 @@ export function Answers({ frame, part, names, total, from, item, is, items, link
           {isList ? (
             <List label={t('tab.answers')}>
               {rows.map((row) => (
-                <ListItem key={row.code} title={titleOf(row)} description={row.said.map(({ words }) => words).filter((words) => words !== '').join(' · ').slice(0, 300)} meta={row.sent_at === null ? undefined : when(row.sent_at)} onPress={() => setOpen(row.code)} actions={frame.edit ? [{ id: 'delete', icon: 'trash', label: t('delete'), danger: true }] : []} onAction={() => setDoomed(row.code)} />
+                <ListItem key={row.code} title={titleOf(row)} description={row.said.map(({ words }) => words).filter((words) => words !== '').join(' · ').slice(0, 300)} meta={row.sent_at === null ? undefined : when(row.sent_at)} to={`/a/${row.code}`} trailing={factsOf(row)} actions={frame.edit ? [{ id: 'delete', icon: 'trash', label: t('delete'), danger: true }] : []} onAction={() => setDoomed(row.code)} />
               ))}
             </List>
           ) : <Summary summary={summary} />}
@@ -80,17 +83,6 @@ export function Answers({ frame, part, names, total, from, item, is, items, link
           <Telling form={frame.id} names={names} tell={tell} act={act} />
         </Stack>
       )}
-      {said ? (
-        <Dialog title={titleOf(said)} open onClose={() => setOpen(null)}>
-          <Properties>
-            {said.said.map(({ item, title, words, files }) => (
-              <Property key={item} label={title || t('ask.untitled')}>
-                {files.length === 0 ? words || '—' : <Stack gap={1}>{files.map(([key, name]) => <FileLink key={key} file={key} label={name} name={name} variant="text" />)}</Stack>}
-              </Property>
-            ))}
-          </Properties>
-        </Dialog>
-      ) : null}
       {doomed === null ? null : (
         <Dialog title={t('results.erase')} open onClose={() => setDoomed(null)}>
           <Stack gap={4}>
