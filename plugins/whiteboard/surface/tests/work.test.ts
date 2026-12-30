@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Words } from '../core/words.ts'
 import { bounds, contains } from '../model/geometry.ts'
 import { asNotes, linesOf } from '../tools/lines.ts'
+import { Clip } from '../tools/clip.ts'
 import { clockOf, leftOf, Meeting, spent, votable, votingOf } from '../tools/meeting.ts'
 import { found } from '../tools/search.ts'
 import { TEMPLATES, built } from '../tools/templates.ts'
@@ -51,6 +52,23 @@ describe('a voting', () => {
   it('counts what I gave', () => {
     const voting = votingOf({ id: 1, question: 'x', each: 3, things: ['a', 4], mine: [{ thing: 'a', count: 2 }], ended: null, results: [], people: 0 })
     expect(voting && [voting.isOpen, voting.things, spent(voting)]).toEqual([true, ['a'], 2])
+  })
+})
+
+describe('copying pictures', () => {
+  it.each([
+    [1000, [], true],
+    [8_000_001, ['heavy'], false],
+  ])('of %i letters says when they are too large for another board', (length, said, isIn) => {
+    const told: string[] = []
+    const data = new Map<string, string>()
+    const chosen = [box('a', { kind: 'picture', picture: 'p1' })]
+    const pictures = { urls: new Map([['p1', `data:image/png;base64,${'A'.repeat(length)}`]]) }
+    const clip = Reflect.construct(Clip, [{ chosen, withContents: () => chosen }, pictures, () => 10, { refused: (why: string) => told.push(why) }])
+    clip.copy({ clipboardData: { setData: (kind: string, text: string) => data.set(kind, text) }, preventDefault: () => undefined }, false)
+    expect(told).toEqual(said)
+    expect(data.get('text/html')?.includes('image/png')).toBe(isIn)
+    expect(data.get('text/html')?.includes('p1')).toBe(true)
   })
 })
 

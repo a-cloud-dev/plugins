@@ -2,7 +2,7 @@
 
 ## Ready for a first release
 
-**`app/whiteboard` at commit `ef531e04`**, on the newest `main`; later commits there change only this file. The extra branch `app/whiteboard-ready` was not made: the order for this app allows pushing to `app/whiteboard` only. Proposal: the lead cuts it from that commit.
+**`app/whiteboard` at commit `ef531e04`**, on the newest `main`; later commits there change only this file and one test. The extra branch `app/whiteboard-ready` was not made: the order for this app allows pushing to `app/whiteboard` only. Proposal: the lead cuts it from that commit.
 
 - **Needs** a.cloud 0.8.2 or newer (`min_acloud` in the package). In the running app it was tried with 0.8.3 only. The tests were also run once with the SDK of 0.8.4 (`421c95cb`, kit 0.145.0), all without a fault; one type had to be made narrower for it. `sdk.commit` stands outside my folder and is not raised here: that is the lead's. The package is 0.95 MB, 0.34 MB of it the pictures for the store.
 - **In it:** drawing, working together, comments, templates, voting, timer, sorting, search on the board, presenting, links, saving as picture, SVG and PDF, printing, keys and outline.
@@ -12,7 +12,7 @@
 
 ## The reading of 18cd96db: all six points and the eleven smaller ones are cured
 
-Each has a test. For E, F and 5, 6, 7, 8, 10 and the older comments the cure was taken out again and its test failed; for A to D the same was done before.
+Each has a test, but for 11. For A to F, 1 and 5 to 10 the cure was taken out again and its test failed.
 
 - **A. "Open again" twice.** What waits stays until it is on the board or in a copy; new unsent work is added to it, the older first. A board that cannot be shown offers "Open again" and, when there is unsent work, "Keep a copy". In the running app: loading failed twice, the third time the note was there.
 - **B. Text being typed.** The field hands over its text first, then the unsent work is collected. In the running app: a half-written note was there after closing.
@@ -33,7 +33,7 @@ Each has a test. For E, F and 5, 6, 7, 8, 10 and the older comments the cure was
 10. Boards marked as gone come last in the choice, so they hide none that is there.
 11. In `docs/limits.md`, with the other new limits.
 
-**From COMMON:** the nightly job deletes only on "not found", no longer on "denied".
+**From COMMON:** the nightly job deletes only on "not found", no longer on "denied". This one has no test: the stand-ins of the SDK never answer "denied" when a file is asked for.
 
 ## The reading of 733812d3: four points, all cured
 
@@ -156,7 +156,7 @@ tldraw was not measured: its licence does not fit. **Decided: a small engine of 
 
 ## Checked
 
-- `./build.sh test whiteboard` on the commit above: 40 tests of the server part (against PostgreSQL), 163 of page and surface, clippy, types and `acloud-plugin check`, all without a fault.
+- `./build.sh test whiteboard` on the commit above: 40 tests of the server part (against PostgreSQL), 165 of page and surface, clippy, types and `acloud-plugin check`, all without a fault.
 - The test of the order on the commit above, 1440 and 390 px at the same time: 1,076 things in the file each, all three browsers "Saved".
 - In the running app, English and German, light and dark, 1440 and 390 px: start page, board, comments, voting, result, looked at in all eight combinations (pictures below); the closed board too.
 - In the running app: a share taken back, made read-only and given again while somebody wrote offline; the app updated meanwhile; a board with a comment put into the trash and restored.
