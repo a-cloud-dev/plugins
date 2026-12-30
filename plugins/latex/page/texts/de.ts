@@ -45,6 +45,8 @@ export const de: Record<keyof typeof en, string> = {
   star: 'Markieren',
   unstar: 'Markierung entfernen',
   copy: 'Kopie anlegen',
+  'template.offer': 'Als Vorlage anbieten',
+  'template.about': 'Es steht dann bei allen, die es öffnen dürfen, unter „Beginnen“. Ein Druck darauf macht eine Kopie.',
   'copy.name': 'Kopie von {name}',
   bin: 'In den Papierkorb',
   'archive': 'Archiv',

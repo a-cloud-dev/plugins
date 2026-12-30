@@ -50,6 +50,7 @@ function useActs(tell: (told: Told) => void, ask: (row: Row) => void, label: (ro
   return {
     tag: (row: Row, tags: string[]) => void done(visit('put', put(`/projects/${row.id}/tags`), { tags })),
     begin: (template: Template) => void done(visit('post', post('/projects'), { title: t(`template.${template}`), template })),
+    beginFrom: (id: string, title: string) => void done(visit('post', post(`/projects/${id}/copy`), { title })),
     bring: (upload: string) => void done(visit('post', post('/projects/zip'), {}, { files: [upload] })),
     take: (file: number) => void done(visit('post', post('/projects/from-files'), { file: String(file) })),
     erase: (row: Row) => void done(visit('delete', remove(`/projects/${row.id}`))),
@@ -75,14 +76,18 @@ export function Projects({ query = '', projects = [] }: Partial<Props>) {
   const [isTaking, setTaking] = useState(false)
   const [erasing, setErasing] = useState<Row | null>(null)
   const [told, setTold] = useState<Told | null>(null)
-  const { act, begin, bring, erase, tag: label, take } = useActs(setTold, setErasing, ({ id }) => setLabelled(String(id)))
+  const { act, begin, beginFrom, bring, erase, tag: label, take } = useActs(setTold, setErasing, ({ id }) => setLabelled(String(id)))
   const seek = (q: string) => {
     setWords(q)
     void visit('get', get('/'), q ? { q } : {}, { only: ['projects'], background: true })
   }
+  const offered = projects.filter((row) => row.is_template && !row.trashed)
+  const templates = [...TEMPLATES.map(({ id, icon }) => ({ id: String(id), icon, label: t(`template.${id}`) })), ...offered.map(({ id, title }) => ({ id: String(id), icon: 'bookmark' as const, label: title }))]
   const choose = (id: string) => {
     const template = TEMPLATES.find((one) => one.id === id)
+    const own = offered.find((row) => String(row.id) === id)
     if (template) begin(template.id)
+    else if (own) beginFrom(id, own.title)
     else if (id === 'files') setTaking(true)
     else setBringing(true)
   }
@@ -90,7 +95,6 @@ export function Projects({ query = '', projects = [] }: Partial<Props>) {
     setBringing(false)
     if (files[0]) bring(files[0].id)
   }
-  const templates = TEMPLATES.map(({ id, icon }) => ({ id, icon, label: t(`template.${id}`) }))
   const tags = [...new Set(projects.flatMap((row) => (row.trashed ? [] : row.tags)))].toSorted((one, other) => one.localeCompare(other))
   const known = tags.includes(tag) ? tag : ''
   const shown = projects.filter((row) => isIn(place, known, words !== '', row))
@@ -117,7 +121,7 @@ export function Projects({ query = '', projects = [] }: Partial<Props>) {
         <Section title={t('begin')} hint={t('begin.hint')} actions={[{ id: 'zip', label: t('zip') }, { id: 'files', label: t('files.take') }]} onAction={choose}>
           <List label={t('begin')} tiles="row">
             {templates.map(({ id, icon, label }) => (
-              <ListItem key={id} title={label} leading={[{ kind: 'icon', icon, label }]} onPress={() => begin(id)} />
+              <ListItem key={id} title={label} leading={[{ kind: 'icon', icon, label }]} onPress={() => choose(id)} />
             ))}
           </List>
         </Section>

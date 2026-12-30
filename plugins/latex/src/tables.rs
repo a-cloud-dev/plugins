@@ -27,6 +27,7 @@ pub struct Project {
     pub saved: i64,
     #[person(stays)]
     pub writers: Json<Vec<String>>,
+    pub is_template: Option<bool>,
 }
 
 #[derive(Table)]

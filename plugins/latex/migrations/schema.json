@@ -1,5 +1,5 @@
 {
-  "migration": 7,
+  "migration": 8,
   "floor": 0,
   "tables": [
     {
@@ -354,6 +354,14 @@
           "name": "writers",
           "type": "json",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "is_template",
+          "type": "bool",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null

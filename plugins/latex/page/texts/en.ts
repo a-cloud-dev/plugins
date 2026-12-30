@@ -43,6 +43,8 @@ export const en = {
   star: 'Star',
   unstar: 'Take the star away',
   copy: 'Make a copy',
+  'template.offer': 'Use as a template',
+  'template.about': 'It stands under “Begin” for everybody who may open it. Pressing it there makes a copy.',
   'copy.name': 'Copy of {name}',
   bin: 'Move to trash',
   'archive': 'Archive',

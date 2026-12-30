@@ -107,6 +107,7 @@ mod handlers {
             language: held.project.language,
             saved: held.project.saved,
             left_out: asked.left,
+            is_template: held.project.is_template == Some(true),
             file: asked.file,
             remark: asked.remark,
             kept_pdf,
@@ -159,6 +160,12 @@ mod handlers {
     #[put("/rich")]
     fn write_rich(input: Json<On>) -> Result<Answer> {
         shelf::write_rich(input.on)?;
+        Ok(done())
+    }
+
+    #[put("/projects/{id}/template")]
+    fn offer(id: Id, input: Json<On>) -> Result<Answer> {
+        projects::offer(&any(id, Role::Owner)?.project, input.on)?;
         Ok(done())
     }
 

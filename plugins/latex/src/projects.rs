@@ -32,6 +32,7 @@ pub struct Listed {
     pub changed_at: Timestamp,
     pub changed_by: String,
     pub trashed: bool,
+    pub is_template: bool,
 }
 
 #[data]
@@ -56,6 +57,7 @@ type Found = (
     bool,
     bool,
     Json<Vec<String>>,
+    bool,
 );
 
 pub fn list(text: &str) -> Result<Vec<Listed>> {
@@ -68,7 +70,8 @@ pub fn list(text: &str) -> Result<Vec<Listed>> {
     let me = me()?.id;
     let rows: Vec<Found> = statement(
         "SELECT p.id, p.title, p.owner, p.changed_at, p.changed_by, p.trashed_at,
-             coalesce(s.starred, false), coalesce(s.archived, false), coalesce(s.tags, '[]'::jsonb)
+             coalesce(s.starred, false), coalesce(s.archived, false), coalesce(s.tags, '[]'::jsonb),
+             coalesce(p.is_template, false)
          FROM project p LEFT JOIN shelf s ON s.project = p.id AND s.person = $2
          WHERE p.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
            AND strpos(lower(p.title), lower($3)) > 0
@@ -82,7 +85,18 @@ pub fn list(text: &str) -> Result<Vec<Listed>> {
     let known = rows.iter().flat_map(|row| [&row.2, &row.4]);
     let names = Names::of(known.chain([&me]))?;
     let shown = rows.into_iter().filter_map(|row| {
-        let (id, title, owner, changed_at, changed_by, trashed_at, starred, archived, tags) = row;
+        let (
+            id,
+            title,
+            owner,
+            changed_at,
+            changed_by,
+            trashed_at,
+            starred,
+            archived,
+            tags,
+            template,
+        ) = row;
         let role = *roles.get(&id.to_string())?;
         let is_shown = trashed_at.is_none() || role == Role::Owner;
         is_shown.then(|| Listed {
@@ -97,6 +111,7 @@ pub fn list(text: &str) -> Result<Vec<Listed>> {
             changed_at,
             changed_by: names.name(&changed_by),
             trashed: trashed_at.is_some(),
+            is_template: template,
         })
     });
     Ok(shown.collect())
@@ -126,6 +141,7 @@ fn make(title: &str, brought: Brought) -> Result<Project> {
         trashed_at: None,
         saved: 0,
         writers: Json(vec![me]),
+        is_template: None,
     })?;
     entries::put_all(project.id, brought.files)?;
     Project::item(project.id).register()?;
@@ -223,6 +239,14 @@ pub fn change(project: Project, input: ProjectInput) -> Result<()> {
     changed.update()?;
     index::soon(id)?;
     acloud::live::changed(Subject::new("project", id))
+}
+
+pub fn offer(project: &Project, is_on: bool) -> Result<()> {
+    statement("UPDATE project SET is_template = $2 WHERE id = $1")
+        .bind(project.id)
+        .bind(is_on)
+        .execute()?;
+    acloud::live::changed(Subject::new("project", project.id))
 }
 
 pub fn trash(project: &Project, is_in: bool) -> Result<()> {

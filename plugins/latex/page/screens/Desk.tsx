@@ -37,7 +37,7 @@ function useEntries(id: string, surface: ReturnType<typeof useSurface>, tell: (w
   }
 }
 
-export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex', language = '', role = 'view', me = '', entries = [], remarks = [], sharing, left_out: left = 0, is_rich: isRich = false, file, remark, kept_pdf: kept, past = [], only_pages: isPages = false }: Partial<Props>) {
+export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex', language = '', role = 'view', me = '', entries = [], remarks = [], sharing, left_out: left = 0, is_rich: isRich = false, file, remark, kept_pdf: kept, past = [], only_pages: isPages = false, is_template: isTemplate = false }: Partial<Props>) {
   const id = String(given)
   const t = useT()
   const call = useCall()
@@ -63,6 +63,10 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
   }
   const set = async (wanted: { title?: string; main?: string; program?: string }) => {
     const wrong = Object.values(await visit('put', put(`/projects/${id}`), wanted, FEW))[0]
+    if (wrong !== undefined) say(wrong)
+  }
+  const offer = async (on: boolean) => {
+    const wrong = Object.values(await visit('put', put(`/projects/${id}/template`), { on }, { only: ['is_template'] }))[0]
     if (wrong !== undefined) say(wrong)
   }
   const read = async (entry: string) => {
@@ -115,7 +119,7 @@ export function Desk({ id: given = 0, title = '', main = '', program = 'pdftex',
       {drive.view}
       <Linked project={id} entry={entries.find((entry) => String(entry.id) === linked)} mayWrite={mayWrite} onClose={() => (setLinked(''), surface.focus())} tell={say} />
       <Sharing project={id} sharing={sharing} isOpen={open === 'share'} onClose={close} />
-      {open === 'settings' ? <Settings main={main} program={program} texts={entries.flatMap(({ kind, path }) => (kind === 'text' ? [path] : []))} told={told} mayWrite={mayWrite} onClose={close} onSet={(wanted) => void set(wanted)} onRun={(way) => surface.send('run', way)} onLetters={(size) => surface.send('do', { id: 'letters', value: size })} /> : null}
+      {open === 'settings' ? <Settings main={main} program={program} texts={entries.flatMap(({ kind, path }) => (kind === 'text' ? [path] : []))} told={told} mayWrite={mayWrite} {...(role === 'owner' ? { isTemplate, onOffer: (on: boolean) => void offer(on) } : {})} onClose={close} onSet={(wanted) => void set(wanted)} onRun={(way) => surface.send('run', way)} onLetters={(size) => surface.send('do', { id: 'letters', value: size })} /> : null}
       {open === 'pages' ? <Apart id={id} onClose={close} /> : null}
       {news ? <Toast key={news.turn} message={news.words} {...(news.undo ? { action: t('undo'), onAction: () => (surface.send('undo'), setNews(null)) } : {})} /> : null}
     </Page>

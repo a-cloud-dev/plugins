@@ -59,3 +59,29 @@ fn a_project_goes_to_somebody_who_writes_in_it() {
     assert_eq!(back, Answer::Done);
     assert_eq!(only(desk.ada())["role"], "owner");
 }
+
+#[test]
+fn a_project_serves_as_a_template_for_everybody_who_can_open_it() {
+    let mut desk = Desk::start();
+    let project = desk.project("article");
+    let path = format!("/projects/{project}");
+    desk.shared(project, "2", "view");
+    let on = json!({"on": true});
+    let refused = desk.ben().put(&format!("{path}/template"), on.clone());
+    assert_ne!(refused, Answer::Done);
+    assert_eq!(only(&mut desk)["is_template"], json!(false));
+    let done = desk.ada().put(&format!("{path}/template"), on);
+    assert_eq!(done, Answer::Done);
+    assert_eq!(only(desk.ben())["is_template"], json!(true));
+    let made = desk.post(&format!("{path}/copy"), json!({}));
+    let copy = Desk::made(&made);
+    let rows = desk.props("/")["projects"].clone();
+    let one = rows.as_array().and_then(|rows| {
+        let is_it = |row: &&Value| row["id"] == json!(copy);
+        rows.iter().find(is_it).cloned()
+    });
+    assert_eq!(
+        one.map(|row| row["is_template"].clone()),
+        Some(json!(false))
+    );
+}
