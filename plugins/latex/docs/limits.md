@@ -24,7 +24,7 @@
 
 ## Repositories
 
-- One branch for each project. No submodules, no symbolic links, no hidden folders such as `.github`; files of Git LFS stay there and are named. Only the `.gitattributes` at the top of the repository is read for that.
+- One branch for each project. No submodules, no symbolic links, no hidden folders such as `.github`; files of Git LFS stay there and are named. Only the `.gitattributes` at the top of the repository is read for that; below it, a file already kept in LFS is still known by its content.
 - GitLab: up to 2,000 files and folders. GitHub: as long as GitHub hands out the whole list at once. More is refused when connecting.
 - What does not fit into one step comes in several. A file above 64 MB is left out and named, the rest comes.
 - Sending: 20 files or 5 MB in one commit, then the next. One file up to 10 MB on GitHub and 6 MB on GitLab, Gitea and Forgejo; a larger one is named and the rest goes out.

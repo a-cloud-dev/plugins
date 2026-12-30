@@ -2,9 +2,24 @@
 
 Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 2026-12-30. **On `main` since 2e29489f.** What came after stands in the first section below. Newest section first.
 
+## After 71442e67, 2026-12-30
+
+The app is on `main` with what stood at 06f3d021. **New since then, one commit: d1d38039.** It can wait for the next release.
+
+- **Zotero says what it gives no source for**, such as a loose note or a file without details: how many, and the names of the first five. Only the person who fetches sees the names; nothing of it is kept.
+- **A long line in a comparison** begins shortly before the change. Before, a change after the first 9,000 characters was not seen.
+- **Git LFS below the top folder:** no change. A file kept in LFS is known by its content when it is fetched, wherever its pattern stands. Only a new file from here that a deeper `.gitattributes` would put into LFS goes there as a usual file. This stands in `docs/limits.md`.
+- **Room in the package:** 49,981,781 bytes, 18 KB below 50 MB. Packing the TeX files at level 22 in place of 19 gains 2 KB on 5 MB, so I left it.
+
+**`./build.sh test latex`** with d1d38039 on `main` (71442e67): exit 0, 261 tests of the web part, none skipped, 155 of the Rust part, "Everything fits." I put the engine there by hand, as no address for `LATEX_ENGINE_FROM` is known to me: packed again, my files give the sum in `engine/release.txt`. After it only `docs/limits.md` changed, and `main` is merged into this branch.
+
+`release-please-config.json` on `main` has no entry for `latex`; it stands on this branch.
+
+**Checked** besides: the new question to Zotero against a public group on api.zotero.org, by hand; the message at 390 px, dark and German, with a made-up answer. **Not checked:** a real key of Zotero.
+
 ## Your reading of c82a6dd9 is done, 2026-12-30
 
-**Take 06f3d021 for the release** (only this status comes after it). Each point with a test that was red first.
+**Taken into `main` as 71442e67.** It was 06f3d021. Each point with a test that was red first.
 
 1. **Quotes** after code, a formula and a `\cite` close; at the start of a cell and after a line break they open.
 2. **A raw `"` in a formula** goes, also before A to F. It stays only where TeX reads a number: after `\mathchar`, `\delimiter`, `\mathcode`, `\mathchardef` and the like.
