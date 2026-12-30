@@ -1,6 +1,7 @@
 import type { Json } from '@a-cloud/ui/protocol'
 import type { Asking } from './asking.ts'
 import { isRecord, text } from './fields.ts'
+import { partsOf } from './pieces.ts'
 
 export type Moment = { id: string; number: number; isLeft: boolean; label: string; people: string[]; at: string }
 export type Change = { path: string; kind: string; what: 'added' | 'changed' | 'removed' }
@@ -92,8 +93,9 @@ export class Past {
 
   async left(path: string, words: string): Promise<boolean> {
     let after = ''
-    for (let at = 0; at === 0 || at < words.length; at += PIECE) {
-      const { done, data } = await this.asking.ask('past', { do: 'left', path, text: words.slice(at, at + PIECE), more: at + PIECE < words.length, after })
+    const parts = partsOf(words, PIECE)
+    for (const [at, part] of parts.entries()) {
+      const { done, data } = await this.asking.ask('past', { do: 'left', path, text: part, more: at + 1 < parts.length, after })
       if (!done) throw new Error('refused')
       after = idOf(data)
     }

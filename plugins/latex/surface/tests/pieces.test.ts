@@ -1,6 +1,6 @@
 import { ChangeSet, Text } from '@codemirror/state'
 import { expect, test } from 'vitest'
-import { bytesOf, cut, MOST_SENT } from '../core/pieces.ts'
+import { bytesOf, cut, MOST_SENT, partsOf } from '../core/pieces.ts'
 import { Shared, textOf } from '../core/shared.ts'
 
 function piecesOf(changes: ChangeSet): ChangeSet[] {
@@ -112,4 +112,23 @@ test('a text is whole for the one who brought it when the answer comes before th
   }
   expect(String(shared.text('n'))).toBe(words)
   expect(JSON.parse(shared.snapshot()).partly).toBeUndefined()
+})
+
+test('a large replacement keeps the old text until the new one is whole', () => {
+  const before = textOf('old quay\n'.repeat(20_000))
+  const pieces = piecesOf(ChangeSet.of({ from: 0, to: before.length, insert: textOf('new pier\n'.repeat(20_000)) }, before.length))
+  let doc = before
+  for (const piece of pieces.slice(0, -1)) {
+    doc = piece.apply(doc)
+    expect(doc.toString().endsWith(before.toString())).toBe(true)
+  }
+  expect(pieces.at(-1)?.apply(doc).toString()).toBe('new pier\n'.repeat(20_000))
+})
+
+test('parts never cut through a sign of two halves', () => {
+  const words = 'a' + '😀'.repeat(30_000)
+  const parts = partsOf(words, 40_000)
+  expect(parts.join('')).toBe(words)
+  for (const part of parts) expect(() => encodeURIComponent(part)).not.toThrow()
+  expect(partsOf('', 5)).toEqual([''])
 })

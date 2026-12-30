@@ -35,17 +35,30 @@ export function cut(changes: ChangeSet, room = MOST_SENT): [ChangeSet, ChangeSet
   for (const { from, to, insert } of specsOf(changes)) {
     const cost = costOf(insert)
     if (rest.length > 0 || (cost > left && left < room / 2)) rest.push({ from: from + shift, to: to + shift, insert })
-    else {
-      const part = cost > left ? opening(insert, left) : insert
-      first.push({ from, to, insert: part })
-      left -= costOf(part)
-      shift += part.length - (to - from)
-      const end = to + shift
-      if (part.length < insert.length) rest.push({ from: end, to: end, insert: insert.slice(part.length) })
+    else if (cost <= left) {
+      first.push({ from, to, insert })
+      left -= cost
+      shift += insert.length - (to - from)
+    } else {
+      const part = opening(insert, left)
+      first.push({ from, to: from, insert: part })
+      shift += part.length
+      rest.push({ from: from + shift, to: to + shift, insert: insert.slice(part.length) })
     }
   }
   const piece = ChangeSet.of(first, changes.length)
   return [piece, rest.length > 0 ? ChangeSet.of(rest, piece.newLength) : null]
+}
+
+export function partsOf(words: string, most: number): string[] {
+  const parts: string[] = []
+  for (let at = 0; at < words.length; ) {
+    const isSplit = at + most < words.length && /[\uD800-\uDBFF]/.test(words[at + most - 1] ?? '')
+    const end = at + most - Number(isSplit)
+    parts.push(words.slice(at, end))
+    at = end
+  }
+  return parts.length > 0 ? parts : ['']
 }
 
 export function opened(words: string, room = MOST_SENT): [string, string] {
