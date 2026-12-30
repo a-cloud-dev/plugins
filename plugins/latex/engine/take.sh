@@ -8,7 +8,7 @@ taken=$here/built/taken
 got=$here/built/got
 
 is_there() {
-  [ -f "$taken" ] && [ "$(head -n 1 "$taken")" = "$sum" ] && (cd "$app/surface/assets/tex" && sha256sum --status -c <(tail -n +2 "$taken"))
+  [ -f "$taken" ] && [ "$(head -n 1 "$taken")" = "$sum" ] && (cd "$app" && sha256sum --status -c <(tail -n +2 "$taken")) 2>/dev/null
 }
 
 refuse() {
@@ -34,11 +34,12 @@ unpack() {
   local new=$here/built/new
   rm -rf "$new"
   mkdir -p "$new" "$app/surface/assets"
-  tar -xJf "$got/$name" --no-same-owner -C "$new" tex
-  rm -rf "$app/surface/assets/tex"
+  tar -xJf "$got/$name" --no-same-owner -C "$new" tex programs
+  rm -rf "$app/surface/assets/tex" "$here/built/programs"
   mv "$new/tex" "$app/surface/assets/tex"
+  mv "$new/programs" "$here/built/programs"
   rmdir "$new"
-  { echo "$sum"; (cd "$app/surface/assets/tex" && sha256sum ./*); } > "$taken"
+  { echo "$sum"; (cd "$app" && sha256sum surface/assets/tex/* engine/built/programs/*); } > "$taken"
 }
 
 if ! is_there; then

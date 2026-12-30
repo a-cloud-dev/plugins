@@ -24,7 +24,7 @@ The engine is not in git. This builds it into `surface/assets` and needs Docker,
 ```
 
 It also leaves `latex-engine.tar.xz` and `latex-engine-sources.tar.xz` with their checksums in the folder `release` of
-`LATEX_ENGINE`. Whoever has the first one unpacks it in `surface/assets` and needs only the next line.
+`LATEX_ENGINE`. Whoever has the first one puts it in `engine/built/got` and runs `LATEX_ENGINE_FROM=<its https address> ./engine/take.sh`.
 
 After a change in `engine/worker` only this is needed:
 

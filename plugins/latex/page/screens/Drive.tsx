@@ -20,7 +20,7 @@ export function useDrive({ id, kept, surface, tell }: Props) {
   const pick = (folder: string) => (setInto(folder), setOpen('file'))
   const take = async (file: number) => {
     setOpen('none')
-    wrongIn(await bring('from-files', { file: String(file), folder: into }, [], () => tell(t('linked.now'))))
+    wrongIn(await bring('from-files', { file: String(file), folder: into }, [], (data) => Array.isArray(data) || tell(t('linked.now'))))
   }
   const keep = () => (kept ? surface.send('run', 'keep') : (setInto(''), setOpen('folder')))
   const choose = (folder: number) => (setInto(String(folder)), setOpen('none'), surface.send('run', 'keep'))

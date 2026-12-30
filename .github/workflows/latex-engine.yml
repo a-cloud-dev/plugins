@@ -42,6 +42,19 @@ jobs:
           else
             echo "::warning::$name differs from release.txt. Try the app with it before it is recorded."
           fi
+      - name: Build the app from the archive alone and typeset with it
+        env:
+          LATEX_ENGINE_FROM: https://localhost/not-needed
+        run: |
+          cd plugins/latex
+          rm -rf engine/built surface/assets
+          mkdir -p engine/built/got
+          cp "$LATEX_ENGINE/release/latex-engine.tar.xz" engine/built/got/
+          grep latex-engine.tar.xz "$LATEX_ENGINE/release/sums.txt" | sed 's#\./##; s/  */ /' > engine/release.txt
+          engine/take.sh
+          for format in pdflatex xelatex; do
+            node engine/try.mjs "$format" - samples/article samples/drawing samples/slides src/templates/*/de src/templates/*/en
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: latex-engine

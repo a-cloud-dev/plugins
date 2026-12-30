@@ -222,6 +222,7 @@ export const de: Record<keyof typeof en, string> = {
   'zotero.how': 'Die Liste wird in zotero.bib geschrieben. Was jetzt in dieser Datei steht, wird ersetzt.',
   'zotero.fetch': 'Liste holen',
   'zotero.again': 'Noch einmal holen',
+  'zotero.missing': 'Für {count} davon gibt Zotero keine Quelle aus, zum Beispiel für eine lose Notiz oder eine Datei ohne Angaben.',
   'zotero.done': 'zotero.bib ist auf dem neuesten Stand.',
   'code.behind': 'Dort ist inzwischen etwas Neues angekommen. Hol zuerst die Änderungen.',
   'code.so.far': '{count} Dateien sind da. Der Rest ist unterwegs.',

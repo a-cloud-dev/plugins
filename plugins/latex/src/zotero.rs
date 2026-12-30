@@ -1,9 +1,7 @@
-use std::collections::BTreeSet;
 use std::time::Duration;
 
 use acloud::ErrorKind;
-use acloud::blobs::{self, Blob};
-use acloud::db::{self, statement};
+use acloud::db;
 use acloud::fetch::{self, Reply};
 use acloud::prelude::*;
 use acloud::secrets;
@@ -12,16 +10,17 @@ use acloud::serde_json::Value;
 use crate::access::Held;
 use crate::doi;
 use crate::language::refuse;
-use crate::sources;
 use crate::tables::Library;
+
+mod bringing;
+
+pub use bringing::bring;
 
 const SERVER: &str = "api.zotero.org";
 const PATIENCE: Duration = Duration::from_secs(20);
 const PER_PAGE: usize = 100;
 const MOST_ASKED: usize = 25;
-const MOST_ENTRIES: usize = 1500;
 const MOST_NAME: usize = 200;
-const FILE: &str = "zotero.bib";
 
 #[data]
 pub struct Shelf {
@@ -267,80 +266,6 @@ pub fn write_key(_: &Held, key: &str) -> Result<()> {
     asked.map(drop)
 }
 
-fn joined(pages: &[String]) -> String {
-    let mut known = BTreeSet::new();
-    let mut whole = String::new();
-    for entry in pages.iter().flat_map(|page| sources::entries(page)) {
-        let Some((start, rest)) = entry.split_once(',') else {
-            continue;
-        };
-        let mut head = start.to_owned();
-        let mut number = 2;
-        while !known.insert(head.to_lowercase()) {
-            head = format!("{start}-{number}");
-            number += 1;
-        }
-        whole.push_str(&format!("{head},{rest}\n\n"));
-    }
-    whole
-}
-
-fn too_many() -> Error {
-    refuse(
-        "This list has more than 1,500 sources. Choose a collection in it",
-        "Diese Liste hat mehr als 1.500 Quellen. Wähle eine Sammlung darin",
-    )
-}
-
-pub fn fetched(held: &Held, chosen: &Chosen) -> Result<Blob> {
-    allowed()?;
-    if !is_source(&chosen.source) {
-        return Err(Error::not_found());
-    }
-    let mut asking = Asking::mine()?;
-    db::save()?;
-    let mut pages = Vec::new();
-    for start in (0..MOST_ENTRIES).step_by(PER_PAGE) {
-        let reply = asking.ask(&format!(
-            "{}/items/top?format=bibtex&sort=dateAdded&direction=asc&limit={PER_PAGE}&start={start}",
-            chosen.source
-        ))?;
-        let total = reply
-            .headers
-            .iter()
-            .find(|(name, _)| name.eq_ignore_ascii_case("total-results"));
-        let total: Option<usize> = total.and_then(|(_, total)| total.parse().ok());
-        if total.is_some_and(|total| total > MOST_ENTRIES) {
-            return Err(too_many());
-        }
-        let page = reply.text()?;
-        let is_last = match total {
-            Some(total) => start + PER_PAGE >= total,
-            None => page.trim().is_empty(),
-        };
-        pages.push(page);
-        if is_last {
-            break;
-        }
-    }
-    remember(held.project.id, chosen)?;
-    blobs::store(FILE, "text/x-bibtex", joined(&pages).as_bytes())
-}
-
-fn remember(project: Id, chosen: &Chosen) -> Result<()> {
-    statement(
-        "INSERT INTO library (project, source, name, at) VALUES ($1, $2, $3, $4)
-         ON CONFLICT (tenant, project)
-         DO UPDATE SET source = excluded.source, name = excluded.name, at = excluded.at",
-    )
-    .bind(project)
-    .bind(chosen.source.clone())
-    .bind(chosen.name.chars().take(MOST_NAME).collect::<String>())
-    .bind(Timestamp::now())
-    .execute()
-    .map(drop)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -360,18 +285,5 @@ mod tests {
         ] {
             assert!(!is_source(bad), "{bad}");
         }
-    }
-
-    #[test]
-    fn one_key_stands_only_once() {
-        let pages = [
-            "\n@book{sea,\n\ttitle = {A}\n}\n".to_owned(),
-            "@book{sea,\n\ttitle = {B}\n}".to_owned(),
-        ];
-        let whole = joined(&pages);
-        assert_eq!(
-            whole,
-            "@book{sea,\n\ttitle = {A}\n}\n\n@book{sea-2,\n\ttitle = {B}\n}\n\n"
-        );
     }
 }

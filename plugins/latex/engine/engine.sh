@@ -58,7 +58,7 @@ packed() {
   mkdir -p "$made"
   list=$made/tex-programs.txt
   node "$here/shelves/sources.mjs" "$place/texlive-20260301-extra/tlpkg/texlive.tlpdb" "$place/bundle/packages.json" > "$list"
-  together "$made/latex-engine.tar.xz" -C "$app/surface/assets" tex
+  together "$made/latex-engine.tar.xz" --exclude='*.wasm' -C "$app/surface/assets" tex -C "$here/built" programs
   together "$made/latex-engine-sources.tar.xz" -C "$place" got/texlive-20260301-source.tar.xz recipe \
     -C "$place/biber" got src/emperl -C "$app" engine/engine.sh engine/pins.txt engine/assets.mjs engine/programs engine/shelves \
     -C "$place/texlive-20260301-texmf" -T "$list"
