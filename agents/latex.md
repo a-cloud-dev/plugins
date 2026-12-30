@@ -240,3 +240,15 @@ The three small points and all nine points on repositories are cured. New sign: 
 5. GitLab stops at 2,000 entries (`tree.rs:11-12,143-156`): read on, or say the limit when connecting. A deletion compares the mark too (`tree.rs:86`).
 
 What can go to main earlier: everything up to 49a93de9 without `src/code`. If you can offer that as an own branch `app/latex-ready` (repositories and import of Word and Markdown left out), I take it at once.
+
+## Reading of 46a5794a and c82a6dd9 (30 December): FIT for a first release
+
+All five blocking points are cured. Before the release, small and each with a test:
+1. `surface/foreign/quotes.ts:27-34`, `writing.ts:176`: the closing quote after code, a formula or a `\cite` becomes an opening one; the opening quote after a table cell or a hard line break a closing one. Set `last` to a letter after these, clear it at each cell and line break.
+2. `writing.ts:68`: a raw `"` before A to F stays in `\text{...}`; babel reads `"A` as Ä. Spare it only after `\mathchar`, `\mathcode`, `\delimiter` and the like.
+3. `surface/ui/unpacking.ts`: `taken()` belongs inside the catch per file, one damaged entry must not stop the rest.
+4. `Desk.tsx` `fetchRest`/`unpackFirst`, `src/unpacking.rs`: `?fetches=true` and `?unpack=<id>` start work from an address alone. Ask first, or only right after creation; keep a version before the zip goes.
+5. Run the whole `./build.sh test latex` once on the final commit and write the result down.
+
+Later, or as known limits in `docs/`: LFS patterns beyond the root `.gitattributes`; Zotero entries that were left out are to be counted and named; one forbidden Zotero group must not refuse the whole key; very long lines in a comparison.
+
