@@ -95,3 +95,26 @@ Whoever has none gets "not found". Whoever may only answer learns nothing about 
 **Who answers is one part.** `src/visitor.rs` alone says who is answering and whether they may. A person without an account becomes a third kind there.
 
 **Screens.** Start: "My forms" and "To fill in". A form: Questions, Answers, Settings as tabs. The form as others see it is a page of its own.
+
+## Wish of 30 December: a page of its own, a brand, inside and outside
+
+The person who ordered the app asks for three things. They are part of the plan from now on.
+
+| What | Where it comes | How |
+|---|---|---|
+| The form looks like a web page of its own | step 2 | the page for answering has no side list: picture on top, logo, colour, words of welcome, page of thanks |
+| Make it beautiful | step 1 | ready designs to choose from, each a colour and a layout, seen in the preview at once |
+| A brand for everybody | after step 3 | a brand is a thing of its own: name, logo, colour, picture, closing line. It is shared with platform rights, can be the standard for new forms, and a change reaches every form that uses it |
+| Forms inside and outside | step 2 inside, outside with the public pages of the core | "who answers" is one choice, kept in `src/visitor.rs`. Nothing for outside is shown before it works |
+
+**Needs from the core for this**
+
+- Public pages: an address without signing in, for one form at a time, that can be switched off at once. A public form further needs limits per address and per form, protection against machines without an outside service, limits for files of people without an account, a notice on data protection with the name of who is responsible, and the language of the browser. `pages::visitor()` is already the right way to tell visits apart.
+- A page without the top bar of the cloud, for people who only answer.
+- The brand of the cloud (name, logo, colour) in one place. Smallest form: apps may read it. Other apps that would use it: slides, documents, mail. Until then the brand lives in this app.
+
+**Needs from the kit for this**
+
+- What: a page background and a choice of a few typefaces. Where: page for answering. Other app: wiki, for its public front pages.
+
+**Proposal where nothing was decided:** everybody may make a brand and share it; only administrators make one the standard for the whole cloud.
