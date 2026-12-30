@@ -39,6 +39,7 @@ pub struct Pulled {
     pub gone_there: Vec<String>,
     pub too_large: Vec<String>,
     pub more: bool,
+    pub is_busy: bool,
     pub alone: bool,
 }
 
@@ -236,7 +237,12 @@ pub fn apply(
     choices: &Choices,
     anyway: bool,
 ) -> Result<Pulled> {
-    room::settled(held, anyway)?;
+    if room::is_busy(held, anyway)? {
+        return Ok(Pulled {
+            is_busy: true,
+            ..Pulled::default()
+        });
+    }
     let project = current(held.project.id, Role::Edit)?.project;
     still(mirror)?;
     let locals = locals(project.id)?;

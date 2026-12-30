@@ -11,7 +11,6 @@ type Answer = { errors: Record<string, string>; data?: unknown }
 
 const MOST_TURNS = 6
 const MOST_WAIT_MS = 10_000
-const BUSY = 'busy'
 const WHATS = ['new', 'changed', 'gone'] as const
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
@@ -69,7 +68,7 @@ export function useCode(id: string, surface: ReturnType<typeof useSurface>) {
       surface.send('still', turn)
       await settled
       const answer = await ask(turn === MOST_TURNS)
-      if (Object.values(answer.errors)[0] !== BUSY || turn === MOST_TURNS) return answer
+      if (fields(answer.data).is_busy !== true || turn === MOST_TURNS) return answer
     }
   }
   const simply = async (ask: Promise<Answer>) => {

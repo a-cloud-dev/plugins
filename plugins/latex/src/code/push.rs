@@ -29,6 +29,7 @@ pub struct Pushed {
     pub more: bool,
     pub is_behind: bool,
     pub is_other: bool,
+    pub is_busy: bool,
     pub too_large: Vec<String>,
     pub kept: Vec<String>,
 }
@@ -207,7 +208,12 @@ pub fn push(held: &Held, input: PushInput) -> Result<Pushed> {
     if input.page != mirror.page || input.branch != mirror.branch {
         return Ok(other());
     }
-    room::settled(held, input.anyway)?;
+    if room::is_busy(held, input.anyway)? {
+        return Ok(Pushed {
+            is_busy: true,
+            ..Pushed::default()
+        });
+    }
     db::save()?;
     if host.head(&mirror.branch)? != mirror.head {
         return Ok(Pushed {
