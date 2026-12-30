@@ -17,7 +17,7 @@ mod turns;
 mod work;
 mod write;
 
-pub use heirs::{give, orphan, owned_by};
+pub use heirs::{discard, forget_private, free, give, left_by, part_off, said_of, without_side};
 pub use rights::{Party, Right, grant, leave, revoke, shares};
 pub use round::{Head, Round, changes, holding, named};
 pub use sheets::{Condition, Fault, Kept, LARGEST_CARD, Outcome, Transfer, put, remove, transfer};
@@ -33,6 +33,7 @@ const USUAL_NAME: &str = "Contacts";
 pub struct Shelf {
     pub id: String,
     pub uri: String,
+    pub address: String,
     pub name: String,
     pub description: String,
     pub colour: String,
@@ -50,27 +51,32 @@ pub struct Face {
     pub colour: String,
 }
 
-type Row = (Id, String, String, String, String, String, bool, i64, bool);
+type Row = (
+    Id,
+    String,
+    String,
+    String,
+    String,
+    String,
+    bool,
+    i64,
+    bool,
+    String,
+);
 
 fn found(person: &str) -> Result<Vec<Shelf>> {
     let held = rights::held()?;
     let ids: Vec<Id> = held.keys().copied().collect();
-    let mut rows: Vec<Row> = statement(
+    let rows: Vec<Row> = statement(
         "SELECT id, owner, uri, name, description, colour, usual, turn,
-           EXISTS (SELECT 1 FROM private_side p WHERE p.book = address_book.id AND p.ready)
+           EXISTS (SELECT 1 FROM private_side p WHERE p.book = address_book.id AND p.ready),
+           address
          FROM address_book WHERE owner = $1 OR id = ANY(cast(cast($2 AS text) AS bigint[]))
          ORDER BY owner <> $1, usual DESC, id",
     )
     .bind(person.to_owned())
     .bind(crate::text::id_list(&ids))
     .rows()?;
-    for row in &mut rows {
-        let is_left = row.1.is_empty() && held.get(&row.0) == Some(&Right::Manage);
-        if is_left && heirs::is_assigned(row.0, person)? {
-            give(row.0, person)?;
-            person.clone_into(&mut row.1);
-        }
-    }
     let own = rows
         .iter()
         .filter(|row| row.1 == person)
@@ -79,11 +85,12 @@ fn found(person: &str) -> Result<Vec<Shelf>> {
     let owners: Vec<String> = rows.iter().map(|row| row.1.clone()).collect();
     let names = names(owners)?;
     let shelves = rows.into_iter().map(|row| {
-        let (key, owner, uri, name, description, colour, usual, turn, _) = row;
+        let (key, owner, uri, name, description, colour, usual, turn, _, address) = row;
         let given = held.get(&key).copied().unwrap_or(Right::Unknown);
         Shelf {
             id: key.to_string(),
             uri,
+            address,
             name,
             description,
             colour,

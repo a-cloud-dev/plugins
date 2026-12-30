@@ -223,6 +223,8 @@ pub struct AddressBook {
     pub floor: i64,
     pub sheets: i64,
     pub noted: i64,
+    pub stalled: i64,
+    pub address: String,
     pub made_at: Timestamp,
 }
 

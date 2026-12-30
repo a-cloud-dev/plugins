@@ -3,7 +3,7 @@ use acloud::http::Response;
 use super::{BOOK, HOME, Reply, count, token};
 use acloud::serde_json::json;
 
-use crate::kit::{Kit, card};
+use crate::kit::{Kit, Right, card};
 
 const TEAM: &str = "/remote.php/dav/addressbooks/users/ada/3F2A-TEAM/";
 
@@ -169,4 +169,56 @@ fn a_program_that_knows_labels_and_privacy_changes_them() {
     assert_eq!(kit.person(id)["fields"]["labels"], json!([]));
     let served = kit.dav("GET", &format!("{BOOK}one.vcf"), &[], "").text();
     assert!(!served.contains("PRIVATE"), "{served}");
+}
+
+#[test]
+fn a_private_contact_a_phone_moves_stays_private_and_never_reaches_others() {
+    for is_deleted_first in [true, false] {
+        let mut kit = Kit::start();
+        assert_eq!(kit.dav("MKCOL", TEAM, &[], super::books::MAKE).status, 201);
+        let shelves = kit.shelves();
+        let team = shelves.iter().find(|one| one.name == "Team").expect("it");
+        kit.share(&team.id, "2", Right::Edit);
+        let private = card("one", "Tom Hush", "CLASS:PRIVATE\n");
+        assert_eq!(kit.put_card("one.vcf", &private).status, 201);
+        let bare = card(
+            "one",
+            "Tom Hush",
+            "PRODID:-//Apple Inc.//iPhone OS 18.1//EN\n",
+        );
+        let (from, to) = (format!("{BOOK}one.vcf"), format!("{TEAM}one.vcf"));
+        if is_deleted_first {
+            assert_eq!(kit.dav("DELETE", &from, &[], "").status, 204);
+        }
+        assert_eq!(kit.dav("PUT", &to, &[], &bare).status, 201);
+        if !is_deleted_first {
+            assert_eq!(kit.dav("DELETE", &from, &[], "").status, 204);
+        }
+        assert_eq!(kit.names("/"), ["Tom Hush"]);
+        assert!(
+            kit.dav("GET", &to, &[], "")
+                .text()
+                .contains("CLASS:PRIVATE")
+        );
+        assert!(kit.ben().names("/").is_empty());
+    }
+}
+
+#[test]
+fn a_private_contact_is_not_moved_into_the_book_of_somebody_else() {
+    let mut kit = Kit::start();
+    let bens = kit.ben().book();
+    kit.share(&bens, "1", Right::Edit);
+    kit.ada();
+    let private = card("one", "Tom Hush", "CLASS:PRIVATE\n");
+    assert_eq!(kit.put_card("one.vcf", &private).status, 201);
+    assert_eq!(
+        kit.dav("DELETE", &format!("{BOOK}one.vcf"), &[], "").status,
+        204
+    );
+    let theirs = format!("{HOME}contacts_shared_by_2/one.vcf");
+    for bare in [&card("one", "Tom Hush", ""), &private] {
+        assert_eq!(kit.dav("PUT", &theirs, &[], bare).status, 403);
+    }
+    assert!(kit.ben().names("/").is_empty());
 }

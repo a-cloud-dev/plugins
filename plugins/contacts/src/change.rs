@@ -203,8 +203,7 @@ pub fn each(
         return Err(Error::invalid("choose at most 25,000 contacts at once"));
     }
     for held in ids.chunks(CHECKED_AT_ONCE) {
-        let writable = writable_only(books, held)?;
-        if !writable {
+        if has_read_only(books, held)? {
             return Err(Error::denied());
         }
     }
@@ -223,17 +222,17 @@ pub fn each(
     })
 }
 
-fn writable_only(books: &Books, ids: &[Id]) -> Result<bool> {
+fn has_read_only(books: &Books, ids: &[Id]) -> Result<bool> {
     let rows: Vec<(i64,)> = acloud::db::statement(
         "SELECT DISTINCT scope FROM card
          WHERE id = ANY(cast(cast($1 AS text) AS bigint[]))",
     )
     .bind(text::id_list(ids))
     .rows()?;
-    let allowed = rows
+    let mut seen = rows
         .iter()
-        .all(|(scope,)| books.by_scope(*scope).is_ok_and(|book| book.can_write()));
-    Ok(allowed)
+        .filter_map(|(scope,)| books.by_scope(*scope).ok());
+    Ok(seen.any(|book| !book.can_write()))
 }
 
 pub fn new_uid() -> String {

@@ -127,7 +127,8 @@ fn a_shared_book_stays_with_the_others_and_shows_nobody_what_was_private() {
     assert_eq!(kit.names("/"), ["Ida Lund"]);
     assert_eq!(kit.ada().names("/"), ["Ida Lund"]);
     assert_eq!(role_of(&mut kit, &book), "manage");
-    assert_eq!(kept(&mut kit), 2, "what is private waits with the book");
+    assert_eq!(kept(&mut kit), 1, "what is private is deleted");
+    assert_eq!(traces(&mut kit), 0);
 }
 
 fn role_of(kit: &mut Kit, book: &str) -> String {
@@ -148,6 +149,12 @@ fn a_book_the_chosen_person_may_not_get_stays_with_who_has_it() {
     leave(&mut kit, GivenTo::Person("99".to_owned()));
     assert_eq!(kit.ada().names("/"), ["Ida Lund"]);
     assert_eq!(role_of(&mut kit, &book), "view");
+    assert_eq!(
+        kept(&mut kit),
+        2,
+        "what is private waits for an administrator"
+    );
+    assert_eq!(kit.app.stand_ins().left()[0].kind, "private_side");
 }
 
 #[test]
@@ -175,21 +182,34 @@ fn a_book_nobody_else_has_goes_when_nobody_was_chosen() {
     assert_eq!(left.unwrap(), Some((0,)));
 }
 
+fn traces(kit: &mut Kit) -> i64 {
+    let count = || {
+        statement(
+            "SELECT (SELECT count(*) FROM change WHERE scope < 0)
+               + (SELECT count(*) FROM tally WHERE scope < 0)
+               + (SELECT count(*) FROM private_side s JOIN address_book b ON b.id = s.book
+                  WHERE b.owner = '')",
+        )
+        .one::<(i64,)>()
+    };
+    kit.app.run(count).unwrap().unwrap().0
+}
+
 fn kept(kit: &mut Kit) -> i64 {
     let count = || statement("SELECT count(*) FROM card").one::<(i64,)>();
     kit.app.run(count).unwrap().unwrap().0
 }
 
 #[test]
-fn whom_an_administrator_gives_a_waiting_book_later_sees_all_of_it() {
+fn a_right_that_no_share_names_as_a_rule_gives_it_makes_nobody_the_owner() {
     let mut kit = Kit::start();
     kit.create(json!({"name": "Ida Lund"}));
     kit.phone_adds("secret", &card("secret", "Tom Hush", "CLASS:PRIVATE"));
     let book = kit.book();
     let wait = || statement("UPDATE address_book SET owner = ''").execute();
     kit.app.run(wait).unwrap();
-    assert_eq!(role_of(&mut kit, &book), "owner");
-    assert_eq!(kit.names("/"), ["Ida Lund", "Tom Hush"]);
+    assert_eq!(role_of(&mut kit, &book), "manage");
+    assert_eq!(kit.names("/"), ["Ida Lund"]);
 }
 
 #[test]

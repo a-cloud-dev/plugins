@@ -3,6 +3,7 @@ use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::json;
 
+use crate::dav::{BOOK, count as count_in, sync, token};
 use crate::kit::{Kit, card, write};
 use contacts::shelf::Changes;
 
@@ -127,4 +128,70 @@ fn a_whole_large_book_is_chosen_and_deleted() {
     assert_eq!(ids[0], first);
     kit.whole(Method::Post, "/delete", json!({"ids": ids}));
     assert_eq!(count(&mut kit, "SELECT count(*) FROM card"), 0);
+}
+
+#[test]
+fn a_program_that_names_no_limit_reads_a_large_book_in_parts() {
+    let mut kit = crowd();
+    let whole = |since: &str| {
+        sync(since)
+            .replace("<d:getetag/>", "<d:getetag/><c:address-data/>")
+            .replace(
+                "xmlns:d=\"DAV:\"",
+                "xmlns:d=\"DAV:\" xmlns:c=\"urn:ietf:params:xml:ns:carddav\"",
+            )
+    };
+    let (mut since, mut read) = (String::new(), Vec::new());
+    loop {
+        let part = kit.report(BOOK, &whole(&since));
+        since = token(&part);
+        read.push(count_in(&part, "BEGIN:VCARD"));
+        if !part.contains("507 Insufficient Storage") {
+            break;
+        }
+    }
+    assert_eq!(read, [500, 500, 250]);
+}
+
+#[test]
+fn a_book_that_failed_before_lets_the_others_go_first() {
+    let mut kit = crowd();
+    kit.app.run_jobs().expect("the jobs run");
+    run(&mut kit, "UPDATE card SET haystack = 'old'");
+    run(&mut kit, "UPDATE address_book SET noted = 0, stalled = 1");
+    kit.ben().create(json!({"name": "Ida Lund"}));
+    run(&mut kit, "UPDATE card SET haystack = 'old'");
+    run(
+        &mut kit,
+        "UPDATE address_book SET noted = 0 WHERE owner = '2'",
+    );
+    kit.app.stand_ins().jobs.clear();
+    kit.app.run_job("renew", "null").expect("the job runs");
+    let bens = "SELECT count(*) FROM card c JOIN address_book b ON b.id = c.book
+        WHERE b.owner = '2' AND c.haystack = 'old'";
+    assert_eq!(count(&mut kit, bens), 0);
+    let waiting = "SELECT count(*) FROM address_book WHERE stalled > 0 AND noted > 0";
+    assert_eq!(count(&mut kit, waiting), 0);
+}
+
+#[test]
+fn every_birthday_of_a_large_book_is_told_in_order() {
+    let mut kit = crowd();
+    run(
+        &mut kit,
+        "UPDATE card SET birthday = 101 + (id % 2)::int, birth_year = NULL",
+    );
+    run(
+        &mut kit,
+        "UPDATE card SET birthday = 229 WHERE id = (SELECT min(id) FROM card)",
+    );
+    let told = |kit: &mut Kit, from: &str, to: &str| {
+        let asked = || contacts::api::api::birthdays(from.to_owned(), to.to_owned());
+        kit.app.run(asked).expect("birthdays")
+    };
+    let all = told(&mut kit, "2025-12-31", "2026-01-02");
+    assert_eq!(all.len(), PEOPLE - 1);
+    let days: Vec<_> = all.iter().map(|one| (&one.date, &one.name)).collect();
+    assert!(days.is_sorted());
+    assert_eq!(told(&mut kit, "2026-02-28", "2026-02-28").len(), 1);
 }

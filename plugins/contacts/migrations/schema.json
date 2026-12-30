@@ -86,6 +86,22 @@
           "references": null
         },
         {
+          "name": "stalled",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
           "name": "made_at",
           "type": "timestamp",
           "nullable": false,

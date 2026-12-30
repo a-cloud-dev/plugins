@@ -47,6 +47,9 @@ mod people;
 mod returning;
 
 #[cfg(test)]
+mod handed;
+
+#[cfg(test)]
 mod sharing;
 
 #[cfg(test)]

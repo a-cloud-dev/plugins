@@ -25,7 +25,7 @@ pub fn home(account: &str) -> Entry {
 
 fn title(book: &Book) -> String {
     let shelf = &book.shelf;
-    if book.is_own() {
+    if book.is_own() || shelf.owner_name.is_empty() {
         shelf.name.clone()
     } else {
         format!("{} ({})", shelf.name, shelf.owner_name)

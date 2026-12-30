@@ -87,7 +87,16 @@ pub fn latest(books: &Books, person: &str) -> Result<Option<Undo>> {
     }))
 }
 
-type PastRow = (Id, i64, String, String, Option<String>, Option<Id>, String);
+type PastRow = (
+    Id,
+    i64,
+    String,
+    String,
+    Option<String>,
+    Option<Id>,
+    String,
+    bool,
+);
 
 struct Past {
     id: Id,
@@ -97,29 +106,33 @@ struct Past {
     before: Option<String>,
     photo: Option<Id>,
     etag: String,
+    is_deleted_since: bool,
 }
 
 fn past(ids: &[Id]) -> Result<Vec<Past>> {
     let mut found = Vec::new();
     for some in ids.chunks(20) {
         let rows: Vec<PastRow> = statement(
-            "SELECT id, scope, uid, kind, before, photo, etag FROM change
+            "SELECT id, scope, uid, kind, before, photo, etag,
+               EXISTS (SELECT 1 FROM change n WHERE n.scope IN (h.scope, -h.scope)
+                 AND n.uid = h.uid AND n.id > h.id AND n.kind = 'removed' AND n.step <> h.step)
+             FROM change h
              WHERE id = ANY(cast(cast($1 AS text) AS bigint[])) ORDER BY id",
         )
         .bind(id_list(some))
         .rows()?;
-        found.extend(
-            rows.into_iter()
-                .map(|(id, scope, uid, kind, before, photo, etag)| Past {
-                    id,
-                    scope,
-                    uid,
-                    kind,
-                    before,
-                    photo,
-                    etag,
-                }),
-        );
+        found.extend(rows.into_iter().map(
+            |(id, scope, uid, kind, before, photo, etag, is_deleted_since)| Past {
+                id,
+                scope,
+                uid,
+                kind,
+                before,
+                photo,
+                etag,
+                is_deleted_since,
+            },
+        ));
     }
     Ok(found)
 }
@@ -140,6 +153,9 @@ fn back(
         .transpose()?;
     match (now, data) {
         (Some(held), _) if only_unchanged && held.etag != past.etag => return Ok(false),
+        (None, _) if only_unchanged && (past.kind != "removed" || past.is_deleted_since) => {
+            return Ok(false);
+        }
         (Some(held), Some(data)) => plan.replace(book, held, data)?,
         (Some(held), None) if past.kind == "created" => {
             plan.remove(book, held)?;
@@ -247,10 +263,14 @@ pub fn undo(books: &Books, by: &Step, step: &str, place: &Place) -> Result<Outco
 }
 
 pub fn restore(books: &Books, step: &Step, ids: &[Id]) -> Result<Outcome> {
+    let mut known = Vec::new();
     for one in past(ids)? {
-        books.by_scope(one.scope)?.require_write()?;
+        if let Ok(book) = books.by_scope(one.scope) {
+            book.require_write()?;
+            known.push(one.id);
+        }
     }
-    go_back(books, step, ids, false)
+    go_back(books, step, &known, false)
 }
 
 pub fn restore_to(books: &Books, step: &Step, at: Timestamp, place: &Place) -> Result<Outcome> {

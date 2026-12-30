@@ -1,31 +1,114 @@
 use std::collections::BTreeSet;
 
 use acloud::db::statement;
-use acloud::directory;
 use acloud::live;
 use acloud::prelude::*;
 
-use super::subject;
-use crate::tables::AddressBook;
+use super::{rows, subject};
+use crate::text::id_list;
 
-const MEMBERS_AT_ONCE: u32 = 200;
-
-pub fn orphan(person: &str) -> Result<()> {
-    for text in [
-        "DELETE FROM private_side WHERE book IN (SELECT id FROM address_book WHERE owner = $1)",
-        "UPDATE address_book SET owner = '', usual = false, uri = gen_random_uuid()::text
-         WHERE owner = $1",
-    ] {
-        statement(text).bind(person.to_owned()).execute()?;
-    }
-    Ok(())
+pub fn left_by(person: &str, books: &[Id], sides: &[Id]) -> Result<Vec<(Id, Option<Id>)>> {
+    statement(
+        "SELECT b.id, p.id FROM address_book b LEFT JOIN private_side p ON p.book = b.id
+         WHERE b.owner = $1 OR b.id = ANY(cast(cast($2 AS text) AS bigint[]))
+           OR p.id = ANY(cast(cast($3 AS text) AS bigint[])) ORDER BY b.id",
+    )
+    .bind(person.to_owned())
+    .bind(id_list(books))
+    .bind(id_list(sides))
+    .rows()
 }
 
-pub fn owned_by(person: &str) -> Result<Vec<Id>> {
-    let rows: Vec<(Id,)> = statement("SELECT id FROM address_book WHERE owner = $1 ORDER BY id")
-        .bind(person.to_owned())
-        .rows()?;
-    Ok(rows.into_iter().map(|(id,)| id).collect())
+pub fn said_of(book: Id) -> Result<(String, u64)> {
+    let row: Option<(String, i64)> = statement(
+        "SELECT name, (SELECT coalesce(sum(size), 0)::bigint FROM card WHERE book = $1)
+         FROM address_book WHERE id = $1",
+    )
+    .bind(book)
+    .one()?;
+    let (name, size) = row.ok_or_else(Error::not_found)?;
+    Ok((name, u64::try_from(size)?))
+}
+
+pub fn free(book: Id) -> Result<()> {
+    statement(
+        "UPDATE address_book SET
+           address = CASE WHEN address = '' THEN uri || '_shared_by_' || owner ELSE address END,
+           owner = '', usual = false, uri = gen_random_uuid()::text
+         WHERE id = $1 AND owner <> ''",
+    )
+    .bind(book)
+    .execute()?;
+    live::changed(subject(book))
+}
+
+pub fn discard(book: Id) -> Result<()> {
+    statement("DELETE FROM address_book WHERE id = $1")
+        .bind(book)
+        .execute()?;
+    live::changed(subject(book))
+}
+
+pub fn without_side(book: Id) -> Result<()> {
+    statement("DELETE FROM private_side WHERE book = $1")
+        .bind(book)
+        .execute()
+        .map(drop)
+}
+
+fn count(book: Id) -> Result<()> {
+    statement(
+        "UPDATE address_book SET sheets = (SELECT count(*) FROM card WHERE book = $1)
+         WHERE id = $1",
+    )
+    .bind(book)
+    .execute()
+    .map(drop)
+}
+
+pub fn part_off(book: Id) -> Result<Option<Id>> {
+    rows::lock(vec![book])?;
+    let made: Option<(Id,)> = statement(
+        "INSERT INTO address_book
+           (owner, uri, name, description, colour, usual, turn, floor, sheets, noted, made_at)
+         SELECT owner, gen_random_uuid()::text, name, '', colour, false, turn, turn, 0, noted, now()
+         FROM address_book WHERE id = $1
+           AND (EXISTS (SELECT 1 FROM card WHERE book = $1 AND private)
+             OR EXISTS (SELECT 1 FROM change WHERE scope = -cast($1 AS bigint)))
+         RETURNING id",
+    )
+    .bind(book)
+    .one()?;
+    let Some((apart,)) = made else {
+        return Ok(None);
+    };
+    for text in [
+        "UPDATE private_side SET book = $2 WHERE book = $1",
+        "UPDATE card_key SET scope = -cast($2 AS bigint) WHERE scope = -cast($1 AS bigint)",
+        "UPDATE tally SET book = $2, scope = -cast($2 AS bigint)
+         WHERE scope = -cast($1 AS bigint)",
+        "UPDATE change SET book = $2, scope = -cast($2 AS bigint)
+         WHERE scope = -cast($1 AS bigint)",
+        "UPDATE card SET book = $2, scope = sign(scope)::bigint * cast($2 AS bigint)
+         WHERE book = $1 AND private",
+    ] {
+        statement(text).bind(book).bind(apart).execute()?;
+    }
+    count(book)?;
+    count(apart)?;
+    Ok(Some(apart))
+}
+
+pub fn forget_private(book: Id) -> Result<()> {
+    for text in [
+        "DELETE FROM card WHERE book = $1 AND private",
+        "DELETE FROM change WHERE scope = -cast($1 AS bigint)",
+        "DELETE FROM tally WHERE scope = -cast($1 AS bigint)",
+    ] {
+        statement(text).bind(book).execute()?;
+    }
+    without_side(book)?;
+    count(book)
 }
 
 fn free_name(name: &str, taken: &BTreeSet<String>) -> String {
@@ -37,57 +120,40 @@ fn free_name(name: &str, taken: &BTreeSet<String>) -> String {
     .unwrap_or_else(|| name.to_owned())
 }
 
+fn show_private_as_new(book: Id) -> Result<()> {
+    rows::lock(vec![book])?;
+    for text in [
+        "UPDATE card SET turn = b.turn + n.place
+         FROM address_book b, (SELECT id, row_number() OVER (ORDER BY id) AS place
+           FROM card WHERE book = $1 AND private) n
+         WHERE b.id = $1 AND card.id = n.id",
+        "UPDATE address_book SET turn = turn
+           + (SELECT count(*) FROM card WHERE book = $1 AND private)
+         WHERE id = $1",
+    ] {
+        statement(text).bind(book).execute()?;
+    }
+    Ok(())
+}
+
 pub fn give(book: Id, person: &str) -> Result<()> {
-    let rows: Vec<(String, bool)> =
-        statement("SELECT name, id = $2 FROM address_book WHERE owner = $1 OR id = $2")
+    let rows: Vec<(String, String, bool)> =
+        statement("SELECT name, owner, id = $2 FROM address_book WHERE owner = $1 OR id = $2")
             .bind(person.to_owned())
             .bind(book)
             .rows()?;
-    let (given, own): (Vec<_>, Vec<_>) = rows.into_iter().partition(|(_, is_given)| *is_given);
-    let Some((name, _)) = given.first() else {
+    let (given, own): (Vec<_>, Vec<_>) = rows.into_iter().partition(|row| row.2);
+    let Some((name, ..)) = given.first().filter(|row| row.1 != person) else {
         return Ok(());
     };
-    let own = own.into_iter().map(|(name, _)| name);
+    let own = own.into_iter().map(|(name, ..)| name);
     let taken = own.chain([super::USUAL_NAME.to_owned()]).collect();
-    statement(
-        "UPDATE address_book
-         SET owner = $2, name = $3, usual = false, uri = gen_random_uuid()::text
-         WHERE id = $1 AND owner <> $2",
-    )
-    .bind(book)
-    .bind(person.to_owned())
-    .bind(free_name(name, &taken))
-    .execute()?;
+    show_private_as_new(book)?;
+    free(book)?;
+    statement("UPDATE address_book SET owner = $2, name = $3 WHERE id = $1")
+        .bind(book)
+        .bind(person.to_owned())
+        .bind(free_name(name, &taken))
+        .execute()?;
     live::changed(subject(book))
-}
-
-fn is_member(group: &str, person: &str) -> Result<bool> {
-    let mut after: Option<String> = None;
-    loop {
-        let page = directory::members(group, after.as_deref(), MEMBERS_AT_ONCE)?;
-        if page.iter().any(|one| one.id == person) {
-            return Ok(true);
-        }
-        match page.last() {
-            Some(last) if page.len() == MEMBERS_AT_ONCE as usize => after = Some(last.id.clone()),
-            _ => return Ok(false),
-        }
-    }
-}
-
-pub(super) fn is_assigned(book: Id, person: &str) -> Result<bool> {
-    for share in AddressBook::item(book).shares()? {
-        if !share.actions.iter().any(|action| action == "share") {
-            continue;
-        }
-        let is_shared_with_them = match &share.grantee {
-            Grantee::User(id) => id == person,
-            Grantee::Group(id) => is_member(id, person)?,
-            _ => true,
-        };
-        if is_shared_with_them {
-            return Ok(false);
-        }
-    }
-    Ok(true)
 }

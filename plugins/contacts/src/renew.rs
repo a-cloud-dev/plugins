@@ -12,6 +12,9 @@ use crate::shelf;
 use crate::vcard;
 
 pub const RENEWED: i64 = i64::MAX;
+const TAKE_NEXT: &str = "UPDATE address_book SET stalled = stalled + 1
+    WHERE id = (SELECT id FROM address_book WHERE noted < $1 ORDER BY stalled, id LIMIT 1)
+    RETURNING id, noted";
 const AT_ONCE: i64 = 100;
 const WORK_FOR: Duration = Duration::from_secs(2);
 const CARDS_A_STEP: usize = 500;
@@ -47,16 +50,14 @@ fn reword(ids: &[Id]) -> Result<usize> {
 pub fn proceed() -> Result<()> {
     let mut budget = Budget::new(WORK_FOR, CARDS_A_STEP);
     while !budget.is_spent() {
-        let book: Option<(Id, i64)> =
-            statement("SELECT id, noted FROM address_book WHERE noted < $1 ORDER BY id LIMIT 1")
-                .bind(RENEWED)
-                .one()?;
+        let book: Option<(Id, i64)> = statement(TAKE_NEXT).bind(RENEWED).one()?;
         let Some((book, after)) = book else {
             return Ok(());
         };
+        save()?;
         let ids = next_ids(book, after)?;
         let bytes = if ids.is_empty() { 0 } else { reword(&ids)? };
-        statement("UPDATE address_book SET noted = $2 WHERE id = $1")
+        statement("UPDATE address_book SET noted = $2, stalled = 0 WHERE id = $1")
             .bind(book)
             .bind(ids.last().map_or(RENEWED, |last| last.get()))
             .execute()?;
