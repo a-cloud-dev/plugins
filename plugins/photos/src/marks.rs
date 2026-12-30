@@ -28,6 +28,7 @@ pub struct Picture {
     pub favourite: bool,
     pub archived: bool,
     pub readable: bool,
+    pub mapped: bool,
 }
 
 pub fn own(id: i64) -> Result<Photo> {
@@ -56,7 +57,9 @@ pub fn seen(id: i64) -> Result<Photo> {
 
 pub fn details(id: i64) -> Result<Picture> {
     let photo = seen(id)?;
+    let is_own = photo.person == me()?.id && !photo.archived;
     Ok(Picture {
+        mapped: is_own && photo.latitude.is_some() && photo.longitude.is_some(),
         id: photo.id.get(),
         file: photo.file.clone(),
         name: photo.name,

@@ -51,6 +51,7 @@ pub struct Asked {
     pub favourites: bool,
     pub terms: Vec<Term>,
     pub patterns: Vec<String>,
+    pub area: Vec<f64>,
 }
 
 impl Default for Asked {
@@ -64,6 +65,7 @@ impl Default for Asked {
             favourites: false,
             terms: Vec::new(),
             patterns: Vec::new(),
+            area: Vec::new(),
         }
     }
 }

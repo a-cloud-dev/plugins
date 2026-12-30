@@ -34,7 +34,7 @@ export default function draw(surface: Area): void {
     if (index === undefined) return []
     return [index, index + 1, index - 1].map((at) => held.at(at)).filter((cell) => cell !== undefined).map(({ id }) => id)
   }
-  const ask = calmly(PAUSE_MS, ({ start, most }) => surface.send('sight', { start, most, lens: surface.data.lens, whole: [...new Set([...near(), ...saving.wanted(), ...making.wanted()])].slice(0, 100) }))
+  const ask = calmly(PAUSE_MS, ({ start, most }: Asked) => surface.send('sight', { start, most, lens: surface.data.lens, whole: [...new Set([...near(), ...saving.wanted(), ...making.wanted()])].slice(0, 100) }))
 
   const pictures: Pictures = picturing(surface, () => {
     grid.draw()
@@ -136,4 +136,5 @@ export default function draw(surface: Area): void {
   })
   surface.onFocus(() => (viewing.hidden ? grid.focus() : viewing.focus()))
   take(surface.data)
+  if (surface.data.lens === 'area' && surface.data.total === 1) viewer.open(0)
 }

@@ -118,6 +118,7 @@ CREATE TABLE "sight" (
     "most" bigint NOT NULL,
     "whole" jsonb NOT NULL,
     "album" bigint,
+    "frame" jsonb,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "sight_person_view_key" UNIQUE ("tenant", "person", "view")
 );

@@ -3,10 +3,18 @@ use acloud::prelude::*;
 
 use crate::asking::Asked;
 use crate::days::DAY;
+use crate::roaming::{Frame, Spot};
 use crate::timeline::{Cell, Lens};
 
 const MOST_DAYS: i64 = 5_000;
 const MOST_CHOSEN: i64 = 5_000;
+const MOST_SPOTS: i64 = 2_000;
+
+#[data]
+pub struct Around {
+    pub english: String,
+    pub german: String,
+}
 
 #[derive(Clone)]
 pub struct View {
@@ -49,6 +57,11 @@ macro_rules! narrowed {
                 AND ($7 = 0 OR CASE WHEN $8
                      THEN "id" IN (SELECT "photo" FROM "within" WHERE "source" = $7)
                      ELSE "id" IN (SELECT "photo" FROM "face" WHERE "someone" = $7) END)
+                AND (jsonb_array_length($10 -> 'area') = 0 OR (
+                    "latitude" >= cast($10 -> 'area' ->> 0 AS double precision)
+                    AND "longitude" >= cast($10 -> 'area' ->> 1 AS double precision)
+                    AND "latitude" <= cast($10 -> 'area' ->> 2 AS double precision)
+                    AND "longitude" <= cast($10 -> 'area' ->> 3 AS double precision)))
                 AND (NOT $9 OR (
                     "taken" >= cast($10 ->> 'from' AS bigint)
                     AND "taken" < cast($10 ->> 'to' AS bigint)
@@ -144,4 +157,90 @@ pub fn range(view: &View, lost: &[i64], from: i64, to: i64) -> Result<Vec<i64>> 
         .bind((to - from).clamp(0, MOST_CHOSEN))
         .rows()?;
     Ok(rows.into_iter().map(|(id,)| id.get()).collect())
+}
+
+pub struct Extent {
+    pub frame: Option<Frame>,
+    pub placed: i64,
+    pub unplaced: i64,
+}
+
+type Sides = (Option<f64>, Option<f64>, Option<f64>, Option<f64>);
+type Ends = (i64, i64, Option<f64>, Option<f64>, Option<f64>, Option<f64>);
+
+pub fn extent(view: &View, lost: &[i64]) -> Result<Extent> {
+    let sql = narrowed!(
+        r#"SELECT count("latitude"), count(*), min("latitude"), min("longitude"), max("latitude"), max("longitude")"#,
+        ""
+    );
+    let found: Option<Ends> = bound(sql, view, lost)?.one()?;
+    let (placed, all, south, west, north, east) = found.unwrap_or_default();
+    let sides: Sides = (south, west, north, east);
+    let frame = match sides {
+        (Some(south), Some(west), Some(north), Some(east)) => Some(Frame {
+            south,
+            west,
+            north,
+            east,
+            zoom: 0.0,
+        }),
+        _ => None,
+    };
+    Ok(Extent {
+        frame,
+        placed,
+        unplaced: all - placed,
+    })
+}
+
+type Group = (Id, String, String, i64, f64, f64, f64, f64, f64, f64);
+
+pub fn spots(view: &View, lost: &[i64], frame: Frame, side: f64) -> Result<Vec<Spot>> {
+    let sql = narrowed!(
+        r#"SELECT "id", "file", "version", "many", "middle", "across", "south", "west", "north", "east" FROM (
+             SELECT "id", "file", "version", count(*) OVER "all" AS "many",
+               avg("latitude") OVER "all" AS "middle", avg("longitude") OVER "all" AS "across",
+               min("latitude") OVER "all" AS "south", min("longitude") OVER "all" AS "west",
+               max("latitude") OVER "all" AS "north", max("longitude") OVER "all" AS "east",
+               row_number() OVER (PARTITION BY "column", "row" ORDER BY "taken" DESC, "id" DESC) AS "at"
+             FROM (SELECT "id", "file", "version", "taken", "latitude", "longitude",
+               floor(("longitude" / 360 + 0.5) * $11) AS "column",
+               floor("latitude" / 360 * $11 * $13) AS "row""#,
+        r#"AND "latitude" IS NOT NULL AND "longitude" IS NOT NULL) AS "placed"
+             WINDOW "all" AS (PARTITION BY "column", "row")) AS "grouped"
+           WHERE "at" = 1 ORDER BY "many" DESC, "id" LIMIT $12"#
+    );
+    let mut narrowed = view.clone();
+    narrowed.asked.area = frame.sides().to_vec();
+    let rows: Vec<Group> = bound(sql, &narrowed, lost)?
+        .bind(frame.world() / side)
+        .bind(MOST_SPOTS)
+        .bind(frame.steepness())
+        .rows()?;
+    Ok(rows
+        .into_iter()
+        .map(
+            |(photo, file, version, count, latitude, longitude, south, west, north, east)| Spot {
+                photo: photo.get(),
+                file,
+                version,
+                count,
+                latitude,
+                longitude,
+                south,
+                west,
+                north,
+                east,
+            },
+        )
+        .collect())
+}
+
+pub fn commonest(view: &View, lost: &[i64]) -> Result<Option<Around>> {
+    let sql = narrowed!(
+        r#"SELECT "place", "place_de""#,
+        r#"AND "place" <> '' GROUP BY "place", "place_de" ORDER BY count(*) DESC, "place" LIMIT 1"#
+    );
+    let found: Option<(String, String)> = bound(sql, view, lost)?.one()?;
+    Ok(found.map(|(english, german)| Around { english, german }))
 }

@@ -2,6 +2,7 @@ use acloud::db::statement;
 use acloud::pages::{Answer, Presentation, redirect};
 use acloud::prelude::*;
 
+use crate::roaming::Frame;
 use crate::{albums, marks};
 
 const FIRST: i64 = 60;
@@ -104,6 +105,35 @@ pub fn look(view: &str, sight: &InSight) -> Result<()> {
     .bind(view.to_owned())
     .bind(Timestamp::now())
     .execute()?;
+    forget_old()
+}
+
+pub fn frame(view: &str) -> Result<Option<Frame>> {
+    let kept: Option<(Option<Json<Frame>>,)> =
+        statement(r#"SELECT "frame" FROM "sight" WHERE "person" = $1 AND "view" = $2"#)
+            .bind(me()?.id)
+            .bind(view.to_owned())
+            .one()?;
+    Ok(kept.and_then(|(frame,)| frame).map(|frame| frame.0))
+}
+
+pub fn roam(view: &str, frame: Frame) -> Result<()> {
+    statement(
+        r#"INSERT INTO "sight" ("person", "start", "most", "whole", "view", "touched", "frame")
+           VALUES ($1, 0, $2, $3, $4, $5, $6)
+           ON CONFLICT ("person", "view") DO UPDATE SET "frame" = excluded."frame", "touched" = excluded."touched""#,
+    )
+    .bind(me()?.id)
+    .bind(FIRST)
+    .bind(Json(Vec::<i64>::new()))
+    .bind(view.to_owned())
+    .bind(Timestamp::now())
+    .bind(Json(frame))
+    .execute()?;
+    forget_old()
+}
+
+fn forget_old() -> Result<()> {
     statement(
         r#"DELETE FROM "sight" WHERE "person" = $1 AND "id" NOT IN (
                SELECT "id" FROM "sight" WHERE "person" = $1

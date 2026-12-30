@@ -14,6 +14,9 @@ mod following;
 #[path = "suite/kit.rs"]
 mod kit;
 #[cfg(test)]
+#[path = "suite/map.rs"]
+mod map;
+#[cfg(test)]
 #[path = "suite/people.rs"]
 mod people;
 #[cfg(test)]

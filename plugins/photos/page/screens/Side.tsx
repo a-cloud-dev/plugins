@@ -3,7 +3,7 @@ import type { Tell } from '../acting.ts'
 import { post, type AlbumRow, type Lens, type Place } from '../generated.ts'
 import { Bring } from './Bring.tsx'
 
-type Props = { lens: Lens | 'people' | 'duplicates'; faces: boolean; canAdd: boolean; sources: readonly Place[]; albums: readonly AlbumRow[]; album?: AlbumRow | null; folder?: Place | null; picking: boolean; onPick: (on: boolean) => void; tell: Tell }
+type Props = { lens: Lens | 'people' | 'duplicates' | 'map'; faces: boolean; canAdd: boolean; sources: readonly Place[]; albums: readonly AlbumRow[]; album?: AlbumRow | null; folder?: Place | null; picking: boolean; onPick: (on: boolean) => void; tell: Tell }
 
 const VIEWS = [
   { lens: 'all', to: '/', icon: 'picture' },
@@ -35,6 +35,7 @@ export function Side({ lens, faces, canAdd, sources, albums, album = null, folde
           <NavItem key={name} label={t(name)} icon={icon} to={to} active={lens === name} />
         ))}
         {faces ? <NavItem label={t('people')} icon="user" to="/people" active={lens === 'people' || lens === 'person'} /> : null}
+        {sources.length > 0 ? <NavItem label={t('map')} icon="navigation" to="/map" active={lens === 'map' || lens === 'area'} /> : null}
         {sources.length > 0 ? <NavItem label={t('duplicates')} icon="copy" to="/duplicates" active={lens === 'duplicates'} /> : null}
       </NavSection>
       {albums.length > 0 ? (

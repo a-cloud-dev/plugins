@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { lasting } from '../timeline/dates.ts'
-import { aheadOf, aroundSight, calmly, holding, isShort } from '../timeline/held.ts'
+import { aheadOf, aroundSight, calmly, holding, isShort, type Asked } from '../timeline/held.ts'
 import type { Cell, Shown, Words } from '../timeline/types.ts'
 
 const cell = (id: number): Cell => ({ id, file: `f${id}`, version: '1', name: `${id}.jpg`, media: 'image/jpeg', seconds: 0, taken: 0, favourite: false, glance: '' })
@@ -40,7 +40,7 @@ test('fast scrolling asks once for a pause, with the last place', () => {
   vi.useFakeTimers()
   const sent: number[] = []
   let time = 0
-  const ask = calmly(600, ({ start }) => sent.push(start), () => time)
+  const ask = calmly(600, ({ start }: Asked) => sent.push(start), () => time)
   for (let at = 0; at < 100; at += 1) {
     ask({ start: at, most: 1 })
     time += 10

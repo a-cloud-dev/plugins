@@ -19,6 +19,7 @@ All photos and videos of a person on one timeline. The files stay in Files; this
 | `src/seeking.rs` | the names of albums in the search of the whole cloud |
 | `src/comparing.rs`, `src/likeness.rs`, `src/twins.rs` | duplicates: what is noted of each file in the background, when two pictures look the same, and the groups on the page |
 | `src/correcting.rs`, `surface/correct/` | turn, crop, light and colour: the browser makes the new picture, the server checks it and saves it as a new version |
+| `src/roaming.rs`, `surface/map` | the map: the server puts pictures close to each other together for the part in sight, the browser draws the land |
 | `src/marks.rs` | favourites, archive and the details of one picture |
 | `src/albums.rs`, `src/rights.rs`, `src/shelf.rs` | albums, who they are shared with, and their addresses |
 | `src/open.rs` | which pictures of an album the reader may open: asked once per folder, because rights in Files only add up on the way down, then file by file for at most 60 |
@@ -55,6 +56,16 @@ From the NASA Image and Video Library, images.nasa.gov, not under copyright, wit
 ```bash
 python3 -I places/build.py FOLDER src/atlas/places.bin
 ```
+
+## The map
+
+The land and the borders come from Natural Earth, naturalearthdata.com, public domain, through the npm package `world-atlas`. The coarse map is part of the page. The fine one (3.7 MB) is loaded from this server when somebody comes closer; it does not lie in git. Before a package is built:
+
+```bash
+sh places/coast.sh
+```
+
+It copies the file out of `node_modules` and checks its sum. Without it the map works, only coarser. Nothing is asked from outside, neither by the server nor by the browser.
 
 ## Data behind the faces
 

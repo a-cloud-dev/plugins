@@ -1,5 +1,7 @@
 use acloud::prelude::*;
 
+use crate::roaming::Frame;
+
 #[derive(Table)]
 #[table(unique(person, folder))]
 pub struct Source {
@@ -125,6 +127,7 @@ pub struct Sight {
     pub most: i64,
     pub whole: Json<Vec<i64>>,
     pub album: Option<i64>,
+    pub frame: Option<Json<Frame>>,
 }
 
 #[derive(Table)]

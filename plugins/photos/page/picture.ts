@@ -18,6 +18,7 @@ export type Picture = {
   place: string
   place_de: string
   readable: boolean
+  mapped: boolean
 }
 
 type Fields = Readonly<Record<string, unknown>>

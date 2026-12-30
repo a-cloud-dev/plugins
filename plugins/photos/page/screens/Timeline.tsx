@@ -1,4 +1,4 @@
-import { AppHeader, Button, Empty, Page, Surface, Toast, useState, useSurface, useT } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, Page, Surface, Toast, useState, useSurface, useFormat, useLocale, useT } from '@a-cloud/ui'
 import { useActs, useTold } from '../acting.ts'
 import type { Timeline as Props } from '../generated.ts'
 import { en } from '../texts/en.ts'
@@ -19,17 +19,20 @@ type Sheet = Pick<Props, 'cells' | 'whole'>
 const filesOf = ({ cells, whole }: Sheet): Record<string, string> =>
   Object.fromEntries([...cells.map(({ id }) => String(id)), ...whole.map((id) => `whole.${id}`)].map((name) => [name, name]))
 
-export function Timeline({ lens = 'all', days = [], total = 0, more = false, start = 0, cells = [], whole = [], correctable = [], sources = [], work = NOTHING, albums = [], album = null, person = null, folder = null, query = '', others = [], faces = false, view = '' }: Partial<Props>) {
+export function Timeline({ lens = 'all', days = [], total = 0, more = false, start = 0, cells = [], whole = [], correctable = [], sources = [], work = NOTHING, albums = [], album = null, person = null, folder = null, query = '', around = null, others = [], faces = false, view = '' }: Partial<Props>) {
   const t = useT()
+  const { fill } = useFormat()
+  const isGerman = useLocale().startsWith('de')
   const canvas = useSurface()
-  const searching = useSearching(query)
+  const searching = useSearching(lens === 'search' ? query : '')
   const [picking, setPicking] = useState(false)
   const { told, tell } = useTold()
   const { acts, picture, close, isOpened, gathered, gather } = useActs({ canvas, lens, album: album ? Number(album.id) : null, someone: person ? Number(person.id) : null, folder: folder ? Number(folder.id) : null, query, view, tell })
 
   const isEmpty = Number(total) === 0
   const isNew = sources.length === 0 && lens === 'all'
-  const title = album?.name ?? (person ? person.name || t('person.unnamed') : folder?.name ?? (query === '' ? t(lens) : query))
+  const spot = (isGerman ? around?.german : around?.english)?.split(',')[0]
+  const title = album?.name ?? (person ? person.name || t('person.unnamed') : folder?.name ?? (lens === 'search' ? query : lens === 'area' && spot ? fill('area.around', { place: spot }) : t(lens)))
   const words = Object.fromEntries(WORDS.map((key) => [key.slice('words.'.length), t(key)]))
   const data = { lens, editable: album?.editable ?? false, days: [...days], total, more, start, cells: cells.map((cell) => ({ ...cell })), whole: [...whole], correctable: [...correctable], words }
   return (

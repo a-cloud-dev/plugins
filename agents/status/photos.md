@@ -9,7 +9,7 @@ Branch `app/photos`. Written 30 December 2026. SDK of a.cloud 0.8.3 (62e178d3) i
 | 2 Albums and sharing | usable; a shared picture needs its file shared in Files too (see Needs) |
 | 3 People | usable on the test server behind the switch, with tests for its privacy rules; the open points are listed below |
 | 4 Search | by person, day, camera, place, folder and file name: usable. Duplicates and almost the same pictures: usable |
-| 5 Map, small corrections | turn, crop, light and colour: usable. The map: not started |
+| 5 Map, small corrections | turn, crop, light and colour, the map: usable |
 
 ![Timeline at 1440 px](../../plugins/photos/assets/timeline.webp)
 ![Large view](../../plugins/photos/assets/large.webp)
@@ -42,7 +42,7 @@ From their public documentation as I know it; Immich's list of functions looked 
 | Change date, place or description | no | later; would have to be written into the file |
 | Turn, crop | yes, for JPEG, PNG and WebP, as a new version of the file | HEIC |
 | Light and colour | yes: brightness, contrast, colour, warmth, for the same files | an automatic one, filters |
-| Map | no | next, as far as it needs nothing from outside |
+| Map | yes: land, borders, countries, towns; no streets | streets need map data from outside or a choice of the administrator |
 | The same picture twice, almost the same | yes; almost the same only for JPEG | |
 | Pictures with similar content ("more like this") | no | later, needs the picture model |
 | Link for people without an account | partly: "Share" of the file | an album as a link: later |
@@ -216,6 +216,22 @@ a.cloud 0.8.3 on 4 cores, the 384 NASA pictures (about 1280 px), 75 s in the mid
 - Any change of light writes the picture anew, also a JPEG that is only turned besides.
 - Not there: an automatic setting, filters, only a part of the picture. Not checked: other browsers, real phones, wide colours, how the ends of the controls please other eyes.
 
+## The map
+![The map](../../plugins/photos/assets/map.webp)
+
+The positions in this picture are made up.
+
+- **Pictures close to each other stand together** with their number. A click comes closer until they part; pictures at one place, or a single one, open. The button at the top shows everything in sight as a timeline of its own, with all its functions. "Back" leads to the same part of the map. The details of a picture have "Show on the map".
+- **Nothing is asked from outside**, neither by the server nor by the browser. Land and borders are Natural Earth (public domain), drawn in the browser; towns are the GeoNames the search already carries; names in English and German.
+- **What that means when one comes very close:** below a town there is only its name, the coast and a scale. No streets, rivers or lakes. Streets would need several GB of map data or a service from outside; that would be a choice of the administrator, off at first.
+- **Privacy, tested on a real PostgreSQL:** another person sees no picture, number, extent or name of a place, also not with the address of my map or the number of my picture; after a folder is taken back its places are gone; archived pictures leave the map. In the address of the shown pictures the four edges of the part stand, only on the own server.
+- **With 50,022 pictures** all over the world: 0.06 to 0.3 s for each answer of the server, up to 258 groups at once. The first pictures stand after about 1 to 1.4 s with 33 pictures. Loading the fine coast blocks the page once for up to 0.4 s. One run each, server and browser on the same computer.
+- **Found while measuring:** a.cloud ends a surface that sends too many messages at once; about 100 small pictures did it. They are asked for one after the other now, with a test. Lines across the whole map where Russia and Fiji cross the 180th degree: repaired, with a test.
+- **For you:** Natural Earth draws borders as they are controlled, not as every state sees them (Crimea, Western Sahara, Kashmir). Countries are named by the browser. If the owner wants no borders, it is one line.
+- **Size:** the part of the map in the page 0.95 MB, the fine coast 3.7 MB (1 MB compressed). It does not lie in git, `places/coast.sh` takes it from the pinned npm package and checks it; without it the map is only coarser. The component is now 8.11 of 8.39 MB: **the next larger function on the server needs room first**.
+- New packages: `leaflet` (BSD-2), `geojson-vt`, `topojson-client`, `world-atlas` (ISC).
+- Not checked: Safari, Firefox, real phones, pulling with two fingers, a screen reader. The names of towns can lie behind a picture.
+
 ## Duplicates
 ![Duplicates](../../plugins/photos/assets/duplicates.webp)
 
@@ -302,7 +318,7 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 14. **PostgreSQL without JIT for apps** (`jit = off` for their role). A query that is guessed to be expensive is translated first: 0.03 s became 0.5 to 0.9 s here. I wrote mine so that it stays below the limit, but every app with a larger list can run into it.
 
 ## Needs from the kit
-- An icon for a place and one for a camera; the search uses a flag and an eye.
+- An icon for a place, one for a map and one for a camera; the app uses a flag, an arrow and an eye.
 - `surface.preview(file, { size })`: the large view loads the whole file today.
 - `build.sh` lists the apps by name (`apps=…`); `photos` has to be added by the lead.
 
@@ -310,4 +326,4 @@ On a real server 0.8.2 in Chromium, 10,000 generated JPEG of 1200 x 900.
 Taken unchanged from `agents/icons/photos.svg`. The four pictures of the catalog are made anew with it and show the app as it is delivered, without people. The other pictures in this file are older and still show the sign before.
 
 ## Next
-The map without anything from outside. `files::still` as soon as it is there.
+`files::still` as soon as it is there, then the first version. Until then: room in the component, the licence list, and what is open under "If not" above.

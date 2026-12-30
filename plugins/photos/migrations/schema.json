@@ -572,6 +572,14 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "frame",
+          "type": "json",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ],
       "unique": [

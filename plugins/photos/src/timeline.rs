@@ -8,8 +8,9 @@ use crate::consent;
 use crate::correcting;
 use crate::days::{self, DAY};
 use crate::finding;
-use crate::narrowing::{self, View};
+use crate::narrowing::{self, Around, View};
 use crate::people::{self, Known, PersonRow};
+use crate::roaming;
 use crate::sight::{self, InSight};
 use crate::sources::{self, Place, Reach};
 
@@ -39,6 +40,7 @@ pub enum Lens {
     Person,
     Folder,
     Search,
+    Area,
 }
 
 #[data]
@@ -81,6 +83,7 @@ pub struct Timeline {
     pub folder: Option<Place>,
     pub faces: bool,
     pub query: String,
+    pub around: Option<Around>,
     pub view: String,
 }
 
@@ -181,10 +184,15 @@ fn album_part(album: i64, wanted: &InSight) -> Result<Part> {
 }
 
 pub fn view(lens: Lens, one: Option<i64>, words: &str, reach: &Reach) -> Result<View> {
-    let asked = if lens == Lens::Search {
-        finding::asked(words, reach)?
-    } else {
-        Asked::default()
+    let asked = match lens {
+        Lens::Search => finding::asked(words, reach)?,
+        Lens::Area => Asked {
+            area: roaming::area_of(words)
+                .ok_or_else(Error::not_found)?
+                .to_vec(),
+            ..Asked::default()
+        },
+        _ => Asked::default(),
     };
     Ok(View { lens, one, asked })
 }
@@ -207,6 +215,10 @@ pub fn folder(id: i64, seen: &str) -> Result<Answer> {
 
 pub fn found(words: &str, seen: &str) -> Result<Answer> {
     shown(Lens::Search, Only::Words(words.to_owned()), seen)
+}
+
+pub fn area(sides: &str, seen: &str) -> Result<Answer> {
+    shown(Lens::Area, Only::Words(sides.to_owned()), seen)
 }
 
 enum Only {
@@ -233,6 +245,15 @@ impl Only {
     }
 }
 
+fn around(lens: Lens, sides: &str, reach: &Reach) -> Result<Option<Around>> {
+    let area = roaming::area_of(sides).filter(|_| lens == Lens::Area);
+    if area.is_some_and(roaming::is_one_region) {
+        narrowing::commonest(&view(lens, None, sides, reach)?, &reach.lost)
+    } else {
+        Ok(None)
+    }
+}
+
 fn shown(lens: Lens, only: Only, seen: &str) -> Result<Answer> {
     let reach = sources::reach()?;
     let query = match &only {
@@ -250,6 +271,7 @@ fn shown(lens: Lens, only: Only, seen: &str) -> Result<Answer> {
         None => own_part(&view(lens, one, &query, &reach)?, &reach, &wanted)?,
     };
     let whole = sight::files_of(&wanted.whole, &reach.lost)?;
+    let around = around(lens, &query, &reach)?;
     let work = work(&reach)?;
     let albums = albums::all()?;
     let answer = show(&Timeline {
@@ -277,6 +299,7 @@ fn shown(lens: Lens, only: Only, seen: &str) -> Result<Answer> {
         },
         person,
         folder,
+        around,
         query,
         view: seen.to_owned(),
     })?;

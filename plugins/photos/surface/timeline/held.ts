@@ -56,10 +56,10 @@ export function aheadOf(to: number): Asked {
   return { start, most: to + AHEAD - start }
 }
 
-export function calmly(pause: number, send: (asked: Asked) => void, now: () => number = () => performance.now()) {
+export function calmly<Wish>(pause: number, send: (asked: Wish) => void, now: () => number = () => performance.now()) {
   let last = Number.NEGATIVE_INFINITY
   let waiting: ReturnType<typeof setTimeout> | undefined
-  let next: Asked | undefined
+  let next: Wish | undefined
   const go = () => {
     waiting = undefined
     if (!next) return
@@ -67,7 +67,7 @@ export function calmly(pause: number, send: (asked: Asked) => void, now: () => n
     send(next)
     next = undefined
   }
-  return (asked: Asked) => {
+  return (asked: Wish) => {
     next = asked
     if (waiting !== undefined) return
     const wait = last + pause - now()

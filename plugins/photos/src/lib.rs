@@ -31,6 +31,7 @@ mod people;
 mod previews;
 mod reading;
 mod rights;
+mod roaming;
 mod seeking;
 mod shelf;
 mod sight;
@@ -42,11 +43,14 @@ mod twins;
 mod walking;
 
 pub use albums::{AlbumRow, Folder};
+pub use atlas::Town;
 pub use correcting::Corrected;
 pub use finding::Hint;
 pub use marks::Picture;
+pub use narrowing::Around;
 pub use people::{Alike, Known, People, PersonRow};
 pub use rights::{Party, Role, Shared};
+pub use roaming::{Frame, Map, Spot};
 pub use sight::Named;
 pub use sources::Place;
 pub use storing::Stored;
@@ -60,14 +64,14 @@ pub use twins::{Duplicates, Tidied, Twin, Twins};
 const WORK: &str = "work";
 const FACES: &str = "faces";
 
-#[acloud::pages(with = [crate::shelf::handlers, crate::gallery::handlers, crate::storing::handlers, crate::finding::handlers, crate::twins::handlers, crate::correcting::handlers])]
+#[acloud::pages(with = [crate::shelf::handlers, crate::gallery::handlers, crate::storing::handlers, crate::finding::handlers, crate::twins::handlers, crate::correcting::handlers, crate::roaming::handlers])]
 mod screens {
     use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
 
     use crate::sight::{self, InSight, Seen};
     use crate::timeline::{self, Lens};
-    use crate::{WORK, finding, marks, narrowing, parts, previews, sources};
+    use crate::{WORK, finding, marks, narrowing, parts, previews, roaming, sources};
 
     #[data]
     struct Folder {
@@ -173,7 +177,9 @@ mod screens {
                 album,
             },
         )?;
+        let area = query.as_deref().and_then(roaming::area_of);
         let address = match (lens, album.or(someone).or(folder)) {
+            (Lens::Area, _) => area.map_or("/map".to_owned(), roaming::address),
             (Lens::Search, _) => finding::address(&query.unwrap_or_default()),
             (Lens::Folder, Some(id)) => format!("/folders/{id}"),
             (Lens::Person, Some(id)) => format!("/people/{id}"),
