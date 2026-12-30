@@ -22,3 +22,21 @@ Step 1 to 3 are done when a registration with 12 questions is made in a few minu
 - **Limits per choice and "closed after N":** counted in the same transaction as the answer; a test with two answers at the same moment.
 
 - **2026-12-30:** the sign of the app is drawn, `agents/icons/forms.svg`, rule in `agents/COMMON.md`.
+
+## Reading of 2509a3ab (30 December): not fit yet
+
+Good: formulas in exports, foreign text, places per choice with many at once, tools, licences. First come 1 to 7, each with a test that failed before (paths under `plugins/forms/`):
+1. **A file in an answer without names keeps its real name** (`src/sending.rs:219`, `src/results/mod.rs:201`, `src/replies.rs:140`): a.cloud serves a kept upload under the name of the upload. Copy the content into a new blob with the plain name, keep only that one. Look for a name inside the file too (properties of a document, a picture's camera data): say in the app that these stay.
+2. **A removed choice or grid row empties old answers** (`src/change.rs:75`, `src/answer/flow.rs:100`): read what was retired wherever answers are shown, counted and exported.
+3. **An approval counts for text nobody saw** (`src/sending.rs:314`, `src/approval.rs:207`, `page/screens/Reply.tsx:46`): the decision carries the state it was made on and is refused if that changed; `send` locks the row first.
+4. **Somebody taken off the approvers still reads and decides** (`src/approval.rs:57-88, 214`, `src/replies.rs:54`): take their open decisions away and look at those requests again.
+5. **About 50 files of the same name stop the table and the copies** (`src/results/keeping.rs:89-98, 207`): a unique name for each; one failed file never stops the table. Test: 60 answers.
+6. **"Send" does nothing and says nothing** when a choice filled up or a question was added meanwhile (`src/sending.rs:128-150`, `page/ask/Filling.tsx:71`, `page/screens/Fill.tsx:90`): a message always, jump to the page, load the questions again.
+7. **Who answered can still be worked out**: the key of a file counts upwards (`src/results/mod.rs:120, 200`), use a random one. And the live view: without names, show, count and export answers only from five on, and add new ones in groups of five; until then "N answers, shown from five on". What cannot be hidden is said to the person before answering.
+8. Changing one's own answer deletes what one said to questions removed since (`src/sending.rs:253-268, 299`).
+9. Reminders leave out groups the maker is not in, without a word (`src/reminding.rs:43`): say which, and no count that leaves them out. `Denied` is not "empty".
+10. Approval on, but nobody can decide (`src/approval.rs:116`, `src/leaving.rs:79-91`): accept no requests and say so to the maker; nobody ever decides their own.
+
+**Soon after:** `src/views.rs:225` tells people the exact places left, and team members without the right to see answers can read counts through places; `src/leaving.rs:25` must hear `thing.deleted` and `thing.handed-over` (a.cloud 0.8.4); title and introduction saved one by one; pictures no longer used are freed; requests turned down give their place back.
+
+Your decisions in the status are fine. `.github` lists are the lead's. Then name the new commit in "Ready for a first release".
