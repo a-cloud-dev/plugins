@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 
-const LISTS = { runfiles: 'files', docfiles: null, srcfiles: null, binfiles: null }
+const LISTS = { runfiles: 'files', docfiles: 'docs', srcfiles: 'sources', binfiles: null }
 
 function blank() {
-  return { depend: [], execute: [], files: [], licence: '', category: '', checksum: '', size: 0, revision: '' }
+  return { depend: [], execute: [], files: [], docs: [], sources: [], licence: '', category: '', checksum: '', size: 0, revision: '' }
 }
 
 function put(found, key, value) {

@@ -46,9 +46,11 @@ const lines = [...fonts.values(), ...near.found.filter(({ name }) => !fonts.has(
 const index = JSON.stringify(shelves.index)
 const load = (at) => zstdDecompressSync(readFileSync(`${into}/shelves/${at}.bin`))
 
+const own = new URL('./own/', import.meta.url)
 const base = new Map([
   ['tex/language.dat', text(languages(all, kept.names, has))],
   ['tex/language.def', text(definitions(all, kept.names, has))],
+  ...readdirSync(own).map((name) => [`tex/${name}`, readFileSync(new URL(name, own))]),
   ['cnf/cp227.tcx', readFileSync(`${tree}/web2c/cp227.tcx`)],
   ['map/pdftex.map', text(`${lines.join('\n')}\n`)],
   ['map/kanjix.map', text('')],

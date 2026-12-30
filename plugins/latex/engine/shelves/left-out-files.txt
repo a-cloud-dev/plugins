@@ -31,3 +31,7 @@ tex/latex/biblatex-chicago/.*1[56](-\w+)?\.(cbx|bbx)$
 (tfm|vf)/ascender/opensans/(?!OpenSans-(Regular|Bold|Italic|BoldItalic)-(T1|OT1|TS1)-(LF|TLF|OsF)(--base)?\.)
 tex/latex/custom-bib/merlin\.mbs
 type1/urw/(times|helvetic|courier|palatino)/u\w+8a(-105)?\.pfb$
+tex/latex/ltxmisc/(abstbook|concrete|flashcard|linsys|mitpress|vrbexin)\.(cls|sty)$
+tex/latex/fragments/removefr\.tex$
+tex/latex/pb-diagram/(lamsarrow|pb-lams)\.sty$
+/((load)?hyph-(ro|mn-cyrl-x-lmc)|hyph-quote-ro)(\.\w+)*\.(tex|txt)$

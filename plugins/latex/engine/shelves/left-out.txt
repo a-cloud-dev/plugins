@@ -266,3 +266,15 @@ xypic-extra
 yathesis
 yazd-thesis
 zx-calculus
+# no licence is stated, or the files say something else than the catalogue
+annotate
+begingreek
+cv4tw
+imac
+kixfont
+nonfloat
+permute
+psfrag
+psfragx
+struktex
+trfsigns
