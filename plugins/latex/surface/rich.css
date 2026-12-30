@@ -1,4 +1,4 @@
-.cm-editor.rich .cm-scroller { font-family: var(--font-sans); font-size: 16px; line-height: 1.7; }
+.cm-editor.rich .cm-scroller { font-family: var(--font-sans); font-size: calc(16px * var(--letters, 1)); line-height: 1.7; }
 .cm-editor.rich .cm-content { width: 100%; max-width: 760px; margin-inline: auto; padding: calc(var(--spacing) * 6) calc(var(--spacing) * 6) 30vh; }
 .cm-editor.rich .cm-line { padding-inline: 0; }
 .cm-editor.rich .cm-activeLine { background: transparent; }
@@ -13,6 +13,7 @@
 .rich-italic { font-style: italic; }
 .rich-under { text-decoration: underline; text-underline-offset: 3px; }
 .rich-caps { font-variant-caps: small-caps; }
+.rich-link { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
 .rich-code { padding: 1px var(--spacing); font-family: var(--font-mono); font-size: 0.9em; background: var(--muted); border-radius: var(--radius-sm); }
 .rich-comment { font-size: 0.85em; color: var(--muted-foreground); }
 .rich-comment span { color: inherit; }
@@ -67,3 +68,4 @@
   .rich-table-tools { opacity: 1; }
 }
 @media (hover: none) { .rich-table-tools { opacity: 1; } }
+@media (max-width: 760px) { .cm-editor.rich .cm-scroller { font-size: calc(16px * max(1, var(--letters, 1))); } }

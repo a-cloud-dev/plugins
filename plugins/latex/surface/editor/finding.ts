@@ -35,7 +35,7 @@ export function replaceAll(work: Workspace, wanted: Wanted, replace: string): nu
   if (!isUsable(wanted)) return 0
   let count = 0
   for (const { id, kind } of work.seen.get().entries) {
-    const doc = kind === 'text' ? work.text(id) : undefined
+    const doc = kind === 'text' ? work.written(id)?.doc : undefined
     if (!doc) continue
     const changes: { from: number; to: number; insert: string }[] = []
     const cursor = queryOf(wanted).getCursor(doc)
@@ -45,7 +45,7 @@ export function replaceAll(work: Workspace, wanted: Wanted, replace: string): nu
       if (to > from) changes.push({ from, to, insert })
     }
     count += changes.length
-    if (changes.length > 0) work.write(id, ChangeSet.of(changes, doc.length))
+    if (changes.length > 0) work.type(id, ChangeSet.of(changes, doc.length))
   }
   return count
 }

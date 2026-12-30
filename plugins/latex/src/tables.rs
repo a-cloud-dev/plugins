@@ -27,6 +27,7 @@ pub struct Project {
     pub saved: i64,
     #[person(stays)]
     pub writers: Json<Vec<String>>,
+    pub is_template: Option<bool>,
 }
 
 #[derive(Table)]
@@ -133,6 +134,8 @@ pub struct Shelf {
     #[references(Project, on_delete = cascade)]
     pub project: Id,
     pub starred: bool,
+    pub archived: Option<bool>,
+    pub tags: Option<Json<Vec<String>>>,
     pub opened_at: Option<Timestamp>,
 }
 
@@ -167,6 +170,53 @@ pub struct KeptPdf {
     pub person: String,
     pub file: String,
     pub name: String,
+}
+
+#[derive(Table)]
+#[table(unique(project, person))]
+pub struct Wish {
+    pub id: Id,
+    #[references(Project, on_delete = cascade)]
+    pub project: Id,
+    #[person(goes)]
+    pub person: String,
+    pub at: Timestamp,
+}
+
+#[derive(Table)]
+pub struct Library {
+    pub id: Id,
+    #[unique]
+    #[references(Project, on_delete = cascade)]
+    pub project: Id,
+    pub source: String,
+    pub name: String,
+    pub at: Timestamp,
+}
+
+#[derive(Table)]
+pub struct Mirror {
+    pub id: Id,
+    #[unique]
+    #[references(Project, on_delete = cascade)]
+    pub project: Id,
+    pub kind: String,
+    pub page: String,
+    pub branch: String,
+    pub head: String,
+    pub at: Option<Timestamp>,
+}
+
+#[derive(Table)]
+#[table(unique(project, path))]
+pub struct Mirrored {
+    pub id: Id,
+    #[references(Project, on_delete = cascade)]
+    pub project: Id,
+    pub path: String,
+    pub theirs: String,
+    pub ours: String,
+    pub content: Option<Id>,
 }
 
 #[derive(Table)]
