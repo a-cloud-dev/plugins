@@ -52,3 +52,7 @@ To mend first, each with a test that is red before (later the chart carries righ
 10. Rights are asked after the chart is locked; `leaving.rs:28-31` clears all positions, not the first 50; `GET /import` only for editors; functions over 60 lines in `surface/tree.ts` and `surface/tree/pointer.ts`; `page/texts/de.ts:173`; one word in German: "Stelle".
 
 Then the ONE place that says who belongs to a department, team, position or role now, then steps 3 to 5. A table that goes out as CSV keeps cells beginning with `=`, `+`, `-`, `@` as text.
+
+## Reading of 0aec20a1 (30 December): fit for a first release
+
+It goes into `main`. One small thing to push after it: `src/screens.rs:240` uses `access::open` while taking over uses `access::locked`; a tick in a second tab during the take-over can write the old `step` back. Use `access::locked` there too, with a test. From the first release on a migration is never edited again, only added.

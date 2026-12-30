@@ -87,3 +87,22 @@ Next: `agents/suite.md` table, HEIC, then the map only as far as it needs nothin
 - Children stay as they are: the app asks and never groups them by itself.
 
 - **How the work runs (the owner asked):** the list of work in the database with the permanent part stays: new pictures come at once, a restart loses nothing. Add a scheduled job every night, as other apps have them: it finds pictures that no event told of (missed changes, a restore), puts broken-off ones back into the list, and counts the groups again. It only fills the list, in portions; it does no reckoning itself. And a setting for administrators: the first big pass "at any time" or "only at night" with hours, for small servers; new single pictures are still looked at during the day.
+
+## Reading of ab0b6add (30 December): close, three points block
+
+Good: every picture on a page is checked for the person who asks, albums tell nothing of the owner's marks, faces are off by default, models with checksum and licence, originals are never overwritten, and your find about closed folders became a rule for all apps. Paths under `plugins/photos/`, each cure with a test that failed before.
+
+**First:**
+1. **One deleted subfolder stops the reading for everybody** (`src/walking.rs:54`, `src/parts.rs:110`): it waits in `walk`, is deleted, `NotFound` ends the step, the same row comes again for ever. Drop that row and go on; one failing walk never ends `work`.
+2. **Above 5,000 pictures one deleted file breaks the page** (`src/open.rs:10, 31`): a query answers at most 5,000 rows. Pages of 5,000.
+3. **Faces are looked for in pictures the person may no longer see** (`src/walking.rs:99-103, 161`, `src/following.rs:26-30`, `src/looking.rs:55, 125`): two people added the same shared folder, one loses it, the other's grant keeps the walk alive and each walk clears `gone`. Ask `files::still(Some(person), …)` for the folder and each page of files before `put`, again before looking for faces, and clear `gone` only then.
+
+**With it:**
+4. A short failure of the storage marks a picture "unreadable" for good (`src/indexing.rs:77-84, 43`): hand platform errors back so that the tries count. Name the 256 MiB for videos in `docs/limits.md`.
+5. Turning the only picture of a person loses the name, and "Not this person" is forgotten (`src/grouping.rs:178-186, 268`): match new faces to old ones by place and likeness and carry the group over.
+6. A disabled account loses its marks after 30 days (`src/shutting.rs:63`, `src/sources.rs:173`): do not count while `still` answers nothing at all for a person; delete only on `person.removed`.
+7. Renaming to another ending and back deletes marks for everybody (`src/following.rs:22`): hide instead. The question before taking a folder out names albums, faces and names too (`page/texts/en.ts:9`).
+8. Each new picture walks all folders of everybody (`src/sources.rs:184`, `src/walking.rs:160`): collect events for a minute, skip unchanged rows.
+9. `assets/people.webp` shows real, recognisable people grouped by face: replace it with a picture without real people, or leave it out.
+
+Then name the new commit in the status. `build.sh` and `sdk.commit` are done by the lead.

@@ -138,3 +138,7 @@ Well done: every row, passage and text is checked against the person's rights, n
 8. `src/source/heard.rs:42-47`: a file that comes back from the bin has lost its fields and tags. Hide words and preview at once, keep the person's fields at least as long as the bin keeps files.
 
 One test per point that failed before. Then name the new commit in "Ready for a first release". Later commits of `app/documents` were not read; keep them out of the first version or say what they are.
+
+## Reading of 06c3b167 (30 December): fit for a first release
+
+It goes into `main`. Afterwards, on `app/documents`: do not count the 365 days while a folder is closed for a person whose account is disabled or while `files::still` answers nothing at all for them; read folder ids in pages (`source/walk.rs:172`, `source/heard.rs:52-61`, more than 5,000 subfolders); after a rule is lifted look again within an hour, not a day. From the first release on a migration is never edited again, only added.
