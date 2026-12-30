@@ -1,0 +1,62 @@
+category = "office"
+icon = "assets/icon.svg"
+
+[names]
+en = "Whiteboard"
+de = "Whiteboard"
+
+[summaries]
+en = "Think together on one large board: notes, shapes, arrows and pictures."
+de = "Gemeinsam auf einem großen Board denken: Notizzettel, Formen, Pfeile und Bilder."
+
+[descriptions]
+en = """
+A board without edges for notes, text, shapes, arrows, drawings and pictures. Arrows stay attached when you move what they point to. Group, align and tidy up what you have chosen, and keep areas together in frames. Begin with an empty board or with a template: looking back, plan, tasks, week, mind map or flow.
+
+Several people work on a board at the same time and see each other's pointers. Write comments at the place they are about, let everybody vote without seeing the votes of the others until the end, set a timer, and present frame by frame. If the connection breaks, go on working: your changes follow as soon as it is back.
+
+A board is an ordinary file in Files. You share, copy, move and restore it there, and everybody has the rights they have on the file. The format is open, so Excalidraw can read it too. Save a board or a part of it as a picture, SVG or PDF, or print it.
+"""
+de = """
+Ein Board ohne Rand für Notizzettel, Text, Formen, Pfeile, Zeichnungen und Bilder. Pfeile bleiben verbunden, wenn du verschiebst, worauf sie zeigen. Gruppiere, richte aus und räume auf, was du ausgewählt hast, und halte Bereiche in Rahmen zusammen. Fang mit einem leeren Board an oder mit einer Vorlage: Rückblick, Plan, Aufgaben, Woche, Mindmap oder Ablauf.
+
+Mehrere Personen arbeiten gleichzeitig an einem Board und sehen gegenseitig ihre Zeiger. Schreibt Kommentare an die Stelle, um die es geht, stimmt ab, ohne die Stimmen der anderen vor dem Ende zu sehen, stellt eine Uhr und führt Rahmen für Rahmen vor. Reißt die Verbindung ab, arbeite einfach weiter: Deine Änderungen folgen, sobald sie wieder da ist.
+
+Ein Board ist eine gewöhnliche Datei in Dateien. Dort teilst, kopierst, verschiebst und stellst du es wieder her, und alle haben die Rechte, die sie an der Datei haben. Das Format ist offen, deshalb kann auch Excalidraw es lesen. Speichere ein Board oder einen Teil davon als Bild, SVG oder PDF, oder drucke es.
+"""
+
+[[screenshots]]
+file = "assets/board.webp"
+
+[screenshots.alt]
+en = "A board with coloured notes in three columns, a flow below and the pointers of two others"
+de = "Ein Board mit bunten Notizzetteln in drei Spalten, darunter ein Ablauf und die Zeiger von zwei anderen"
+
+[[screenshots]]
+file = "assets/voting.webp"
+
+[screenshots.alt]
+en = "A voting is running: votes on the notes, a timer above"
+de = "Eine Abstimmung läuft: Stimmen an den Notizzetteln, darüber eine Uhr"
+
+[[screenshots]]
+file = "assets/comments.webp"
+
+[screenshots.alt]
+en = "Two comments beside the board, with their places marked on it"
+de = "Zwei Kommentare neben dem Board, ihre Stellen sind darauf markiert"
+
+[[screenshots]]
+file = "assets/dark.webp"
+
+[screenshots.alt]
+en = "The same kind of board in dark colours"
+de = "Ein solches Board in dunklen Farben"
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-30"
+
+[changelog.entries]
+en = ["Draw and write together on one board, with templates, comments, voting, a timer and frames to present.", "Save as a picture, SVG or PDF, and print."]
+de = ["Gemeinsam auf einem Board zeichnen und schreiben, mit Vorlagen, Kommentaren, Abstimmung, Uhr und Rahmen zum Vorführen.", "Als Bild, SVG oder PDF speichern und drucken."]

@@ -3,7 +3,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")" && pwd)
 apps=(calendar chat contacts mail office pdf projects wiki)
-coming=(documents forms latex orgchart)
+coming=(documents forms latex orgchart whiteboard)
 sdk=$root/.sdk
 source_of_sdk=https://github.com/a-cloud-dev/sdk.git
 

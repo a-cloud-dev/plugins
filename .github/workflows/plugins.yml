@@ -8,7 +8,7 @@ on:
         description: The app to test
         type: choice
         default: all
-        options: [all, calendar, chat, contacts, documents, forms, latex, mail, office, orgchart, pdf, projects, wiki]
+        options: [all, calendar, chat, contacts, documents, forms, latex, mail, office, orgchart, pdf, projects, whiteboard, wiki]
 
 permissions:
   contents: read
