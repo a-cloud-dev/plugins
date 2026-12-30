@@ -4,7 +4,7 @@ use acloud::serde_json::{Value, json};
 use crate::kit::{Forms, finished, is_refused, said};
 use crate::results::exported;
 
-fn open(forms: &mut Forms, items: Value, rules: Value) -> i64 {
+pub fn open(forms: &mut Forms, items: Value, rules: Value) -> i64 {
     let form = forms.form_of(items);
     finished(&forms.put(&format!("/forms/{form}/rules"), rules));
     finished(&forms.put(&format!("/forms/{form}/state"), json!({"state": "open"})));
@@ -12,7 +12,7 @@ fn open(forms: &mut Forms, items: Value, rules: Value) -> i64 {
     form
 }
 
-fn days() -> Value {
+pub fn days() -> Value {
     json!([
         {"id": "d", "kind": "one", "title": "Day?", "points": 2, "right": ["x"], "praise": "Well done", "correction": "It was Friday",
          "options": [{"id": "x", "text": "Friday", "places": 1}, {"id": "y", "text": "Sunday"}]},
@@ -24,11 +24,11 @@ fn sent(day: &str, code: Option<&Value>) -> Value {
     json!({"names": true, "code": code, "values": {"d": {"picks": [day]}, "w": {"text": "Because"}}})
 }
 
-fn send(forms: &mut Forms, form: i64, day: &str) -> Value {
+pub fn send(forms: &mut Forms, form: i64, day: &str) -> Value {
     said(&forms.post(&format!("/f/{form}"), sent(day, None)))
 }
 
-fn heard(forms: &mut Forms, person: &str) -> Vec<String> {
+pub fn heard(forms: &mut Forms, person: &str) -> Vec<String> {
     let held = forms.app.stand_ins();
     let sent = held.notifications.iter();
     sent.filter(|(to, _)| to.iter().any(|one| one == person))
@@ -177,76 +177,6 @@ fn who_decides_sees_the_request_and_not_the_other_answers() {
         forms.get(&format!("/forms/{form}/answers")),
         Answer::NotFound
     );
-}
-
-fn request(forms: &mut Forms, people: &[&str]) -> (String, String) {
-    forms.app.stand_ins().add_person("4", "Dara Finch");
-    let form = open(forms, days(), json!({"approval": true}));
-    let choose = format!("/forms/{form}/approvers");
-    for person in people {
-        finished(&forms.put(&choose, json!({"id": person, "on": true})));
-    }
-    forms.ben();
-    let code = send(forms, form, "y")["code"].clone();
-    forms.ada();
-    let path = format!("/a/{}", code.as_str().expect("a code"));
-    (choose, path)
-}
-
-fn agree(forms: &mut Forms, path: &str) {
-    let yes = json!({"word": "yes", "rev": 1});
-    finished(&forms.post(&format!("{path}/say"), yes));
-}
-
-#[test]
-fn taking_somebody_off_never_agrees_and_who_is_named_next_is_asked() {
-    let mut forms = Forms::start();
-    let (choose, path) = request(&mut forms, &["person-1", "person-3"]);
-    agree(&mut forms, &path);
-    finished(&forms.put(&choose, json!({"id": "person-3", "on": false})));
-    assert_eq!(forms.props(&path)["state"], "waiting");
-    assert!(heard(&mut forms, "2").is_empty());
-    finished(&forms.put(&choose, json!({"id": "person-4", "on": true})));
-    assert_eq!(heard(&mut forms, "4"), ["request"]);
-    assert_eq!(heard(&mut forms, "1"), ["request"], "not asked again");
-    forms.app.sign_in("4", "Dara Finch");
-    agree(&mut forms, &path);
-    assert_eq!(forms.props(&path)["state"], "yes");
-}
-
-#[test]
-fn who_was_named_meanwhile_is_asked_when_the_last_open_one_goes() {
-    let mut forms = Forms::start();
-    let (choose, path) = request(&mut forms, &["person-1", "person-3"]);
-    finished(&forms.put(&choose, json!({"id": "person-4", "on": true})));
-    agree(&mut forms, &path);
-    finished(&forms.put(&choose, json!({"id": "person-3", "on": false})));
-    assert_eq!(forms.props(&path)["state"], "waiting");
-    assert_eq!(heard(&mut forms, "4"), ["request"]);
-}
-
-#[test]
-fn a_yes_that_goes_does_not_agree_for_those_who_stay() {
-    let mut forms = Forms::start();
-    let (choose, path) = request(&mut forms, &["person-1", "person-3", "person-4"]);
-    agree(&mut forms, &path);
-    forms.cleo();
-    agree(&mut forms, &path);
-    forms.ada();
-    for person in ["person-4", "person-3"] {
-        finished(&forms.put(&choose, json!({"id": person, "on": false})));
-        assert_eq!(forms.props(&path)["state"], "waiting");
-    }
-}
-
-#[test]
-fn a_request_nobody_is_left_for_goes_to_the_owner() {
-    let mut forms = Forms::start();
-    let (choose, path) = request(&mut forms, &["person-3"]);
-    finished(&forms.put(&choose, json!({"id": "person-3", "on": false})));
-    assert_eq!(heard(&mut forms, "1"), ["request"]);
-    agree(&mut forms, &path);
-    assert_eq!(forms.props(&path)["state"], "yes");
 }
 
 #[test]

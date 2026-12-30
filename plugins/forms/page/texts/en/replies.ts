@@ -65,4 +65,11 @@ export const replies = {
   'approval.stuck': 'Nobody can decide',
   'approval.stuck.told': 'Every answer needs a yes, but nobody is named for it. Until then this form takes no requests. Name somebody under “Approval”.',
   'turnout.unread': 'You cannot see who is in {groups}. These people are not counted and get no reminder. Somebody who is in the group can remind them, or you add them one by one.',
+  'decision.turn': 'Still to decide: {names}',
+  'decision.turn.reply': 'It is up to {name} to answer the question.',
+  'decision.turn.none': 'Nobody is left to decide. The request waits until somebody is named in the settings of the form.',
+  'decision.left': 'Nobody left to decide',
+  'approval.left': 'Nobody is left to decide on {n} requests',
+  'approval.left.one': 'Nobody is left to decide on one request',
+  'approval.left.told': 'Name somebody under “Approval”. They are asked at once.',
 }

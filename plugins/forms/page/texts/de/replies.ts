@@ -65,4 +65,11 @@ export const replies = {
   'approval.stuck': 'Niemand kann entscheiden',
   'approval.stuck.told': 'Jede Antwort braucht ein Ja, aber dafür ist niemand genannt. Solange nimmt das Formular keine Anträge an. Nenne jemanden unter „Genehmigung“.',
   'turnout.unread': 'Du kannst nicht sehen, wer zu {groups} gehört. Diese Personen sind nicht mitgezählt und bekommen keine Erinnerung. Jemand aus der Gruppe kann sie erinnern, oder du fügst sie einzeln hinzu.',
+  'decision.turn': 'Es entscheiden noch: {names}',
+  'decision.turn.reply': '{name} ist dran und beantwortet die Rückfrage.',
+  'decision.turn.none': 'Niemand ist mehr da, der entscheiden kann. Der Antrag wartet, bis in den Einstellungen des Formulars jemand genannt ist.',
+  'decision.left': 'Niemand mehr da zum Entscheiden',
+  'approval.left': 'Über {n} Anträge kann niemand mehr entscheiden',
+  'approval.left.one': 'Über einen Antrag kann niemand mehr entscheiden',
+  'approval.left.told': 'Nenne jemanden unter „Genehmigung“. Die Person wird sofort gefragt.',
 }

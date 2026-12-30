@@ -15,7 +15,7 @@ use crate::paper::{Item, Kind};
 use crate::rights::{self, Held};
 use crate::tables::{Answer, AnswerFile, Form};
 use crate::views::{Frame, frame};
-use crate::{editing, hiding, quiz, telling};
+use crate::{editing, hiding, quiz, telling, turns};
 
 pub use export::Kind as ExportKind;
 use picking::Picked;
@@ -70,6 +70,7 @@ pub struct AnswerRow {
     pub sent_at: Option<Timestamp>,
     pub said: Vec<Said>,
     pub state: String,
+    pub left: bool,
     pub points: Option<u32>,
     pub of: Option<u32>,
 }
@@ -169,6 +170,11 @@ pub fn answers(id: Id, input: ResultsInput) -> Result<pages::Answer> {
     let Picked { total, answers } = picked;
     let files = files_of(&answers)?;
     let names = names_of(answers.iter())?;
+    let left = if is_list {
+        turns::left(id)?
+    } else {
+        Vec::new()
+    };
     let row = |answer: &Answer| {
         let marks = quiz::marks(form, &answer.given, &answer.by_hand);
         AnswerRow {
@@ -177,6 +183,7 @@ pub fn answers(id: Id, input: ResultsInput) -> Result<pages::Answer> {
             sent_at: answer.sent_at,
             said: said(&items, answer, &files),
             state: answer.state.clone(),
+            left: left.contains(&answer.id),
             points: marks.as_ref().map(|marks| marks.got),
             of: marks.as_ref().map(|marks| marks.of),
         }

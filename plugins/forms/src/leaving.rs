@@ -3,11 +3,10 @@ use std::collections::BTreeMap;
 use acloud::ErrorKind;
 use acloud::db::statement;
 use acloud::farewell::{Decided, Farewell, GivenTo, Thing};
-use acloud::notifications::Notification;
 use acloud::prelude::*;
 
 use crate::tables::{Approver, Brand, Crowd, Form};
-use crate::{approval, brands, finding, forms};
+use crate::{approval, brands, finding, forms, turns};
 
 const MOST_NAME: usize = 80;
 const KINDS: [&str; 4] = ["form", "results", "sheet", "office"];
@@ -148,11 +147,8 @@ fn deleted(thing: &Decided) -> Result<()> {
 fn tell_makers(person: &str, forms: Vec<Form>) -> Result<()> {
     for form in forms {
         let is_alone = form.rules.approval && approval::approvers(form.id)?.is_empty();
-        if is_alone && form.owner != person && form.deleted_at.is_none() {
-            let path = format!("/forms/{}/settings", form.id);
-            Notification::new("undecided", &form, path)
-                .argument("title", form.title.clone())
-                .send(std::slice::from_ref(&form.owner))?;
+        if form.owner != person && (is_alone || !turns::left(form.id)?.is_empty()) {
+            turns::tell_owner(&form)?;
         }
     }
     Ok(())

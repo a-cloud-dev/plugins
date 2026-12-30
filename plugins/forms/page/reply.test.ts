@@ -7,7 +7,7 @@ const said = [
   { item: 'b', kind: 'date', title: 'From', words: '2027-01-04', files: [] },
   { item: 'c', kind: 'short', title: 'Wish', words: '', files: [] },
 ]
-const data = { code: 'abcdef', form: 1, title: 'Request', name: 'Rosa Beck', person: '7', sent_at: null, changed_at: null, said, marks: null, state: '', rev: 1, steps: [], maker: true, decides: false, own: false, changes: false, earlier: null, later: null }
+const data = { code: 'abcdef', form: 1, title: 'Request', name: 'Rosa Beck', person: '7', sent_at: null, changed_at: null, said, marks: null, state: '', rev: 1, steps: [], turns: [], maker: true, decides: false, own: false, changes: false, earlier: null, later: null }
 
 const begins = async (part: Partial<typeof data>) => (await openPage({ view: 'Reply', locale: 'en', data: { ...data, ...part } })).all('Begin')
 

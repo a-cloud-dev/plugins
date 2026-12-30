@@ -10,6 +10,7 @@ use crate::sharing::{Who, grantee_of, take_away};
 use crate::tables::{
     Answer, Approver, Decider, Form, NewApprover, NewDecider, NewStep, Office, Sheet, Step,
 };
+use crate::turns;
 
 const MOST: usize = 10;
 const MOST_WORDS: usize = 2000;
@@ -90,6 +91,9 @@ pub fn choose(id: Id, chosen: &Chosen) -> Result<Vec<Who>> {
         take_up(&form)?;
     } else {
         step_down(&person, Some(id))?;
+        if !turns::left(id)?.is_empty() {
+            turns::tell_owner(&form)?;
+        }
     }
     list(id)
 }
@@ -153,21 +157,27 @@ pub fn ask(form: &Form, answer: &Answer) -> Result<()> {
 
 fn settle(form: &Form, answer: Id, gone: &str) -> Result<()> {
     let asked = deciders(answer)?;
-    if asked.iter().any(|one| !one.agreed) {
-        return Ok(());
-    }
     let answer = Answer::get(answer)?;
     let mut people = judges(form.id, answer.person.as_ref())?;
     people.retain(|person| asked.iter().all(|one| one.person != *person));
     let owner = &form.owner;
-    if asked.is_empty()
-        && people.is_empty()
-        && owner != gone
-        && answer.person.as_ref() != Some(owner)
-    {
+    if !people.is_empty() {
+        no_longer_for_others(form.id, answer.id)?;
+    } else if asked.is_empty() && owner != gone && answer.person.as_ref() != Some(owner) {
         people.push(owner.clone());
     }
     put_before(form, &answer, &people)
+}
+
+fn no_longer_for_others(form: Id, answer: Id) -> Result<()> {
+    statement(
+        r#"DELETE FROM "decider" WHERE "answer" = $1 AND NOT "agreed"
+           AND "person" NOT IN (SELECT "person" FROM "approver" WHERE "form" = $2)"#,
+    )
+    .bind(answer)
+    .bind(form)
+    .execute()?;
+    Ok(())
 }
 
 pub fn step_down(person: &str, form: Option<Id>) -> Result<()> {
@@ -193,14 +203,13 @@ pub fn step_down(person: &str, form: Option<Id>) -> Result<()> {
 }
 
 fn take_up(form: &Form) -> Result<()> {
-    let left: Vec<(Id,)> = statement(
+    let open: Vec<(Id,)> = statement(
         r#"SELECT "id" FROM "answer" WHERE "form" = $1 AND "state" IN ('waiting', 'asked')
-           AND NOT EXISTS (SELECT 1 FROM "decider" WHERE "decider"."answer" = "answer"."id"
-                           AND NOT "decider"."agreed") ORDER BY "id""#,
+           ORDER BY "id""#,
     )
     .bind(form.id)
     .rows()?;
-    left.into_iter()
+    open.into_iter()
         .try_for_each(|(answer,)| settle(form, answer, ""))
 }
 

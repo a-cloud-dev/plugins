@@ -3,7 +3,8 @@ import type { Added, Pictures, Refusal } from '../file/pictures.ts'
 import { isPicture } from '../file/pictures.ts'
 import { elements } from '../file/write.ts'
 import { isRecord, opensOf, parsed } from '../model/check.ts'
-import { united, type Point } from '../model/geometry.ts'
+import type { Point, Rect } from '../model/geometry.ts'
+import { freePlace } from '../model/place.ts'
 import type { Measure } from '../model/layout.ts'
 import { LONGEST_TEXT, PLAIN, freshId, round, type Thing } from '../model/thing.ts'
 import { reading } from '../model/arrange.ts'
@@ -14,6 +15,7 @@ const MARK = 'data-board-things'
 const MOST_PASTED = 5000
 const WIDEST = 600
 const GAP = 24
+const APART = 60
 const MOST_CARRIED = 8_000_000
 
 type Told = { readonly refused: (why: Refusal | 'much' | 'heavy') => void }
@@ -76,16 +78,36 @@ export class Clip {
   }
 
   lay(held: readonly Thing[], isFirst = false): void {
-    this.put(held.map((thing) => ({ ...thing, by: this.editor.me })), this.editor.middle(), isFirst ? laidName : undefined)
+    const mine = held.map((thing) => ({ ...thing, by: this.editor.me }))
+    if (isFirst) this.put(mine, this.around(mine, this.editor.middle()), laidName)
+    else this.put(mine, this.beside(this.around(mine, this.editor.middle()), false))
     this.editor.show(this.editor.chosen)
     this.editor.choose([])
   }
 
-  private put(held: readonly Thing[], at: Point | null = this.at, nameOf?: (nth: number) => string): void {
+  private around(held: readonly Thing[], { x, y }: Point): Rect {
+    const { w, h } = this.editor.rectOf(held)
+    return { x: x - w / 2, y: y - h / 2, w, h }
+  }
+
+  private beside(box: Rect, mayBeInside: boolean): Point {
+    const there = this.editor.board.all()
+    const isRoom = ({ kind, locked }: Thing): boolean => mayBeInside && (kind === 'frame' || locked)
+    const rectsOf = (things: readonly Thing[]): Rect[] => things.map((thing) => this.editor.stage.bounds(thing))
+    return freePlace(box, rectsOf(there.filter((thing) => !isRoom(thing))), mayBeInside ? GAP : APART, rectsOf(there.filter(isRoom)))
+  }
+
+  private drop(held: readonly Thing[], at: Point): void {
     if (held.length > MOST_PASTED) return this.told.refused('much')
-    const box = united(held.map((thing) => this.editor.stage.bounds(thing)))
-    const middle = at ?? this.editor.middle()
-    const here = copies(held, round(middle.x - box.x - box.w / 2), round(middle.y - box.y - box.h / 2), nameOf)
+    const wanted = this.around(held, at)
+    const spot = this.beside(wanted, !held.some(({ kind }) => kind === 'frame'))
+    this.put(held, spot)
+    if (spot.x !== wanted.x || spot.y !== wanted.y) this.editor.reveal(this.editor.chosen)
+  }
+
+  private put(held: readonly Thing[], to: Point, nameOf?: (nth: number) => string): void {
+    const box = this.editor.rectOf(held)
+    const here = copies(held, round(to.x - box.x), round(to.y - box.y), nameOf)
     const known = new Set(here.map(({ id }) => id))
     this.editor.add(here.map((thing) => ({ ...thing, frame: thing.frame !== null && known.has(thing.frame) ? thing.frame : null, start: thing.start && known.has(thing.start.id) ? thing.start : null, end: thing.end && known.has(thing.end.id) ? thing.end : null })))
   }
@@ -145,7 +167,7 @@ export class Clip {
       else keys.set(key, result.key)
     }
     const arrived = things.filter(({ picture }) => picture === null || keys.has(picture))
-    if (arrived.length > 0) this.put(arrived.map((thing) => ({ ...thing, picture: thing.picture && (keys.get(thing.picture) ?? null) })), at)
+    if (arrived.length > 0) this.drop(arrived.map((thing) => ({ ...thing, picture: thing.picture && (keys.get(thing.picture) ?? null) })), at ?? this.at ?? this.editor.middle())
   }
 }
 

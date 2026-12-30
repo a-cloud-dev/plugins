@@ -11,6 +11,7 @@ use crate::results::{Said, asked, files_of, said};
 use crate::rights;
 use crate::sending::{self, Door};
 use crate::tables::{Answer, Form, Results};
+use crate::turns;
 
 #[acloud::view]
 pub struct Reply {
@@ -26,6 +27,7 @@ pub struct Reply {
     pub state: String,
     pub rev: i64,
     pub steps: Vec<StepRow>,
+    pub turns: Vec<String>,
     pub maker: bool,
     pub decides: bool,
     pub own: bool,
@@ -122,6 +124,7 @@ pub fn show(code: &str) -> Result<pages::Answer> {
         said,
         marks: marks.filter(|_| shows_marks),
         steps: approval::steps(answer.id)?,
+        turns: turns::names(&answer)?,
         changes: own && can_change(&form, &answer)?,
         earlier: if maker {
             beside(&form, &answer, true)?

@@ -27,8 +27,8 @@ en = "There is a question about your request: {title}"
 de = "Es gibt eine Rückfrage zu deinem Antrag: {title}"
 
 [notifications.undecided]
-en = "Nobody can decide on requests any more: {title}"
-de = "Über Anträge kann niemand mehr entscheiden: {title}"
+en = "Nobody is left to decide on {title}"
+de = "Niemand ist mehr da, der über {title} entscheiden kann"
 
 [notifications.reminder]
 en = "Your answer is still missing: {title}"

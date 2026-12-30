@@ -12,7 +12,7 @@ use crate::rights::{self, Held};
 use crate::sending::{self, Door};
 use crate::sharing::Who;
 use crate::visitor::visitor;
-use crate::{approval, replies};
+use crate::{approval, replies, turns};
 
 const AT_ONCE: i64 = 50;
 
@@ -264,6 +264,7 @@ pub struct Settings {
     pub answered: bool,
     pub approvers: Vec<Who>,
     pub undecided: bool,
+    pub left: usize,
     pub turnout: Option<Turnout>,
 }
 
@@ -278,6 +279,7 @@ pub fn settings(id: Id) -> Result<Settings> {
     Ok(Settings {
         frame: frame(&held)?,
         undecided: held.form.rules.approval && approvers.is_empty(),
+        left: turns::left(id)?.len(),
         approvers,
         turnout,
         rules: held.form.rules.0,

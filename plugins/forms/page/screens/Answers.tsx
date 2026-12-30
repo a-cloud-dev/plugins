@@ -9,7 +9,7 @@ import { Frame } from '../shared/Frame.tsx'
 import { useWords, type Said } from '../shared/said.ts'
 import { hasOptions, type FrameData, type Item } from '../shared/types.ts'
 
-type AnswerRow = { code: string; name: string | null; sent_at: string | null; said: Said[]; state: Decision; points: number | null; of: number | null }
+type AnswerRow = { code: string; name: string | null; sent_at: string | null; said: Said[]; state: Decision; left: boolean; points: number | null; of: number | null }
 export type AnswersData = { frame: FrameData; part: string; names: boolean; total: number; hidden: number; from: number; item: string; is: string; items: Item[]; linked: Linked | null; tell: string; summary: Summed[]; rows: AnswerRow[] }
 
 const AT_ONCE = 50
@@ -39,9 +39,9 @@ export function Answers({ frame, part, names, total, hidden, from, item, is, ite
   const isClosed = frame.state === 'closed'
   const isPicked = sorted !== undefined && is !== ''
   const titleOf = ({ name, code }: AnswerRow) => (names ? name || t('people.gone') : fill('results.nameless', { code: code.slice(0, 4) }))
-  const factsOf = ({ state, points, of }: AnswerRow) => [
+  const factsOf = ({ state, left, points, of }: AnswerRow) => [
     ...(points === null || of === null ? [] : [{ kind: 'text' as const, text: fill('marks.of', { got: points, of }), tone: 'muted' as const }]),
-    ...(state === '' ? [] : [{ kind: 'chip' as const, label: t(`decision.${state}`), signal: SIGNALS_OF[state] }]),
+    ...(state === '' ? [] : [{ kind: 'chip' as const, label: t(left ? 'decision.left' : `decision.${state}`), signal: left ? 'red' as const : SIGNALS_OF[state] }]),
   ]
   const take = async (code: string) => {
     setDoomed(null)
