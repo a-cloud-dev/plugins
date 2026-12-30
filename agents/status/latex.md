@@ -1,6 +1,6 @@
 # LaTeX: status
 
-Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 2026-12-30. **Handed over for the merge again, after three readings.** All five steps, the 20 templates, the findings of the readings, pictures and `.bib` linked from Files, `main` with the SDK of a.cloud 0.8.3. Newest section first.
+Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 2026-12-30. **On `main` since 2e29489f.** What came after stands in the first section below. Newest section first.
 
 ## To decide by the lead
 
@@ -11,6 +11,111 @@ Branch `app/latex`, folder `plugins/latex`. Written 2026-12-29, last changed 202
    - **Papers**
 3. `pplib` is out, see the answers of the evening. Nothing to decide unless you accept what Debian says.
 4. `.release-please-manifest.json` has no line for `latex`. It is outside what I may change.
+5. **Where the engine lies for a release**, see the next section.
+
+## After the merge: your four points of 2026-12-30
+
+**The branch.** You asked for `app/latex-next` from `main`. The owner's rule for me is to push to `app/latex` only, so I did not push another branch and asked the owner. Until then: the commits after `4a5554c5` that touch `plugins/latex` go onto `main` by cherry-pick without a conflict, tried here, and the folder is then the same as on `app/latex`:
+
+```
+git cherry-pick $(git log --reverse --format=%H 4a5554c5..origin/app/latex -- plugins/latex)
+```
+
+### 1. The engine
+
+**Record of the whole run** 2026-12-30: clean clone of `8f799004`, empty folder, everything fetched again, one command, nobody touching it, exit 0.
+
+| Step | From to (UTC) | |
+| --- | --- | --- |
+| Fetch and unpack the sources, checksums right | 01:59:01 to 02:07:01 | 8 min |
+| Programs of TeX | 02:07:01 to 02:42:42 | 36 min |
+| Biber and Perl | 02:42:42 to 02:54:20 | 12 min |
+| Shelves and formats | 02:54:20 to 02:55:12 | 1 min |
+| Pack both archives | 02:55:12 to 03:01:33 | 6 min |
+
+Against the archive you have: the sources are the same to the byte. In the engine 5 of 207 files differed (`biber`, `perl`, both formats, and the index that holds their sums), and I looked why: only the time of making stood in them, one byte in each format, a few lines in Perl's settings, "Compiled at" in Biber. The scripts now give the programs the day of TeX Live 2026 instead. **So the archive is a new one:**
+
+| File | Size | SHA-256 |
+| --- | --- | --- |
+| `latex-engine.tar.xz` | 47,433,868 | `c699d4cc22e1631284446889b67dc28ca4a73498b4b9a8e82cf3b8d66e94ade4` |
+| `latex-engine-sources.tar.xz` | 461,703,376 | `f83119948837f7559490c11b2e47d3d755b590fd55873a0ae26bcca94d3654c1` |
+
+Biber, the shelves and the packing were made anew for it, the programs of TeX are those of the whole run. A second round, to see whether the same sums come out, is running; the result follows here. My four documents give the same words as before with pdfLaTeX and XeLaTeX, and three projects, one of 118 pages, are set in the app with it.
+
+**How a release gets it.** `engine/take.sh`, new, with the checksum in `engine/release.txt`:
+
+- It fetches from the address in `LATEX_ENGINE_FROM`, only over https, at most 50 MB, and compares the checksum before it unpacks anything. Another file, a missing one, a larger one or plain http ends the build with a sentence. Tried with each of these against a small server of my own.
+- If the right engine lies there already, each file is compared and nothing is fetched. At the end it makes our own scripts (`engine/bundle.sh`).
+
+What it needs from you, as both files are outside my folder. In `build.sh`:
+
+```
+engine_of_app() {
+  if [ "$app" = office ]; then "$root/kit/office/engine.sh"; fi
+  if [ "$app" = latex ]; then "$root/plugins/latex/engine/take.sh"; fi
+}
+```
+
+In `release.yml`, step "Build the package", under `env`:
+
+```
+LATEX_ENGINE_FROM: https://github.com/a-cloud-dev/plugins/releases/download/latex-engine-1/latex-engine.tar.xz
+```
+
+The address is my proposal: a release of its own with both archives, the engine and its sources (462 MB, because of the GPL). **You have to put them there**; I make no releases.
+
+### 2. Firefox and WebKit
+
+Firefox 162.0.2 from Mozilla, and WebKitGTK 2.52.6 with its own small browser, as Playwright's builds of both are not on this machine. **WebKitGTK is not Safari.**
+
+| Way | Firefox | WebKitGTK |
+| --- | --- | --- |
+| Open, typeset with sources, page drawn | yes, first page after 5.6 s | yes, first page after 6.0 to 10.4 s |
+| Type together with somebody in Chromium, `ä ß` too, both directions | yes | yes |
+| Undo only one's own | yes | yes |
+| Double-click on the page finds the line | yes | yes |
+| Rich view, typing in it | yes | shown; typing not tried |
+| PDF downloaded | yes, 206 kB, a right PDF | not tried |
+| Picture from the real clipboard | yes, and in Chromium too | **no:** the browser tells the page of an empty clipboard. Nothing to be done in the app; uploading remains. Pasting words works |
+| Phone width | yes, 390 px, nothing wider than the screen | yes, at 447 px, the narrowest its window goes |
+
+The times are from a machine that was making the engine at the same moment, so they say little. No fault of the app was found that only one browser has.
+
+![Firefox](latex/firefox.webp)
+![WebKitGTK](latex/webkit-now.webp)
+
+### 3. "So next": all eight are in
+
+| Point | How it is now |
+| --- | --- |
+| Picture from the clipboard | yes | |
+| Stop at the first error | yes | |
+| Checking while typing | braces, dollars, begin and end, unknown references and sources. On 260 files of the 20 templates it says 2 things: one is a source that is really missing, the other a label made by the class, which it now leaves alone |
+| Tags and archive | each person's own, others do not see them. In the side bar, with Undo |
+| Another owner | in "Share", only to somebody who may write already. That person is told, the giver may go on writing |
+| A version as zip | yes | |
+| Symbols | 171, searched by name. Outside a formula the dollars come with it, and the package it needs goes into the head |
+| Page in a window of its own | menu, "Pages in their own window": a link to open or copy. It typesets by itself; a double-click shows the line in one's other window, and the other way round |
+
+![Tags](latex/tags.webp)
+![Another owner](latex/owner.webp)
+![Pages alone, wide and on the phone](latex/pages.webp)
+![The link to them](latex/window.webp)
+![German, dark: the list and the symbols](latex/symbols-dark.webp)
+![German, on the phone: list, menu, history with the zip](latex/new-phone.webp)
+
+**Found and cured on the way:**
+- After a file was deleted the app said "No connection" for some seconds, as the cloud answered 409 to a state it already held.
+- The same message was shown only the first time.
+- Others saw where somebody is only after the first click.
+
+**4. `authblk.sty`** stays, as you decided.
+
+**Checked:** `./build.sh test latex` on `main` with my commits: exit 0 (88 tests of the server, 123 of the page). The size of the letters came after it, with its tests run by hand (124 of the page). Each point tried in the running app, giving a project and the page in its own window with two people. **Not checked:** Safari itself, a real phone, a screen reader, a real export of Overleaf, an update from one release to the next, a real Mac, typesetting a linked `.bib` in Windows-1252 in the app.
+
+**After the list:** larger and smaller letters in the editor, kept on the device; on a phone never below 16 px.
+
+**Next:** a free dictionary for the source view, Vim keys. Steps 2 and 3 of the folder wait for the platform.
 
 ## Your fourth reading, answered: the five cures are in
 
@@ -35,7 +140,7 @@ These commits came after the five cures (`8f799004`). You can merge with or with
 | More than 600 deleted texts | come back at once. Tested with 799 texts and 1,200 folders, by bringing back a version. Remarks come back with their texts |
 | Texts of the licences | CC BY 3 and CC BY-SA 3 are there. `tikz-kalender` (CC BY-SA 1) and `facture` (CC BY-SA 2, French) lacked theirs too: added |
 | `authblk.sty` | **for you to decide.** I left it in. Its own header and the README of its author put it under LPPL, Debian carries it in its free section. The older sentence still stands in the file, and I am no lawyer. Taking it out would break many papers with several authors |
-| Record of one whole engine run | running now from a clean clone of `8f799004`, not finished. The result follows here |
+| Record of one whole engine run | done, see the first section |
 
 ## Your third reading, answered (9fbcaaf7 and after)
 
@@ -135,8 +240,8 @@ Also: copying locks the project, so its owner cannot delete it meanwhile. Who on
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
-| `latex-engine.tar.xz` | 47,424,384 | `7d2cb9c1a7f43260b3b1e399ceb2d8405a191ba4c43fa8855738ad85587cc2c5` |
-| `latex-engine-sources.tar.xz` | 461,703,468 | `9be80c128dd739f4661b70b2638c8a2ee89ef2d403a6bed8f97eaca929e44b88` |
+| `latex-engine.tar.xz` | 47,424,384 | `7d2cb9c1a7f43260b3b1e399ceb2d8405a191ba4c43fa8855738ad85587cc2c5`, replaced since, see the top |
+| `latex-engine-sources.tar.xz` | 461,703,468 | `9be80c128dd739f4661b70b2638c8a2ee89ef2d403a6bed8f97eaca929e44b88`, replaced since |
 
 `files.txt` beside them has the checksum of each of the 207 files.
 
@@ -183,7 +288,7 @@ From its public documentation, read on 2026-12-29 (docs.overleaf.com: premium fe
 | Completion of commands, `\cite`, `\ref`, files | yes; sources also by author, title and year (paid) | |
 | Find and replace, over the whole project | yes | |
 | Fold, comment out, go to line, upper and lower case | yes | |
-| Checking while typing (braces, begin and end) | partly: matching is shown, faults are named after a run | next |
+| Checking while typing (braces, begin and end) | yes, also references and sources that do not exist | |
 | Stop at the first error | no | next, small |
 | Draft without pictures, from scratch | yes | |
 | Only the current page (paid) | no | later; a second run is short here |
@@ -191,12 +296,12 @@ From its public documentation, read on 2026-12-29 (docs.overleaf.com: premium fe
 | Picture from the clipboard | no | next |
 | Zip in and out | yes | |
 | Copy, rename, trash | yes | |
-| Tags, archive | partly: stars | next |
+| Tags, archive | yes | |
 | Templates | partly: six of our own | later: own templates of a house. A public gallery: left out |
 | Several at once, with cursors | yes, as many as are invited (paid beyond one) | |
 | Share by invitation: read, review, write | yes, also with groups and everybody here | |
 | Share by a link for strangers | no | later, needs a way of the platform for guests |
-| Make somebody else the owner | no | next, the platform can do it |
+| Make somebody else the owner | yes | |
 | Ask for more rights | no | later |
 | Comments, answers, resolve, open again, mention | yes | |
 | Choose what one is told of | through the platform | |
@@ -206,23 +311,23 @@ From its public documentation, read on 2026-12-29 (docs.overleaf.com: premium fe
 | A version as zip | no | next, small |
 | Visual editor: headings, lists, tables, pictures, formulas | yes | |
 | Table and picture helpers | yes | |
-| Symbols to choose from (paid) | partly: by completion | next |
+| Symbols to choose from (paid) | yes | |
 | Word count, outline | yes | |
 | Spell check | partly: that of the browser, in the rich view | later: a free dictionary in the source view too |
 | Vim and Emacs keys | no | later: Vim has a free library for this editor |
-| Themes and fonts of the editor | partly: light and dark | size of the letters next; many themes: left out |
+| Themes and fonts of the editor | light and dark, seven sizes of the letters, kept on the device | many themes: left out |
 | Command list | the one of the platform | |
 | Zotero, Mendeley, ReadCube (paid) | no | later: Zotero has an open interface; the others left out until somebody asks |
 | Git, GitHub (paid) | no | later; a folder in Files covers much of it |
 | Dropbox (paid), Google Drive | through Files | see the section above |
 | Working offline for minutes | yes, while the page stays open | |
-| Page as a presentation, in a window of its own | partly: full width | next |
+| Page as a presentation, in a window of its own | in a window of its own: yes. As a presentation: no | later |
 | Send to journals | left out: contracts of that company. The zip and the PDF do it | |
 | Writing help by AI | left out: belongs to an assistant of the platform, not to one app | |
 | Years of TeX Live to choose from | no | later, see above |
 | Limits: 2,000 files, 7 MB of text, 2 MB for each text, 50 MB for each upload | 2,000 entries, 800 of them texts, 6 MiB, 2 MiB, 64 MiB | text in all: to 7 MB later; a room of the platform holds 8 MiB |
 
-**So next, in this order:** picture from the clipboard; stop at the first error; checking while typing; tags and archive; another owner; a version as zip; symbols; the page in a window of its own.
+The list "So next" that stood here is done, see the top.
 
 ### What we would offer other apps
 
@@ -616,6 +721,7 @@ Fonts and packages above a size are left out (the build writes the list, `packag
 
 ## Needs from the kit
 
+- **A link in a menu, and a window of its own.** What: an entry of `Menu` and `FileBar` with `to`, and a way to say that it opens in a new window; or `surface.open` for a path of the plugin. Why: the pages alone are meant for a second screen, but only a link in a dialog can be opened there, with Ctrl held. Smallest form: `to` and `apart: true` on an entry.
 - **One tab alone.** The readable view has one group of tools, "Write", and the ribbon draws a row with one tab for it. Smallest form: no row of tabs when there is only one.
 - **Ribbon on the phone.** The names of the groups ("Insert", "Point to") stand directly under the names of the tools and read as one text. Smallest form: a little space between, or no group names in the narrow form. See `latex/rich-phone.webp`.
 - `build.sh` has a fixed list of apps and a function that builds the engine of an app. It needs `latex` in both.
