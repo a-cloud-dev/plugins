@@ -142,3 +142,18 @@ fn an_open_suggestion_is_rewritten_by_its_author_only() {
     desk.ada().put(&one, json!({"state": "refused"}));
     assert_ne!(desk.ben().put(&one, more), Answer::Done);
 }
+
+#[test]
+fn a_suggestion_fits_into_one_sending_of_the_room() {
+    let mut desk = Desk::start();
+    let project = desk.project("blank");
+    let entry = desk.entry(project, "main.tex");
+    let path = format!("/projects/{project}/remarks");
+    let of = |put: String| json!({"entry": entry, "put": put, "from": 4, "to": 7, "quote": "old"});
+    let fits = desk.post(&path, of("x".repeat(40_000)));
+    assert!(!matches!(fits, Answer::Invalid(_)), "{fits:?}");
+    for long in ["x".repeat(46_000), "\\".repeat(23_000), "\n".repeat(16_000)] {
+        let refused = desk.post(&path, of(long));
+        assert!(matches!(refused, Answer::Invalid(_)), "{refused:?}");
+    }
+}

@@ -23,6 +23,7 @@ function Deciding({ remark }: { remark: Remark }) {
   }
   const accept = async () => {
     const how = await work.talk.accept(remark)
+    if (how === 'long') tell(say(['This change is too long to be put in at once. Make it by hand.', 'Diese Änderung ist zu lang, um sie auf einmal zu übernehmen. Mach sie von Hand.']))
     if (how === 'gone') tell(say(['The text has changed since. Make the change by hand.', 'Der Text hat sich seitdem geändert. Mach die Änderung von Hand.']))
     if (how === 'done') tell(say(['Accepted', 'Angenommen']), () => void back())
   }

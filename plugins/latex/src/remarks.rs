@@ -12,7 +12,7 @@ use crate::people::Names;
 use crate::tables::{NewRemark, Remark};
 
 const MOST_LETTERS: usize = 5000;
-const MOST_PUT: usize = 100_000;
+const MOST_PUT: usize = 45_000;
 const MOST_QUOTE: usize = 300;
 
 #[data]
@@ -135,10 +135,11 @@ fn get(project: Id, id: Id) -> Result<Remark> {
 }
 
 fn fitting(put: String) -> Result<String> {
-    if put.len() > MOST_PUT {
+    let lines: Vec<&str> = put.split('\n').collect();
+    if acloud::serde_json::to_vec(&lines)?.len() > MOST_PUT {
         return Err(refuse(
-            "This change is too long",
-            "Diese Änderung ist zu lang",
+            "This change is too long. Suggest it in smaller parts",
+            "Diese Änderung ist zu lang. Schlag sie in kleineren Teilen vor",
         ));
     }
     Ok(put)

@@ -1,5 +1,6 @@
 import type { ChangeSet, Text } from '@codemirror/state'
 import { narrowed, proposalOf, touches, wideHunks, type Hunk, type Proposal, type Wide } from './hunks.ts'
+import { bytesOf } from './pieces.ts'
 import { quoteOf, placeOf, type Remark } from './remarks.ts'
 import type { Workspace } from './workspace.ts'
 
@@ -7,12 +8,14 @@ type Known = { id: string | null; file: string; from: number; to: number; sent: 
 type Step = () => Promise<boolean>
 
 const REST_MS = 1200
+const MOST_PUT = 45_000
 
 export class Proposing {
   private readonly work: Workspace
   private known: Known[] = []
   private timer: number | null = null
   private isBusy = false
+  private readonly refused = new Set<string>()
 
   constructor(work: Workspace) {
     this.work = work
@@ -21,6 +24,10 @@ export class Proposing {
 
   get isWaiting(): boolean {
     return this.timer !== null || this.isBusy
+  }
+
+  get isStuck(): boolean {
+    return this.refused.size > 0 && this.work.proposals().some(([, proposal]) => wideHunks(proposal).some(({ wide }) => this.refused.has(wide.put)))
   }
 
   has(id: string): boolean {
@@ -88,6 +95,8 @@ export class Proposing {
       const left = new Set(this.known.filter((one) => one.file === file))
       for (const { hunk, wide } of wideHunks(proposal)) {
         const one = [...left].find((known) => touches(known, hunk))
+        if (one && this.refused.has(wide.put)) left.delete(one)
+        if (this.refused.has(wide.put)) continue
         if (!one) return () => this.add(file, hunk, wide)
         left.delete(one)
         const isSame = one.sent.put === wide.put && one.sent.quote === wide.quote
@@ -104,12 +113,18 @@ export class Proposing {
     this.known.push(one)
     const { done } = await this.work.asking.ask('remark', { do: 'add', entry: file, body: '', ...sent })
     if (!done) this.known = this.known.filter((other) => other !== one)
-    return done
+    return done || this.isSkipped(sent)
   }
 
   private async change(one: Known, { from, to }: Hunk, sent: Wide): Promise<boolean> {
     Object.assign(one, { from, to, sent })
-    return (await this.work.asking.ask('remark', { do: 'change', id: one.id, ...sent })).done
+    return (await this.work.asking.ask('remark', { do: 'change', id: one.id, ...sent })).done || this.isSkipped(sent)
+  }
+
+  private isSkipped({ put }: Wide): boolean {
+    if (bytesOf(JSON.stringify(put.split('\n'))) <= MOST_PUT) return false
+    this.refused.add(put)
+    return true
   }
 
   private async remove(one: Known): Promise<boolean> {

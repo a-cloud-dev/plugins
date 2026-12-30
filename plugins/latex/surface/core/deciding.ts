@@ -1,7 +1,7 @@
 import type { ChangeSet } from '@codemirror/state'
 import type { Shared } from './shared.ts'
 
-export type Decided = 'done' | 'already' | 'gone'
+export type Decided = 'done' | 'already' | 'gone' | 'long'
 export type Decision = { id: string; isIn: boolean; file: string; find: () => ChangeSet | null }
 type Send = (operations: string[], options: { after: number; batch: string }) => Promise<{ outcome: 'stored' | 'behind' | 'full' }>
 type Waiting = { decision: Decision; finish: (how: Decided) => void; batch: string | null }
@@ -24,6 +24,11 @@ export class Deciding {
 
   heard(batches: ReadonlySet<string>): void {
     for (const one of [...this.waiting]) if (one.batch !== null && batches.has(one.batch)) this.end(one, 'done')
+  }
+
+  tooMuch(): void {
+    const [one] = this.waiting
+    if (one) this.end(one, 'long')
   }
 
   private end(one: Waiting, how: Decided): void {

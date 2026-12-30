@@ -6,6 +6,6 @@ export function savingOf({ room, seen, proposing }: Workspace): { saving: Saving
   const { isDone: isStill, isOffline, isLosing } = room.state
   const { isReady, isSuggesting } = seen.get()
   const isDone = (isStill || !room.mayWrite) && !proposing.isWaiting
-  const saving = !room.mayWrite && isReady && !isSuggesting ? 'read' : room.isRefused ? 'refused' : isOffline ? 'offline' : room.isLong ? 'long' : isDone ? 'saved' : 'saving'
-  return { saving, isLosing: isLosing && !isDone }
+  const saving = !room.mayWrite && isReady && !isSuggesting ? 'read' : room.isRefused || proposing.isStuck ? 'refused' : isOffline ? 'offline' : room.isLong ? 'long' : isDone ? 'saved' : 'saving'
+  return { saving, isLosing: (isLosing && !isDone) || proposing.isStuck }
 }
