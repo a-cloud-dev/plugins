@@ -4,6 +4,7 @@ use acloud::prelude::*;
 #[table(unique(person, folder))]
 pub struct Source {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     #[index]
     pub folder: String,
@@ -35,6 +36,7 @@ pub struct Walk {
 )]
 pub struct Photo {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     #[index]
     pub file: String,
@@ -75,6 +77,7 @@ pub struct Within {
 #[derive(Table)]
 pub struct Album {
     pub id: Id,
+    #[person(stays)]
     pub owner: String,
     pub name: String,
 }
@@ -93,6 +96,7 @@ pub struct Kept {
 #[derive(Table)]
 pub struct Sight {
     pub id: Id,
+    #[person(goes)]
     #[unique]
     pub person: String,
     pub start: i64,
@@ -113,6 +117,7 @@ pub struct Knowledge {
 #[derive(Table)]
 pub struct Consent {
     pub id: Id,
+    #[person(goes)]
     #[unique]
     pub person: String,
     pub since: Timestamp,
@@ -133,6 +138,7 @@ pub struct Looked {
 #[derive(Table)]
 pub struct Someone {
     pub id: Id,
+    #[person(goes)]
     #[index]
     pub owner: String,
     pub name: String,

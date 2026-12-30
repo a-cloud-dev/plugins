@@ -1,5 +1,6 @@
 use acloud::db::statement;
 use acloud::events::platform;
+use acloud::farewell::GivenTo;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
@@ -243,6 +244,7 @@ fn whoever_leaves_a_cloud_leaves_no_face_behind() -> acloud::Result<()> {
     act(&mut app, "/people/on", &json!({}));
     seen(&mut app, "1", "Ada", &[beach], 1);
 
+    app.stand_ins().remove_person("1", GivenTo::Nobody);
     app.deliver(platform::PERSON_REMOVED, "1")?;
 
     assert_eq!(counts(&mut app), [0; 5]);

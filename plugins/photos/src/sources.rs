@@ -1,4 +1,5 @@
 use acloud::db::statement;
+use acloud::farewell::Farewell;
 use acloud::files;
 use acloud::prelude::*;
 
@@ -136,16 +137,23 @@ pub fn walk_all_again() -> Result<()> {
     Ok(())
 }
 
-pub fn person_gone(person: &str) -> Result<()> {
+pub fn person_gone(gone: &Farewell) -> Result<()> {
+    for album in gone.things()? {
+        if album.shares.is_empty() {
+            gone.unregister(&album)?;
+            statement(r#"DELETE FROM "album" WHERE "id" = $1"#)
+                .bind(album.id.parse::<Id>()?)
+                .execute()?;
+        }
+    }
     for table in [
         r#"DELETE FROM "consent" WHERE "person" = $1"#,
         r#"DELETE FROM "someone" WHERE "owner" = $1"#,
-        r#"DELETE FROM "album" WHERE "owner" = $1"#,
         r#"DELETE FROM "photo" WHERE "person" = $1"#,
         r#"DELETE FROM "source" WHERE "person" = $1"#,
         r#"DELETE FROM "sight" WHERE "person" = $1"#,
     ] {
-        statement(table).bind(person.to_owned()).execute()?;
+        statement(table).bind(gone.person().to_owned()).execute()?;
     }
     Ok(())
 }

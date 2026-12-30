@@ -1,3 +1,5 @@
+use acloud::events::platform;
+use acloud::farewell::GivenTo;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
@@ -288,5 +290,33 @@ fn who_shares_an_album_is_told_the_folders_of_its_pictures() -> acloud::Result<(
     );
     app.sign_in("2", "Ben");
     assert!(is_refused(&app.visit(Method::Get, &address, &json!({}))));
+    Ok(())
+}
+
+#[test]
+fn an_album_outlives_its_owner_only_for_those_who_have_it() -> acloud::Result<()> {
+    let mut app = started()?;
+    let (folder, beach, _) = trip(&mut app)?;
+    let shared = album_of(&mut app, "Summer", &[beach]);
+    album_of(&mut app, "Alone", &[beach]);
+    share(&mut app, shared, "2", "edit");
+    app.stand_ins()
+        .share_file(&folder, Grantee::User("2".to_owned()), false);
+    app.stand_ins().give_file("2", &folder, false);
+    app.sign_in("2", "Ben");
+    act(&mut app, "/folders", &json!({ "folder": folder }));
+    crate::kit::work(&mut app)?;
+    let own = id_of(&see(&mut app, "/"), "plain.png");
+    let pictures = format!("/albums/{shared}/pictures");
+    act(&mut app, &pictures, &json!({ "ids": [own] }));
+
+    app.stand_ins().remove_person("1", GivenTo::Nobody);
+    app.deliver(platform::PERSON_REMOVED, "1")?;
+
+    let shown = see(&mut app, &format!("/albums/{shared}"));
+    assert_eq!(names(&shown), ["plain.png"]);
+    let left =
+        app.run(|| acloud::db::statement(r#"SELECT count(*) FROM "album""#).one::<(i64,)>())?;
+    assert_eq!(left, Some((1,)));
     Ok(())
 }

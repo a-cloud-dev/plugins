@@ -1,4 +1,5 @@
 use acloud::events::platform;
+use acloud::farewell::GivenTo;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::json;
@@ -91,6 +92,7 @@ fn whoever_leaves_takes_everything_along() -> acloud::Result<()> {
     app.stand_ins().add_file(Some(&trip), "beach.jpg", BEACH);
     pick(&mut app, &trip)?;
 
+    app.stand_ins().remove_person("1", GivenTo::Nobody);
     app.deliver(platform::PERSON_REMOVED, "1")?;
 
     let timeline = see(&mut app, "/");

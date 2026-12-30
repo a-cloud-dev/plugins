@@ -104,7 +104,3 @@ pub fn archive(ids: Vec<i64>, on: bool) -> Result<()> {
         on,
     )
 }
-
-pub fn person_gone(person: &str) -> Result<()> {
-    sources::person_gone(person)
-}
