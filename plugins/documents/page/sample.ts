@@ -19,6 +19,7 @@ export const shelf = (more: Partial<Shelf> = {}): Shelf => ({
   state: { all: 2, waiting: 0, unread: 0, twice: 0, open: 0, aside: 0, looking: false, ordering: false },
   checking: false,
   full: false,
+  outdated: null,
   folders: [{ id: 5, source: 9, name: 'Post', root: true }],
   senders: [{ id: 3, name: 'Hafenwerk', code: null, parent: null, colour: null, is_inbox: false }],
   kinds: [],

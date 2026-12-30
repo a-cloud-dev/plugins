@@ -1,3 +1,4 @@
+mod events;
 mod gone;
 mod heard;
 mod mine;
@@ -15,7 +16,6 @@ use crate::format::{self, Format};
 use crate::parts;
 
 pub use gone::{is_gone, is_missing, lose, lose_file, tidy};
-pub use heard::{changed, person_gone, removed};
 pub use mine::{fresh, look};
 pub use out::take_out;
 pub use walk::{is_full, keep_all, next, put_off, soon, walk};

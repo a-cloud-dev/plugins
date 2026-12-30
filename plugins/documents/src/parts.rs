@@ -11,13 +11,16 @@ mod service {
     use base64::engine::general_purpose::STANDARD;
     use documents_engine::Reader;
 
+    use crate::languages;
     use crate::order;
     use crate::pdf::Unfolding;
-    use crate::queue::{self, Drawn, Sure, Task, Work};
+    use crate::queue::{self, Drawn, Said, Task, Work};
     use crate::reading::{self, Picture, Sheet};
-    use crate::recital::Recital;
+    use crate::recital::{Recital, Trial, tried};
     use crate::rules;
     use crate::source;
+
+    type Readers = Vec<(String, Reader)>;
 
     const LONGEST: Duration = Duration::from_secs(60);
     const SHORT: Duration = Duration::from_secs(2);
@@ -83,8 +86,18 @@ mod service {
     }
 
     #[step]
-    fn keep_page(paper: i64, version: String, page: i64, text: String, sure: Sure) -> Result<()> {
-        queue::read(paper, &version, (page, &text, sure))
+    fn keep_page(paper: i64, version: String, page: i64, said: Said) -> Result<()> {
+        queue::read(paper, &version, page, said)
+    }
+
+    #[step]
+    fn chosen_languages() -> Result<Vec<String>> {
+        languages::chosen()
+    }
+
+    #[step]
+    fn piece_of_model(language: String, from: u64) -> Result<String> {
+        languages::piece(&language, from)
     }
 
     #[step]
@@ -194,12 +207,12 @@ mod service {
     async fn reading(mut news: News) -> Result<()> {
         news.listen(source::PAPERS)?;
         resume_papers().await?;
-        let mut reader = None;
+        let mut readers = Readers::new();
         let mut rest = SHORT;
         while awake(&mut news, rest).await? {
             while let Some(task) = take_paper().await? {
                 let paper = task.paper;
-                if let Err(error) = work_on(task, &mut reader).await {
+                if let Err(error) = work_on(task, &mut readers).await {
                     acloud::log::warn!("a page is tried again: {:?}", error.kind());
                     let is_out = is_out(paper).await.unwrap_or(true);
                     try_again(paper, is_out).await?;
@@ -249,7 +262,7 @@ mod service {
             | tell_some().await?)
     }
 
-    async fn work_on(task: Task, reader: &mut Option<Reader>) -> Result<()> {
+    async fn work_on(task: Task, readers: &mut Readers) -> Result<()> {
         let Task {
             paper,
             version,
@@ -258,12 +271,12 @@ mod service {
         match work {
             Work::Open => open_paper(paper).await,
             Work::Words { from, many } => look_at_pages(paper, version, from, many).await,
-            Work::Scan { page } => scan(paper, &version, page, reader).await,
+            Work::Scan { page } => scan(paper, &version, page, readers).await,
             Work::Close => close_paper(paper).await,
         }
     }
 
-    async fn scan(paper: i64, version: &str, page: i64, reader: &mut Option<Reader>) -> Result<()> {
+    async fn scan(paper: i64, version: &str, page: i64, readers: &mut Readers) -> Result<()> {
         let drawn = match draw_page(paper, version.to_owned(), page).await {
             Err(error) if error.kind() == ErrorKind::Unavailable => {
                 find_photo(paper, version.to_owned(), page).await?
@@ -276,17 +289,55 @@ mod service {
         let Some(picture) = pictured(drawn).await? else {
             return skip_page(paper, page).await;
         };
-        let started = reader.take().or_else(Reader::start);
-        let started = started.ok_or_else(|| Error::internal("the reader does not start"))?;
         let (picture, pieces) = prepared(picture).await?;
-        let mut recital = Recital::new(started, picture);
+        let languages = chosen_languages().await?;
+        load(readers, &languages).await?;
+        let mut trial = Trial::new(&pieces, readers.len());
+        while let Some((language, piece)) = trial.following() {
+            if let Some((_, reader)) = readers.get_mut(language) {
+                trial.note(language, piece, tried(reader, &picture, piece));
+            }
+            breathe().await?;
+        }
+        let (language, known) = trial.finished();
+        let Some((_, reader)) = readers.get_mut(language) else {
+            return Err(Error::internal("the reader does not start"));
+        };
+        let mut recital = Recital::new(reader, &picture, known);
         for piece in &pieces {
             recital.read(piece);
             breathe().await?;
         }
-        let (rested, text, sure) = recital.into_reader();
-        *reader = Some(rested);
-        keep_page(paper, version.to_owned(), page, text, sure).await
+        let said = Said {
+            text: recital.text,
+            sure: recital.sure,
+            languages,
+        };
+        keep_page(paper, version.to_owned(), page, said).await
+    }
+
+    async fn load(readers: &mut Readers, languages: &[String]) -> Result<()> {
+        if readers.iter().map(|(language, _)| language).eq(languages) {
+            return Ok(());
+        }
+        readers.clear();
+        for language in languages {
+            let mut model = Vec::new();
+            loop {
+                let piece = piece_of_model(language.clone(), model.len() as u64).await?;
+                if piece.is_empty() {
+                    break;
+                }
+                STANDARD
+                    .decode_vec(&piece, &mut model)
+                    .map_err(|_| Error::internal("a piece of a language is broken"))?;
+            }
+            let reader = Reader::start(&model);
+            let reader = reader.ok_or_else(|| Error::internal("the reader does not start"))?;
+            readers.push((language.clone(), reader));
+            breathe().await?;
+        }
+        Ok(())
     }
 
     async fn pictured(drawn: Drawn) -> Result<Option<Picture>> {

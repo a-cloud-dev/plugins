@@ -1,3 +1,5 @@
+package_files = "models"
+
 [[serves]]
 path = "/documents"
 name = { en = "Documents in programs made for paperless-ngx", de = "Dokumente in Programmen, die für paperless-ngx gemacht sind" }
@@ -33,3 +35,35 @@ de = "{person} weist dich auf {count} Dokumente hin"
 [notifications.told_many_note]
 en = "{person} points you to {count} documents: {note}"
 de = "{person} weist dich auf {count} Dokumente hin: {note}"
+
+[settings.german]
+name = { en = "German and English", de = "Deutsch und Englisch" }
+hint = { en = "Reads scans in German and English, also when no language is on.", de = "Liest Scans auf Deutsch und Englisch, auch wenn keine Sprache an ist." }
+
+[settings.french]
+name = { en = "French", de = "Französisch" }
+hint = { en = "Reads scans in French. Every further language makes reading slower.", de = "Liest Scans auf Französisch. Jede weitere Sprache macht das Lesen langsamer." }
+
+[settings.italian]
+name = { en = "Italian", de = "Italienisch" }
+hint = { en = "Reads scans in Italian. Every further language makes reading slower.", de = "Liest Scans auf Italienisch. Jede weitere Sprache macht das Lesen langsamer." }
+
+[settings.spanish]
+name = { en = "Spanish", de = "Spanisch" }
+hint = { en = "Reads scans in Spanish. Every further language makes reading slower.", de = "Liest Scans auf Spanisch. Jede weitere Sprache macht das Lesen langsamer." }
+
+[settings.portuguese]
+name = { en = "Portuguese", de = "Portugiesisch" }
+hint = { en = "Reads scans in Portuguese. Every further language makes reading slower.", de = "Liest Scans auf Portugiesisch. Jede weitere Sprache macht das Lesen langsamer." }
+
+[settings.dutch]
+name = { en = "Dutch", de = "Niederländisch" }
+hint = { en = "Reads scans in Dutch. Every further language makes reading slower.", de = "Liest Scans auf Niederländisch. Jede weitere Sprache macht das Lesen langsamer." }
+
+[settings.polish]
+name = { en = "Polish", de = "Polnisch" }
+hint = { en = "Reads scans in Polish. Every further language makes reading slower.", de = "Liest Scans auf Polnisch. Jede weitere Sprache macht das Lesen langsamer." }
+
+[settings.turkish]
+name = { en = "Turkish", de = "Türkisch" }
+hint = { en = "Reads scans in Turkish. Every further language makes reading slower.", de = "Liest Scans auf Türkisch. Jede weitere Sprache macht das Lesen langsamer." }

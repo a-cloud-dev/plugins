@@ -175,16 +175,27 @@ pub fn piece(picture: &str, number: u64) -> Result<String> {
     Ok(STANDARD.encode(bytes))
 }
 
-pub fn read(paper: i64, version: &str, (page, text, sure): (i64, &str, Sure)) -> Result<()> {
+#[data]
+#[derive(Clone, Debug)]
+pub struct Said {
+    pub text: String,
+    pub sure: Sure,
+    pub languages: Vec<String>,
+}
+
+pub fn read(paper: i64, version: &str, page: i64, said: Said) -> Result<()> {
     forget_picture(paper)?;
-    let is_same = statement(r#"SELECT "id" FROM "paper" WHERE "id" = $1 AND "version" = $2"#)
-        .bind(paper)
-        .bind(version.to_owned())
-        .one::<(i64,)>()?;
+    let is_same = statement(
+        r#"UPDATE "paper" SET "languages" = $3 WHERE "id" = $1 AND "version" = $2 RETURNING "id""#,
+    )
+    .bind(paper)
+    .bind(version.to_owned())
+    .bind(said.languages.join(" "))
+    .one::<(i64,)>()?;
     if is_same.is_none() {
         return Ok(());
     }
-    keep(paper, page, ("read", text, Some(sure)))?;
+    keep(paper, page, ("read", &said.text, Some(said.sure)))?;
     went_on(paper)
 }
 

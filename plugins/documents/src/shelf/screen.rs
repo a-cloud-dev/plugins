@@ -14,6 +14,7 @@ use super::views::{Kept, views};
 use crate::filing::{Plan, Proposal, SetUp, filing, proposals};
 use crate::format::{Look, look as look_of};
 use crate::inbox::{Inbox, desk};
+use crate::languages::{self, Outdated};
 use crate::own::{Held, OwnField, fields, held};
 use crate::rules::{Workflow, rules};
 use crate::source::{is_full, is_gone, is_missing, look, look_again};
@@ -59,6 +60,7 @@ pub struct Shelf {
     pub state: State,
     pub checking: bool,
     pub full: bool,
+    pub outdated: Option<Outdated>,
     pub folders: Vec<Folder>,
     pub senders: Vec<Named>,
     pub kinds: Vec<Named>,
@@ -89,6 +91,7 @@ pub fn screen(wanted: Wanted) -> Result<Answer> {
         state: state(&person)?,
         checking,
         full: is_full(&person)?,
+        outdated: languages::outdated(&person)?,
         folders: folders(&person)?,
         senders,
         kinds,

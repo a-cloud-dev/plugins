@@ -1,4 +1,4 @@
-import { Button, Callout, DropArea, Empty, FilePicker, Page, ProgressBar, Stack, Text, Toast, useFormat, useNarrow, useRemember, useState, useT } from '@a-cloud/ui'
+import { Button, Callout, DropArea, Empty, FilePicker, Page, ProgressBar, Row, Stack, Text, Toast, useFormat, useNarrow, useRemember, useState, useT } from '@a-cloud/ui'
 import { post, type Shelf as Props } from '../generated.ts'
 import { Camera } from './Camera.tsx'
 import { Chosen } from './Chosen.tsx'
@@ -39,6 +39,23 @@ function Toasts({ browsing, queue }: { browsing: Browsing; queue: Queue }) {
   return undo ? <Toast key={undo.at} message={fill(`done.${undo.what}`, { count: String(undo.ids.length) })} action={t('undo')} onAction={() => void queue.takeBack()} /> : null
 }
 
+function Outdated({ shelf, browsing }: { shelf: Props; browsing: Browsing }) {
+  const t = useT()
+  const { fill } = useFormat()
+  const [left, setLeft] = useRemember('outdated', '')
+  if (shelf.outdated === null || shelf.outdated.languages === left) return null
+  const { count, languages } = shelf.outdated
+  return (
+    <Callout>
+      <Row gap={2} wrap>
+        <Text>{count === 1 ? t('outdated.one') : fill('outdated', { count: String(count) })}</Text>
+        <Button onPress={() => void browsing.act.run('post', post('/languages'))}>{t('again')}</Button>
+        <Button variant="text" onPress={() => setLeft(languages)}>{t('outdated.leave')}</Button>
+      </Row>
+    </Callout>
+  )
+}
+
 function Library({ shelf, browsing, queue }: { shelf: Props; browsing: Browsing; queue: Queue }) {
   const t = useT()
   const { wanted, rows, state } = shelf
@@ -49,6 +66,7 @@ function Library({ shelf, browsing, queue }: { shelf: Props; browsing: Browsing;
   return (
     <>
       <Stack gap={3}>
+        <Outdated shelf={shelf} browsing={browsing} />
         <Going state={state} checking={shelf.checking} />
         <Chosen shelf={shelf} browsing={browsing} queue={queue} resting={<Filters shelf={shelf} browsing={browsing} look={look} onLook={setLook} />} />
         {isBlank && isNarrowed(wanted) ? <Empty icon={isAllChecked ? 'check' : 'search'} title={t(isAllChecked ? 'empty.open' : 'empty')} body={t(isAllChecked ? 'empty.open.text' : 'empty.text')} /> : null}

@@ -3,6 +3,7 @@ mod address;
 mod assistant;
 mod filing;
 mod inbox;
+mod languages;
 mod model;
 mod order;
 mod own;
@@ -30,6 +31,7 @@ mod screens {
 
     use crate::filing::{self, Language, Plan};
     use crate::inbox;
+    use crate::languages;
     use crate::own::{self, NewField};
     use crate::queue;
     use crate::rules::{self, NewWorkflow};
@@ -118,6 +120,12 @@ mod screens {
     #[post("/again")]
     fn read_again(chosen: Json<Ids>) -> Result<Answer> {
         queue::read_again(&chosen.ids)?;
+        Ok(done())
+    }
+
+    #[post("/languages")]
+    fn read_in_languages() -> Result<Answer> {
+        languages::read_again()?;
         Ok(done())
     }
 
@@ -363,33 +371,4 @@ mod screens {
 #[acloud::serve]
 fn programs_ask(request: acloud::serve::Served) -> acloud::Result<acloud::http::Response> {
     programs::served(&request)
-}
-
-#[acloud::events]
-mod heard {
-    use acloud::events::platform;
-    use acloud::files::Node;
-    use acloud::prelude::*;
-
-    use crate::source;
-
-    #[on(platform::FILE_CHANGED)]
-    fn changed(node: Node) -> Result<()> {
-        source::changed(&node)
-    }
-
-    #[on(platform::FILE_REMOVED)]
-    fn removed(node: Node) -> Result<()> {
-        source::removed(&node)
-    }
-
-    #[on(platform::FOLDER_WITHDRAWN)]
-    fn withdrawn(node: Node) -> Result<()> {
-        source::removed(&node)
-    }
-
-    #[on(platform::PERSON_REMOVED)]
-    fn person_removed(person: String) -> Result<()> {
-        source::person_gone(&person)
-    }
 }

@@ -1,5 +1,5 @@
 {
-  "migration": 10,
+  "migration": 11,
   "floor": 0,
   "tables": [
     {
@@ -662,6 +662,14 @@
           "name": "wordless",
           "type": "bool",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "languages",
+          "type": "text",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null

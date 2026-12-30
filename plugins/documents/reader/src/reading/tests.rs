@@ -9,7 +9,9 @@ fn read(mut picture: Picture) -> String {
     }
     let sheet = Sheet::of(straight(picture)).without_rules();
     let (picture, pieces) = sheet.pieces();
-    let Some(mut reader) = Reader::start() else {
+    let model = concat!(env!("CARGO_MANIFEST_DIR"), "/../models/deu.traineddata");
+    let model = std::fs::read(model).unwrap_or_default();
+    let Some(mut reader) = Reader::start(&model) else {
         panic!("no reader");
     };
     let mut text = String::new();

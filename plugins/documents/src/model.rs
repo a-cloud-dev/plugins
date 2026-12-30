@@ -79,6 +79,7 @@ pub struct Paper {
     #[index]
     pub told: i64,
     pub wordless: bool,
+    pub languages: Option<String>,
 }
 
 #[derive(Table)]

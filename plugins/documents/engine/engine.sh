@@ -10,6 +10,7 @@ state=$work/built
 
 mkdir -p ../surface/assets
 cp ../../pdf/surface/assets/view.js ../../pdf/surface/assets/view.wasm ../surface/assets/
+./models.sh
 
 sum() { if command -v sha256sum > /dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 
@@ -27,7 +28,6 @@ fetch() { [ -f "$1" ] || { curl -fsSL -o "$1.part" "$2" && mv "$1.part" "$1"; };
 
 fetch tesseract.tar.gz "https://github.com/tesseract-ocr/tesseract/archive/refs/tags/$tesseract.tar.gz"
 fetch leptonica.tar.gz "https://github.com/DanBloomberg/leptonica/releases/download/$leptonica/leptonica-$leptonica.tar.gz"
-fetch deu.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/deu.traineddata
 fetch "$sdk.tar.gz" "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-$compiler/$sdk.tar.gz"
 sum -c "$here/sources.sha256" > /dev/null
 grep " $sdk.tar.gz\$" "$here/compilers.sha256" | sum -c - > /dev/null
