@@ -1,4 +1,4 @@
-use acloud::farewell::{Farewell, GivenTo, Thing};
+use acloud::farewell::{Decided, Farewell, GivenTo, Thing};
 use acloud::prelude::*;
 use acloud::{ErrorKind, db, live};
 
@@ -111,14 +111,54 @@ fn charts(gone: &Farewell) -> Result<()> {
         let id = Id::from(thing.id.parse::<i64>()?);
         match &given_to {
             GivenTo::Person(to) => hand_over(gone, &thing, id, to)?,
-            _ if thing.shares.is_empty() => {
+            GivenTo::Nobody if thing.shares.is_empty() => {
                 drop_chart(id)?;
                 gone.unregister(&thing)?;
             }
-            _ => {}
+            _ => leave_alone(gone, &thing, id)?,
         }
     }
     Ok(())
+}
+
+fn leave_alone(gone: &Farewell, thing: &Thing, id: Id) -> Result<()> {
+    if !thing.shares.is_empty() {
+        return Ok(());
+    }
+    let Some(chart) = Chart::find(id)? else {
+        return gone.unregister(thing);
+    };
+    match gone.leave(thing, &chart.name, None) {
+        Err(why) if why.kind() == ErrorKind::Conflict => {
+            log::warn!("a chart is not left: {}", why.message());
+            Ok(())
+        }
+        done => done,
+    }
+}
+
+fn chart_of(thing: &Decided) -> Result<Id> {
+    match thing.kind() {
+        KIND => Ok(thing.id().parse()?),
+        kind => Err(Error::internal(format!("nothing is known of a {kind}"))),
+    }
+}
+
+pub fn handed_over(thing: &Decided) -> Result<()> {
+    let id = chart_of(thing)?;
+    let Some(owner) = thing.new_owner()? else {
+        return Ok(());
+    };
+    belongs_to(id, &owner)?;
+    let Some(chart) = Chart::find(id)? else {
+        return Ok(());
+    };
+    find::again(&chart)?;
+    live::changed(&chart)
+}
+
+pub fn deleted(thing: &Decided) -> Result<()> {
+    drop_chart(chart_of(thing)?)
 }
 
 fn drop_chart(id: Id) -> Result<()> {
@@ -146,7 +186,8 @@ fn hand_over(gone: &Farewell, thing: &Thing, id: Id, to: &str) -> Result<()> {
         Err(why) if matches!(why.kind(), ErrorKind::Conflict | ErrorKind::Denied) => {
             log::warn!("a chart is not handed over: {}", why.message());
             gone.given_to()?;
-            belongs_to(id, gone.person())
+            belongs_to(id, gone.person())?;
+            leave_alone(gone, thing, id)
         }
         done => done,
     }

@@ -22,6 +22,16 @@ impl Kit {
         heard.expect("the farewell is heard again");
     }
 
+    fn left_alone(&mut self, given_to: GivenTo) -> String {
+        self.let_in("group:10", None);
+        let chart = self.chart.to_string();
+        self.leaves("1", given_to);
+        let left = self.app.stand_ins().left();
+        let left: Vec<&str> = left.iter().map(|one| one.id.as_str()).collect();
+        assert_eq!(left, [chart.as_str()]);
+        chart
+    }
+
     fn owners(&mut self) -> Vec<String> {
         let found = self
             .app
@@ -200,4 +210,38 @@ fn every_row_marked_to_go_goes_with_the_person() {
         app.run_jobs().expect("the jobs run");
     })
     .expect("every table is asked");
+}
+
+#[test]
+fn a_left_chart_belongs_to_whom_an_administrator_names() {
+    let mut kit = Kit::start();
+    kit.person("Mara Lindqvist", "Director", None);
+    let chart = kit.left_alone(GivenTo::TeamFolder("5".to_owned()));
+    let given = kit.app.hand_over_left("chart", &chart, "2");
+    given.expect("it is given");
+
+    assert_eq!(kit.owners(), ["2"]);
+    let path = kit.at("/settings");
+    let access = kit.ben().props(&path)["access"].clone();
+    assert_eq!(access["owner"]["title"], "Ben Cole");
+}
+
+#[test]
+fn a_left_chart_goes_when_an_administrator_deletes_it() {
+    let mut kit = Kit::start();
+    kit.person("Mara Lindqvist", "Director", None);
+    let chart = kit.left_alone(GivenTo::TeamFolder("5".to_owned()));
+    let gone = kit.app.delete_left("chart", &chart);
+    gone.expect("it is deleted");
+
+    assert_eq!(kit.owners(), [""; 0]);
+    assert_eq!(kit.rows_with("Mara"), 0);
+}
+
+#[test]
+fn a_chart_for_somebody_who_is_away_waits_for_an_administrator() {
+    let mut kit = Kit::start();
+    kit.app.stand_ins().send_away("2");
+    kit.left_alone(GivenTo::Person("2".to_owned()));
+    assert_eq!(kit.owners(), ["1"]);
 }
