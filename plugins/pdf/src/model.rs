@@ -2,7 +2,7 @@ use acloud::db::statement;
 use acloud::files::Entry;
 use acloud::prelude::*;
 
-pub use office_pdf_shared::{file_gone, forget, keep_place, pin, place};
+pub use office_pdf_shared::{forget, keep_place, look_over, lose, only_there, pin, place};
 
 #[derive(Table)]
 #[table(unique(person, file), index(person, pinned, seen))]
@@ -16,6 +16,7 @@ pub struct Opened {
     pub seen: Timestamp,
     pub pinned: bool,
     pub page: Option<i32>,
+    pub lost: Option<Timestamp>,
 }
 
 #[derive(Table)]
@@ -25,6 +26,7 @@ pub struct Place {
     #[person(goes)]
     pub person: String,
     pub folder: String,
+    pub lost: Option<Timestamp>,
 }
 
 #[derive(Table)]
@@ -44,9 +46,10 @@ pub fn found(words: &str, pinned: bool, limit: i64) -> Result<Vec<Opened>> {
         .replace('%', r"\%")
         .replace('_', r"\_");
     statement(
-        r#"SELECT "id", "person", "file", "name", "seen", "pinned", "page" FROM "opened"
+        r#"SELECT "id", "person", "file", "name", "seen", "pinned", "page", "lost"
+           FROM "opened"
            WHERE "person" = $1 AND lower("name") LIKE $2 AND ("pinned" OR NOT $4)
-           ORDER BY "pinned" DESC, "seen" DESC, "id" DESC LIMIT $3"#,
+           ORDER BY "lost" IS NOT NULL, "pinned" DESC, "seen" DESC, "id" DESC LIMIT $3"#,
     )
     .bind(me()?.id)
     .bind(format!("%{plain}%"))
@@ -60,7 +63,8 @@ pub fn remember(entry: &Entry) -> Result<()> {
         r#"INSERT INTO "opened" ("person", "file", "name", "seen", "pinned")
            VALUES ($1, $2, $3, $4, false)
            ON CONFLICT ("person", "file")
-           DO UPDATE SET "name" = excluded."name", "seen" = excluded."seen""#,
+           DO UPDATE SET "name" = excluded."name", "seen" = excluded."seen",
+                         "lost" = NULL"#,
     )
     .bind(me()?.id)
     .bind(entry.id.clone())

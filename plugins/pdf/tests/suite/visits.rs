@@ -332,7 +332,7 @@ fn ten_thousand_files_are_searched_within_a_tenth_of_a_second() -> acloud::Resul
         acloud::db::statement(
             r#"WITH digits(n) AS (VALUES (0), (1), (2), (3), (4), (5), (6), (7), (8), (9))
                INSERT INTO "opened" ("person", "file", "name", "seen", "pinned")
-               SELECT '1', at::text, 'Report ' || at || '.pdf',
+               SELECT '1', 'x' || at, 'Report ' || at || '.pdf',
                       now() - at * interval '1 minute', at % 5000 = 0
                FROM (SELECT 1 + a.n + 10 * b.n + 100 * c.n + 1000 * d.n AS at
                      FROM digits a CROSS JOIN digits b
@@ -340,6 +340,18 @@ fn ten_thousand_files_are_searched_within_a_tenth_of_a_second() -> acloud::Resul
         )
         .execute()
     })?;
+    let folder = app.stand_ins().add_folder(None, "Reports");
+    app.stand_ins().give_file("1", &folder, true);
+    for number in (1..=100).chain([5_000, 9_999, 10_000]) {
+        let name = format!("Report {number}.pdf");
+        let file = app.stand_ins().add_file(Some(&folder), &name, b"first");
+        app.run(|| {
+            acloud::db::statement(r#"UPDATE "opened" SET "file" = $1 WHERE "name" = $2"#)
+                .bind(file.clone())
+                .bind(name.clone())
+                .execute()
+        })?;
+    }
     let mut timed = |words: &str| {
         let begun = Instant::now();
         let shown = props(app.visit(Method::Get, &format!("/?words={words}"), &json!({})));
