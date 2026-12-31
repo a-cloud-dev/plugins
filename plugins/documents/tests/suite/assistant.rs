@@ -156,7 +156,7 @@ fn an_assistant_names_open_deadlines_and_writes_notes() -> acloud::Result<()> {
 
     assert_eq!(due["documents"].as_array().map(Vec::len), Some(1));
     assert_eq!(due["documents"][0]["due"], "2031-05-01");
-    assert_eq!(due["documents"][0]["notes"], json!(["Vorher anrufen"]));
+    assert_eq!(due["documents"][0]["notes"], "Vorher anrufen");
     assert_eq!(earlier["documents"], json!([]));
     assert_eq!(story["moments"][0]["by"], "assistant");
     app.sign_in("2", "Ada");

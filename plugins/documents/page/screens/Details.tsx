@@ -48,17 +48,23 @@ function More({ row, shelf, browsing, queue, isStory, onStory }: Shown & { isSto
   const close = () => setAsking(null)
   const items = [
     { id: 'note', icon: 'note' as const, label: t('note.add') },
-    ...(row.due ? [] : [{ id: 'due', icon: 'clock' as const, label: t('due.set') }]),
+    { id: 'due', icon: 'clock' as const, label: t(row.due ? 'due.change' : 'due.set') },
+    ...(row.due ? [{ id: 'undue', icon: 'trash' as const, label: t('due.remove') }] : []),
     { id: 'story', icon: 'list' as const, label: t(isStory ? 'story.hide' : 'story') },
     { id: 'export', icon: 'download' as const, label: t('export') },
     { id: 'away', icon: 'close' as const, label: t('away.take'), separator: true },
   ]
-  const choose = (id: string) => (id === 'story' ? onStory() : id === 'away' ? void queue.takeAway([row.id]) : setAsking(id))
+  const choose = (id: string) => {
+    if (id === 'story') return onStory()
+    if (id === 'away') return void queue.takeAway([row.id])
+    if (id === 'undue') return void browsing.change('/deadlines', [row.id], { ...row.due, day: '' })
+    setAsking(id)
+  }
   return (
     <>
       <Menu label={t('more')} items={items} onChoose={choose} />
       <FileActions node={row.file} actions={['trash']} />
-      <DueOf row={row} browsing={browsing} onChange={() => setAsking('due')} />
+      <DueOf row={row} browsing={browsing} />
       {asking === 'due' ? <DueSetting ids={[row.id]} start={row.due ?? undefined} browsing={browsing} onClose={close} /> : null}
       {asking === 'note' ? <NoteSetting ids={[row.id]} browsing={browsing} onClose={close} /> : null}
       {asking === 'export' ? <Exporting ids={[row.id]} shelf={shelf} browsing={browsing} onClose={close} /> : null}

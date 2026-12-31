@@ -1,6 +1,38 @@
 # Documents: status
 
-Branch `app/documents`, folder `plugins/documents`. Written 2026-12-31. **The archive number (8) is built, see right below. Work on the pages (7) and better search (6) are built too. On a.cloud 0.8.4 since today; the first release stays on `app/documents-ready` with 0.8.3.** **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found. The rules are now workflows (4). There are fields of one's own, tags in tags and links (5).**
+Branch `app/documents`, folder `plugins/documents`. Written 2026-12-31. **Notes, history, taking out, deadlines, zip with a table and more for several at once (9) are built, see right below, with a fault of (8) mended. The archive number (8), work on the pages (7) and better search (6) are built. On a.cloud 0.8.4 since today; the first release stays on `app/documents-ready` with 0.8.3.** **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found. The rules are now workflows (4). There are fields of one's own, tags in tags and links (5).**
+
+## Notes, history, deadlines, taking out, download (9)
+
+| | |
+|---|---|
+| ![Notes and history of a document](documents/kept-story.webp) | ![520 documents are put together for the download](documents/kept-export.webp) |
+| ![Taken out, with a way back](documents/kept-away.webp) | ![What can be done with a document, on a phone, dark](documents/kept-phone-dark.webp) |
+
+- **Notes:** several per document, up to 5,000 letters each, changed and deleted. The search finds them, `notiz:` only them.
+- **History:** who changed what, from what to what: the person, a rule, a program, an assistant, an undo, or a label on the paper. It begins with this version. Proposals are not in it.
+- **Deadlines:** a day, a reminder 0 to 30 days before at 8 in the morning and again on the day, until it is done. More than three at once are one notice. `frist:` in the search, a list of its own, a column in the table.
+- **Taking out, with a way back:** the document leaves lists, counts, search, reminders and programs, and keeps all its fields. The file stays in Files. It stays out when its folder is read again. The file itself goes to the trash with the button of the cloud, one at a time.
+- **Several at once:** now also date, amount, number, taking a tag away, deadline, note, download, taking out. An empty value is refused, and changes can be undone.
+- **Download:** the chosen ones or all that were found, up to 2,000 documents and 200 MB, as a zip with the files and a table, or only the table. The table opens in German and English spreadsheets, and a text that begins like a formula is made harmless.
+- **For programs:** notes, history and the bin of paperless-ngx work. Deleting there means taking out; emptying the bin is refused. **For assistants** (still off): `documents_due` and `note_on_document`.
+- "Deadlines" and "Taken out" are in the side bar only when there are some.
+
+**Privacy.** Tests: another person who sees the same file sees none of my notes, history, deadlines or what I took out, and cannot change them or use the parts of my download. A folder taken away hides notes and history at once, no reminder names its files, and they do not get into a download, not even between putting together and saving.
+
+**A fault of (8), mended.** Pages like noisy pictures gave the search for labels so many false corners that a.cloud stopped the reading part. The page was given up after three tries, and reading of everything else waited longer each time. Now a cheap look comes first, and at most 24 places are tried. One such page went from about 1.4 s to 0.03 s natively; still 72 of 72 test labels are read. A test holds it. The first release branch does not have (8).
+
+**Also better:** books with very dense pages were tried eight pages at a time, failed, and were then read one by one, about 6 s a page. The app now looks at how much text the page before had: the last 47 pages of a book of 498 took about 10 s.
+
+**Measured** in the real a.cloud 0.8.4, once or twice each: 520 documents, 122 MB, are put together in 4.5 to 10.4 s and saved in 1.3 to 1.5 s, all 520 files whole. Only the table: 0.5 s. A page of the list takes about 0.2 s as before.
+
+**How.** A request may open 64 files, so the page has larger downloads put together in parts of 60 and shows how far it is; then one more press saves. Migration `0014`. The server part is built smaller (`opt-level = "z"`, the parts for pictures and PDFs stay fast): 8,022,291 bytes, 366,317 are left. Before that it was 8,321,527, so room is getting short; seven scans and a book had the same text with both.
+
+**Checked:** `./build.sh test documents`; the suite with the assistants 135, 53 tests of the reader, 88 of page and surface, clippy with the assistants. By hand in the real cloud: note, deadline, the notice of a reminder, history, taking out and back, undo, both downloads, light and dark, 390 px.
+
+**Not checked:** sending a file to the trash from here (the button is the one of the cloud), a reminder on a real morning (I moved its time), summer time, the table in a real spreadsheet, real programs with notes and the bin, English by eye.
+
+**Known gaps:** no archive numbers and no links for several at once. A deadline is not proposed from the text. If the page is closed while files are put together, it starts again; what is left is deleted after an hour.
 
 ## Archive number (8)
 
@@ -670,6 +702,7 @@ Met by a.cloud 0.8.4, thank you: 1 (`breathe`), 2 (`still`), 3 (all PDFs), 6 (fi
 
 12. **Signing in for programs of other systems.** Three things, for any app with a path of its own: `Authorization: Token <app password>` beside Basic; a way to exchange name and app password for it below that path (here `POST /documents/api/token/`, answered with `{"token": ...}`; today it reaches nobody without a password); and headers an app may answer with, here `X-Api-Version` and `X-Version`. Smallest form: `[[serves]]` names the word before the password, and the headers it answers with.
 13. **The preview of a file for the server part.** Files draws a picture of the first page; an app can set one but not read it. `files::preview(id)` would give programs their thumbnails without every app drawing its own.
+14. **Trash for several files, and what is in it.** `FileActions` moves one file to the trash. For "several at once" the page needs the same question for a list of files. And an app cannot tell whether a file is in the trash or deleted for good, so it cannot say "restore it in Files". Smallest general form: `FileActions` takes `nodes`, and `files::still` tells "in the trash" of a person's own files.
 
 ## Needs from the kit
 
@@ -687,4 +720,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-Notes, history, bin, several at once, zip with a table, due dates (9). The API (14) goes on when needs 12 and 13 are decided.
+Together (10): the design comes first, for you to look at: how sender, kind and tags are shared for a folder several people see. The API (14) goes on when needs 12 and 13 are decided.

@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::io::{self, BufRead, Write};
 
-use rawzip::{CompressionMethod, ZipArchiveWriter};
+use rawzip::{CompressionMethod, Crc32, DataDescriptorOutput, ZipArchiveWriter};
 
 const LONGEST: usize = 180;
 
@@ -21,26 +21,47 @@ impl<W: Write> Pack<W> {
     }
 
     pub fn put(&mut self, name: &str, content: &mut impl BufRead) -> io::Result<()> {
+        self.put_known(name, content, None)
+    }
+
+    pub fn put_known(
+        &mut self,
+        name: &str,
+        content: &mut (impl BufRead + ?Sized),
+        sum: Option<u32>,
+    ) -> io::Result<()> {
         let file = self.archive.new_file(name);
         let file = file.compression_method(CompressionMethod::STORE);
-        let (mut entry, config) = file.start().map_err(|error| failed(&error))?;
-        let mut writer = config.wrap(&mut entry);
-        loop {
-            let part = content.fill_buf()?;
-            let length = part.len();
-            if length == 0 {
-                break;
-            }
-            writer.write_all(part)?;
-            content.consume(length);
-        }
-        let (_, end) = writer.finish().map_err(|error| failed(&error))?;
+        let (mut entry, _) = file.start().map_err(|error| failed(&error))?;
+        let (sum, size) = copied(content, &mut entry, sum)?;
+        let end = DataDescriptorOutput::new(sum, size);
         entry.finish(end).map_err(|error| failed(&error))?;
         Ok(())
     }
 
     pub fn finish(self) -> io::Result<W> {
         self.archive.finish().map_err(|error| failed(&error))
+    }
+}
+
+pub fn copied(
+    from: &mut (impl BufRead + ?Sized),
+    to: &mut impl Write,
+    known: Option<u32>,
+) -> io::Result<(u32, u64)> {
+    let (mut sum, mut size) = (Crc32::new(), 0);
+    loop {
+        let part = from.fill_buf()?;
+        let length = part.len();
+        if length == 0 {
+            return Ok((known.unwrap_or_else(|| sum.checksum()), size));
+        }
+        if known.is_none() {
+            sum.update(part);
+        }
+        to.write_all(part)?;
+        size += u64::try_from(length).unwrap_or_default();
+        from.consume(length);
     }
 }
 
@@ -86,7 +107,7 @@ mod tests {
 
     use rawzip::ZipArchive;
 
-    use super::{Pack, named};
+    use super::{Pack, copied, named};
 
     #[test]
     fn names_are_safe_and_never_the_same() {
@@ -104,6 +125,10 @@ mod tests {
         let mut pack = Pack::new(Vec::new());
         pack.put("Käse.txt", &mut "Süßmilch".as_bytes())?;
         pack.put("leer.txt", &mut "".as_bytes())?;
+        let mut part = Vec::new();
+        let (sum, size) = copied(&mut "Brot".as_bytes(), &mut part, None)?;
+        assert_eq!((part.len(), size), (4, 4));
+        pack.put_known("Brot.txt", &mut part.as_slice(), Some(sum))?;
         let bytes = pack.finish()?;
         let archive = ZipArchive::from_slice(&bytes).map_err(|error| super::failed(&error))?;
         let mut found = Vec::new();
@@ -112,9 +137,15 @@ mod tests {
             let name = String::from_utf8_lossy(entry.file_path().as_ref()).into_owned();
             let held = archive.get_entry(entry.wayfinder());
             let held = held.map_err(|error| super::failed(&error))?;
+            let sum = held.claim_verifier();
+            assert_eq!(rawzip::crc32(held.data()), sum.crc);
             found.push((name, String::from_utf8_lossy(held.data()).into_owned()));
         }
-        let wanted = [("Käse.txt", "Süßmilch"), ("leer.txt", "")];
+        let wanted = [
+            ("Käse.txt", "Süßmilch"),
+            ("leer.txt", ""),
+            ("Brot.txt", "Brot"),
+        ];
         assert_eq!(found, wanted.map(|(name, text)| (name.into(), text.into())));
         Ok(())
     }

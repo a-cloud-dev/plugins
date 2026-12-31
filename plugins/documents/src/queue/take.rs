@@ -17,6 +17,7 @@ const CLAIM: Duration = Duration::from_secs(5 * 60);
 const MOST_TRIES: i64 = 3;
 const AGAIN_AT_ONCE: i64 = 200;
 const PAGES_AT_ONCE: i64 = 8;
+const LETTERS_AT_ONCE: i64 = 24_000;
 const LEAST_LETTERS: i64 = 20;
 const PAUSE: Duration = Duration::from_secs(5);
 const OUTAGE: Duration = Duration::from_secs(60);
@@ -83,19 +84,28 @@ pub fn is_due_soon(within: Duration) -> Result<bool> {
     Ok(found.is_some())
 }
 
+fn at_once(tries: i64, letters: i64) -> i64 {
+    if tries > 1 {
+        return 1;
+    }
+    (LETTERS_AT_ONCE / letters.max(1)).clamp(1, PAGES_AT_ONCE)
+}
+
 fn next_work(paper: i64, (pages, tries): (i64, i64)) -> Result<Work> {
     let seen = statement(
         r#"SELECT count(*), min("number") FILTER (WHERE "state" = 'scan'),
-                  min("number") FILTER (WHERE "state" = 'mark')
+                  min("number") FILTER (WHERE "state" = 'mark'),
+                  (SELECT length("text")::bigint FROM "sheet" WHERE "paper" = $1
+                   ORDER BY "number" DESC LIMIT 1)
            FROM "sheet" WHERE "paper" = $1"#,
     )
     .bind(paper)
-    .one::<(i64, Option<i64>, Option<i64>)>()?;
-    let (seen, scan, mark) = seen.unwrap_or_default();
+    .one::<(i64, Option<i64>, Option<i64>, Option<i64>)>()?;
+    let (seen, scan, mark, letters) = seen.unwrap_or_default();
     Ok(match (scan, mark) {
         _ if seen < pages => Work::Words {
             from: seen,
-            many: if tries > 1 { 1 } else { PAGES_AT_ONCE },
+            many: at_once(tries, letters.unwrap_or_default()),
         },
         (_, Some(page)) => Work::Mark { page },
         (Some(page), None) => Work::Scan { page },
@@ -223,6 +233,15 @@ pub fn release(blob: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dense_pages_are_read_one_by_one() {
+        let many = [(1, 0), (1, 2_500), (1, 6_000), (1, 16_500), (2, 0)];
+        assert_eq!(
+            many.map(|(tries, letters)| at_once(tries, letters)),
+            [8, 8, 4, 1, 1]
+        );
+    }
 
     #[test]
     fn only_an_outage_gives_the_try_back() {

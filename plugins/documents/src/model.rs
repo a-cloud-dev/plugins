@@ -1,5 +1,6 @@
 use acloud::prelude::*;
 
+use crate::export::Piece;
 use crate::facts::Facts;
 use crate::history::Step;
 use crate::inbox::Before;
@@ -176,7 +177,11 @@ pub struct Deadline {
 #[derive(Table)]
 pub struct Bundle {
     pub id: Id,
+    #[index]
+    #[person(stays)]
+    pub person: String,
     pub blob: String,
+    pub pieces: Json<Vec<Piece>>,
     pub made: Timestamp,
 }
 

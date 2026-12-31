@@ -7,6 +7,7 @@ use crate::source::fresh;
 
 pub const SHOWN: i64 = 50;
 
+#[derive(Clone)]
 pub struct Hit {
     pub id: i64,
     pub paper: i64,

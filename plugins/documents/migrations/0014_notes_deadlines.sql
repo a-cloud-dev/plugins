@@ -1,10 +1,14 @@
 CREATE TABLE "bundle" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "person" text NOT NULL,
     "blob" text NOT NULL,
+    "pieces" jsonb NOT NULL,
     "made" timestamptz NOT NULL,
     PRIMARY KEY ("tenant", "id")
 );
+
+CREATE INDEX "bundle_person_idx" ON "bundle" ("tenant", "person");
 
 CREATE TABLE "deadline" (
     "tenant" text NOT NULL,

@@ -10,6 +10,9 @@ const UNLIKE: f64 = 1.4;
 const MIDDLE: f64 = 3.5;
 const SHARPER: [f64; 4] = [0.0, 0.5, 1.0, 1.6];
 const MOST: usize = 4;
+const MOST_TRIED: usize = 24;
+const EYE: usize = 7;
+const WRONG: usize = 24;
 const LETTERS: std::ops::RangeInclusive<usize> = 1..=10;
 const DIGITS: std::ops::RangeInclusive<usize> = 1..=9;
 
@@ -61,14 +64,20 @@ impl Corners {
         (0..size * size).map(spot).collect()
     }
 
-    fn text(&self, calm: &Calm) -> Option<String> {
-        self.sizes().into_iter().find_map(|size| {
-            let light = self.light(calm, size)?;
-            SHARPER
-                .iter()
-                .find_map(|share| decoded(&sharper(&light, size, *share), size))
-        })
+    fn lights(&self, calm: &Calm) -> Vec<(usize, Vec<f64>)> {
+        let sizes = self.sizes().into_iter();
+        let lights = sizes.filter_map(|size| Some((size, self.light(calm, size)?)));
+        lights
+            .filter(|(size, light)| has_eyes(light, *size))
+            .collect()
     }
+}
+
+fn text(lights: &[(usize, Vec<f64>)]) -> Option<String> {
+    lights.iter().find_map(|(size, light)| {
+        let decoded = |share: &f64| decoded(&sharper(light, *size, *share), *size);
+        SHARPER.iter().find_map(decoded)
+    })
 }
 
 fn sharper(light: &[f64], size: usize, share: f64) -> Vec<f64> {
@@ -86,7 +95,21 @@ fn sharper(light: &[f64], size: usize, share: f64) -> Vec<f64> {
     (0..size * size).map(one).collect()
 }
 
-fn decoded(light: &[f64], size: usize) -> Option<String> {
+fn has_eyes(light: &[f64], size: usize) -> bool {
+    let limit = limit(light, size);
+    let corners = [(0, 0), (size - EYE, 0), (0, size - EYE)];
+    let wrong = corners.into_iter().map(|(left, top)| {
+        let is_wrong = |at: &usize| {
+            let (x, y) = (at % EYE, at / EYE);
+            let far = x.abs_diff(EYE / 2).max(y.abs_diff(EYE / 2));
+            (light[(top + y) * size + left + x] < limit) == (far == 2)
+        };
+        (0..EYE * EYE).filter(is_wrong).count()
+    });
+    wrong.sum::<usize>() <= WRONG
+}
+
+fn limit(light: &[f64], size: usize) -> f64 {
     let limit = |x: usize, y: usize| {
         let mean = |spots: [(usize, usize); 4]| {
             let light = spots.map(|(over, down)| light[(y + down) * size + x + over]);
@@ -95,7 +118,11 @@ fn decoded(light: &[f64], size: usize) -> Option<String> {
         let dark = mean([(3, 3), (2, 3), (4, 3), (3, 2)]);
         (dark + mean([(1, 1), (5, 1), (1, 5), (5, 5)])) / 2.0
     };
-    let limit = (limit(0, 0) + limit(size - 7, 0) + limit(0, size - 7)) / 3.0;
+    (limit(0, 0) + limit(size - EYE, 0) + limit(0, size - EYE)) / 3.0
+}
+
+fn decoded(light: &[f64], size: usize) -> Option<String> {
+    let limit = limit(light, size);
     let grid = SimpleGrid::from_func(size, |x, y| light[y * size + x] < limit);
     Grid::new(grid).decode().ok().map(|(_, text)| text)
 }
@@ -108,16 +135,22 @@ fn is_label(text: &str) -> bool {
         && digits.bytes().all(|one| one.is_ascii_digit())
 }
 
+fn likely(seen: &Seen) -> Vec<Vec<(usize, Vec<f64>)>> {
+    let eyes = seen.eyes();
+    let many = eyes.len();
+    let threes = (0..many.pow(3))
+        .map(|at| [at % many, at / many % many, at / many / many].map(|at| &eyes[at]));
+    let lights = threes.filter_map(Corners::of);
+    let lights = lights.map(|corners| corners.lights(&seen.calm));
+    let lights = lights.filter(|lights| !lights.is_empty());
+    lights.take(MOST_TRIED).collect()
+}
+
 #[must_use]
 pub fn labels(picture: &Picture) -> Vec<String> {
-    let seen = Seen::of(picture);
-    let eyes = seen.eyes();
     let mut found: Vec<String> = Vec::new();
-    for at in 0..eyes.len().pow(3) {
-        let many = eyes.len();
-        let three = [at % many, at / many % many, at / many / many].map(|at| &eyes[at]);
-        let text = Corners::of(three).and_then(|corners| corners.text(&seen.calm));
-        let text = text.map(|text| text.trim().to_uppercase());
+    for lights in likely(&Seen::of(picture)) {
+        let text = text(&lights).map(|text| text.trim().to_uppercase());
         found.extend(text.filter(|text| is_label(text) && !found.contains(text)));
         if found.len() == MOST {
             break;
@@ -164,5 +197,24 @@ mod tests {
             assert!(!is_label(text), "{text}");
         }
         assert!(is_label("ASN00012") && is_label("A1"));
+    }
+
+    #[test]
+    fn a_page_full_of_noise_gives_little_to_try() {
+        let (wide, high) = (1_200, 1_200);
+        let mut state = 7_u32;
+        let spots: Vec<u8> = (0..wide * high / 9)
+            .map(|_| {
+                state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                (state >> 24) as u8
+            })
+            .collect();
+        let grey = (0..wide * high).map(|at| spots[at / wide / 3 * (wide / 3) + at % wide / 3]);
+        let noise = Picture::new(grey.collect(), wide, high);
+        let seen = noise.as_ref().map(Seen::of);
+        let eyes = seen.as_ref().map_or(0, |seen| seen.eyes().len());
+        assert!(eyes > 20, "{eyes}");
+        assert!(seen.is_some_and(|seen| likely(&seen).len() < 3));
+        assert_eq!(noise.map(|noise| labels(&noise)), Some(Vec::new()));
     }
 }

@@ -25,18 +25,15 @@ export function DueSetting({ ids, start, browsing, onClose }: { ids: number[]; s
   )
 }
 
-export function DueOf({ row, browsing, onChange }: { row: Row; browsing: Browsing; onChange: () => void }) {
+export function DueOf({ row, browsing }: { row: Row; browsing: Browsing }) {
   const t = useT()
   const { signalOf, saidOf } = useDue()
   const { due } = row
   if (due === null) return null
-  const set = (change: Partial<Due>) => void browsing.change('/deadlines', [row.id], { ...due, ...change })
   return (
     <Line gap={2} wrap>
       <StatusChip label={saidOf(due)} signal={signalOf(due)} />
-      <Button onPress={() => set({ done: !due.done })}>{t(due.done ? 'due.reopen' : 'due.finish')}</Button>
-      <Button variant="text" onPress={onChange}>{t('change')}</Button>
-      <Button variant="text" onPress={() => set({ day: '' })}>{t('remove')}</Button>
+      <Button onPress={() => void browsing.change('/deadlines', [row.id], { ...due, done: !due.done })}>{t(due.done ? 'due.reopen' : 'due.finish')}</Button>
     </Line>
   )
 }

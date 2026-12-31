@@ -23,9 +23,11 @@ const KNOWN = {
   ],
 }
 
+const BIG = { count: 70, bytes: 2_000_000, most: 200_000_000, fits: true, parts: [Array.from({ length: 60 }, (_, at) => at + 1), [61, 62]] }
+
 const visit = ({ path }: { path: string }) => {
   if (path.endsWith('/story')) return { value: KNOWN }
-  if (path === '/exports/size') return { value: { count: 2, bytes: 2_000_000, most: 200_000_000, fits: true } }
+  if (path === '/exports/size') return { value: { count: 2, bytes: 2_000_000, most: 200_000_000, fits: true, parts: [[1, 2]] } }
   return path === '/deadlines' || path === '/notes' ? { value: 77 } : {}
 }
 
@@ -130,5 +132,28 @@ test('the chosen or all that were found are downloaded', async () => {
   await page.fire(page.find('Dialog', 'Download'), 'confirm', null)
 
   expect(page.visits.at(-1)).toMatchObject({ method: 'get', path: '/exports', data: { files: 'false' } })
+  page.close()
+})
+
+test('many files are put together in parts and saved with one more press', async () => {
+  let turn = 40
+  const parts = ({ path }: { path: string }) => {
+    if (path === '/exports/size') return { value: BIG }
+    turn += 1
+    return path === '/exports/parts' ? { value: turn } : {}
+  }
+  const page = await openPage({ view: 'Shelf', data: shelf({ total: 70 }), locale: 'en', visit: parts })
+  await page.fire(page.find('List', 'All documents'), 'select', ['1', '2'])
+  await page.fire(page.find('Menu', 'More'), 'choose', 'export')
+  await page.fire(page.find('Select', 'What'), 'change', 'all')
+  await page.fire(page.find('Dialog', 'Download'), 'confirm', null)
+  const sent = page.visits.filter(({ path }) => path === '/exports/parts')
+  expect(sent.map(({ data }) => data)).toMatchObject([{ files: true }, { files: true, ids: '61,62' }])
+  expect(page.visits.some(({ path }) => path === '/exports')).toBe(false)
+  expect(page.find('Dialog', 'Download').props.confirm).toMatchObject({ label: 'Save', disabled: false })
+  await page.fire(page.find('Dialog', 'Download'), 'confirm', null)
+
+  expect(page.visits.at(-1)).toMatchObject({ method: 'get', path: '/exports' })
+  expect(String(Object(page.visits.at(-1)?.data).parts)).toMatch(/^\d+,\d+$/)
   page.close()
 })

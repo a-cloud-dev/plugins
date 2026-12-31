@@ -10,7 +10,11 @@ use super::world::{props, started};
 
 fn asked(path: &str, ids: Option<&str>, has_files: bool) -> String {
     let wanted = "%7B%22words%22%3A%22hafenwerk%22%7D";
-    let ids = ids.map(|ids| format!("&ids={ids}")).unwrap_or_default();
+    let ids = match ids {
+        Some(ids) if ids.starts_with('&') => ids.to_owned(),
+        Some(ids) => format!("&ids={ids}"),
+        None => String::new(),
+    };
     format!("{path}?wanted={wanted}&files={has_files}{ids}")
 }
 
@@ -104,5 +108,68 @@ fn a_made_file_is_let_go_after_an_hour() -> acloud::Result<()> {
     })?;
     super::world::settle(&mut app)?;
     assert_eq!(count(&mut app)?, Some((0,)));
+    Ok(())
+}
+
+fn part(app: &mut TestApp, ids: &str) -> Option<i64> {
+    let wanted = json!({ "wanted": "{\"words\":\"\"}", "files": true, "ids": ids });
+    props(post(app, "/exports/parts", &wanted)).as_i64()
+}
+
+fn joined(app: &mut TestApp, parts: &str) -> acloud::Result<Vec<u8>> {
+    made(app, Some(&format!("&parts={parts}")), true)
+}
+
+#[test]
+fn more_files_than_go_at_once_are_gathered_in_parts() -> acloud::Result<()> {
+    let mut app = started()?;
+    let names: Vec<String> = (0..65).map(|at| format!("{at:02}.pdf")).collect();
+    let bills: Vec<Vec<u8>> = (0..65)
+        .map(|at| super::order::bill("Hafenwerk GmbH", &format!("HW-{at}"), "18.03.2025", "1,00"))
+        .collect();
+    let files: Vec<(&str, &[u8])> = names
+        .iter()
+        .map(|name| &**name)
+        .zip(bills.iter().map(|one| &**one))
+        .collect();
+    super::world::folder_with(&mut app, &files)?;
+    let size = props(app.visit(Method::Get, &asked("/exports/size", None, true), &json!({})));
+    let parts = size["parts"].as_array().cloned().unwrap_or_default();
+    assert_eq!(
+        (parts.len(), &size["count"], &size["fits"]),
+        (2, &json!(65), &json!(true))
+    );
+    assert!(made(&mut app, None, true)?.is_empty());
+
+    let mut ids = Vec::new();
+    for wanted in &parts {
+        let wanted: Vec<String> = wanted
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(ToString::to_string)
+            .collect();
+        ids.extend(part(&mut app, &wanted.join(",")));
+    }
+    let list = ids
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
+    app.sign_in("2", "Ada");
+    assert!(joined(&mut app, &list)?.is_empty());
+    app.sign_in("1", "Bea");
+    let gone = super::world::shelf(&mut app, "?words=datei:64")["rows"][0]["file"].clone();
+    app.stand_ins()
+        .remove_file(gone.as_str().unwrap_or_default());
+    let pack = joined(&mut app, &list)?;
+    for (name, bill) in names.iter().zip(&bills).take(64) {
+        assert!(
+            holds(&pack, name.as_bytes()) && holds(&pack, bill),
+            "{name}"
+        );
+    }
+    assert!(!holds(&pack, b"64.pdf") && !holds(&pack, &bills[64]));
+    assert!(joined(&mut app, &list)?.is_empty());
     Ok(())
 }

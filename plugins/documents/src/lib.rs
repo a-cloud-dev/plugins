@@ -182,6 +182,11 @@ mod screens {
         export::give(&wanted)
     }
 
+    #[post("/exports/parts")]
+    fn gather_export(wanted: Json<export::Export>) -> Result<Answer> {
+        data(&export::gather(&wanted)?)
+    }
+
     #[get("/exports/size", read_only)]
     fn weigh_export(wanted: Query<export::Export>) -> Result<Answer> {
         data(&export::weigh(&wanted)?)

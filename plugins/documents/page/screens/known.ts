@@ -14,4 +14,4 @@ export type Remark = { id: number; made: string; text: string }
 
 export type Known = { added: string; notes: Remark[]; moments: { made: string; by: By; steps: Step[] }[] }
 
-export type Weight = { count: number; bytes: number; most: number; fits: boolean }
+export type Weight = { count: number; bytes: number; most: number; fits: boolean; parts: number[][] }

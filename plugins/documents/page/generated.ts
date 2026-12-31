@@ -1,7 +1,7 @@
 export type Archive = { id: number; person: string; prefix: string; last: number; printed: number; is_on: boolean }
 export type NewArchive = { person: string; prefix: string; last: number; printed: number; is_on?: boolean }
-export type Bundle = { id: number; blob: string; made: string }
-export type NewBundle = { blob: string; made: string }
+export type Bundle = { id: number; person: string; blob: string; pieces: unknown; made: string }
+export type NewBundle = { person: string; blob: string; pieces: unknown; made: string }
 export type Deadline = { id: number; document: number; day: string; ahead: number | null; zone: string; is_done: boolean; at: string | null }
 export type NewDeadline = { document: number; day: string; ahead?: number | null; zone: string; is_done?: boolean; at?: string | null }
 export type Desk = { id: number; person: string; folder: string; name: string; tags: boolean }
@@ -82,7 +82,7 @@ export type Field = "date" | "sender" | "kind" | "amount" | "number" | "tags"
 export type Standing = "ready" | "there" | "missing" | "locked"
 
 export type GetPath = '/' | `/documents/${string}/alike` | `/documents/${string}/linkable` | `/documents/${string}/links` | `/documents/${string}/story` | `/documents/${string}/text` | '/exports' | '/exports/size' | '/filing/folder' | '/filing/tried' | '/pages' | '/people' | '/rules/tried' | '/suggested' | `/told/${string}`
-export type PostPath = '/again' | '/aside' | '/away' | '/brought' | '/confirmed' | '/deadlines' | '/desk' | `/documents/${string}/archived` | `/documents/${string}/unlocked` | '/fields' | '/filing' | '/folders' | '/labels' | '/languages' | '/links' | '/notes' | '/own' | '/pages' | '/reach' | '/reopened' | '/rules' | '/tags' | `/undone/${string}` | '/values' | '/views'
+export type PostPath = '/again' | '/aside' | '/away' | '/brought' | '/confirmed' | '/deadlines' | '/desk' | `/documents/${string}/archived` | `/documents/${string}/unlocked` | '/exports/parts' | '/fields' | '/filing' | '/folders' | '/labels' | '/languages' | '/links' | '/notes' | '/own' | '/pages' | '/reach' | '/reopened' | '/rules' | '/tags' | `/undone/${string}` | '/values' | '/views'
 export type PutPath = '/archive' | '/desk' | `/labels/${string}` | `/notes/${string}` | `/own/${string}` | `/rules/${string}` | `/tags/${string}`
 export type DeletePath = '/filing' | `/folders/${string}` | `/labels/${string}` | `/own/${string}` | `/rules/${string}` | `/views/${string}`
 

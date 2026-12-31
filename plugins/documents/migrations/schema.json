@@ -51,8 +51,24 @@
       "name": "bundle",
       "columns": [
         {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
           "name": "blob",
           "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "pieces",
+          "type": "json",
           "nullable": false,
           "unique": false,
           "index": false,
