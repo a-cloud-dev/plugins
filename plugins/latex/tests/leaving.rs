@@ -2,7 +2,10 @@ use acloud::db::statement;
 use acloud::events::platform::PERSON_REMOVED;
 use acloud::farewell::GivenTo;
 use acloud::pages::Answer;
+use acloud::prelude::Json;
 use acloud::serde_json::json;
+
+use latex::tables::Project;
 
 use crate::kit::Desk;
 
@@ -178,4 +181,56 @@ fn who_only_joined_is_not_the_one_who_wrote_last() {
     );
     let past = desk.data(&format!("/projects/{project}/versions"));
     assert_eq!(past["versions"][0]["people"], json!(["Ben Cole"]));
+}
+
+fn many(desk: &mut Desk, most: i64) {
+    let first = desk.project("blank");
+    let made: Vec<(i64,)> = desk
+        .app
+        .run(|| {
+            statement(
+                "INSERT INTO project (title, main, program, language, owner, created_at, changed_at,
+                                      changed_by, saved, writers)
+                 SELECT title, main, program, language, owner, created_at, changed_at,
+                        changed_by, saved, writers
+                 FROM project, jsonb_array_elements_text($2::jsonb) WHERE id = $1 RETURNING id",
+            )
+            .bind(first)
+            .bind(Json((2..=most).collect::<Vec<i64>>()))
+            .rows()
+        })
+        .expect("projects are made");
+    let registered = desk.app.run(|| {
+        made.iter()
+            .try_for_each(|(project,)| Project::item(project).register())
+    });
+    registered.expect("they are registered");
+}
+
+fn ada_goes_in_steps(desk: &mut Desk, given_to: GivenTo) -> usize {
+    desk.app.stand_ins().remove_person("1", given_to);
+    let mut tries = 1;
+    while let Err(why) = desk.app.deliver(PERSON_REMOVED, "1") {
+        assert!(tries < 10, "it never ends: {why}");
+        tries += 1;
+    }
+    tries
+}
+
+#[test]
+fn more_projects_than_one_transaction_holds_all_go() {
+    let mut desk = Desk::start();
+    many(&mut desk, 2_300);
+    let tries = ada_goes_in_steps(&mut desk, GivenTo::Nobody);
+    assert!(tries > 1, "one delivery was enough");
+    assert_eq!(desk.count("SELECT count(*) FROM project"), 0);
+}
+
+#[test]
+fn more_projects_than_one_transaction_holds_all_change_hands() {
+    let mut desk = Desk::start();
+    many(&mut desk, 1_100);
+    ada_goes_in_steps(&mut desk, to("2"));
+    let hers = "SELECT count(*) FROM project WHERE owner = '2'";
+    assert_eq!(desk.count(hers), 1_100);
 }

@@ -1,5 +1,5 @@
 use acloud::ErrorKind;
-use acloud::db::statement;
+use acloud::db::{save, statement};
 use acloud::farewell::{Farewell, GivenTo, Thing};
 use acloud::prelude::*;
 
@@ -57,9 +57,12 @@ fn settle(gone: &Farewell) -> Result<()> {
             }
         };
         if !is_given && thing.shares.is_empty() && given_to == GivenTo::Nobody {
+            if let Some(project) = Project::find(thing.id.parse()?)? {
+                Project::delete(project.id)?;
+                tidying::soon()?;
+                save()?;
+            }
             gone.unregister(&thing)?;
-            Project::delete(thing.id.parse()?)?;
-            tidying::soon()?;
         }
     }
     for own in OWN {
@@ -105,6 +108,7 @@ fn hand_over(gone: &Farewell, thing: &Thing, to: &str) -> Result<bool> {
         Err(why) => Err(why),
         Ok(()) => {
             belongs_to(thing.id.parse()?, to)?;
+            save()?;
             Ok(true)
         }
     }
