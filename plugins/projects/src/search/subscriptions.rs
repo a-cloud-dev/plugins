@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use acloud::http::Json;
 use acloud::notifications::Notification;
 use acloud::prelude::*;
+use acloud::{Standing, standing_of};
 
 use super::filters::{self, FilterView};
 use super::run;
@@ -141,7 +142,10 @@ pub fn send(sending: &Sending) -> Result<()> {
         .resource()
         .who_may("view", std::slice::from_ref(&person))?;
     if seeing.is_empty() {
-        return FilterSubscription::delete(held.id);
+        return match standing_of(&[&person])?.first() {
+            Some(Standing::Active | Standing::Gone) => FilterSubscription::delete(held.id),
+            _ => Ok(()),
+        };
     }
     let Some(found) = zone::within(clock, || hits(&filter.query, &person))? else {
         return Ok(());
