@@ -53,6 +53,8 @@ mod keeping;
 #[cfg(test)]
 mod leaving;
 #[cfg(test)]
+mod left;
+#[cfg(test)]
 mod news;
 #[cfg(test)]
 mod offered;

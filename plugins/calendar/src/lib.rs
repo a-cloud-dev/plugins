@@ -27,6 +27,7 @@ mod plain;
 mod proof;
 mod provider;
 mod queries;
+mod reach;
 mod reached;
 mod room;
 mod schedule;

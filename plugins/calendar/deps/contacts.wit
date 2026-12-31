@@ -1,4 +1,4 @@
-package plugin:contacts@1.2.0;
+package plugin:contacts@1.3.0;
 
 interface api {
   variant failure {
@@ -19,6 +19,11 @@ interface api {
     age: option<s64>,
   }
 
+  record birthday-page {
+    birthdays: list<birthday>,
+    next: option<string>,
+  }
+
   record person {
     name: string,
     address: string,
@@ -33,6 +38,8 @@ interface api {
   heard: func(address: string, text: string) -> result<_, failure>;
 
   birthdays: func(%from: string, to: string) -> result<list<birthday>, failure>;
+
+  birthdays-from: func(%from: string, to: string, next: option<string>) -> result<birthday-page, failure>;
 }
 world use-contacts {
   import api;

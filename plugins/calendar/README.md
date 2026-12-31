@@ -66,7 +66,7 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 
 Guests are suggested from Contacts with `find` where that app is installed, and from the directory and earlier invitations without it.
 
-Where Contacts is installed, the birthdays of a person's own contacts are a calendar of their own under "Other calendars": read only, shown or hidden like any other, asked from `contacts.birthdays` at every load, so a changed contact shows with the next one. An age is told only where the year of birth is known. CalDAV and the export do not carry it.
+Where Contacts is installed, the birthdays of a person's own contacts are a calendar of their own under "Other calendars": read only, shown or hidden like any other, asked page by page from `contacts.birthdays-from` at every load, so a changed contact shows with the next one. An age is told only where the year of birth is known. CalDAV and the export do not carry it.
 
 ## When a person is gone
 

@@ -51,7 +51,7 @@ pub use many::take_in;
 pub use orphans::{appointed, is_orphan, orphan, taken, was_appointed, without};
 pub use reach::{Held, first, free_name, held, unused};
 pub use roles::{Role, Sight};
-pub use searching::{Page, Stored, cursor, keep_cursor, page, searched_after};
+pub use searching::{Page, Stored, cursor, forget_search, keep_cursor, page, searched_after};
 pub use shares::{Share, grant, leave, revoke, shares};
 pub use spans::between;
 pub use tables::{Calendar, CalendarDetails, CalendarOwn};

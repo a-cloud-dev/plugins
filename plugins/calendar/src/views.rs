@@ -27,6 +27,7 @@ pub struct Calendar {
 #[derive(Clone, Default)]
 pub struct Asked {
     pub event: Option<String>,
+    #[serde(default, deserialize_with = "crate::reach::nearest")]
     pub at: Option<i64>,
     pub new: Option<String>,
     pub title: Option<String>,

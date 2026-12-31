@@ -119,6 +119,13 @@ pub fn close_for_search(calendar: Id) -> Result<()> {
     CalendarOwn::item(calendar).unregister()
 }
 
+pub fn forget_search(calendar: Id) -> Result<()> {
+    db::statement(r#"DELETE FROM "searched" WHERE "calendar" = $1"#)
+        .bind(calendar)
+        .execute()
+        .map(drop)
+}
+
 pub fn searched_after(after: i64) -> Result<Option<Id>> {
     let found = Searched::query()
         .filter(Searched::CALENDAR.gt(Id::from(after)))
