@@ -88,6 +88,9 @@ opt-level = 3
 [profile.release.package.image-webp]
 opt-level = 3
 
+[profile.release.package.hayro-syntax]
+opt-level = 3
+
 [profile.release.package.kurbo]
 opt-level = 3
 

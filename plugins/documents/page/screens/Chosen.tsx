@@ -4,6 +4,7 @@ import { post, type Shelf } from '../generated.ts'
 import { OwnInput } from './OwnInput.tsx'
 import { useOwn } from './own.ts'
 import { FilingList } from './Filing.tsx'
+import { hasPages } from './said.ts'
 import type { Queue } from './useQueue.ts'
 import type { Browsing } from './useShelf.ts'
 
@@ -14,6 +15,8 @@ const WAYS = [
   { what: 'sender', icon: 'people', label: 'set.sender' },
   { what: 'kind', icon: 'note', label: 'set.kind' },
 ] as const
+
+const MOST_BOUND = 20
 
 function OwnSetting({ shelf, browsing, onClose }: { shelf: Shelf; browsing: Browsing; onClose: () => void }) {
   const t = useT()
@@ -47,6 +50,8 @@ export function Chosen({ shelf, browsing, queue, resting }: { shelf: Shelf; brow
   const [name, setName] = useState('')
   const [isOwn, setOwn] = useState(false)
   const [isFiling, setFiling] = useState(false)
+  const papers = shelf.rows.filter(({ id }) => chosen.includes(String(id)))
+  const canBind = papers.length > 0 && papers.length <= MOST_BOUND && papers.length === chosen.length && papers.every(hasPages)
   const label = WAYS.find(({ what }) => what === asking)?.label
   const set = async () => {
     const ids = chosen.map(Number)
@@ -71,9 +76,10 @@ export function Chosen({ shelf, browsing, queue, resting }: { shelf: Shelf; brow
         ))}
         {shelf.fields.some(({ sort }) => sort !== 'link') ? <IconButton icon="edit" label={t('set.own')} onPress={() => setOwn(true)} /> : null}
         {shelf.filing ? <IconButton icon="archive" label={t('filing.proposal')} onPress={() => setFiling(true)} /> : null}
+        {canBind ? <IconButton icon="page" label={t(papers.length > 1 ? 'bind.join' : 'bind')} onPress={() => browsing.bind(papers.map(({ id }) => id))} /> : null}
       </SelectionBar>
       {isOwn ? <OwnSetting shelf={shelf} browsing={browsing} onClose={() => setOwn(false)} /> : null}
-      {isFiling && shelf.filing ? <FilingList rows={shelf.rows.filter(({ id }) => chosen.includes(String(id)))} base={shelf.filing.name} onClose={() => setFiling(false)} /> : null}
+      {isFiling && shelf.filing ? <FilingList rows={papers} base={shelf.filing.name} onClose={() => setFiling(false)} /> : null}
       <Dialog title={label ? t(label) : ''} open={asking !== null} onClose={() => setAsking(null)} confirm={{ label: t('save'), disabled: !name.trim() }} onConfirm={() => void set()}>
         <TextField label={t('set.name')} value={name} onChange={setName} autoFocus />
       </Dialog>

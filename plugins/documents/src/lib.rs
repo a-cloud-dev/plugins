@@ -1,6 +1,7 @@
 mod address;
 #[cfg(feature = "assistants")]
 mod assistant;
+mod bind;
 mod filing;
 mod inbox;
 mod languages;
@@ -18,6 +19,7 @@ mod source;
 
 pub use documents_reader::{facts, folded, format, opened, pdf, reading};
 
+pub use bind::Binder;
 pub use model::{
     Desk, Document, Filing, Followed, Label, Link, Listener, Marks, Paper, Place, Rule, Sheet,
     Slot, Source, Tagged, Telling, Value, View,
@@ -29,7 +31,8 @@ mod screens {
     use acloud::pages::{Answer, data, done};
     use acloud::prelude::*;
 
-    use crate::filing::{self, Language, Plan};
+    use crate::bind;
+    use crate::filing::{self, NewFiling, Trying};
     use crate::inbox;
     use crate::languages;
     use crate::own::{self, NewField};
@@ -128,6 +131,26 @@ mod screens {
         ids: Vec<i64>,
     }
 
+    #[data]
+    struct Together {
+        ids: String,
+    }
+
+    #[get("/pages")]
+    fn bind_pages(together: Query<Together>) -> Result<Answer> {
+        bind::screen(&together.ids)
+    }
+
+    #[post("/pages")]
+    fn save_pages(plan: Json<bind::Plan>) -> Result<Answer> {
+        data(&bind::save(&plan)?)
+    }
+
+    #[post("/documents/{id}/unlocked")]
+    fn unlock(id: Id, asked: Json<bind::Unlocking>) -> Result<Answer> {
+        data(&bind::unlock(id.get(), &asked)?)
+    }
+
     #[post("/confirmed")]
     fn confirm(chosen: Json<Ids>) -> Result<Answer> {
         shelf::confirm(&chosen.ids)?;
@@ -176,22 +199,9 @@ mod screens {
         data(&inbox::choose(&chosen.folder)?)
     }
 
-    #[data]
-    struct NewFiling {
-        folder: Option<String>,
-        pattern: String,
-        language: Language,
-    }
-
     #[post("/filing")]
     fn keep_filing(new: Json<NewFiling>) -> Result<Answer> {
-        let folder = match &new.folder {
-            Some(folder) => folder.clone(),
-            None => filing::noted(&me()?.id)?
-                .map(|plan| plan.folder)
-                .ok_or_else(|| Error::invalid("choose a folder"))?,
-        };
-        filing::keep(&folder, &new.pattern, new.language)?;
+        filing::keep_new(&new)?;
         Ok(done())
     }
 
@@ -206,27 +216,9 @@ mod screens {
         Ok(done())
     }
 
-    #[data]
-    struct Trying {
-        pattern: String,
-        language: Language,
-        ids: String,
-    }
-
     #[get("/filing/tried", read_only)]
     fn try_filing(trying: Query<Trying>) -> Result<Answer> {
-        let Trying {
-            pattern,
-            language,
-            ids,
-        } = trying.0;
-        let plan = Plan {
-            folder: String::new(),
-            name: String::new(),
-            text: pattern,
-            language,
-        };
-        data(&filing::tried(&plan, &ids)?)
+        data(&filing::tried_with(&trying)?)
     }
 
     #[data]

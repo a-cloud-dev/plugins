@@ -9,6 +9,10 @@ export const nameOf = (names: Named[], id: number | null): string => names.find(
 
 export const frontOf = ({ file, version, look, state }: Row) => (state === 'failed' || look === 'words' ? { kind: 'sign' as const, icon: 'document' as const } : { kind: 'preview' as const, file, version })
 
+export const canUnlock = ({ look, reason }: Row): boolean => look === 'pages' && reason === 'locked'
+
+export const hasPages = ({ look, reason }: Row): boolean => look === 'pages' && !['locked', 'damaged', 'large'].includes(reason ?? '')
+
 export function useSaid() {
   const t = useT()
   return ({ state, reason }: Row): string => {

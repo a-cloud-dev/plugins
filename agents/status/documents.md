@@ -1,6 +1,31 @@
 # Documents: status
 
-Branch `app/documents`, folder `plugins/documents`. Written 2026-12-30. **Better search (6) is built, see right below. On a.cloud 0.8.4 since today; the first release stays on `app/documents-ready` with 0.8.3.** **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found. The rules are now workflows (4). There are fields of one's own, tags in tags and links (5).**
+Branch `app/documents`, folder `plugins/documents`. Written 2026-12-31. **Work on the pages (7) is built, see right below. Better search (6) is built too. On a.cloud 0.8.4 since today; the first release stays on `app/documents-ready` with 0.8.3.** **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found. The rules are now workflows (4). There are fields of one's own, tags in tags and links (5).**
+
+## Work on the pages (7)
+
+| | |
+|---|---|
+| ![A pile from the scanner, split at separator sheets and empty pages](documents/pages-split.webp) | ![Removing a password, dark](documents/pages-password-dark.webp) |
+| ![A signed document asks first, dark](documents/pages-signed-dark.webp) | ![On a phone, dark](documents/pages-phone-dark.webp) |
+
+- **What it does:** turn, move, remove, split, join, remove a password. "Edit pages" in the details, "Join" for several chosen documents. By mouse, finger and keyboard, with undo.
+- **Nothing without a press:** the page says first which file gets a new version, which files are new and how many pages go. The version before stays in Files. Added documents stay as they are.
+- **Splitting by itself:** at sheets with the code `PATCHT` (Code 128, Code 39 or QR) or at empty pages. It only proposes; the person sees the result and saves. The codes are read in the browser.
+- **Signed files** ask first, because the signature is gone afterwards. **Files whose author locked changes** are refused. A **password** is used once and neither kept nor logged.
+- **For programs** changing pages stays refused: there is no press by a person.
+
+**How.** I looked at the PDF app first: its editor is 24 MB, and `lopdf` would have added 722 KB to the server part. So the reader has a small binder of its own that copies pages unchanged. I need no shared part from you. New in the browser: `@zxing/library` 0.23.0 (Apache-2.0, about 110 KB); npm warns that it wants Node 24, with 22 everything built and ran.
+
+**Limits.** 500 pages per file, 50 files, 20 documents at once, 30 MB per file and 34 MB together. A request may use 64 MB of memory and a fixed number of computing steps; the first version went over both with 500 pages and ended in an error, so it now writes piece by piece.
+
+**Measured** in the real a.cloud 0.8.4, once each: 500 pages of 24 MB open in 1.1 to 1.3 s and are saved in 0.5 s, 498 pages from two files (29 MB together) also in 0.5 s. 40 of 40 PDFs copied whole look the same point for point and have the same text (poppler, 60 dpi); 28 of 28 sample pages for codes and empty pages were judged right, all made by me.
+
+**Checked:** `./build.sh test documents`; the suite with the assistants 110, 48 tests of the reader, 74 of page and surface, clippy. The server part is 7,752,366 bytes, 636,242 are left. By hand in the real cloud: turning, moving, undo, dragging, removing, splitting, joining, wrong and right password, locked and signed files, light and dark, 390 px. A second account gets the same "not found" for my document as for one that does not exist.
+
+**Not checked:** real scans with printed separator sheets, a real phone, saving into another folder when the own one is read-only (tests only), English by eye.
+
+**Known gaps:** the outline and the inner structure for screen readers are dropped when pages are left out, page names (i, ii, iii) always. Fields of the same name in joined forms are not renamed. Passwords with umlauts in old PDFs may not fit.
 
 ## Better search (6)
 
@@ -637,4 +662,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-The API (14) goes on when needs 12 and 13 are decided. Next is work on pages (7): a new version of the file, never without a press. I look at the PDF app first and ask you for shared parts.
+The archive number with QR labels (8). The API (14) goes on when needs 12 and 13 are decided.

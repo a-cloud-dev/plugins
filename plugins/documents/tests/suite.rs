@@ -1,6 +1,7 @@
 mod suite {
     #[cfg(feature = "assistants")]
     mod assistant;
+    mod bind;
     mod filing;
     mod formats;
     mod inbox;

@@ -6,7 +6,8 @@ import { FilingOf } from './Filing.tsx'
 import { OwnValues } from './OwnValues.tsx'
 import { BLANK, type Draft } from './draft.ts'
 import { Rule } from './Rule.tsx'
-import { frontOf, useFields, useSaid } from './said.ts'
+import { canUnlock, frontOf, hasPages, useFields, useSaid } from './said.ts'
+import { Unlock } from './Unlock.tsx'
 import type { Queue } from './useQueue.ts'
 import type { Browsing } from './useShelf.ts'
 import { NOTHING } from './wanted.ts'
@@ -44,6 +45,7 @@ export function About({ row, shelf, browsing, queue }: Shown) {
   const said = useSaid()
   const { senderOf } = useFields(shelf)
   const [rule, setRule] = useState<Draft | null>(null)
+  const [isUnlocking, setUnlocking] = useState(false)
   const trouble = said(row)
   const isInbox = shelf.wanted.show === 'open'
   const isOpen = isInbox || row.about.proposed.length > 0
@@ -54,6 +56,7 @@ export function About({ row, shelf, browsing, queue }: Shown) {
           <Line gap={2} wrap>
             {trouble}
             {AGAIN.some((one) => one === row.reason) ? <Button onPress={() => void browsing.act.run('post', post('/again'), { ids: [row.id] })}>{t('again')}</Button> : null}
+            {canUnlock(row) ? <Button onPress={() => setUnlocking(true)}>{t('unlock')}</Button> : null}
           </Line>
         </Callout>
       ) : null}
@@ -69,6 +72,7 @@ export function About({ row, shelf, browsing, queue }: Shown) {
         {isOpen ? <Button variant="filled" onPress={() => void queue.confirm([row.id])}>{t('confirm.all')}</Button> : null}
         {isInbox ? <Button onPress={() => void queue.setAside([row.id])}>{t('aside')}</Button> : null}
         <FileLink label={t('open')} node={Number(row.file)} name={row.name} variant={isOpen ? undefined : 'filled'} />
+        {hasPages(row) ? <Button onPress={() => browsing.bind([row.id])}>{t('bind')}</Button> : null}
       </Line>
       {row.about.proposed.length > 0 && !isInbox ? <Text tone="muted">{t('proposed.text')}</Text> : null}
       {row.about.doubted.length > 0 ? <Callout tone="warning">{`${t('proposed.doubted')}: ${row.about.doubted.map((field) => t(field)).join(', ')}`}</Callout> : null}
@@ -78,6 +82,7 @@ export function About({ row, shelf, browsing, queue }: Shown) {
       <Button onPress={() => setRule({ ...BLANK, sender: senderOf(row) })}>{t('rule.from')}</Button>
       <Alike key={`alike ${row.id}`} row={row} shelf={shelf} browsing={browsing} />
       <Reading key={row.id} row={row} browsing={browsing} />
+      {isUnlocking ? <Unlock row={row} browsing={browsing} onDone={() => (setUnlocking(false), browsing.refresh())} onClose={() => setUnlocking(false)} /> : null}
       {rule ? <Rule id={null} start={rule} shelf={shelf} browsing={browsing} onClose={() => setRule(null)} /> : null}
     </Stack>
   )

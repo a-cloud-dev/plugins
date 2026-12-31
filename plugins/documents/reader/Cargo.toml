@@ -9,6 +9,7 @@ acloud = { path = "../../../.sdk/crates/acloud" }
 documents-engine = { path = "../engine" }
 hayro-interpret = { version = "0.10.0", default-features = false, features = ["embed-fonts"] }
 image-webp = { version = "0.2", default-features = false }
+memchr = "2.8"
 miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
 quick-xml = { version = "0.41", default-features = false }
 rawzip = "0.5"

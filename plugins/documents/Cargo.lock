@@ -307,6 +307,7 @@ dependencies = [
  "documents-engine",
  "hayro-interpret",
  "image-webp",
+ "memchr",
  "miniz_oxide 0.8.9",
  "quick-xml",
  "rawzip",

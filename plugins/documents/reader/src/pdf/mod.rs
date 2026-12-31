@@ -1,3 +1,4 @@
+mod bound;
 pub mod canvas;
 pub mod images;
 mod letters;
@@ -15,6 +16,7 @@ use hayro_interpret::kurbo::{Affine, Rect};
 use hayro_interpret::{Context, Device, InterpreterCache, InterpreterSettings, interpret_page};
 
 use crate::reading::Picture;
+pub use bound::{Leaf, Shape, Sink, bound};
 use canvas::Canvas;
 use photo::Finder;
 pub use photo::{Photo, Place, Unfolding};
@@ -39,7 +41,11 @@ pub struct Document(Pdf);
 
 impl Document {
     pub fn open(bytes: Vec<u8>) -> Result<Self, Trouble> {
-        match Pdf::new(bytes) {
+        Self::unlocked(bytes, "")
+    }
+
+    pub fn unlocked(bytes: Vec<u8>, password: &str) -> Result<Self, Trouble> {
+        match Pdf::new_with_password(bytes, password) {
             Ok(pdf) if pdf.pages().is_empty() => Err(Trouble::Damaged),
             Ok(pdf) => Ok(Self(pdf)),
             Err(LoadPdfError::Decryption(DecryptionError::PasswordProtected)) => {
@@ -47,6 +53,20 @@ impl Document {
             }
             Err(_) => Err(Trouble::Damaged),
         }
+    }
+
+    #[must_use]
+    pub fn is_guarded(&self) -> bool {
+        self.holds(b"/Encrypt")
+    }
+
+    #[must_use]
+    pub fn is_signed(&self) -> bool {
+        self.holds(b"/ByteRange")
+    }
+
+    fn holds(&self, word: &[u8]) -> bool {
+        memchr::memmem::find(self.0.data().as_ref(), word).is_some()
     }
 
     #[must_use]

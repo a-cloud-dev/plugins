@@ -1,3 +1,4 @@
+import { bind } from './bind.en.ts'
 import { own } from './own.en.ts'
 import { search } from './search.en.ts'
 
@@ -265,6 +266,7 @@ export const en = {
   'key.new': 'New name …',
   'keys.check': 'Check documents',
   keys: 'Keys',
+  ...bind,
   ...own,
   ...search,
 }

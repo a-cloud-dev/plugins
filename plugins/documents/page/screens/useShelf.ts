@@ -1,5 +1,6 @@
 import { useAct, useEffect, useState, useVisit } from '@a-cloud/ui'
 import { get, post, type Shelf, type Wanted } from '../generated.ts'
+import { usePlaceBefore, useTold } from './useGiving.ts'
 import { queryOf } from './wanted.ts'
 
 const PAUSE = 4000
@@ -14,6 +15,8 @@ export function useShelf({ wanted, state, checking }: Shelf) {
   const [chosen, setChosen] = useState<string[]>([])
   const [open, setOpen] = useState<number | null>(wanted.one)
   const [undo, setUndo] = useState<Undo | null>(null)
+  const { leaveFrom } = usePlaceBefore()
+  const [told, setTold] = useTold()
   const isBusy = state.waiting > 0 || state.looking || state.ordering || checking
 
   const show = (next: Wanted) => {
@@ -22,6 +25,8 @@ export function useShelf({ wanted, state, checking }: Shelf) {
   }
   const narrow = (changes: Partial<Wanted>) => show({ ...wanted, part: null, one: null, ...changes })
   const seek = (words: string) => void visit('get', get('/'), queryOf({ ...wanted, words, part: null, one: null }), { background: true })
+
+  const refresh = () => void visit('get', get('/'), queryOf(wanted), { background: true })
 
   const change = async (path: '/fields' | '/tags' | '/values', ids: number[], more: Record<string, unknown>): Promise<boolean> => {
     if (ids.length < 2) return act.run('post', post(path), { ids, ...more })
@@ -32,11 +37,21 @@ export function useShelf({ wanted, state, checking }: Shelf) {
     return true
   }
 
+  const bind = (ids: number[]) => {
+    leaveFrom(wanted)
+    void visit('get', get('/pages'), { ids: ids.join(',') })
+  }
+  useEffect(() => {
+    if (told === '') return
+    act.say(told)
+    setTold('')
+  }, [told])
+
   useEffect(() => {
     if (!isBusy) return
     const timer = setInterval(() => void visit('get', get('/'), queryOf(wanted), { only: FRESH, background: true }), PAUSE)
     return () => clearInterval(timer)
   }, [isBusy, JSON.stringify(wanted)])
 
-  return { undo, setUndo, change, act, chosen, setChosen, open, setOpen, show, narrow, seek, isBusy }
+  return { undo, setUndo, change, act, chosen, setChosen, open, setOpen, show, narrow, seek, bind, refresh, isBusy }
 }

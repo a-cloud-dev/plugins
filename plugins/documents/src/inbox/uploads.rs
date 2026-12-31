@@ -7,7 +7,7 @@ use acloud::prelude::*;
 
 use super::desk::open_desk;
 use crate::format::{self, Format, parted};
-use crate::source::{add, keep_all};
+use crate::source::{REACH, add, keep_all};
 
 const HEAD: u32 = 1024;
 const MOST_NAMES: usize = 50;
@@ -60,7 +60,7 @@ fn named((name, end): (&str, &str), turn: usize) -> String {
     }
 }
 
-fn put(folder: &str, name: (&str, &str), blob: &Blob) -> Result<Entry> {
+pub fn put(folder: &str, name: (&str, &str), blob: &Blob) -> Result<Entry> {
     for turn in 0..MOST_NAMES {
         match files::create(folder, &named(name, turn), blob) {
             Err(error) if matches!(error.kind(), ErrorKind::Conflict) => {}
@@ -112,13 +112,15 @@ pub fn bring_one(person: &str, name: (&str, &str), blob: &Blob) -> Result<Option
     Ok(Some(file))
 }
 
-fn take_in(person: &str, folder: &str, added: &[Entry]) -> Result<()> {
+pub fn take_in(person: &str, folder: &str, added: &[Entry]) -> Result<()> {
     let place = statement(
         r#"SELECT p."id", p."run" FROM "place" p JOIN "source" s ON s."id" = p."source"
-           WHERE p."person" = $1 AND p."folder" = $2 AND NOT s."is_out""#,
+           WHERE p."person" = $1 AND p."folder" IN ($2, $3) AND NOT s."is_out"
+           ORDER BY p."folder" = $2 DESC LIMIT 1"#,
     )
     .bind(person.to_owned())
     .bind(folder.to_owned())
+    .bind(REACH.to_owned())
     .one::<(i64, i64)>()?;
     match place {
         Some(place) => keep_all(added, person, place),

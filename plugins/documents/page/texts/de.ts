@@ -1,3 +1,4 @@
+import { bind } from './bind.de.ts'
 import { own } from './own.de.ts'
 import { search } from './search.de.ts'
 
@@ -267,6 +268,7 @@ export const de: Record<keyof typeof en, string> = {
   'key.new': 'Neuer Name …',
   'keys.check': 'Dokumente prüfen',
   keys: 'Tasten',
+  ...bind,
   ...own,
   ...search,
 }
