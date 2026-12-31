@@ -48,6 +48,20 @@ fn a_hand_over_that_failed_half_way_is_finished_by_the_next_try() {
 }
 
 #[test]
+fn a_calendar_that_was_let_go_leaves_no_rows_when_the_rest_failed() {
+    let mut w = World::new();
+    planned(&mut w, "Harbour review", "public");
+    w.sql(r#"INSERT INTO "export" ("person", "at", "state") VALUES ('anna', 0, '{}')"#);
+    w.app.stand_ins().remove_person(ANNA.0, GivenTo::Nobody);
+    assert!(w.app.deliver(PERSON_REMOVED, ANNA.0).is_err());
+    w.sql(r#"DELETE FROM "export""#);
+
+    w.app.deliver(PERSON_REMOVED, ANNA.0).unwrap();
+
+    assert_eq!(rows(&mut w), 0);
+}
+
+#[test]
 fn who_is_chosen_gets_private_events_too_and_is_told_so() {
     let mut w = World::new();
     w.act(BEN);

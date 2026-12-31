@@ -1,3 +1,4 @@
+use acloud::db::save;
 use acloud::farewell::{Farewell, GivenTo, Thing};
 use acloud::notifications::Notification;
 use acloud::prelude::*;
@@ -12,6 +13,7 @@ pub fn calendars(gone: &Farewell) -> Result<()> {
     let things = gone.things()?;
     let mut given = None;
     for calendar in store::owned_by(gone.person())? {
+        save()?;
         let id = calendar.id.to_string();
         let of_it = |thing: &&Thing| thing.id == id;
         let held = things.iter().filter(of_it).find(|one| one.kind == CALENDAR);
@@ -42,6 +44,7 @@ pub fn calendars(gone: &Farewell) -> Result<()> {
             (_, None) => orphaned::keep(&calendar, None)?,
             (_, held) => {
                 store::drop_calendar(calendar.id)?;
+                save()?;
                 for thing in held.into_iter().chain(others) {
                     gone.unregister(thing)?;
                 }
