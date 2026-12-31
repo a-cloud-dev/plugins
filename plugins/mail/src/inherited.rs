@@ -196,6 +196,7 @@ pub fn part(gone: &Farewell) -> Result<()> {
         connected::end(&row)?;
         save()?;
     }
+    connected::forget_visits(person)?;
     let mut left = owners(person)?;
     if of(person)?.is_none() {
         left.push(person.to_owned());

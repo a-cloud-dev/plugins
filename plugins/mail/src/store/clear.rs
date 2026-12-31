@@ -41,6 +41,8 @@ pub fn clear(person: &str) -> Result<Vec<i64>> {
         "DELETE FROM replied WHERE person = $1",
         "DELETE FROM rule WHERE person = $1",
         "DELETE FROM shelf WHERE person = $1",
+        "DELETE FROM head WHERE person = $1",
+        "DELETE FROM tag WHERE person = $1",
         "DELETE FROM talk WHERE person = $1",
         "DELETE FROM address WHERE person = $1",
         "DELETE FROM ledger WHERE person = $1",
