@@ -7,6 +7,9 @@ use contacts::shelf::Party;
 
 use crate::kit::{Kit, Right, card};
 
+#[path = "../../../kit/marked.rs"]
+mod marked;
+
 const EARLIER: &str = include_str!("../migrations/0013_leftovers.sql");
 
 fn used(kit: &mut Kit) {
@@ -213,4 +216,15 @@ fn a_waiting_book_shared_with_everyone_belongs_to_no_visitor() {
     leave(&mut kit, GivenTo::Nobody);
     assert_eq!(kit.ada().names("/"), ["Ida Lund"]);
     assert_eq!(role_of(&mut kit, &book), "manage");
+}
+
+#[test]
+fn every_row_marked_to_go_goes_with_the_person() {
+    let mut kit = Kit::start();
+    marked::all_marked_rows_go(&mut kit.app, ["2", "3"], &marked::Apart::default(), |app| {
+        app.stand_ins().remove_person("2", GivenTo::Nobody);
+        app.deliver(PERSON_REMOVED, "2").expect("it is heard");
+        app.run_jobs().expect("the jobs run");
+    })
+    .expect("every table is asked");
 }
