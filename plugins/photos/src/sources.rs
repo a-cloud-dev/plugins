@@ -251,6 +251,7 @@ pub fn person_gone(gone: &Farewell) -> Result<()> {
         r#"DELETE FROM "photo" WHERE "person" = $1"#,
         r#"DELETE FROM "source" WHERE "person" = $1"#,
         r#"DELETE FROM "sight" WHERE "person" = $1"#,
+        r#"DELETE FROM "audit" WHERE "person" = $1"#,
     ] {
         statement(table).bind(gone.person().to_owned()).execute()?;
     }

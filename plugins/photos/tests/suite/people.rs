@@ -10,6 +10,9 @@ use acloud::testing::TestApp;
 
 use crate::kit::{BEACH, PLAIN, act, id_of, names, pick, see, started};
 
+#[path = "../../../../kit/marked.rs"]
+mod marked;
+
 const TABLES: [&str; 5] = ["face", "someone", "looked", "consent", "apart"];
 
 fn traits(at: usize) -> Vec<u8> {
@@ -336,5 +339,17 @@ fn an_assistant_and_the_search_of_the_cloud_learn_no_names() -> acloud::Result<(
         app.run(|| acloud::search::find("Secret", None, 10))?.len(),
         0
     );
+    Ok(())
+}
+
+#[test]
+fn every_row_marked_to_go_goes_with_the_person() -> acloud::Result<()> {
+    let mut app = started()?;
+    marked::all_marked_rows_go(&mut app, ["2", "3"], &marked::Apart::default(), |app| {
+        app.stand_ins().remove_person("2", GivenTo::Nobody);
+        app.deliver(platform::PERSON_REMOVED, "2")
+            .expect("it is heard");
+        app.run_jobs().expect("the jobs run");
+    })?;
     Ok(())
 }
