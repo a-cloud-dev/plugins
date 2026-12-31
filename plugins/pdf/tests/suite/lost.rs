@@ -128,3 +128,19 @@ fn the_days_do_not_count_while_an_account_is_switched_off() -> acloud::Result<()
     assert_eq!(listed(&mut app)[0]["pinned"], true);
     Ok(())
 }
+
+#[test]
+fn a_newly_chosen_folder_begins_without_the_days_of_the_old_one() -> acloud::Result<()> {
+    let (mut app, folder, _) = with_a_pinned_file()?;
+    app.stand_ins().take_back_file("1", &folder);
+    app.deliver(platform::FOLDER_WITHDRAWN, &folder)?;
+    let chosen = app.stand_ins().add_folder(None, "New trips");
+    app.stand_ins().give_file("1", &chosen, true);
+
+    app.run(|| office_pdf_shared::keep_place(&chosen))?;
+
+    let kept: Option<(String, bool)> =
+        app.run(|| statement(r#"SELECT "folder", "lost" IS NULL FROM "place""#).one())?;
+    assert_eq!(kept, Some((chosen, true)));
+    Ok(())
+}

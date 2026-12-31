@@ -54,11 +54,15 @@ pub fn place() -> Result<Option<String>> {
 }
 
 pub fn keep_place(folder: &str) -> Result<()> {
+    let person = me()?.id;
+    statement(r#"DELETE FROM "place" WHERE "person" = $1"#)
+        .bind(person.clone())
+        .execute()?;
     statement(
         r#"INSERT INTO "place" ("person", "folder") VALUES ($1, $2)
            ON CONFLICT ("person") DO UPDATE SET "folder" = excluded."folder""#,
     )
-    .bind(me()?.id)
+    .bind(person)
     .bind(folder.to_owned())
     .execute()?;
     Ok(())
