@@ -175,3 +175,37 @@ fn a_form_with_more_files_than_one_delivery_can_release_goes_when_it_is_deleted(
     let is_kept = |id: &String| held.blob(id).is_some_and(|(_, is_kept)| is_kept);
     assert!(!blobs.iter().any(is_kept));
 }
+
+const OWNERS: &str = r#"SELECT (SELECT count(*) FROM "form" WHERE "owner" = '2')
+    + 10 * (SELECT count(*) FROM "brand" WHERE "owner" = '2')"#;
+
+fn with_a_brand() -> Forms {
+    let mut forms = Forms::start();
+    forms.blank();
+    forms.post(
+        "/brands",
+        json!({"name": "North Quay", "colour": "#1f8a8a"}),
+    );
+    assert_eq!(forms.count(r#"SELECT count(*) FROM "brand""#), 1);
+    forms
+}
+
+#[test]
+fn a_refused_heir_is_not_named_as_the_owner() {
+    let mut forms = with_a_brand();
+    forms.app.stand_ins().send_away("2");
+    forms.goes("1", GivenTo::Person("2".to_owned()));
+    assert_eq!(forms.count(OWNERS), 0);
+    let again = forms.app.deliver(PERSON_REMOVED, "1");
+    again.expect("heard again");
+    assert_eq!(forms.count(OWNERS), 0);
+}
+
+#[test]
+fn an_heir_stays_the_owner_when_the_farewell_comes_again() {
+    let mut forms = with_a_brand();
+    forms.goes("1", GivenTo::Person("2".to_owned()));
+    let again = forms.app.deliver(PERSON_REMOVED, "1");
+    again.expect("heard again");
+    assert_eq!(forms.count(OWNERS), 11);
+}

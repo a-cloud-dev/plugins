@@ -53,11 +53,27 @@ fn hand_over(gone: &Farewell, things: &[Thing], to: &str) -> Result<()> {
         match gone.hand_over(thing, to) {
             Err(why) if matches!(why.kind(), ErrorKind::Conflict | ErrorKind::Denied) => {
                 acloud::log::warn!("{} {} is not handed over", thing.kind, thing.id);
+                gone.given_to()?;
+                give_back(gone, thing, to)?;
             }
             done => done?,
         }
     }
     Ok(())
+}
+
+fn give_back(gone: &Farewell, thing: &Thing, from: &str) -> Result<()> {
+    let sql = match thing.kind.as_str() {
+        "form" => r#"UPDATE "form" SET "owner" = $2 WHERE "id" = $1 AND "owner" = $3"#,
+        "brand" => r#"UPDATE "brand" SET "owner" = $2 WHERE "id" = $1 AND "owner" = $3"#,
+        _ => return Ok(()),
+    };
+    statement(sql)
+        .bind(thing.id.parse::<Id>()?)
+        .bind(gone.person().to_owned())
+        .bind(from.to_owned())
+        .execute()?;
+    save()
 }
 
 fn name_of(title: &str, kind: &str) -> String {
