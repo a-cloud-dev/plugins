@@ -4,6 +4,7 @@ use acloud::events::platform::PERSON_REMOVED;
 use acloud::farewell::GivenTo;
 use acloud::host::SettingValue;
 use acloud::pages::Answer;
+use acloud::prelude::Json;
 use acloud::secrets;
 use acloud::serde_json::{Value, json};
 
@@ -352,4 +353,38 @@ fn a_mail_that_should_have_left_already_does_not_leave_later() {
     assert_eq!(count(&mut post, waiting), 0);
     let sent = "SELECT count(*) FROM parcel WHERE state <> 'waiting' AND subject = 'Later on'";
     assert_eq!(count(&mut post, sent), 0);
+}
+
+fn goes_in_steps(post: &mut Post, person: &str, given_to: GivenTo) -> usize {
+    post.app.stand_ins().remove_person(person, given_to);
+    let mut tries = 1;
+    while let Err(why) = post.app.deliver(PERSON_REMOVED, person) {
+        assert!(tries < 10, "it never ends: {why}");
+        tries += 1;
+    }
+    tries
+}
+
+#[test]
+fn a_mailbox_with_thousands_of_snoozed_mails_is_handed_on_in_steps() {
+    let mut post = Post::start();
+    filled(&mut post);
+    let asleep = post.app.run(|| {
+        statement(
+            "INSERT INTO snooze (person, thread, messages, until)
+             SELECT person, 'far-' || at, '[]', until
+             FROM snooze, jsonb_array_elements_text($1::jsonb) AS at",
+        )
+        .bind(Json((1..=5_100).collect::<Vec<i64>>()))
+        .execute()
+    });
+    asleep.unwrap();
+
+    let tries = goes_in_steps(&mut post, "1", to("2"));
+
+    assert!(tries > 1, "one delivery was enough");
+    assert_eq!(count(&mut post, "SELECT count(*) FROM snooze"), 0);
+    assert_eq!(count(&mut post, "SELECT count(*) FROM inherited"), 1);
+    post.ben();
+    assert_eq!(post.subjects(HERS), ["Boat"]);
 }

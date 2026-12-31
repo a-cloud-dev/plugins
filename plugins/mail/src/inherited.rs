@@ -1,4 +1,4 @@
-use acloud::db::statement;
+use acloud::db::{save, statement};
 use acloud::farewell::{Farewell, GivenTo, Thing};
 use acloud::prelude::*;
 use acloud::{ErrorKind, Standing, log};
@@ -133,9 +133,15 @@ fn forget_drafts(owner: &str) -> Result<()> {
     statement("DELETE FROM writing WHERE person = $1")
         .bind(owner.to_owned())
         .execute()?;
-    let drafts = store::forget_drafts(owner)?;
-    let drafts: Vec<String> = drafts.iter().map(i64::to_string).collect();
-    crate::index::forget(&drafts)
+    loop {
+        let drafts = store::forget_drafts(owner)?;
+        if drafts.is_empty() {
+            return Ok(());
+        }
+        let drafts: Vec<String> = drafts.iter().map(i64::to_string).collect();
+        crate::index::forget(&drafts)?;
+        save()?;
+    }
 }
 
 fn hand_on(owner: &str, to: &str) -> Result<()> {
@@ -188,6 +194,7 @@ pub fn part(gone: &Farewell) -> Result<()> {
     let next = next(gone)?;
     for row in connected::all(person)? {
         connected::end(&row)?;
+        save()?;
     }
     let mut left = owners(person)?;
     if of(person)?.is_none() {
@@ -199,6 +206,7 @@ pub fn part(gone: &Farewell) -> Result<()> {
             Next::Locked => hand_on(&owner, store::NOBODY)?,
             Next::Deleted => end(owner)?,
         }
+        save()?;
     }
     let heir = match &next {
         Next::Person(to) => Some(to.as_str()),

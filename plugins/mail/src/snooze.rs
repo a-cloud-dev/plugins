@@ -12,6 +12,7 @@ use crate::prefs;
 use crate::tables::{NewSnooze, Snooze};
 
 const FARTHEST: i64 = 366 * 86_400;
+const AT_ONCE: u32 = 100;
 
 fn of(person: &str) -> acloud::db::Select<Snooze> {
     Snooze::query().filter(Snooze::PERSON.eq(person.to_owned()))
@@ -141,8 +142,19 @@ pub fn end(person: &str, folders: &Folders, talks: &[String]) -> Result<()> {
 }
 
 pub fn end_all(person: &str, folders: &Folders) -> Result<()> {
-    let talks = of(person).all()?.into_iter().map(|row| row.thread);
-    end(person, folders, &talks.collect::<Vec<String>>())
+    let some = Page {
+        offset: 0,
+        limit: AT_ONCE,
+    };
+    loop {
+        let rows = of(person).order_by(Snooze::ID).page(some).all()?;
+        if rows.is_empty() {
+            return Ok(());
+        }
+        let talks: Vec<String> = rows.into_iter().map(|row| row.thread).collect();
+        end(person, folders, &talks)?;
+        acloud::db::save()?;
+    }
 }
 
 pub fn end_by_job(waking: &Waking) -> Result<()> {
