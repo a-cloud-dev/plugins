@@ -61,7 +61,8 @@ fn leave(holder: Holder) -> Result<()> {
         .execute()?;
     Holder::delete(holder.id)?;
     find::renew(&chart, &state::some(chart.id, &[seat])?)?;
-    live::changed(&chart)
+    live::changed(&chart)?;
+    db::save()
 }
 
 fn without(look: &mut Look, person: &str) {
@@ -89,6 +90,7 @@ fn clean_history(person: &str) -> Result<()> {
             let cleaned = db::statement(CLEANED).bind(id).bind(before).bind(now);
             cleaned.execute()?;
         }
+        db::save()?;
     }
 }
 
@@ -110,10 +112,8 @@ fn charts(gone: &Farewell) -> Result<()> {
         match &given_to {
             GivenTo::Person(to) => hand_over(gone, &thing, id, to)?,
             _ if thing.shares.is_empty() => {
+                drop_chart(id)?;
                 gone.unregister(&thing)?;
-                import::drop_all(id)?;
-                offered::drop_all(id)?;
-                Chart::delete(id)?;
             }
             _ => {}
         }
@@ -121,18 +121,27 @@ fn charts(gone: &Farewell) -> Result<()> {
     Ok(())
 }
 
+fn drop_chart(id: Id) -> Result<()> {
+    if Chart::find(id)?.is_none() {
+        return Ok(());
+    }
+    import::drop_all(id)?;
+    offered::drop_all(id)?;
+    Chart::delete(id)?;
+    db::save()
+}
+
 fn hand_over(gone: &Farewell, thing: &Thing, id: Id, to: &str) -> Result<()> {
+    if let Some(mut chart) = Chart::find(id)? {
+        to.clone_into(&mut chart.owner);
+        chart.update()?;
+        db::save()?;
+    }
     match gone.hand_over(thing, to) {
-        Ok(()) => {
-            let mut chart = Chart::get(id)?;
-            to.clone_into(&mut chart.owner);
-            chart.update()?;
-            Ok(())
-        }
         Err(why) if matches!(why.kind(), ErrorKind::Conflict | ErrorKind::Denied) => {
             log::warn!("a chart is not handed over: {}", why.message());
             Ok(())
         }
-        Err(why) => Err(why),
+        done => done,
     }
 }

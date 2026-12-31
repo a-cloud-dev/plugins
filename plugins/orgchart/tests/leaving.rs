@@ -1,6 +1,8 @@
+use acloud::db;
 use acloud::events::platform;
 use acloud::farewell::GivenTo;
 use acloud::pages::Answer;
+use acloud::prelude::Json;
 use acloud::serde_json::json;
 
 use crate::kit::Kit;
@@ -94,4 +96,60 @@ fn every_position_of_a_gone_account_is_left_not_only_the_first_fifty() {
     }
     kit.leaves("2", GivenTo::Nobody);
     assert_eq!(kit.rows_with("Ben Cole"), 0);
+}
+
+fn goes_in_steps(kit: &mut Kit, person: &str, given_to: GivenTo) {
+    kit.app.stand_ins().remove_person(person, given_to);
+    let mut tries = 1;
+    while let Err(why) = kit.app.deliver(platform::PERSON_REMOVED, person) {
+        assert!(tries < 10, "it never ends: {why}");
+        tries += 1;
+    }
+}
+
+#[test]
+fn a_long_history_forgets_a_gone_account_in_steps() {
+    let mut kit = Kit::start();
+    kit.account("2", "Clerk", None);
+    let written = kit.app.run(|| {
+        db::statement(
+            r#"INSERT INTO "change" ("chart", "seat", "step", "action", "by", "by_name", "at", "before", "after", "undone")
+               SELECT "chart", "seat", "step", "action", "by", "by_name", "at", "before", "after", "undone"
+               FROM (SELECT * FROM "change" WHERE "after"::text LIKE '%Ben Cole%' LIMIT 1) AS "one",
+                    jsonb_array_elements_text($1::jsonb)"#,
+        )
+        .bind(Json((1..=12_000).collect::<Vec<i64>>()))
+        .execute()
+    });
+    written.expect("a long history");
+    goes_in_steps(&mut kit, "2", GivenTo::Nobody);
+    assert_eq!(kit.rows_with("Ben Cole"), 0);
+}
+
+#[test]
+fn more_charts_than_one_delivery_can_take_away_all_go() {
+    let mut kit = Kit::private();
+    let made: Vec<(i64,)> = kit
+        .app
+        .run(|| {
+            db::statement(
+                r#"INSERT INTO "chart" ("name", "owner", "zone", "leads_edit", "own_details", "hidden", "named_on", "made_at")
+                   SELECT "name", "owner", "zone", "leads_edit", "own_details", "hidden", "named_on", "made_at"
+                   FROM "chart", jsonb_array_elements_text($1::jsonb) RETURNING "id""#,
+            )
+            .bind(Json((1..=2_600).collect::<Vec<i64>>()))
+            .rows()
+        })
+        .expect("charts are made");
+    let registered = kit.app.run(|| {
+        made.iter().try_for_each(|(chart,)| {
+            acloud::sharing::Resource::new("orgchart", "chart", chart.to_string()).register()
+        })
+    });
+    registered.expect("they are registered");
+    goes_in_steps(&mut kit, "1", GivenTo::Nobody);
+    let left = kit
+        .app
+        .run(|| db::statement(r#"SELECT count(*) FROM "chart""#).one::<(i64,)>());
+    assert_eq!(left.expect("counted"), Some((0,)));
 }
