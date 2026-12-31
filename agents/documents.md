@@ -142,3 +142,15 @@ One test per point that failed before. Then name the new commit in "Ready for a 
 ## Reading of 06c3b167 (30 December): fit for a first release
 
 It goes into `main`. Afterwards, on `app/documents`: do not count the 365 days while a folder is closed for a person whose account is disabled or while `files::still` answers nothing at all for them; read folder ids in pages (`source/walk.rs:172`, `source/heard.rs:52-61`, more than 5,000 subfolders); after a rule is lifted look again within an hour, not a day. From the first release on a migration is never edited again, only added.
+
+## Reading of 672dc9cf (31 December): not fit yet, points 1 to 5 before the version after the first
+
+Well done: notes, history, numbers, export and suggestions all ask for the right to the file first; replacing keeps an earlier version and refuses a file that changed; passwords are kept nowhere; names in the zip and formulas in the table are made harmless.
+
+1. **Merge `main` (c3955cf5) first.** 36 files conflict, among them the cures against losing what a person noted (`src/source/{gone,heard,mine,walk,out}.rs`, `src/queue/take.rs`, `src/shelf/past.rs`). Keep both sides, run the tests of both, then push: it is read once more. No new functions before this is done.
+2. **Removing or splitting pages drops embedded files silently** (`reader/src/pdf/bound/mod.rs:39, 186-195`). An e-invoice loses its XML. Keep attachments and `AF` where the first part of the file is kept, otherwise name them and ask before saving, as with signatures. Name bookmarks too. Test with a file you make in the shape of ZUGFeRD.
+3. **"Removed" pages can stay inside the new file** (`reader/src/pdf/bound/mod.rs:149-154`): the whole list of resources is copied, with the pictures of removed pages. Copy only what the kept page uses. Test: a picture used only by a removed page is not in the result.
+4. **Large answers break** (`src/export/table.rs:140-153`, `src/notes.rs:12-13, 136`, `src/programs/papers.rs:123`): a query gives at most 5,000 rows and 512 KiB. Read in pieces; limit all notes of a document together. Test: 2,000 documents with three tags each, and a document full of long notes.
+5. **A removed person leaves rows behind** (`src/source/heard.rs:74`): `archive`, and the values and marks added on this branch. For `past`, `desk` and `filing` the cure comes to `main`, with a test that walks every table with `#[person(goes)]`: take it over when you merge.
+
+Small, after that: removing a password says that a signature is lost; notes and deadlines for several documents leave out those in a closed folder; name in the status which parts of the branch were never read by a second reader.
