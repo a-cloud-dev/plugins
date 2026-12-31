@@ -277,8 +277,13 @@ fn what_was_handed_over_goes_on_or_ends_with_the_next_farewell() {
 #[test]
 fn whoever_got_the_mail_can_delete_all_of_it() {
     let mut post = left_to_ben();
+    let held = || acloud::sharing::accessible("preference", "view");
+    post.page("/");
+    let before = post.app.run(held).unwrap().len();
     post.delete("/inherited/1");
     post.app.run_jobs().unwrap();
+    let after = post.app.run(held).unwrap().len();
+    assert_eq!((before, after), (2, 1));
     assert_eq!(mailboxes(&mut post), [Value::Null; 0]);
     assert_eq!(left_of(&mut post, "1"), [""; 0]);
     assert_eq!(

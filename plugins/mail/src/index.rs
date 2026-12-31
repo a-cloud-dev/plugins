@@ -255,6 +255,7 @@ pub fn step() -> Result<Progress> {
     }
     if complete {
         invitation::introduce()?;
+        prefs::let_go_of_aside()?;
     }
     Ok(Progress {
         complete: complete && !news.more,

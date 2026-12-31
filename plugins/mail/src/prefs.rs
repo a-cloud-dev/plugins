@@ -1,5 +1,6 @@
 use acloud::db::statement;
 use acloud::prelude::*;
+use acloud::{ErrorKind, log};
 
 use crate::category;
 use crate::language::refuse;
@@ -82,6 +83,55 @@ pub fn load(person: &str) -> Result<Preference> {
         Preference::item(found.id).register()?;
     }
     Ok(found)
+}
+
+const ASIDE: &str = "gone:";
+
+fn let_go(id: Id) -> Result<()> {
+    Preference::delete(id)?;
+    acloud::db::save()?;
+    match Preference::item(id).unregister() {
+        Err(why)
+            if matches!(
+                why.kind(),
+                ErrorKind::NotFound | ErrorKind::Denied | ErrorKind::Conflict
+            ) =>
+        {
+            log::warn!("the settings {id} stay registered: {}", why.message());
+            Ok(())
+        }
+        done => done,
+    }
+}
+
+pub fn set_aside(person: &str) -> Result<()> {
+    statement("UPDATE preference SET person = $2 WHERE person = $1")
+        .bind(person.to_owned())
+        .bind(format!("{ASIDE}{person}"))
+        .execute()
+        .map(drop)
+}
+
+pub fn drop_aside(id: Id) -> Result<()> {
+    statement("DELETE FROM preference WHERE id = $1 AND starts_with(person, $2)")
+        .bind(id)
+        .bind(ASIDE.to_owned())
+        .execute()
+        .map(drop)
+}
+
+pub fn let_go_of_aside() -> Result<()> {
+    let aside: Vec<(Id,)> =
+        statement("SELECT id FROM preference WHERE starts_with(person, $1) LIMIT 1000")
+            .bind(ASIDE.to_owned())
+            .rows()?;
+    if aside.is_empty() {
+        return Ok(());
+    }
+    let held = acloud::sharing::accessible(<Preference as Table>::NAME, "view")?;
+    let is_mine = |id: &Id| held.iter().any(|one| one.id == id.to_string());
+    let mut mine = aside.into_iter().map(|(id,)| id).filter(is_mine);
+    mine.try_for_each(let_go)
 }
 
 pub fn save(person: &str, prefs: Prefs) -> Result<()> {

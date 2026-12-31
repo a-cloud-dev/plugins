@@ -6,7 +6,7 @@ use acloud::{ErrorKind, Standing, log};
 use crate::mailbox::{self, Folders};
 use crate::store;
 use crate::tables::{Inherited, NewInherited, Preference};
-use crate::{connected, hooks, outbox, snooze};
+use crate::{connected, hooks, outbox, prefs, snooze};
 
 const MARK: &str = "left";
 
@@ -75,7 +75,9 @@ pub fn remove(id: Id) -> Result<()> {
     let row = owned(&me()?.id, id)?;
     Inherited::delete(row.id)?;
     acloud::live::changed(hooks::boxes(&row.person))?;
-    hooks::clear(row.owner)
+    prefs::set_aside(&row.owner)?;
+    hooks::clear(row.owner)?;
+    prefs::let_go_of_aside()
 }
 
 enum Next {
@@ -176,6 +178,7 @@ fn settle(gone: &Farewell, thing: &Thing, heir: Option<&str>) -> Result<()> {
         (Some(row), Some(to)) if of(&row.person)?.is_some() => Some(to),
         _ => None,
     };
+    prefs::drop_aside(id)?;
     let done = match kept {
         Some(to) => gone.hand_over(thing, to),
         None => gone.unregister(thing),
