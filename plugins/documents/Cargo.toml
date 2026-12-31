@@ -38,6 +38,7 @@ await_holding_lock = "deny"
 allow_attributes = "deny"
 too_many_lines = "deny"
 cognitive_complexity = "deny"
+duplicated_attributes = "allow"
 
 [profile.release]
 panic = "abort"

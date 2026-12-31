@@ -1,4 +1,5 @@
 mod address;
+mod archive;
 #[cfg(feature = "assistants")]
 mod assistant;
 mod bind;
@@ -6,6 +7,7 @@ mod filing;
 mod inbox;
 mod languages;
 mod model;
+mod nudge;
 mod order;
 mod own;
 mod parts;
@@ -21,8 +23,8 @@ pub use documents_reader::{facts, folded, format, opened, pdf, reading};
 
 pub use bind::Binder;
 pub use model::{
-    Desk, Document, Filing, Followed, Label, Link, Listener, Marks, Paper, Place, Rule, Sheet,
-    Slot, Source, Tagged, Telling, Value, View,
+    Archive, Desk, Document, Filing, Followed, Label, Link, Listener, Marks, Paper, Place, Rule,
+    Sheet, Slot, Source, Tagged, Telling, Value, View,
 };
 pub use shelf::{Pointed, Shelf};
 
@@ -31,6 +33,7 @@ mod screens {
     use acloud::pages::{Answer, data, done};
     use acloud::prelude::*;
 
+    use crate::archive;
     use crate::bind;
     use crate::filing::{self, NewFiling, Trying};
     use crate::inbox;
@@ -151,6 +154,16 @@ mod screens {
         data(&bind::unlock(id.get(), &asked)?)
     }
 
+    #[put("/archive")]
+    fn switch_archive(wanted: Json<archive::Switch>) -> Result<Answer> {
+        archive::switch(&wanted).map(|()| done())
+    }
+
+    #[post("/documents/{id}/archived")]
+    fn give_number(id: Id, wanted: Json<archive::Numbering>) -> Result<Answer> {
+        data(&archive::give_as(id.get(), &wanted)?)
+    }
+
     #[post("/confirmed")]
     fn confirm(chosen: Json<Ids>) -> Result<Answer> {
         shelf::confirm(&chosen.ids)?;
@@ -171,8 +184,7 @@ mod screens {
 
     #[post("/languages")]
     fn read_in_languages() -> Result<Answer> {
-        languages::read_again()?;
-        Ok(done())
+        languages::read_again().map(|()| done())
     }
 
     #[post("/reopened")]
@@ -212,8 +224,7 @@ mod screens {
 
     #[delete("/filing")]
     fn stop_filing() -> Result<Answer> {
-        filing::stop()?;
-        Ok(done())
+        filing::stop().map(|()| done())
     }
 
     #[get("/filing/tried", read_only)]

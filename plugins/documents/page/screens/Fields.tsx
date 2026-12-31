@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { DateField, Icon, MultiSelectField, Properties, Property, Row as Line, Text, TextField, ToggleChip, useT } from '@a-cloud/ui'
 import { post, type Field, type Named, type Row, type Shelf } from '../generated.ts'
+import { ArchiveNumber } from './Archive.tsx'
 import { isProposed, useFields, useKinds, useMoney } from './said.ts'
 import type { Browsing } from './useShelf.ts'
 
@@ -73,6 +74,7 @@ export function Fields({ row, shelf, browsing }: { row: Row; shelf: Shelf; brows
       <Proposed row={row} field="tags" filled={false} onConfirm={() => maybe.forEach(({ name }) => tag(name, true))}>
         <MultiSelectField label={t('tags')} values={values} options={optionsOf(shelf.tags)} onChange={change} onCreate={(name) => tag(name, true)} />
       </Proposed>
+      {shelf.archive ? <Property label={t('archive.number')}><ArchiveNumber row={row} shelf={shelf} browsing={browsing} /></Property> : null}
       <Property label={t('pages')}><Text>{String(row.pages)}</Text></Property>
     </Properties>
   )

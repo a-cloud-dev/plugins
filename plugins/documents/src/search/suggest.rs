@@ -2,6 +2,7 @@ use acloud::prelude::*;
 
 use super::names::{Known, Named, PLACES, Place};
 use super::written::written;
+use crate::archive::archive;
 use crate::folded::folded;
 use crate::own::{OwnField, Sort, fields};
 use crate::shelf::{self, Groups, groups};
@@ -140,6 +141,7 @@ pub fn suggested(text: &str, is_german: bool) -> Result<Vec<Suggested>> {
     }
     let known = Known {
         fields: fields(&person)?,
+        has_archive: archive(&person)?.is_some(),
     };
     let split = last.split_once(':');
     let split = split.map(|(name, value)| (name, name.trim_matches('"'), value));
@@ -198,7 +200,7 @@ fn anything(person: &str, last: &str, known: &Known, offer: &mut Offer<'_>) -> R
     if last.starts_with('"') {
         return Ok(());
     }
-    for (_, both, _) in PLACES {
+    for (_, both, _) in PLACES.iter().filter(|(place, ..)| known.has(*place)) {
         let name = both[offer.language];
         if folded(name).starts_with(&start) {
             offer.add("field", &format!("{name}:"), &format!("{name}:"));

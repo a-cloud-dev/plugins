@@ -7,7 +7,7 @@ use super::order::{bill, confirm, learnt, post, row, three};
 use super::own::{field, fill, tag};
 use super::world::{all_done, give, names, props, shelf, started};
 
-fn found(app: &mut TestApp, words: &str) -> Vec<String> {
+pub fn found(app: &mut TestApp, words: &str) -> Vec<String> {
     let words = words
         .replace('%', "%25")
         .replace('&', "%26")
@@ -15,7 +15,7 @@ fn found(app: &mut TestApp, words: &str) -> Vec<String> {
     names(&shelf(app, &format!("?order=name&words={words}")))
 }
 
-fn offered(app: &mut TestApp, words: &str, language: &str) -> Vec<String> {
+pub fn offered(app: &mut TestApp, words: &str, language: &str) -> Vec<String> {
     let path = format!("/suggested?language={language}&words={words}");
     let list = props(app.visit(Method::Get, &path, &json!({})));
     let list = list.as_array().cloned().unwrap_or_default();

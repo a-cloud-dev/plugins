@@ -4,7 +4,7 @@ import { usePlaceBefore, useTold } from './useGiving.ts'
 import { queryOf } from './wanted.ts'
 
 const PAUSE = 4000
-const FRESH = ['rows', 'total', 'state', 'checking', 'full', 'outdated', 'reach', 'folders', 'senders', 'kinds', 'tags', 'fields', 'rules', 'filing', 'desk']
+const FRESH = ['rows', 'total', 'state', 'checking', 'full', 'outdated', 'reach', 'folders', 'senders', 'kinds', 'tags', 'fields', 'rules', 'filing', 'desk', 'archive']
 
 export type Undo = { what: 'confirmed' | 'aside' | 'changed'; ids: number[]; at: number; past?: number }
 export type Browsing = ReturnType<typeof useShelf>
@@ -14,6 +14,7 @@ export function useShelf({ wanted, state, checking }: Shelf) {
   const act = useAct()
   const [chosen, setChosen] = useState<string[]>([])
   const [open, setOpen] = useState<number | null>(wanted.one)
+  const [isPrinting, setPrinting] = useState(false)
   const [undo, setUndo] = useState<Undo | null>(null)
   const { leaveFrom } = usePlaceBefore()
   const [told, setTold] = useTold()
@@ -53,5 +54,5 @@ export function useShelf({ wanted, state, checking }: Shelf) {
     return () => clearInterval(timer)
   }, [isBusy, JSON.stringify(wanted)])
 
-  return { undo, setUndo, change, act, chosen, setChosen, open, setOpen, show, narrow, seek, bind, refresh, isBusy }
+  return { undo, setUndo, change, act, chosen, setChosen, open, setOpen, show, narrow, seek, bind, refresh, isBusy, isPrinting, setPrinting }
 }

@@ -1,6 +1,31 @@
 # Documents: status
 
-Branch `app/documents`, folder `plugins/documents`. Written 2026-12-31. **Work on the pages (7) is built, see right below. Better search (6) is built too. On a.cloud 0.8.4 since today; the first release stays on `app/documents-ready` with 0.8.3.** **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found. The rules are now workflows (4). There are fields of one's own, tags in tags and links (5).**
+Branch `app/documents`, folder `plugins/documents`. Written 2026-12-31. **The archive number (8) is built, see right below. Work on the pages (7) and better search (6) are built too. On a.cloud 0.8.4 since today; the first release stays on `app/documents-ready` with 0.8.3.** **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found. The rules are now workflows (4). There are fields of one's own, tags in tags and links (5).**
+
+## Archive number (8)
+
+| | |
+|---|---|
+| ![Letters, labels and switching off](documents/archive-switch.webp) | ![Printing labels](documents/archive-labels.webp) |
+| ![The number on the paper is offered](documents/archive-number.webp) | ![On a phone, dark](documents/archive-phone-dark.webp) |
+
+- **Hidden until switched on**, by each person for themselves, under "Add". Off again: numbers stay remembered, nothing is shown.
+- **Labels:** three common A4 sheets (189, 65 and 24 per sheet) with a QR code and the number, `ASN00012` as with paperless-ngx, so labels already on paper keep working. The letters can be changed. One may start in the middle of a sheet; the page goes on after the last printed number.
+- **Recognised while reading**, on the server: scans, photos, and the first page of scans that already have text. The document gets the number by itself if it is free. A number set or removed by hand is never changed again; the one on the paper is then offered.
+- **In the details:** type it, take the next one, or take over the one on the paper. **In the table** a column. **In the search** `archiv:12`, `archiv:>100`, `archiv:5..9`, `archiv:leer`, or just `ASN00012`.
+- **For programs:** `archive_serial_number` is read, set and filtered, also with an upload; `next_asn` answers.
+
+**Privacy.** Numbers belong to one person. A new number from a label is only given after Files said the person may still see the file. Tests: another person sees no number of mine and cannot set one; a folder taken away gives no numbers any more.
+
+**How.** `rqrr` 0.11 (MIT or Apache-2.0, and ISC) decodes. Its own search for codes found only 21 of 72 test pages, so finding the code on the page is our own code (`reader/src/reading/{eyes,codes}.rs`). Migration `0013`.
+
+**Measured:** 72 of 72 pages made by me are read right (labels of 8 and 16 mm; 150, 200 and 300 dpi; straight, crooked, upside down; blurred, noisy, JPEG), about 11 to 16 ms a page natively. The step that sharpens the picture was tuned on the same 72 pages, so this is no independent number. A sheet of 189 labels, printed to PDF by Chromium, is exactly one A4 page, and 189 of 189 codes are read from their places. In the real a.cloud 0.8.4 two labelled scans, one of them with text, had their numbers within 12 seconds.
+
+**Checked:** `./build.sh test documents`; the suite with the assistants 115, 50 tests of the reader, 80 of page and surface, clippy with the assistants. The server part is 7,996,557 bytes, 392,051 are left. By hand in the real cloud: switching on, uploading labelled scans, a taken number, removing it, taking it over from the paper, the preview of the labels, light and dark, 390 px. The print itself was checked from the same page and styles outside the cloud; the button "Print" only by a test.
+
+**Not checked:** a real printer, real label sheets, real scans of labels, English by eye.
+
+**Known gaps:** only QR codes, no bar codes, for numbers. Documents read before this version do not show their label, and there is no button to read them again; their number is typed by hand. No setting to shift the print. Piles are not split at labels. The tools for assistants do not name the number.
 
 ## Work on the pages (7)
 
@@ -662,4 +687,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-The archive number with QR labels (8). The API (14) goes on when needs 12 and 13 are decided.
+Notes, history, bin, several at once, zip with a table, due dates (9). The API (14) goes on when needs 12 and 13 are decided.

@@ -12,6 +12,7 @@ use super::found::{Found, Wish, found, still_there};
 use super::labels::Labels;
 use super::{ME, address, answer, change};
 use crate::address::encoded;
+use crate::archive;
 use crate::format::media;
 use crate::shelf::{self, passages};
 use crate::source::look;
@@ -47,7 +48,7 @@ pub fn shown(one: &Found, labels: &Labels, content: &str) -> Value {
         "modified": moment(&one.altered),
         "added": moment(&one.came),
         "deleted_at": null,
-        "archive_serial_number": null,
+        "archive_serial_number": one.archived,
         "original_file_name": one.name,
         "archived_file_name": null,
         "owner": ME,
@@ -258,6 +259,9 @@ pub fn documents(
     let labels = Labels::of(person, is_german)?;
     let asked = Asked::of(&request.query);
     let is_read = matches!(request.method.as_str(), "GET" | "HEAD");
+    if (is_read, rest) == (true, &["next_asn"]) {
+        return Ok(answer(200, &json!(archive::following(person)?)));
+    }
     let Some((mark, below)) = rest.split_first() else {
         if !is_read {
             return Ok(Response::empty(405));

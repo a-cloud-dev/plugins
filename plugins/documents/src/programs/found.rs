@@ -51,6 +51,10 @@ macro_rules! chosen {
           AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements($5->'parts') AS e(pair)
                           WHERE CASE e.pair->>0 WHEN 'created' THEN m."day" WHEN 'added' THEN m."came"
                                 ELSE m."altered" END NOT LIKE e.pair->>1)
+          AND ($5->'numbers' IS NULL OR coalesce($5->'numbers' @> to_jsonb(m."archived"), false))
+          AND ($5->'is_numbered' IS NULL OR $5->'is_numbered' = to_jsonb(m."archived" IS NOT NULL))
+          AND ($5->>'least' IS NULL OR coalesce(m."archived" >= ($5->>'least')::bigint, false))
+          AND ($5->>'most' IS NULL OR coalesce(m."archived" <= ($5->>'most')::bigint, false))
           AND NOT ($5->>'is_empty')::boolean
           AND m."id" IN (SELECT "id" FROM "fits"))"#
     };
@@ -65,13 +69,14 @@ const FOUND: &str = concat!(
         SELECT m.*, CASE $6 WHEN 'created' THEN m."day" WHEN 'added' THEN m."came"
                    WHEN 'modified' THEN m."altered" WHEN 'title' THEN m."folded"
                    WHEN 'page_count' THEN to_char(m."pages", 'FM000000000')
+                   WHEN 'archive_serial_number' THEN to_char(m."archived", 'FM000000000')
                    WHEN 'id' THEN to_char(m."mark", 'FM000000000000000000')
                    WHEN 'correspondent__name' THEN (SELECT l."folded" FROM "label" l WHERE l."id" = m."sender")
                    WHEN 'document_type__name' THEN (SELECT l."folded" FROM "label" l WHERE l."id" = m."kind")
                    END AS "key"
         FROM "chosen" m)
     SELECT m."id", m."mark", m."paper", m."file", m."name", m."day", m."came", m."altered",
-           m."sender", m."kind", m."pages", m."tags", count(*) OVER ()
+           m."sender", m."kind", m."pages", m."tags", count(*) OVER (), m."archived"
     FROM "sorted" m WHERE m."mark" IS NOT NULL
     ORDER BY CASE WHEN $7 THEN m."key" END DESC NULLS LAST,
              CASE WHEN NOT $7 THEN m."key" END NULLS LAST, m."mark" DESC
@@ -100,6 +105,7 @@ pub struct Found {
     pub kind: Option<i64>,
     pub pages: i64,
     pub tags: Vec<i64>,
+    pub archived: Option<i64>,
 }
 
 impl Found {
@@ -133,6 +139,7 @@ type Row = (
     i64,
     Json<Vec<i64>>,
     i64,
+    Option<i64>,
 );
 
 pub fn found(person: &str, filter: &Filter, wish: Wish<'_>) -> Result<(Vec<Found>, i64)> {
@@ -151,7 +158,22 @@ pub fn found(person: &str, filter: &Filter, wish: Wish<'_>) -> Result<(Vec<Found
         .rows()?;
     let total = rows.first().map_or(0, |row| row.12);
     let found = rows.into_iter().map(|row| {
-        let (id, mark, paper, file, name, day, came, altered, sender, kind, pages, tags, _) = row;
+        let (
+            id,
+            mark,
+            paper,
+            file,
+            name,
+            day,
+            came,
+            altered,
+            sender,
+            kind,
+            pages,
+            tags,
+            _,
+            archived,
+        ) = row;
         Found {
             id,
             mark,
@@ -165,6 +187,7 @@ pub fn found(person: &str, filter: &Filter, wish: Wish<'_>) -> Result<(Vec<Found
             kind,
             pages,
             tags: tags.0,
+            archived,
         }
     });
     Ok((found.collect(), total))

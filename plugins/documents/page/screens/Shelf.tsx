@@ -1,5 +1,6 @@
 import { Button, Callout, DropArea, Empty, FilePicker, Page, ProgressBar, ReadingRequest, Row, Stack, Text, Toast, useFormat, useNarrow, useRemember, useState, useT } from '@a-cloud/ui'
 import { post, type Shelf as Props } from '../generated.ts'
+import { Labels } from './Labels.tsx'
 import { Camera } from './Camera.tsx'
 import { Chosen } from './Chosen.tsx'
 import { Details } from './Details.tsx'
@@ -104,6 +105,7 @@ export function Shelf(given: Props) {
   }
   const isInbox = wanted.show === 'open' && rows.length > 0
   const row = isInbox && isNarrow ? rows.find(({ id }) => id === browsing.open) : undefined
+  if (browsing.isPrinting && shelf.archive) return <Labels archive={shelf.archive} browsing={browsing} onClose={() => browsing.setPrinting(false)} />
   if (uploads.isShooting) return <Camera browsing={browsing} uploads={uploads} />
   const title = wanted.show ? t(`show.${wanted.show}`) : t('all')
   return (

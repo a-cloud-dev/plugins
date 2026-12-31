@@ -1,5 +1,7 @@
 mod bars;
 mod clean;
+mod codes;
+mod eyes;
 mod lean;
 mod lines;
 mod marks;
@@ -9,6 +11,7 @@ mod tests;
 
 use documents_engine::Area;
 
+pub use codes::labels;
 pub use lines::Piece;
 
 pub const DOTS: usize = 200;

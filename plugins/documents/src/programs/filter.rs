@@ -27,6 +27,12 @@ pub struct Filter {
     is_tagged: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     is_open: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    numbers: Option<Vec<i64>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    is_numbered: Option<bool>,
+    least: Option<i64>,
+    most: Option<i64>,
     not_senders: Vec<i64>,
     not_kinds: Vec<i64>,
     no_tags: Vec<i64>,
@@ -62,6 +68,7 @@ impl Filter {
         for (name, value) in asked.pairs().filter(|(_, value)| !value.is_empty()) {
             filter.add_words(name, value);
             filter.add_labels(name, value, labels);
+            filter.add_number(name, value);
             filter.add_time(name, value);
             filter.add_unknown(name, value)?;
             if name == "more_like_id" {
@@ -110,6 +117,22 @@ impl Filter {
         }
     }
 
+    fn add_number(&mut self, name: &str, value: &str) {
+        let Some(way) = name.strip_prefix("archive_serial_number") else {
+            return;
+        };
+        let one = numbers(value).first().copied().unwrap_or(-1);
+        match way {
+            "" | "__in" => self.numbers = Some(numbers(value)),
+            "__isnull" => self.is_numbered = is_on(value).map(|is_null| !is_null),
+            "__gt" => self.least = Some(one.saturating_add(1)),
+            "__gte" => self.least = Some(one),
+            "__lt" => self.most = Some(one.saturating_sub(1)),
+            "__lte" => self.most = Some(one),
+            _ => {}
+        }
+    }
+
     fn add_time(&mut self, name: &str, value: &str) {
         let mut parts = name.split("__");
         let field = match parts.next() {
@@ -129,12 +152,7 @@ impl Filter {
     }
 
     fn add_unknown(&mut self, name: &str, value: &str) -> Result<()> {
-        let never = [
-            "storage_path__",
-            "archive_serial_number",
-            "custom_fields__",
-            "shared_by__",
-        ];
+        let never = ["storage_path__", "custom_fields__", "shared_by__"];
         match name {
             "custom_field_query" => {
                 return Err(Error::invalid(format!("{name} is not there yet")));

@@ -1,7 +1,52 @@
 {
-  "migration": 11,
+  "migration": 13,
   "floor": 0,
   "tables": [
+    {
+      "name": "archive",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "prefix",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "last",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "printed",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "is_on",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
     {
       "name": "desk",
       "columns": [
@@ -234,12 +279,32 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "archived",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "is_numbered",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ],
       "unique": [
         [
           "person",
           "paper"
+        ],
+        [
+          "person",
+          "archived"
         ]
       ],
       "index": [
@@ -1086,6 +1151,14 @@
         {
           "name": "sure",
           "type": "json",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "codes",
+          "type": "text",
           "nullable": true,
           "unique": false,
           "index": false,

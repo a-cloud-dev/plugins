@@ -10,6 +10,7 @@ use super::labels::{Groups, Named, groups};
 use super::list::{Hit, SHOWN, State, find, state};
 use super::passage::{Passage, passages};
 use super::views::{Kept, views};
+use crate::archive::{Numbered, Numbers, archive, numbered};
 use crate::filing::{Plan, Proposal, SetUp, filing, proposals, writable};
 use crate::format::{Look, look as look_of};
 use crate::inbox::{Inbox, desk};
@@ -40,6 +41,7 @@ pub struct Row {
     pub passage: Option<Passage>,
     pub filing: Option<Proposal>,
     pub own: Vec<Held>,
+    pub archived: Option<Numbered>,
 }
 
 #[data]
@@ -72,6 +74,7 @@ pub struct Shelf {
     pub rules: Vec<Workflow>,
     pub desk: Option<Inbox>,
     pub filing: Option<SetUp>,
+    pub archive: Option<Numbers>,
 }
 
 pub fn screen(wanted: Wanted) -> Result<Answer> {
@@ -86,9 +89,15 @@ pub fn screen(wanted: Wanted) -> Result<Answer> {
     } = groups(&person)?;
     let papers: Vec<(i64, String)> = hits.iter().map(|hit| (hit.id, hit.file.clone())).collect();
     let plan = filing(&person)?;
+    let archive = archive(&person)?;
     let page = show(&Shelf {
         total: hits.first().map_or(0, |hit| hit.total),
-        rows: rows(&person, hits, plan.as_ref(), &search.words)?,
+        rows: rows(
+            &person,
+            hits,
+            (plan.as_ref(), archive.as_ref()),
+            &search.words,
+        )?,
         shown: SHOWN,
         cut: search.is_cut,
         state: state(&person)?,
@@ -108,6 +117,7 @@ pub fn screen(wanted: Wanted) -> Result<Answer> {
             name: plan.name,
             pattern: plan.text,
         }),
+        archive,
         wanted,
     })?;
     let give = |page: Answer, (id, file): &(i64, String)| {
@@ -152,7 +162,12 @@ fn seen(person: &str, wanted: &Wanted, search: &Search) -> Result<Vec<Hit>> {
     Ok(hits)
 }
 
-fn rows(person: &str, hits: Vec<Hit>, plan: Option<&Plan>, words: &[String]) -> Result<Vec<Row>> {
+fn rows(
+    person: &str,
+    hits: Vec<Hit>,
+    (plan, archive): (Option<&Plan>, Option<&Numbers>),
+    words: &[String],
+) -> Result<Vec<Row>> {
     let files = hits.iter().map(|hit| (hit.id, hit.file.clone()));
     let mut filed = match plan {
         Some(plan) => proposals(person, plan, &writable(files.collect())?)?,
@@ -169,6 +184,10 @@ fn rows(person: &str, hits: Vec<Hit>, plan: Option<&Plan>, words: &[String]) -> 
     .rows()?;
     let mut told = about(&ids)?;
     let mut own = held(&ids)?;
+    let mut numbers = match archive {
+        Some(archive) => numbered(archive, &ids)?,
+        None => BTreeMap::new(),
+    };
     let rows = hits.into_iter().map(|hit| Row {
         tags: tagged
             .iter()
@@ -180,6 +199,7 @@ fn rows(person: &str, hits: Vec<Hit>, plan: Option<&Plan>, words: &[String]) -> 
         about: told.remove(&hit.id).unwrap_or_default(),
         filing: filed.remove(&hit.id),
         own: own.remove(&hit.id).unwrap_or_default(),
+        archived: numbers.remove(&hit.id),
         id: hit.id,
         file: hit.file,
         look: look_of(&hit.name),

@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import { Table as Sheet, useT } from '@a-cloud/ui'
 import type { Row, Shelf } from '../generated.ts'
+import { written } from './numbers.ts'
 import { useOwn } from './own.ts'
 import { nameOf, useFields, useMoney, useSaid } from './said.ts'
 import { signalOf } from './tags.ts'
@@ -17,7 +18,7 @@ export function Table({ shelf, browsing }: { shelf: Shelf; browsing: Browsing })
   const money = useMoney()
   const { shown } = useOwn()
   const { linesOf } = useFields(shelf)
-  const { rows, total, shown: size, wanted, tags } = shelf
+  const { rows, total, shown: size, wanted, tags, archive } = shelf
   const { chosen, setChosen, setOpen, open } = browsing
   const part = wanted.part ?? 0
   const own = shelf.fields.filter((field) => field.is_column).slice(0, MOST_COLUMNS)
@@ -27,6 +28,7 @@ export function Table({ shelf, browsing }: { shelf: Shelf; browsing: Browsing })
     return [
       { text: title, below: said(row) || below },
       money(row),
+      ...(archive ? [typeof row.archived?.number === 'number' ? written(archive.prefix, row.archived.number) : ''] : []),
       ...own.map((field) => shown(field, row.own.find((one) => one.field === field.id)?.text ?? '')),
       row.tags.slice(0, MOST_TAGS).map((id) => ({ kind: 'tag' as const, label: nameOf(tags, id), signal: signalOf(shelf, id) })),
       { kind: 'date', value: row.date },
@@ -40,6 +42,7 @@ export function Table({ shelf, browsing }: { shelf: Shelf; browsing: Browsing })
       columns={[
         { key: 'title', title: t('document'), grow: true, sortable: true },
         { key: 'amount', title: t('amount'), align: 'end', hideOnNarrow: true },
+        ...(archive ? [{ key: 'archive', title: t('archive.number'), hideOnNarrow: true }] : []),
         ...own.map((field) => ({ key: `own-${field.id}`, title: field.name, align: isEnd(field.sort), hideOnNarrow: true })),
         { key: 'tags', title: t('tags'), hideOnNarrow: true },
         { key: 'date', title: t('date'), align: 'end', sortable: true },

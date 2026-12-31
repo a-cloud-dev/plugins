@@ -26,12 +26,12 @@ fn ask(app: &mut TestApp, (method, place): (&str, &str), body: Vec<u8>, kind: &s
         .unwrap_or_else(|error| Response::new(599, "text/plain", error.message().to_owned()))
 }
 
-fn read(app: &mut TestApp, place: &str) -> Value {
+pub fn read(app: &mut TestApp, place: &str) -> Value {
     let answer = ask(app, ("GET", place), Vec::new(), "");
     from_slice(&answer.body).unwrap_or_else(|_| json!(answer.status))
 }
 
-fn send(app: &mut TestApp, way: (&str, &str), body: &Value) -> (u16, Value) {
+pub fn send(app: &mut TestApp, way: (&str, &str), body: &Value) -> (u16, Value) {
     let body = to_vec(body).unwrap_or_default();
     let answer = ask(app, way, body, "application/json");
     (
@@ -40,7 +40,12 @@ fn send(app: &mut TestApp, way: (&str, &str), body: &Value) -> (u16, Value) {
     )
 }
 
-fn upload(app: &mut TestApp, name: &str, content: &[u8], fields: &[(&str, &str)]) -> (u16, Value) {
+pub fn upload(
+    app: &mut TestApp,
+    name: &str,
+    content: &[u8],
+    fields: &[(&str, &str)],
+) -> (u16, Value) {
     let mut body = Vec::new();
     for (field, value) in fields {
         let part = format!(
@@ -69,7 +74,7 @@ fn titles(answer: &Value) -> Vec<&str> {
     rows.filter_map(|row| row["title"].as_str()).collect()
 }
 
-fn desk(app: &mut TestApp, folder: &str) {
+pub fn desk(app: &mut TestApp, folder: &str) {
     app.visit(
         acloud::http::Method::Post,
         "/desk",

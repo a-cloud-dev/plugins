@@ -23,6 +23,7 @@ pub use photo::{Photo, Place, Unfolding};
 use words::Words;
 
 const LETTERS_OF_A_TEXT: usize = 40;
+const A_SCAN: u8 = 50;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Trouble {
@@ -34,6 +35,7 @@ pub enum Trouble {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Sight {
     Text(String),
+    Both(String),
     Scan { text: String, share: u8 },
 }
 
@@ -82,10 +84,10 @@ impl Document {
         let share = words.covered(size(page));
         let text = words.text();
         let letters = text.chars().filter(|one| one.is_alphanumeric()).count();
-        Some(if letters >= LETTERS_OF_A_TEXT || share < 10 {
-            Sight::Text(text)
-        } else {
-            Sight::Scan { text, share }
+        Some(match share {
+            A_SCAN.. if letters >= LETTERS_OF_A_TEXT => Sight::Both(text),
+            10.. if letters < LETTERS_OF_A_TEXT => Sight::Scan { text, share },
+            _ => Sight::Text(text),
         })
     }
 

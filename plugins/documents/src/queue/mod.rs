@@ -22,6 +22,7 @@ pub enum Work {
     Open,
     Words { from: i64, many: i64 },
     Scan { page: i64 },
+    Mark { page: i64 },
     Close,
 }
 

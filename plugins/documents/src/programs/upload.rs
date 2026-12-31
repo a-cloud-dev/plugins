@@ -6,7 +6,7 @@ use acloud::serve::Served;
 use super::form::{Sent, form};
 use super::labels::Labels;
 use super::marks::mark;
-use super::{answer, no, tasks};
+use super::{answer, change, no, tasks};
 use crate::inbox::{bring_one, ending};
 use crate::queue::MOST_BYTES;
 use crate::shelf::{self, Fields, Group};
@@ -78,7 +78,7 @@ pub fn upload(person: &str, is_german: bool, request: &Served) -> Result<Respons
     let Some(file) = &sent.file else {
         return Ok(no("document", "This field is required."));
     };
-    for name in ["storage_path", "archive_serial_number", "custom_fields"] {
+    for name in ["storage_path", "custom_fields"] {
         if sent
             .get(name)
             .is_some_and(|value| !matches!(value, "[]" | "{}" | "null"))
@@ -91,6 +91,12 @@ pub fn upload(person: &str, is_german: bool, request: &Served) -> Result<Respons
     };
     if file.size > MOST_BYTES {
         return say(TOO_LARGE);
+    }
+    let asked = sent.get("archive_serial_number").map(|text| json!(text));
+    if let Some(asked) = &asked
+        && let Some(refusal) = change::refused_number(None, asked)?
+    {
+        return Ok(refusal);
     }
     let (fields, tags) = wanted(&sent, &Labels::of(person, is_german)?)?;
     let Some(entry) = bring_one(person, (&name_of(&sent), &end), file)? else {
@@ -105,6 +111,9 @@ pub fn upload(person: &str, is_german: bool, request: &Served) -> Result<Respons
     .bind(entry)
     .one()?;
     let (id, number) = made.ok_or_else(|| Error::conflict("the file could not be taken in"))?;
+    if let Some(asked) = &asked {
+        change::give_number(id, asked)?;
+    }
     if fields.sender.is_some() || fields.kind.is_some() || fields.date.is_some() {
         shelf::set_fields(&[id], &fields)?;
     }

@@ -1,4 +1,5 @@
 mod suite {
+    mod archive;
     #[cfg(feature = "assistants")]
     mod assistant;
     mod bind;

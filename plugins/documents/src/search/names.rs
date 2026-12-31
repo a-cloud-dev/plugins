@@ -1,5 +1,6 @@
 use acloud::prelude::*;
 
+use crate::archive::archive;
 use crate::folded::folded;
 use crate::own::{OwnField, fields};
 
@@ -15,11 +16,12 @@ pub enum Place {
     Amount,
     Number,
     Folder,
+    Archive,
 }
 
 type Names = (Place, [&'static str; 2], &'static [&'static str]);
 
-pub const PLACES: [Names; 10] = [
+pub const PLACES: [Names; 11] = [
     (Place::Sender, ["sender", "absender"], &["correspondent"]),
     (Place::Kind, ["kind", "art"], &["type", "document_type"]),
     (Place::Tag, ["tag", "schlagwort"], &["tags", "schlagworter"]),
@@ -30,6 +32,11 @@ pub const PLACES: [Names; 10] = [
     (Place::Name, ["file", "datei"], &["title", "titel"]),
     (Place::Text, ["text", "inhalt"], &["content"]),
     (Place::Added, ["added", "hinzugefügt"], &[]),
+    (
+        Place::Archive,
+        ["archive", "archiv"],
+        &["asn", "archivnummer", "archive_serial_number"],
+    ),
 ];
 
 pub enum Named<'a> {
@@ -39,6 +46,7 @@ pub enum Named<'a> {
 
 pub struct Known {
     pub fields: Vec<OwnField>,
+    pub has_archive: bool,
 }
 
 fn place(name: &str) -> Option<Place> {
@@ -50,17 +58,25 @@ fn place(name: &str) -> Option<Place> {
 
 impl Known {
     pub fn of(person: &str, text: &str) -> Result<Self> {
-        let fields = if text.contains(':') {
-            fields(person)?
-        } else {
-            Vec::new()
-        };
-        Ok(Self { fields })
+        if !text.contains(':') {
+            return Ok(Self {
+                fields: Vec::new(),
+                has_archive: false,
+            });
+        }
+        Ok(Self {
+            fields: fields(person)?,
+            has_archive: archive(person)?.is_some(),
+        })
+    }
+
+    pub fn has(&self, place: Place) -> bool {
+        place != Place::Archive || self.has_archive
     }
 
     pub fn named(&self, name: &str) -> Option<Named<'_>> {
         let name = folded(name);
-        if let Some(place) = place(&name) {
+        if let Some(place) = place(&name).filter(|place| self.has(*place)) {
             return Some(Named::Place(place));
         }
         let own = self.fields.iter().find(|field| folded(&field.name) == name);

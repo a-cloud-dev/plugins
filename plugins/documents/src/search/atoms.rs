@@ -9,6 +9,8 @@ use crate::folded::folded;
 use crate::own::{OwnField, Sort, Trial};
 use crate::shelf::{Group, with_inner};
 
+const PARTS: i64 = 10_000;
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Atom {
     pub at: usize,
@@ -79,6 +81,18 @@ fn with_word(sort: &'static str, value: &Value<'_>) -> Atom {
     }
 }
 
+fn numbers(text: &str) -> Option<Span> {
+    let number = |one: &str| {
+        one.trim()
+            .trim_start_matches(|one: char| one.is_ascii_alphabetic())
+            .to_owned()
+    };
+    let parts: Vec<String> = text.split("..").map(number).collect();
+    let (least, most) = span(Sort::Number, &parts.join(".."))?;
+    let least = least.map(|one| one.div_euclid(PARTS) + i64::from(one.rem_euclid(PARTS) > 0));
+    Some((least, most.map(|one| one.div_euclid(PARTS))))
+}
+
 fn placed(person: &str, place: Place, value: &Value<'_>) -> Result<Option<Atom>> {
     Ok(match place {
         Place::Name => Some(with_word("name", value)),
@@ -107,6 +121,7 @@ fn placed(person: &str, place: Place, value: &Value<'_>) -> Result<Option<Atom>>
         }
         Place::Day => spanned(of("day"), span(Sort::Day, value.text)),
         Place::Added => spanned(of("added"), span(Sort::Day, value.text)),
+        Place::Archive => spanned(of("archive"), numbers(value.text)),
         Place::Amount => spanned(of("amount"), span(Sort::Money, value.text)),
     })
 }
@@ -123,6 +138,7 @@ fn sort_of(place: Place) -> &'static str {
         Place::Amount => "amount",
         Place::Number => "number",
         Place::Folder => "folder",
+        Place::Archive => "archive",
     }
 }
 
@@ -199,5 +215,25 @@ pub fn tried(trial: Trial) -> Atom {
             .collect(),
         word: if is_text { holds } else { String::new() },
         ..of("own")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::numbers;
+
+    #[test]
+    fn archive_numbers_are_whole_and_may_carry_their_letters() {
+        for (text, wanted) in [
+            ("12", Some((Some(12), Some(12)))),
+            ("ASN00012", Some((Some(12), Some(12)))),
+            (">100", Some((Some(101), None))),
+            ("<100", Some((None, Some(99)))),
+            ("ASN00005..ASN00009", Some((Some(5), Some(9)))),
+            ("7..", Some((Some(7), None))),
+            ("x", None),
+        ] {
+            assert_eq!(numbers(text), wanted, "{text}");
+        }
     }
 }

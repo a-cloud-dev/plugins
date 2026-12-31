@@ -66,9 +66,13 @@ macro_rules! bare {
                         to_char(w."changed", 'YYYY-MM-DD')) AS "day",
                w."file", w."name", w."folded", w."state", w."reason", w."pages",
                w."size", w."changed", w."version",
+               CASE WHEN h."is_on" THEN d."archived" END AS "archived",
+               CASE WHEN h."is_on" THEN lower(concat(h."prefix", CASE WHEN d."archived" < 100000
+                    THEN to_char(d."archived", 'FM00000') ELSE d."archived"::text END)) END AS "label",
                CASE WHEN w."print" IS NULL THEN 1
                     ELSE count(*) OVER (PARTITION BY w."print") END AS "copies"
         FROM "document" d JOIN "place" p ON p."id" = d."place" JOIN "paper" w ON w."id" = d."paper"
+        LEFT JOIN "archive" h ON h."person" = $1
         LEFT JOIN "label" l ON l."id" = CASE WHEN strpos(d."settled", 'k') > 0 THEN d."kind" ELSE d."guessed_kind" END
         WHERE d."person" = $1 AND p."person" = $1"#
     };

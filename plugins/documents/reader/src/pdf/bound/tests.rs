@@ -46,7 +46,7 @@ fn made(sources: &[&[u8]], asked: &[(usize, usize, u8)]) -> Document {
 
 fn words(document: &Document) -> Vec<String> {
     let of = |page| match document.look(page) {
-        Some(Sight::Text(text) | Sight::Scan { text, .. }) => text,
+        Some(Sight::Text(text) | Sight::Both(text) | Sight::Scan { text, .. }) => text,
         None => String::new(),
     };
     let first = |text: String| text.lines().next().unwrap_or_default().to_owned();

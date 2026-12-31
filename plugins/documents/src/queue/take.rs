@@ -55,7 +55,9 @@ pub fn take() -> Result<Option<Task>> {
             fail(paper, reason::STOPPED)?;
             return take();
         }
-        Work::Words { from: page, .. } | Work::Scan { page } => super::skip(paper, *page)?,
+        Work::Words { from: page, .. } | Work::Scan { page } | Work::Mark { page } => {
+            super::skip(paper, *page)?
+        }
         Work::Close => {}
     }
     Ok(Some(Task {
@@ -83,19 +85,21 @@ pub fn is_due_soon(within: Duration) -> Result<bool> {
 
 fn next_work(paper: i64, (pages, tries): (i64, i64)) -> Result<Work> {
     let seen = statement(
-        r#"SELECT count(*), min("number") FILTER (WHERE "state" = 'scan')
+        r#"SELECT count(*), min("number") FILTER (WHERE "state" = 'scan'),
+                  min("number") FILTER (WHERE "state" = 'mark')
            FROM "sheet" WHERE "paper" = $1"#,
     )
     .bind(paper)
-    .one::<(i64, Option<i64>)>()?;
-    let (seen, scan) = seen.unwrap_or_default();
-    Ok(match scan {
+    .one::<(i64, Option<i64>, Option<i64>)>()?;
+    let (seen, scan, mark) = seen.unwrap_or_default();
+    Ok(match (scan, mark) {
         _ if seen < pages => Work::Words {
             from: seen,
             many: if tries > 1 { 1 } else { PAGES_AT_ONCE },
         },
-        Some(page) => Work::Scan { page },
-        None => Work::Close,
+        (_, Some(page)) => Work::Mark { page },
+        (Some(page), None) => Work::Scan { page },
+        (None, None) => Work::Close,
     })
 }
 
@@ -195,7 +199,7 @@ pub fn close(paper: i64) -> Result<()> {
     statement(
         r#"UPDATE "paper" SET "state" = $2, "due" = $3, "tries" = 0,
                "wordless" = "wordless" AND NOT EXISTS (SELECT 1 FROM "sheet"
-                   WHERE "paper" = $1 AND "state" = 'failed') AND coalesce((SELECT sum(length("text")) FROM "sheet"
+                   WHERE "paper" = $1 AND ("state" = 'failed' OR "codes" <> '')) AND coalesce((SELECT sum(length("text")) FROM "sheet"
                    WHERE "paper" = $1), 0) < $4,
                "reason" = (SELECT CASE WHEN count(*) FILTER (WHERE "state" = 'failed') = 0 THEN NULL
                    WHEN count(*) FILTER (WHERE "state" = 'failed') = count(*) THEN 'stopped'

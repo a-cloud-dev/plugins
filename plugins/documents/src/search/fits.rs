@@ -29,7 +29,10 @@ macro_rules! fits {
         FROM jsonb_array_elements($3) AS e(a)),
     "said" AS (
         SELECT m."id", a."at" FROM "mine" m JOIN "atom" a ON coalesce(CASE
-            WHEN a."sort" IN ('word', 'name') THEN NOT a."is_empty" AND strpos(m."folded", a."word") > 0
+            WHEN a."sort" IN ('word', 'name') THEN NOT a."is_empty" AND (strpos(m."folded", a."word") > 0
+                OR (a."sort" = 'word' AND m."archived" IS NOT NULL AND m."label" = a."word"))
+            WHEN a."sort" = 'archive' THEN CASE WHEN a."is_empty" THEN m."archived" IS NULL
+                ELSE m."archived" BETWEEN coalesce(a."least", 0) AND coalesce(a."most", m."archived") END
             WHEN a."sort" = 'text' THEN a."is_empty" AND NOT EXISTS (SELECT 1 FROM "sheet" h
                 WHERE h."paper" = m."paper" AND h."folded" <> '')
             WHEN a."sort" = 'sender' THEN CASE WHEN a."is_empty" THEN m."sender" IS NULL AND m."named" IS NULL

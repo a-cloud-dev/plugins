@@ -5,6 +5,7 @@ use acloud::prelude::*;
 
 use super::lessons::memory;
 use super::nearest::{Guess, Paper};
+use crate::archive;
 use crate::facts::Facts;
 use crate::folded::folded;
 use crate::rules;
@@ -39,6 +40,7 @@ pub fn guess() -> Result<bool> {
     .rows()?;
     let memory = memory(&person)?;
     let names = names(&person)?;
+    let ids: Vec<i64> = rows.iter().map(|row| row.0).collect();
     let guessed = rows.into_iter().map(|row| {
         let (id, facts, traits) = row;
         let facts = facts.map(|facts| facts.0).unwrap_or_default();
@@ -63,6 +65,7 @@ pub fn guess() -> Result<bool> {
     keep(&guessed)?;
     let moved = rules::follow(&person, &mut guessed)?;
     keep(&guessed)?;
+    archive::assign(&person, &ids)?;
     pass(&guessed, &moved)?;
     Ok(true)
 }

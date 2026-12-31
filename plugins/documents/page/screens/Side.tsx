@@ -1,6 +1,7 @@
 import { Dialog, NavAction, NavItem, NavSection, Text, useFormat, useState, useT } from '@a-cloud/ui'
 import { remove, type Shelf } from '../generated.ts'
 import { Desk, useOthers } from './Desk.tsx'
+import { ArchiveSetup } from './Archive.tsx'
 import { FilingSetup } from './Filing.tsx'
 import { OwnFields } from './OwnFields.tsx'
 import { Rules } from './Rules.tsx'
@@ -17,9 +18,8 @@ export type Entry = (next: Shelf['wanted']) => { to: string; active: boolean; on
 function Adding({ shelf, browsing, uploads, reaching, onAdd }: { shelf: Shelf; browsing: Browsing; uploads: Uploads; reaching: Reaching; onAdd: () => void }) {
   const t = useT()
   const { fill } = useFormat()
-  const [isFiling, setFiling] = useState(false)
-  const [isOwn, setOwn] = useState(false)
-  const [isDesk, setDesk] = useState(false)
+  const [setting, setSetting] = useState<string | null>(null)
+  const close = () => setSetting(null)
   return (
     <>
       <NavAction
@@ -32,14 +32,16 @@ function Adding({ shelf, browsing, uploads, reaching, onAdd }: { shelf: Shelf; b
           ...(reaching.isOffered ? [{ id: 'reach', label: t('reach'), icon: 'search' as const }] : []),
           { id: 'desk', label: shelf.desk === null ? t('desk') : fill('desk.now', { name: shelf.desk.name }), icon: 'inbox', separator: true },
           { id: 'filing', label: t('filing'), icon: 'archive' },
+          { id: 'archive', label: t('archive'), icon: 'bookmark' },
           { id: 'own', label: t('own'), icon: 'edit' },
         ]}
-        onChoose={(id) => (id === 'folder' ? onAdd() : id === 'reach' ? reaching.begin() : id === 'camera' ? uploads.shoot() : id === 'filing' ? setFiling(true) : id === 'own' ? setOwn(true) : setDesk(true))}
+        onChoose={(id) => (id === 'folder' ? onAdd() : id === 'reach' ? reaching.begin() : id === 'camera' ? uploads.shoot() : setSetting(id))}
         onFile={({ files }) => uploads.take(files)}
       />
-      {isDesk ? <Desk shelf={shelf} browsing={browsing} uploads={uploads} onClose={() => setDesk(false)} /> : null}
-      {isOwn ? <OwnFields shelf={shelf} browsing={browsing} onClose={() => setOwn(false)} /> : null}
-      {isFiling ? <FilingSetup shelf={shelf} browsing={browsing} onClose={() => setFiling(false)} /> : null}
+      {setting === 'desk' ? <Desk shelf={shelf} browsing={browsing} uploads={uploads} onClose={close} /> : null}
+      {setting === 'own' ? <OwnFields shelf={shelf} browsing={browsing} onClose={close} /> : null}
+      {setting === 'filing' ? <FilingSetup shelf={shelf} browsing={browsing} onClose={close} /> : null}
+      {setting === 'archive' ? <ArchiveSetup shelf={shelf} browsing={browsing} onLabels={() => browsing.setPrinting(true)} onClose={close} /> : null}
     </>
   )
 }

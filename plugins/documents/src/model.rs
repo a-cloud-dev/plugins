@@ -93,10 +93,11 @@ pub struct Sheet {
     pub text: String,
     pub folded: String,
     pub sure: Option<Json<Vec<(u32, u8)>>>,
+    pub codes: Option<String>,
 }
 
 #[derive(Table)]
-#[table(unique(person, paper), index(person, place))]
+#[table(unique(person, paper), unique(person, archived), index(person, place))]
 pub struct Document {
     pub id: Id,
     #[index]
@@ -129,6 +130,8 @@ pub struct Document {
     pub is_stale: bool,
     pub aside: bool,
     pub before: Option<Json<Before>>,
+    pub archived: Option<i64>,
+    pub is_numbered: bool,
 }
 
 #[derive(Table)]
@@ -152,6 +155,18 @@ pub struct Filing {
     pub name: String,
     pub pattern: String,
     pub language: String,
+}
+
+#[derive(Table)]
+pub struct Archive {
+    pub id: Id,
+    #[unique]
+    #[person(goes)]
+    pub person: String,
+    pub prefix: String,
+    pub last: i64,
+    pub printed: i64,
+    pub is_on: bool,
 }
 
 #[derive(Table)]

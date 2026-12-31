@@ -9,7 +9,7 @@ export const FIELDS: OwnField[] = [
   { id: 23, name: 'Belongs to', sort: 'link', choices: [], is_column: false },
 ]
 
-export const row = (id: number, more: Partial<Row> = {}): Row => ({ id, file: String(id + 100), version: 'v1', name: `Letter ${id}.pdf`, look: 'pages', date: '2026-03-01', state: 'read', reason: null, pages: 2, sender: null, kind: null, tags: [], about: ABOUT, copies: 1, passage: null, filing: null, own: [], ...more })
+export const row = (id: number, more: Partial<Row> = {}): Row => ({ id, file: String(id + 100), version: 'v1', name: `Letter ${id}.pdf`, look: 'pages', date: '2026-03-01', state: 'read', reason: null, pages: 2, sender: null, kind: null, tags: [], about: ABOUT, copies: 1, passage: null, filing: null, own: [], archived: null, ...more })
 
 export const shelf = (more: Partial<Shelf> = {}): Shelf => ({
   wanted: NOTHING,
@@ -31,5 +31,6 @@ export const shelf = (more: Partial<Shelf> = {}): Shelf => ({
   rules: [],
   desk: null,
   filing: null,
+  archive: null,
   ...more,
 })

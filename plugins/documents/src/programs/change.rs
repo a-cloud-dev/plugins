@@ -1,5 +1,5 @@
 use acloud::prelude::*;
-use acloud::serde_json::{Map, Value};
+use acloud::serde_json::{Map, Value, json};
 use acloud::serve::Served;
 
 use super::asked::{Asked, body};
@@ -7,6 +7,7 @@ use super::found::Found;
 use super::labels::Labels;
 use super::papers::{one, told};
 use super::{ME, answer, no};
+use crate::archive::{self, Given};
 use crate::inbox;
 use crate::shelf::{self, Fields, Group};
 
@@ -27,10 +28,8 @@ fn refused(one: &Found, sent: &Sent) -> Option<Response> {
             "The title is the name of the file. Rename it in Files.",
         ));
     }
-    for name in ["archive_serial_number", "storage_path"] {
-        if is_set(name) {
-            return Some(no(name, "Documents does not have this yet."));
-        }
+    if is_set("storage_path") {
+        return Some(no("storage_path", "Documents does not have this yet."));
     }
     if is_filled("custom_fields") {
         return Some(no("custom_fields", "Fields cannot be set from here yet."));
@@ -117,9 +116,40 @@ fn change_tags(one: &Found, labels: &Labels, wanted: &[i64]) -> Result<()> {
     put_tags(&[one.id], labels, &old, false)
 }
 
+fn written(value: &Value) -> String {
+    match value {
+        Value::Null => String::new(),
+        Value::String(text) => text.clone(),
+        value => value.to_string(),
+    }
+}
+
+pub fn refused_number(id: Option<i64>, value: &Value) -> Result<Option<Response>> {
+    let refused = |why: &str| Ok(Some(no("archive_serial_number", why)));
+    if archive::archive(&me()?.id)?.is_none() {
+        return refused("Switch on archive numbers in Documents first.");
+    }
+    match archive::weigh(id, &written(value))? {
+        Given::Kept => Ok(None),
+        Given::Taken => refused("Document with this Archive serial number already exists."),
+        Given::Wrong => refused("A valid integer is required."),
+    }
+}
+
+pub fn give_number(id: i64, value: &Value) -> Result<()> {
+    archive::give(id, &written(value)).map(|_| ())
+}
+
 pub fn document(person: &str, labels: &Labels, now: &Found, sent: &Sent) -> Result<Response> {
     if let Some(refusal) = refused(now, sent) {
         return Ok(refusal);
+    }
+    let number = sent.get("archive_serial_number");
+    if let Some(number) = number.filter(|value| **value != json!(now.archived)) {
+        if let Some(refusal) = refused_number(Some(now.id), number)? {
+            return Ok(refusal);
+        }
+        give_number(now.id, number)?;
     }
     let day = sent.get("created").or_else(|| sent.get("created_date"));
     let day = day

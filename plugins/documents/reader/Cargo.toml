@@ -13,6 +13,7 @@ memchr = "2.8"
 miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
 quick-xml = { version = "0.41", default-features = false }
 rawzip = "0.5"
+rqrr = { version = "0.11", default-features = false }
 tiff = { version = "0.11", default-features = false, features = ["deflate", "fax", "lzw"] }
 unicode-normalization = { version = "0.1", default-features = false }
 zune-jpeg = { version = "0.5", default-features = false, features = ["std"] }
