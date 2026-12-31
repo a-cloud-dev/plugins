@@ -164,6 +164,61 @@ fn a_file_in_a_given_folder_that_is_there_after_all_loses_nothing() -> acloud::R
 }
 
 #[test]
+fn a_board_in_a_closed_folder_is_hidden_at_once_and_back_with_the_folder() -> acloud::Result<()> {
+    let mut app = started()?;
+    let folder = app.stand_ins().add_folder(None, "Boards");
+    app.stand_ins().give_file("1", &folder, true);
+    let file = app
+        .stand_ins()
+        .add_file(Some(&folder), "Fair.excalidraw", b"first");
+    app.visit(Method::Post, &format!("/edit/{file}/seen"), &json!({}));
+    let before = listed(&mut app);
+
+    app.stand_ins().take_back_file("1", &folder);
+    let hidden = listed(&mut app);
+    app.stand_ins().give_file("1", &folder, true);
+
+    assert_eq!((before.len(), hidden.len()), (1, 0));
+    assert_eq!(listed(&mut app), before);
+    Ok(())
+}
+
+const LONG_AGO: &str = r#"UPDATE "gone" SET "since" = "since" - interval '401 days'"#;
+
+#[test]
+fn a_board_somebody_can_still_open_is_kept_after_the_days() -> acloud::Result<()> {
+    let mut app = started()?;
+    filled(&mut app, "Fair.excalidraw");
+    let file = listed(&mut app)[0]["file"].clone();
+
+    app.deliver(platform::FILE_REMOVED, file.as_str().unwrap_or_default())?;
+    later(&mut app, LONG_AGO)?;
+
+    assert_eq!(count(&mut app)?, Some((1, 1, 1, 1, 0)));
+    Ok(())
+}
+
+#[test]
+fn the_days_of_a_board_do_not_count_while_its_person_is_switched_off() -> acloud::Result<()> {
+    let mut app = started()?;
+    filled(&mut app, "Fair.excalidraw");
+    let file = listed(&mut app)[0]["file"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    let elsewhere = app.stand_ins().add_folder(None, "Elsewhere");
+    app.stand_ins().give_file("1", &elsewhere, true);
+    app.stand_ins().send_away("1");
+    taken_away(&mut app, &file)?;
+
+    later(&mut app, LONG_AGO)?;
+    app.run_job("tidy", "")?;
+
+    assert_eq!(count(&mut app)?, Some((1, 1, 1, 1, 1)));
+    Ok(())
+}
+
+#[test]
 fn many_gone_boards_hide_none_that_is_there() -> acloud::Result<()> {
     let mut app = started()?;
     let kept = opened(&mut app, "Kept.excalidraw");

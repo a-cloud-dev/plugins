@@ -28,10 +28,10 @@ pub fn screen(words: &str, pinned: bool) -> Result<Answer> {
     let mut held = model::found(words, pinned, SHOWN)?;
     held.sort_by_key(|held| Reverse((held.pinned, held.seen)));
     let names: Vec<String> = held.iter().map(|held| held.file.clone()).collect();
-    let hidden = gone::hidden(&names)?;
+    let there = gone::still(&names)?;
     let recent = held
         .into_iter()
-        .filter(|held| !hidden.contains(&held.file))
+        .filter(|held| there.contains(&held.file))
         .map(|held| Recent {
             file: held.file,
             name: held.name,

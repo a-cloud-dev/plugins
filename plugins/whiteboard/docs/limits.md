@@ -11,7 +11,7 @@
 | Comments shown | the newest 800 of a board, 300 KB together | when older ones do not fit, the app says so |
 | Pictures copied to another board | about 8 MB at once | with more, the app says so; on the same board they can be pasted |
 | A saved picture | 8,000 pixels a side, 16 million in all | a very large board gets small letters; take the SVG or frames in a PDF |
-| What belongs to a board whose file is gone | comments, votings, timer and pins stay 400 days | the trash of a.cloud keeps files until somebody empties it, so they are there again when the file is. A nightly job looks once more before it deletes, but it sees only files in folders given to the app. The comments of a board that was given on its own, was marked as gone and was opened by nobody in those 400 days may therefore go although the file is there |
+| What belongs to a board whose file is gone | comments, votings, timer and pins stay 400 days | the trash of a.cloud keeps files until somebody empties it, so they are there again when the file is. The app cannot tell a deleted file from one that is closed for a while: both are hidden at once and are there again when the file is. Before it deletes, a nightly job asks once more for everybody who opened the board or wrote on it, and the days do not count while one of them is switched off |
 | Unsent changes taken along when a board is opened again | about 500 KB | with more, a copy is offered |
 
 ## Not there yet
