@@ -7,6 +7,9 @@ use acloud::testing::TestApp;
 use crate::files::{PNG, keep_picture, opened, props, shown, started};
 use crate::talk::{change, remarks, written};
 
+#[path = "../../../../kit/marked.rs"]
+mod marked;
+
 fn filled(app: &mut TestApp, name: &str) -> i64 {
     let file = opened(app, name);
     let words = written(app, &file, "Is this right?", None);
@@ -186,5 +189,15 @@ fn many_gone_boards_hide_none_that_is_there() -> acloud::Result<()> {
         })
     })?;
     assert_eq!(listed(&mut app)[0]["file"], json!(kept));
+    Ok(())
+}
+
+#[test]
+fn every_row_marked_to_go_goes_with_the_person() -> acloud::Result<()> {
+    let mut app = started()?;
+    marked::all_marked_rows_go(&mut app, ["2", "3"], &marked::Apart::default(), |app| {
+        let heard = app.deliver(platform::PERSON_REMOVED, "2");
+        heard.expect("it is heard");
+    })?;
     Ok(())
 }
