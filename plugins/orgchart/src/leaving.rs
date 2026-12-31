@@ -131,16 +131,22 @@ fn drop_chart(id: Id) -> Result<()> {
     db::save()
 }
 
-fn hand_over(gone: &Farewell, thing: &Thing, id: Id, to: &str) -> Result<()> {
-    if let Some(mut chart) = Chart::find(id)? {
-        to.clone_into(&mut chart.owner);
+fn belongs_to(id: Id, person: &str) -> Result<()> {
+    if let Some(mut chart) = Chart::find(id)?.filter(|chart| chart.owner != person) {
+        person.clone_into(&mut chart.owner);
         chart.update()?;
         db::save()?;
     }
+    Ok(())
+}
+
+fn hand_over(gone: &Farewell, thing: &Thing, id: Id, to: &str) -> Result<()> {
+    belongs_to(id, to)?;
     match gone.hand_over(thing, to) {
         Err(why) if matches!(why.kind(), ErrorKind::Conflict | ErrorKind::Denied) => {
             log::warn!("a chart is not handed over: {}", why.message());
-            Ok(())
+            gone.given_to()?;
+            belongs_to(id, gone.person())
         }
         done => done,
     }

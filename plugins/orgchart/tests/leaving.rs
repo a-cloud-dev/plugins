@@ -14,6 +14,19 @@ impl Kit {
         heard.expect("the farewell is heard");
     }
 
+    fn hears_again(&mut self, person: &str) {
+        let heard = self.app.deliver(platform::PERSON_REMOVED, person);
+        heard.expect("the farewell is heard again");
+    }
+
+    fn owners(&mut self) -> Vec<String> {
+        let found = self
+            .app
+            .run(|| db::statement(r#"SELECT "owner" FROM "chart""#).rows::<(String,)>());
+        let found = found.expect("the owners");
+        found.into_iter().map(|(owner,)| owner).collect()
+    }
+
     fn rows_with(&mut self, words: &str) -> i64 {
         let words = format!("%{words}%");
         let found: acloud::Result<Option<(i64,)>> = self.app.run(|| {
@@ -62,6 +75,26 @@ fn a_chart_goes_to_whom_the_administrator_chose() {
     let path = kit.at("/settings");
     let access = kit.ben().props(&path)["access"].clone();
     assert_eq!(access["owner"]["title"], "Ben Cole");
+}
+
+#[test]
+fn a_refused_heir_is_not_named_as_the_owner() {
+    let mut kit = Kit::start();
+    kit.person("Mara Lindqvist", "Director", None);
+    kit.app.stand_ins().send_away("2");
+    kit.leaves("1", GivenTo::Person("2".to_owned()));
+    assert_eq!(kit.owners(), ["1"]);
+    kit.hears_again("1");
+    assert_eq!(kit.owners(), ["1"]);
+}
+
+#[test]
+fn an_heir_stays_the_owner_when_the_farewell_comes_again() {
+    let mut kit = Kit::start();
+    kit.person("Mara Lindqvist", "Director", None);
+    kit.leaves("1", GivenTo::Person("2".to_owned()));
+    kit.hears_again("1");
+    assert_eq!(kit.owners(), ["2"]);
 }
 
 #[test]
