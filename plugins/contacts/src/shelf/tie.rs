@@ -39,12 +39,13 @@ fn part(book: Id) -> Result<()> {
 }
 
 pub fn gone(book: Id) -> Result<()> {
-    known(AddressBook::item(book).unregister())?;
-    if let Some(side) = side(book)? {
-        known(PrivateSide::item(side.id).unregister())?;
-    }
+    let side = side(book)?;
     AddressBook::delete(book)?;
-    save()
+    save()?;
+    known(AddressBook::item(book).unregister())?;
+    side.map_or(Ok(()), |side| {
+        known(PrivateSide::item(side.id).unregister())
+    })
 }
 
 fn repair(book: Id, is_held: bool) -> Result<()> {

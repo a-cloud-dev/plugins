@@ -325,3 +325,20 @@ fn a_private_contact_is_refused_in_a_book_without_an_owner() {
     let answer = kit.dav("PUT", &format!("{OLD}new.vcf"), &[], &open);
     assert_eq!(answer.status, 201, "{}", answer.text());
 }
+
+#[test]
+fn a_deleted_book_leaves_nothing_registered() {
+    let mut kit = Kit::start();
+    kit.ben().book();
+    let held = |kit: &mut Kit| {
+        let of = |kind| acloud::sharing::accessible(kind, "view").map(|all| all.len());
+        let both = || Ok((of("address_book")?, of("private_side")?));
+        kit.app.run(both).unwrap()
+    };
+    kit.post("/books", json!({"name": "Trips"}));
+    let books = kit.shelves();
+    let book = books.iter().find(|one| one.name == "Trips").unwrap();
+    assert_eq!(held(&mut kit), (2, 2));
+    kit.delete(&format!("/books/{}", book.id), json!({"name": "Trips"}));
+    assert_eq!(held(&mut kit), (1, 1));
+}
