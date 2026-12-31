@@ -9,7 +9,7 @@ use crate::work;
 
 const AT_ONCE: i64 = 400;
 const GONE: &str = "gone";
-const ROOMS_AT_ONCE: usize = 500;
+const ROOMS_AT_ONCE: i64 = 500;
 
 #[data]
 pub struct Parted {
@@ -87,14 +87,22 @@ pub fn part(parted: &Parted) -> Result<()> {
 }
 
 pub fn forget(person: &str, chosen: Option<&str>) -> Result<()> {
-    let known: Vec<(String,)> = acloud::db::statement(
-        r#"SELECT "room" FROM "membership" WHERE "person" = $1 AND "state" <> $2 ORDER BY "room""#,
-    )
-    .bind(person.to_owned())
-    .bind(GONE.to_owned())
-    .rows()?;
-    for some in known.chunks(ROOMS_AT_ONCE) {
-        for (room,) in some {
+    let mut after = String::new();
+    loop {
+        let some: Vec<(String,)> = acloud::db::statement(
+            r#"SELECT "room" FROM "membership" WHERE "person" = $1 AND "state" <> $2 AND "room" > $3
+                ORDER BY "room" LIMIT $4"#,
+        )
+        .bind(person.to_owned())
+        .bind(GONE.to_owned())
+        .bind(after)
+        .bind(ROOMS_AT_ONCE)
+        .rows()?;
+        let Some((last,)) = some.last() else {
+            break;
+        };
+        after = last.clone();
+        for (room,) in &some {
             work::PART.key([room, person].join(" ")).enqueue(&Parted {
                 room: room.clone(),
                 person: person.to_owned(),

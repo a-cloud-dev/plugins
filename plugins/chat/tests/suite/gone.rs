@@ -116,3 +116,23 @@ fn a_file_in_a_message_stays_for_the_others_and_an_unsent_one_goes() {
     let kept = r#"SELECT count(*) FROM "brought""#;
     assert_eq!(office.rows(kept), 1);
 }
+
+#[test]
+fn a_person_alone_in_thousands_of_chats_is_let_go_in_steps() {
+    let mut office = Office::start();
+    let registered = office.app.run(|| {
+        (1_000_000..1_005_100).try_for_each(|thing: i64| {
+            acloud::sharing::Resource::new("chat", "searched", thing.to_string()).register()
+        })
+    });
+    registered.expect("they are registered");
+    office.app.stand_ins().remove_person("ada", GivenTo::Nobody);
+    let mut tries = 1;
+    while let Err(why) = office.app.deliver(PERSON_REMOVED, "ada") {
+        assert!(tries < 10, "it never ends: {why}");
+        tries += 1;
+    }
+    assert!(tries > 1, "one delivery was enough");
+    let inside = r#"SELECT count(*) FROM "teammate" WHERE "person" = 'ada'"#;
+    assert_eq!(office.rows(inside), 0);
+}

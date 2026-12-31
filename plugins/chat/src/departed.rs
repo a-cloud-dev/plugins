@@ -6,6 +6,8 @@ use crate::live;
 use crate::tables::Teammate;
 use crate::teams::owners;
 
+const AT_ONCE: usize = 100;
+
 pub fn farewell(gone: &Farewell) -> Result<()> {
     let given_to = gone.given_to()?;
     let chosen = match &given_to {
@@ -14,12 +16,14 @@ pub fn farewell(gone: &Farewell) -> Result<()> {
     };
     let mut things = gone.things()?;
     things.retain(|thing| thing.shares.is_empty());
-    for thing in &things {
-        crate::messenger::closed(&thing.kind, &thing.id)?;
-    }
-    acloud::db::save()?;
-    for thing in &things {
-        close(gone, thing)?;
+    for some in things.chunks(AT_ONCE) {
+        for thing in some {
+            crate::messenger::closed(&thing.kind, &thing.id)?;
+        }
+        acloud::db::save()?;
+        for thing in some {
+            close(gone, thing)?;
+        }
     }
     forget(gone.person(), chosen)
 }
@@ -82,6 +86,7 @@ fn pass_on(person: &str, chosen: Option<&str>) -> Result<()> {
             }
             .update()?;
             live::inbox_changed(&person)?;
+            acloud::db::save()?;
         }
     }
     Ok(())
