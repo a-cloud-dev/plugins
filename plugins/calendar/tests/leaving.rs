@@ -6,6 +6,9 @@ use acloud::serde_json::{Value, from_str, json};
 
 use crate::common::*;
 
+#[path = "../../../kit/marked.rs"]
+mod marked;
+
 const EARLIER: &str = include_str!("../migrations/0017_leftovers.sql");
 
 fn used(w: &mut World) -> String {
@@ -170,4 +173,26 @@ fn whoever_is_in_doubt_or_switched_off_keeps_the_settings() {
 
     assert_eq!(tables_with(&mut w, BEN.0), ["preference"]);
     assert_eq!(tables_with(&mut w, MIA.0), before);
+}
+
+#[test]
+fn every_row_marked_to_go_goes_with_the_person() {
+    let mut w = World::new();
+    let apart = marked::Apart {
+        values: &[
+            ("orphan.grantee", "u:{person}"),
+            (
+                "export.state",
+                r#"{"is_packed": false, "entries": 0, "sheets": []}"#,
+            ),
+        ],
+        ..Default::default()
+    };
+    marked::all_marked_rows_go(&mut w.app, ["2", "3"], &apart, |app| {
+        app.stand_ins().remove_person("2", GivenTo::Nobody);
+        app.deliver(acloud::events::platform::PERSON_REMOVED, "2")
+            .expect("it is heard");
+        app.run_jobs().expect("the jobs run");
+    })
+    .expect("every table is asked");
 }
