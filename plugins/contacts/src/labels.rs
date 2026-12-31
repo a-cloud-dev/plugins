@@ -23,7 +23,7 @@ pub fn all(books: &Books, person: &str) -> Result<Vec<LabelRow>> {
            SELECT name, count FROM tally WHERE kind = 'label'
              AND scope = ANY(cast(cast($1 AS text) AS bigint[]))
            UNION ALL SELECT name, 0 FROM label WHERE person = $2) found
-         GROUP BY name ORDER BY lower(name), name LIMIT $3",
+         GROUP BY name ORDER BY lower(name) COLLATE \"C\", name COLLATE \"C\" LIMIT $3",
     )
     .bind(id_list(&books.scopes()))
     .bind(person.to_owned())

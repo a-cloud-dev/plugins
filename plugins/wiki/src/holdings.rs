@@ -30,7 +30,7 @@ const HELD: &str = crate::visible!(
      SELECT h.id, h.page, h.title, h.emoji, (SELECT count(*) FROM hit), (SELECT coalesce(sum(size), 0)::bigint FROM hit)
      FROM hit h
      ORDER BY CASE WHEN $8 = 'size' THEN h.size END DESC NULLS LAST,
-              CASE WHEN $8 = 'name' THEN lower(h.name) END,
+              CASE WHEN $8 = 'name' THEN lower(h.name) END COLLATE \"C\",
               h.created_at DESC, h.id DESC
      LIMIT $9 OFFSET $10"
 );

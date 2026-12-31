@@ -55,7 +55,7 @@ pub fn known(access: &Access, space: Id) -> Result<Vec<Status>> {
             "SELECT u.text, min(u.colour) FROM page_status u JOIN wiki_page p ON p.id = u.page
              WHERE p.space = $5 AND p.state = 'current' AND left(u.text, 1) <> ':' AND ",
             crate::may_see!(),
-            " GROUP BY u.text ORDER BY count(*) DESC, u.text LIMIT 12"
+            " GROUP BY u.text ORDER BY count(*) DESC, lower(u.text) COLLATE \"C\" LIMIT 12"
         ))
         .bind(space)
         .rows()?;

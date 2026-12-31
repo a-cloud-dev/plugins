@@ -22,14 +22,14 @@ const ROWS: &str = crate::visible!(
     "SELECT p.id, p.title, p.emoji, CASE WHEN ",
     crate::sees!("q"),
     " THEN q.title END, p.editor, p.edited_at,
-            (SELECT string_agg(l.label, ', ' ORDER BY l.label) FROM page_label l WHERE l.page = p.id),
+            (SELECT string_agg(l.label, ', ' ORDER BY lower(l.label) COLLATE \"C\") FROM page_label l WHERE l.page = p.id),
             count(*) OVER ()
      FROM wiki_page p JOIN space s ON s.id = p.space LEFT JOIN wiki_page q ON q.id = p.parent
      WHERE p.space = $5 AND p.state = 'current' AND p.published IS NOT NULL AND NOT p.is_post
        AND p.id IS DISTINCT FROM s.home_page
        AND strpos(lower(p.title), lower($6)) > 0 AND ",
     crate::may_see!(),
-    " ORDER BY CASE WHEN $7 = 'old' THEN p.edited_at END, CASE WHEN $7 = 'new' THEN p.edited_at END DESC, lower(p.title), p.id
+    " ORDER BY CASE WHEN $7 = 'old' THEN p.edited_at END, CASE WHEN $7 = 'new' THEN p.edited_at END DESC, lower(p.title) COLLATE \"C\", p.id
      LIMIT $8 OFFSET $9"
 );
 

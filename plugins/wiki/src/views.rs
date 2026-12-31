@@ -283,7 +283,7 @@ fn backlinks(access: &Access, page: Id) -> Result<Vec<Backlink>> {
             "SELECT p.id, p.title FROM page_link l JOIN wiki_page p ON p.id = l.source
              WHERE l.target = $5 AND p.state = 'current' AND ",
             crate::may_see!(),
-            " ORDER BY lower(p.title), p.id LIMIT 50"
+            " ORDER BY lower(p.title) COLLATE \"C\", p.id LIMIT 50"
         ))
         .bind(page)
         .rows()?;

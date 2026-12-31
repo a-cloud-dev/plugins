@@ -39,7 +39,7 @@ pub fn of(page: Id, me: &str) -> Result<Standing> {
                 EXISTS (SELECT 1 FROM guard WHERE page = $1),
                 EXISTS (SELECT 1 FROM draft WHERE page = $1 AND person IN ($2, '') AND discarded_at IS NULL),
                 news.seen, news.fresh,
-                (SELECT coalesce(jsonb_agg(label ORDER BY label), '[]')::text FROM page_label WHERE page = $1),
+                (SELECT coalesce(jsonb_agg(label ORDER BY lower(label) COLLATE \"C\"), '[]')::text FROM page_label WHERE page = $1),
                 (SELECT coalesce(jsonb_agg(jsonb_build_array(emoji, count, mine, people) ORDER BY first), '[]')::text FROM (
                     SELECT emoji, count(*) AS count, bool_or(person = $2) AS mine, min(id) AS first,
                            jsonb_agg(person ORDER BY id) FILTER (WHERE turn <= 10) AS people
