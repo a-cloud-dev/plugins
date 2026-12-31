@@ -5,6 +5,10 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
+mod lost;
+
+pub use lost::{look_over, lose, only_there};
+
 pub fn pin(file: &str, pinned: bool) -> Result<()> {
     statement(r#"UPDATE "opened" SET "pinned" = $3 WHERE "person" = $1 AND "file" = $2"#)
         .bind(me()?.id)

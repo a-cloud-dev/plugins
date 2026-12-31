@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use acloud::ErrorKind;
 use acloud::files;
 use acloud::pages::{Answer, show};
@@ -64,6 +66,8 @@ pub fn found(kind: Option<Kind>, words: &str, limit: u32) -> Result<Found> {
     let mut recent = model::recent(kind.map(Kind::key), words, limit + 1)?;
     let more = recent.len() > limit as usize;
     recent.truncate(limit as usize);
+    let mut recent = model::only_there(recent, |held| &held.file)?;
+    recent.sort_by_key(|held| Reverse((held.pinned, held.seen)));
     Ok(Found {
         recent: recent.into_iter().map(Recent::from).collect(),
         more: more && limit < MOST,

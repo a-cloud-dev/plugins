@@ -1,5 +1,5 @@
 {
-  "migration": 2,
+  "migration": 3,
   "floor": 0,
   "tables": [
     {
@@ -49,6 +49,14 @@
           "name": "pinned",
           "type": "bool",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "lost",
+          "type": "timestamp",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null
@@ -111,6 +119,14 @@
           "name": "folder",
           "type": "text",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "lost",
+          "type": "timestamp",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null
