@@ -63,8 +63,10 @@ export function Side({ shelf, browsing, uploads, reaching, isChecking, onAdd }: 
         <NavItem label={t('all')} icon="folder" count={state.all} {...entry(NOTHING)} />
         {state.open > 0 ? <NavItem label={t('open.proposals')} icon="check" count={state.open} {...entry({ ...NOTHING, show: 'open' })} /> : null}
         {state.aside > 0 ? <NavItem label={t('show.aside')} icon="clock" count={state.aside} {...entry({ ...NOTHING, show: 'aside' })} /> : null}
+        {state.due > 0 ? <NavItem label={t('dues')} icon="calendar" count={state.due} {...entry({ ...NOTHING, show: 'due' })} /> : null}
         {state.twice > 0 ? <NavItem label={t('twice')} icon="copy" count={state.twice} {...entry({ ...NOTHING, show: 'twice' })} /> : null}
         {state.unread > 0 ? <NavItem label={t('unread')} icon="warning" count={state.unread} {...entry({ ...NOTHING, show: 'unread' })} /> : null}
+        {state.away > 0 ? <NavItem label={t('away')} icon="undo" count={state.away} {...entry({ ...NOTHING, show: 'away' })} /> : null}
       </NavSection>
       {views.length > 0 ? (
         <NavSection title={t('views')}>

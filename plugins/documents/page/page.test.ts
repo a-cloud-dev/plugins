@@ -133,7 +133,7 @@ test('a folder is taken out only after the question', async () => {
 })
 
 test('while documents are waiting the page says how many are done', async () => {
-  const page = await open(shelf({ state: { all: 10, waiting: 4, unread: 0, twice: 0, open: 0, aside: 0, looking: false, ordering: false } }))
+  const page = await open(shelf({ state: { all: 10, waiting: 4, unread: 0, twice: 0, open: 0, aside: 0, due: 0, away: 0, looking: false, ordering: false } }))
 
   expect(page.find('ProgressBar').props).toMatchObject({ value: 0.6, label: '6 of 10 documents read' })
   page.close()
@@ -144,7 +144,7 @@ test('the address holds what is asked for and nothing else', () => {
   expect(addressOf({ ...NOTHING, words: 'a & b', tag: 4 })).toBe('/?words=a%20%26%20b&tag=4')
 })
 
-const inbox = (more: Partial<Shelf> = {}) => shelf({ wanted: { ...NOTHING, show: 'open' }, rows: [row(1, { about: PROPOSED }), row(2, { about: PROPOSED }), row(3)], total: 3, state: { all: 3, waiting: 0, unread: 0, twice: 0, open: 3, aside: 0, looking: false, ordering: false }, ...more })
+const inbox = (more: Partial<Shelf> = {}) => shelf({ wanted: { ...NOTHING, show: 'open' }, rows: [row(1, { about: PROPOSED }), row(2, { about: PROPOSED }), row(3)], total: 3, state: { all: 3, waiting: 0, unread: 0, twice: 0, open: 3, aside: 0, due: 0, away: 0, looking: false, ordering: false }, ...more })
 type Opened = Awaited<ReturnType<typeof open>>
 const press = (page: Opened, keys: string) => {
   const key = page.all('Hotkey').find(({ props }) => props.keys === keys)
@@ -271,7 +271,7 @@ test('filing is set up with a folder and words of the own language', async () =>
 test('several documents show their places in one list', async () => {
   const page = await open(shelf({ filing: FILING, rows: [row(1, { filing: GOES }), row(2, { filing: { ...GOES, standing: 'missing', folders: [], name: '', missing: ['date'] } })] }))
   await page.fire(page.find('List'), 'select', ['1', '2'])
-  await page.fire(page.find('IconButton', 'Proposed place'), 'press', null)
+  await page.fire(page.find('Menu', 'More'), 'choose', 'filing')
 
   expect(textsOf(page)).toEqual(expect.arrayContaining(['Letter 1.pdf', 'No place found, missing: Date']))
   page.close()

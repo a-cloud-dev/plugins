@@ -14,7 +14,7 @@ use crate::model::Rule;
 pub use days::wake;
 pub use follow::{follow, without_taken};
 pub use keep::{NewWorkflow, drop_rule, find_people, keep};
-pub use tell::{is_waiting, tell_some};
+pub use tell::{Thing, is_waiting, short, tell_some, things_of};
 
 #[data]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

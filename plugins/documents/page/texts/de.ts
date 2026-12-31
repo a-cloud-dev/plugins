@@ -1,5 +1,6 @@
 import { archive } from './archive.de.ts'
 import { bind } from './bind.de.ts'
+import { kept } from './kept.de.ts'
 import { own } from './own.de.ts'
 import { search } from './search.de.ts'
 
@@ -272,5 +273,6 @@ export const de: Record<keyof typeof en, string> = {
   ...archive,
   ...bind,
   ...own,
+  ...kept,
   ...search,
 }

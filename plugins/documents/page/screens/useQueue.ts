@@ -13,11 +13,11 @@ export function useQueue({ rows, wanted }: Shelf, { act, chosen, setChosen, open
     return rows.slice(at + 1).find(stays) ?? rows.slice(0, Math.max(0, at)).findLast(stays)
   }
   const meant = (): number[] => (chosen.length > 0 ? chosen.map(Number) : at < 0 ? [] : [rows[at]?.id ?? 0])
-  const leave = async (what: 'confirmed' | 'aside', ids: number[]) => {
+  const leave = async (what: 'confirmed' | 'aside' | 'away', ids: number[]) => {
     if (ids.length === 0) return
-    const isGoing = isLeaving && open !== null && ids.includes(open)
+    const isGoing = (isLeaving || what === 'away') && open !== null && ids.includes(open)
     if (isGoing) setOpen(after(ids)?.id ?? null)
-    const done = what === 'confirmed' ? act.run('post', post('/confirmed'), { ids }) : act.run('post', post('/aside'), { ids, on: true })
+    const done = what === 'confirmed' ? act.run('post', post('/confirmed'), { ids }) : act.run('post', post(`/${what}`), { ids, on: true })
     if (await done) {
       setUndo({ what, ids, at: Date.now() })
       setChosen([])
@@ -27,12 +27,13 @@ export function useQueue({ rows, wanted }: Shelf, { act, chosen, setChosen, open
   }
   const confirm = (ids = meant()) => leave('confirmed', ids)
   const setAside = (ids = meant()) => leave('aside', ids)
+  const takeAway = (ids: number[]) => leave('away', ids)
   const takeBack = async () => {
     if (!undo) return
     const { what, ids, past } = undo
     setUndo(null)
     if (past !== undefined) return void (await act.run('post', post(`/undone/${past}`)))
-    const done = what === 'confirmed' ? act.run('post', post('/reopened'), { ids }) : act.run('post', post('/aside'), { ids, on: false })
+    const done = what === 'confirmed' ? act.run('post', post('/reopened'), { ids }) : act.run('post', post(`/${what === 'away' ? 'away' : 'aside'}`), { ids, on: false })
     if ((await done) && open !== null) setOpen(ids[0] ?? null)
   }
   const step = (way: number) => {
@@ -41,5 +42,5 @@ export function useQueue({ rows, wanted }: Shelf, { act, chosen, setChosen, open
   }
   useEffect(() => setUndo(null), [wanted.show])
 
-  return { undo, setUndo, confirm, setAside, takeBack, step, next: at < 0 ? undefined : rows[at + 1] }
+  return { undo, setUndo, confirm, setAside, takeAway, takeBack, step, next: at < 0 ? undefined : rows[at + 1] }
 }

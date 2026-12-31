@@ -60,8 +60,10 @@ macro_rules! chosen {
     };
 }
 
-const FOUND: &str = concat!(
-    mine!(),
+macro_rules! found {
+    ($place:literal) => {
+        concat!(
+    mine!($place),
     fits!(),
     held!(),
     chosen!(),
@@ -76,12 +78,17 @@ const FOUND: &str = concat!(
                    END AS "key"
         FROM "chosen" m)
     SELECT m."id", m."mark", m."paper", m."file", m."name", m."day", m."came", m."altered",
-           m."sender", m."kind", m."pages", m."tags", count(*) OVER (), m."archived"
+           m."sender", m."kind", m."pages", m."tags", count(*) OVER (), m."archived", m."left"
     FROM "sorted" m WHERE m."mark" IS NOT NULL
     ORDER BY CASE WHEN $7 THEN m."key" END DESC NULLS LAST,
              CASE WHEN NOT $7 THEN m."key" END NULLS LAST, m."mark" DESC
     LIMIT $8 OFFSET $9"#
-);
+        )
+    };
+}
+
+const FOUND: &str = found!(r#"d."place""#);
+const AWAY: &str = found!(r#"-d."place""#);
 
 const COUNTS: &str = concat!(
     mine!(),
@@ -106,6 +113,7 @@ pub struct Found {
     pub pages: i64,
     pub tags: Vec<i64>,
     pub archived: Option<i64>,
+    pub left: Option<String>,
 }
 
 impl Found {
@@ -123,6 +131,7 @@ pub struct Wish<'a> {
     pub order: &'a str,
     pub many: i64,
     pub from: i64,
+    pub is_away: bool,
 }
 
 type Row = (
@@ -140,12 +149,13 @@ type Row = (
     Json<Vec<i64>>,
     i64,
     Option<i64>,
+    Option<String>,
 );
 
 pub fn found(person: &str, filter: &Filter, wish: Wish<'_>) -> Result<(Vec<Found>, i64)> {
     let first = wish.order.split(',').next().unwrap_or_default().trim();
     let asked = to_value(filter).unwrap_or_default();
-    let rows: Vec<Row> = statement(FOUND)
+    let rows: Vec<Row> = statement(if wish.is_away { AWAY } else { FOUND })
         .bind(person.to_owned())
         .bind(fresh())
         .bind(Json(filter.search.atoms.clone()))
@@ -173,6 +183,7 @@ pub fn found(person: &str, filter: &Filter, wish: Wish<'_>) -> Result<(Vec<Found
             tags,
             _,
             archived,
+            left,
         ) = row;
         Found {
             id,
@@ -188,6 +199,7 @@ pub fn found(person: &str, filter: &Filter, wish: Wish<'_>) -> Result<(Vec<Found
             pages,
             tags: tags.0,
             archived,
+            left,
         }
     });
     Ok((found.collect(), total))

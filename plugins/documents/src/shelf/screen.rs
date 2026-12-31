@@ -11,10 +11,12 @@ use super::list::{Hit, SHOWN, State, find, state};
 use super::passage::{Passage, passages};
 use super::views::{Kept, views};
 use crate::archive::{Numbered, Numbers, archive, numbered};
+use crate::due::{Due, dues};
 use crate::filing::{Plan, Proposal, SetUp, filing, proposals, writable};
 use crate::format::{Look, look as look_of};
 use crate::inbox::{Inbox, desk};
 use crate::languages::{self, Outdated};
+use crate::notes::counts;
 use crate::own::{Held, OwnField, fields, held};
 use crate::rules::{Workflow, rules};
 use crate::search::Search;
@@ -42,6 +44,8 @@ pub struct Row {
     pub filing: Option<Proposal>,
     pub own: Vec<Held>,
     pub archived: Option<Numbered>,
+    pub due: Option<Due>,
+    pub notes: i64,
 }
 
 #[data]
@@ -134,7 +138,7 @@ fn put_away(person: &str, gone: Vec<(i64, String)>, closed: Vec<i64>) -> Result<
     if !closed.is_empty() {
         statement(
             r#"UPDATE "place" SET "mixed" = true, "checked" = $3, "asked" = $4
-               WHERE "person" = $1 AND "id" IN (SELECT d."place" FROM "document" d WHERE d."id" IN
+               WHERE "person" = $1 AND "id" IN (SELECT abs(d."place") FROM "document" d WHERE d."id" IN
                    (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e))"#,
         )
         .bind(person.to_owned())
@@ -184,6 +188,8 @@ fn rows(
     .rows()?;
     let mut told = about(&ids)?;
     let mut own = held(&ids)?;
+    let mut dues = dues(&ids)?;
+    let mut noted = counts(&ids)?;
     let mut numbers = match archive {
         Some(archive) => numbered(archive, &ids)?,
         None => BTreeMap::new(),
@@ -200,6 +206,8 @@ fn rows(
         filing: filed.remove(&hit.id),
         own: own.remove(&hit.id).unwrap_or_default(),
         archived: numbers.remove(&hit.id),
+        due: dues.remove(&hit.id),
+        notes: noted.remove(&hit.id).unwrap_or_default(),
         id: hit.id,
         file: hit.file,
         look: look_of(&hit.name),

@@ -10,7 +10,7 @@ test('several documents need a value, and their change can be undone', async () 
   const page = await openPage({ view: 'Shelf', data: shelf(), locale: 'en', visit })
 
   await page.fire(page.find('List', 'All documents'), 'select', ['1', '2'])
-  await page.fire(page.find('IconButton', 'Set the sender'), 'press', null)
+  await page.fire(page.find('Menu', 'More'), 'choose', 'sender')
   expect(page.find('Dialog', 'Set the sender').props.confirm).toMatchObject({ disabled: true })
   await page.fire(page.find('TextField', 'Name'), 'change', 'Hafenwerk')
   await page.fire(page.find('Dialog', 'Set the sender'), 'confirm', null)

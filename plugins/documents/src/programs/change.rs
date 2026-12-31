@@ -196,6 +196,7 @@ pub fn several(person: &str, is_german: bool, request: &Served) -> Result<Respon
     let list = |name: &str| known_tags(&labels, &more.get(name).map(marks).unwrap_or_default());
     let tag = more.get("tag").and_then(Value::as_i64);
     let tag = known_tags(&labels, &tag.into_iter().collect::<Vec<_>>())?;
+    let is_leaving = sent.get("method").and_then(Value::as_str) == Some("delete");
     let mut fields = Fields::default();
     let (add, remove) = match sent
         .get("method")
@@ -210,6 +211,7 @@ pub fn several(person: &str, is_german: bool, request: &Served) -> Result<Respon
             fields.kind = named(&labels, Group::Kind, (more, "document_type"), None)?;
             (Vec::new(), Vec::new())
         }
+        "delete" => (Vec::new(), Vec::new()),
         "add_tag" => (tag, Vec::new()),
         "remove_tag" => (Vec::new(), tag),
         "modify_tags" => (list("add_tags")?, list("remove_tags")?),
@@ -221,6 +223,9 @@ pub fn several(person: &str, is_german: bool, request: &Served) -> Result<Respon
     }
     if fields.sender.is_some() || fields.kind.is_some() {
         shelf::set_fields(&ids, &fields)?;
+    }
+    if is_leaving {
+        shelf::set_away(&ids, true)?;
     }
     put_tags(&ids, &labels, &add, true)?;
     put_tags(&ids, &labels, &remove, false)?;

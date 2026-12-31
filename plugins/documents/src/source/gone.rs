@@ -144,7 +144,12 @@ pub fn lose_places(places: &[i64]) -> Result<()> {
            RETURNING w."file""#,
     );
     let lost: Vec<(String,)> = lost
-        .bind(Json(places.to_vec()))
+        .bind(Json(
+            places
+                .iter()
+                .flat_map(|place| [*place, -place])
+                .collect::<Vec<_>>(),
+        ))
         .bind(Timestamp::now())
         .bind(AT_ONCE)
         .rows()?;
@@ -199,6 +204,7 @@ fn empty(papers: Vec<(i64, Option<String>)>) -> Result<()> {
 }
 
 pub fn tidy() -> Result<()> {
+    crate::export::tidy()?;
     stop_the_clock(Timestamp::now().minus(KEPT))?;
     statement(r#"DELETE FROM "document" WHERE "place" = 0 AND "lost" < $1"#)
         .bind(Timestamp::now().minus(KEPT))

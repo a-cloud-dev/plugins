@@ -5,6 +5,7 @@ use acloud::prelude::*;
 
 use super::label::{labels, number_in, raise};
 use super::setup::{MOST, Numbers, archive};
+use crate::history::noting;
 use crate::shelf::paper_of;
 
 #[data]
@@ -65,6 +66,10 @@ fn is_taken(person: &str, id: Option<i64>, number: i64) -> Result<bool> {
 
 fn put(person: &str, id: i64, number: Option<i64>) -> Result<()> {
     paper_of(id)?;
+    noting(person, &[id], || put_now(person, id, number))
+}
+
+fn put_now(person: &str, id: i64, number: Option<i64>) -> Result<()> {
     let old: Option<(Option<i64>, i64)> = statement(
         r#"SELECT d."archived", a."last" FROM "document" d JOIN "archive" a ON a."person" = d."person"
            WHERE d."person" = $1 AND d."id" = $2"#,

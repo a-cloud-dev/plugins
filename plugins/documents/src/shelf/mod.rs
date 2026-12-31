@@ -1,4 +1,5 @@
 mod about;
+mod away;
 mod fields;
 mod labels;
 mod list;
@@ -17,18 +18,19 @@ use acloud::prelude::*;
 use crate::facts::Class;
 
 pub use about::{About, Field, about};
-pub use fields::{Fields, confirm, is_day, put_tag, set_fields, tag};
+pub use away::{Away, count_away, set_away};
+pub use fields::{Change, Fields, Tagging, confirm, is_day, put_tag, set_fields, tag};
 pub use labels::{Group, Groups, Named, change_label, drop_label, folded_names, groups, label};
+pub use list::{Hit, count, find, find_from, state};
 pub(crate) use list::{bare, mine, worded};
-pub use list::{count, find, state};
 pub use nested::{Shape, make_tag, shape_tag, with_inner};
-pub use passage::passages;
+pub use passage::{Passage, passages};
 pub use past::{Was, bring_past, changed, keep_past};
 pub use pointed::{Pointed, pointed};
 pub use screen::{Shelf, screen};
 pub use text::{paper_of, text};
 #[cfg(feature = "assistants")]
-pub use told::{Asked, Told, asked, names, told};
+pub use told::{Asked, Told, asked, due_until, names, told};
 pub use views::{drop_view, keep_view, views};
 
 #[data]
@@ -41,6 +43,8 @@ pub enum Show {
     Unread,
     Twice,
     Aside,
+    Due,
+    Away,
 }
 
 #[data]
@@ -51,6 +55,7 @@ pub enum Order {
     Oldest,
     Name,
     Added,
+    Due,
 }
 
 #[data]

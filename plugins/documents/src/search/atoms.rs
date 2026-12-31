@@ -122,6 +122,8 @@ fn placed(person: &str, place: Place, value: &Value<'_>) -> Result<Option<Atom>>
         Place::Day => spanned(of("day"), span(Sort::Day, value.text)),
         Place::Added => spanned(of("added"), span(Sort::Day, value.text)),
         Place::Archive => spanned(of("archive"), numbers(value.text)),
+        Place::Note => Some(with_word("note", value)),
+        Place::Due => spanned(of("due"), span(Sort::Day, value.text)),
         Place::Amount => spanned(of("amount"), span(Sort::Money, value.text)),
     })
 }
@@ -139,6 +141,8 @@ fn sort_of(place: Place) -> &'static str {
         Place::Number => "number",
         Place::Folder => "folder",
         Place::Archive => "archive",
+        Place::Note => "note",
+        Place::Due => "due",
     }
 }
 

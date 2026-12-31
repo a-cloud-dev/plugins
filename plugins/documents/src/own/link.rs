@@ -10,6 +10,14 @@ const MOST: i64 = 50;
 const OFFERED: usize = 20;
 
 #[data]
+pub struct Linking {
+    pub id: i64,
+    pub field: i64,
+    pub other: i64,
+    pub on: bool,
+}
+
+#[data]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Linked {
     pub field: i64,

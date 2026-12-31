@@ -240,10 +240,10 @@ fn removing_the_inbox_tag_confirms_and_fields_are_changed() -> acloud::Result<()
         &json!({ "remove_inbox_tags": true }),
     );
     let renamed = send(&mut app, ("PATCH", &place), &json!({ "title": "other" }));
-    let deleted = send(&mut app, ("DELETE", &place), &json!({}));
     let by_tag = read(&mut app, &format!("documents/?tags__id__all={}", tag["id"]));
     let inbox = read(&mut app, "documents/?tags__id__all=1");
     let senders = read(&mut app, "correspondents/");
+    let deleted = send(&mut app, ("DELETE", &place), &json!({}));
 
     assert_eq!((made, twice.0, changed), (201, 400, 200));
     assert_eq!(shown["tags"], json!([1]));
@@ -251,7 +251,7 @@ fn removing_the_inbox_tag_confirms_and_fields_are_changed() -> acloud::Result<()
     assert_eq!(open["created"], "2024-02-03");
     assert_eq!(open["tags"].as_array().map(Vec::len), Some(2), "{open}");
     assert_eq!(done["tags"], json!([tag["id"]]));
-    assert_eq!((renamed.0, deleted.0), (400, 403));
+    assert_eq!((renamed.0, deleted.0), (400, 204));
     assert_eq!(
         (titles(&by_tag), titles(&inbox)),
         (vec!["letter"], Vec::new())
@@ -289,7 +289,7 @@ fn several_documents_are_changed_at_once() -> acloud::Result<()> {
     let left = read(&mut app, "documents/?is_tagged=true");
     let foreign = json!({ "documents": [999], "method": "add_tag", "parameters": { "tag": 1 } });
     let foreign = send(&mut app, way, &foreign);
-    let gone = send(&mut app, way, &change("delete", json!({})));
+    let gone = send(&mut app, way, &change("rotate", json!({})));
 
     assert_eq!(on, (200, json!({ "result": "OK" })));
     assert_eq!((&tagged["count"], &left["count"]), (&json!(2), &json!(0)));

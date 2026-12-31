@@ -82,11 +82,11 @@ test('changes are not thrown away without a question, and a refusal is said', as
 test('several chosen documents are joined, but no picture and no locked file', async () => {
   const page = await openPage({ view: 'Shelf', data: shelf({ rows: [row(1), row(2), row(3, { look: 'picture' }), row(4, { reason: 'locked' })] }) })
   await page.fire(page.find('List'), 'select', ['1', '2'])
-  await page.fire(page.find('IconButton', 'Join'), 'press', null)
+  await page.fire(page.find('Menu', 'More'), 'choose', 'bind')
   expect(page.visits.at(-1)).toMatchObject({ path: '/pages', data: { ids: '1,2' } })
   for (const other of ['3', '4']) {
     await page.fire(page.find('List'), 'select', ['1', other])
-    expect(page.all('IconButton').some(({ props }) => props['label'] === 'Join')).toBe(false)
+    expect(JSON.stringify(page.find('Menu', 'More').props.items)).not.toContain('Join')
   }
   page.close()
 })

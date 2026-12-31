@@ -10,15 +10,12 @@ mod service {
     use base64::engine::general_purpose::STANDARD;
     use documents_engine::Reader;
 
-    use crate::languages;
     use crate::nudge::nudged;
-    use crate::order;
     use crate::pdf::Unfolding;
     use crate::queue::{self, Drawn, Said, Task, Work};
     use crate::reading::{self, Picture, Sheet};
     use crate::recital::{Recital, Trial, tried};
-    use crate::rules;
-    use crate::source;
+    use crate::{languages, notices, order, rules, source};
 
     type Readers = Vec<(String, Reader)>;
 
@@ -143,7 +140,7 @@ mod service {
 
     #[step]
     fn has_lessons() -> Result<bool> {
-        Ok(order::is_waiting()? || rules::is_waiting()?)
+        Ok(order::is_waiting()? || notices::is_waiting()?)
     }
 
     #[step]
@@ -153,7 +150,7 @@ mod service {
 
     #[step]
     fn tell_some() -> Result<bool> {
-        rules::tell_some()
+        notices::tell_some()
     }
 
     #[step]

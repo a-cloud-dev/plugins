@@ -4,6 +4,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use super::setup::{MOST, archive};
+use crate::history::{By, acting, noting};
 use crate::source::still;
 
 pub fn number_in(text: &str, prefix: &str) -> Option<i64> {
@@ -57,6 +58,13 @@ pub fn assign(person: &str, ids: &[i64]) -> Result<()> {
     if found.is_empty() {
         return Ok(());
     }
+    let ids: Vec<i64> = found.iter().map(|(id, _)| *id).collect();
+    acting(By::Paper, || {
+        noting(person, &ids, || number_all(person, found))
+    })
+}
+
+fn number_all(person: &str, found: Vec<(i64, i64)>) -> Result<()> {
     statement(
         r#"UPDATE "document" SET "archived" = (e.pair->>1)::bigint
            FROM jsonb_array_elements($2) AS e(pair)

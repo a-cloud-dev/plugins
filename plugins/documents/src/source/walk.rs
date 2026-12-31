@@ -194,7 +194,8 @@ fn pass_by(source: i64, place: i64, run: i64) -> Result<()> {
                  AND ("place"."id" = b."id"
                       OR starts_with("place"."name", concat(b."name", ' / ')))
                RETURNING "place"."id")
-           UPDATE "document" SET "run" = $3 FROM "passed" WHERE "document"."place" = "passed"."id""#,
+           UPDATE "document" SET "run" = $3 FROM "passed"
+           WHERE "document"."place" IN ("passed"."id", -"passed"."id")"#,
     )
     .bind(source)
     .bind(place)
@@ -278,8 +279,9 @@ pub fn keep_all(entries: &[Entry], person: &str, (place, run): (i64, i64)) -> Re
         let added = statement(
             r#"INSERT INTO "document" ("person", "paper", "place", "run", "added", "is_stale")
                VALUES ($1, $2, $3, $4, $5, true)
-               ON CONFLICT ("person", "paper") DO UPDATE SET "place" = excluded."place",
-                   "is_stale" = "document"."is_stale" OR "document"."place" <> excluded."place",
+               ON CONFLICT ("person", "paper") DO UPDATE SET "place" =
+                       CASE WHEN "document"."away" IS NULL THEN excluded."place" ELSE -excluded."place" END,
+                   "is_stale" = "document"."is_stale" OR abs("document"."place") <> excluded."place",
                    "run" = excluded."run", "lost" = NULL
                RETURNING "id", "added" = $5"#,
         )
@@ -299,7 +301,7 @@ pub fn keep_all(entries: &[Entry], person: &str, (place, run): (i64, i64)) -> Re
 pub fn finish(source: i64, person: &str, run: i64) -> Result<()> {
     let lost = statement(
         r#"SELECT d."id", w."file" FROM "document" d
-           JOIN "place" p ON p."id" = d."place" JOIN "paper" w ON w."id" = d."paper"
+           JOIN "place" p ON p."id" IN (d."place", -d."place") JOIN "paper" w ON w."id" = d."paper"
            WHERE p."source" = $1 AND d."person" = $2
              AND (p."run" < $3 OR d."run" < $3) LIMIT $4"#,
     )

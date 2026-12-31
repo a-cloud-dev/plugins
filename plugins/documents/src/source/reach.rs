@@ -157,8 +157,8 @@ fn elsewhere(person: &str, place: i64, entries: &[Entry]) -> Result<BTreeSet<Str
     let files: Vec<String> = entries.iter().map(|entry| entry.id.clone()).collect();
     let elsewhere: Vec<(String,)> = statement(
         r#"SELECT w."file" FROM "document" d JOIN "paper" w ON w."id" = d."paper"
-           JOIN "place" p ON p."id" = d."place" JOIN "source" s ON s."id" = p."source"
-           WHERE d."person" = $1 AND d."place" <> $2 AND NOT s."is_out"
+           JOIN "place" p ON p."id" IN (d."place", -d."place") JOIN "source" s ON s."id" = p."source"
+           WHERE d."person" = $1 AND abs(d."place") <> $2 AND NOT s."is_out"
              AND w."file" IN (SELECT jsonb_array_elements_text($3))"#,
     )
     .bind(person.to_owned())
@@ -173,7 +173,7 @@ pub fn check(place: i64) -> Result<()> {
     loop {
         let held: Vec<(i64, String)> = statement(
             r#"SELECT d."id", w."file" FROM "document" d JOIN "paper" w ON w."id" = d."paper"
-               WHERE d."place" = $1 AND d."id" > $2 ORDER BY d."id" LIMIT $3"#,
+               WHERE d."place" IN ($1, -$1) AND d."id" > $2 ORDER BY d."id" LIMIT $3"#,
         )
         .bind(place)
         .bind(after)

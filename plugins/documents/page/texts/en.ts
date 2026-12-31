@@ -1,5 +1,6 @@
 import { archive } from './archive.en.ts'
 import { bind } from './bind.en.ts'
+import { kept } from './kept.en.ts'
 import { own } from './own.en.ts'
 import { search } from './search.en.ts'
 
@@ -270,5 +271,6 @@ export const en = {
   ...archive,
   ...bind,
   ...own,
+  ...kept,
   ...search,
 }

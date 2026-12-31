@@ -33,6 +33,11 @@ macro_rules! fits {
                 OR (a."sort" = 'word' AND m."archived" IS NOT NULL AND m."label" = a."word"))
             WHEN a."sort" = 'archive' THEN CASE WHEN a."is_empty" THEN m."archived" IS NULL
                 ELSE m."archived" BETWEEN coalesce(a."least", 0) AND coalesce(a."most", m."archived") END
+            WHEN a."sort" = 'due' THEN CASE WHEN a."is_empty" THEN m."due" IS NULL
+                ELSE replace(m."due", '-', '')::bigint
+                    BETWEEN coalesce(a."least", 0) AND coalesce(a."most", 99999999) END
+            WHEN a."sort" = 'note' THEN a."is_empty" AND NOT EXISTS (SELECT 1 FROM "note" n
+                WHERE n."document" = m."id")
             WHEN a."sort" = 'text' THEN a."is_empty" AND NOT EXISTS (SELECT 1 FROM "sheet" h
                 WHERE h."paper" = m."paper" AND h."folded" <> '')
             WHEN a."sort" = 'sender' THEN CASE WHEN a."is_empty" THEN m."sender" IS NULL AND m."named" IS NULL
@@ -70,7 +75,11 @@ macro_rules! fits {
         UNION
         SELECT m."id", a."at" FROM "mine" m JOIN "sheet" s ON s."paper" = m."paper"
         JOIN "atom" a ON a."sort" IN ('word', 'text') AND NOT a."is_empty"
-            AND strpos(s."folded", a."word") > 0),
+            AND strpos(s."folded", a."word") > 0
+        UNION
+        SELECT m."id", a."at" FROM "mine" m JOIN "note" n ON n."document" = m."id"
+        JOIN "atom" a ON a."sort" IN ('word', 'note') AND NOT a."is_empty"
+            AND strpos(n."folded", a."word") > 0),
     "mask" AS (SELECT "id", sum(1 << "at")::int AS "mask" FROM "said" GROUP BY "id"),
     "fits" AS (SELECT m."id" FROM "mine" m LEFT JOIN "mask" k ON k."id" = m."id"
                WHERE substr($4, coalesce(k."mask", 0) + 1, 1) = '1')

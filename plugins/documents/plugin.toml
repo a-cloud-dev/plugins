@@ -8,6 +8,26 @@ name = { en = "Documents in programs made for paperless-ngx", de = "Dokumente in
 kinds = ["application/pdf"]
 why = { en = "Finds each of your PDFs by the words in it and sorts them by sender, kind and date", de = "Findet jede deiner PDFs an den Wörtern darin und ordnet sie nach Absender, Art und Datum" }
 
+[notifications.due_over]
+en = "The deadline for {title} has passed"
+de = "Die Frist für {title} ist vorbei"
+
+[notifications.due_today]
+en = "{title} is due today"
+de = "{title} ist heute fällig"
+
+[notifications.due_tomorrow]
+en = "{title} is due tomorrow"
+de = "{title} ist morgen fällig"
+
+[notifications.due_soon]
+en = "{title} is due in {days} days"
+de = "{title} ist in {days} Tagen fällig"
+
+[notifications.due_many]
+en = "{count} documents have a deadline coming up"
+de = "{count} Dokumente haben bald eine Frist"
+
 [notifications.fits]
 en = "{title} fits one of your rules"
 de = "{title} passt zu einer deiner Regeln"

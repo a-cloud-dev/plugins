@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use crate::facts::Facts;
+use crate::history::Step;
 use crate::inbox::Before;
 use crate::own::Choice;
 use crate::shelf::{Wanted, Was};
@@ -132,6 +133,51 @@ pub struct Document {
     pub before: Option<Json<Before>>,
     pub archived: Option<i64>,
     pub is_numbered: bool,
+    pub away: Option<Timestamp>,
+}
+
+#[derive(Table)]
+pub struct Note {
+    pub id: Id,
+    #[index]
+    #[references(Document, on_delete = cascade)]
+    pub document: Id,
+    pub made: Timestamp,
+    pub text: String,
+    pub folded: String,
+    pub past: Option<i64>,
+}
+
+#[derive(Table)]
+pub struct Story {
+    pub id: Id,
+    #[index]
+    #[references(Document, on_delete = cascade)]
+    pub document: Id,
+    pub made: Timestamp,
+    pub by: String,
+    pub steps: Json<Vec<Step>>,
+}
+
+#[derive(Table)]
+pub struct Deadline {
+    pub id: Id,
+    #[unique]
+    #[references(Document, on_delete = cascade)]
+    pub document: Id,
+    pub day: String,
+    pub ahead: Option<i64>,
+    pub zone: String,
+    pub is_done: bool,
+    #[index]
+    pub at: Option<Timestamp>,
+}
+
+#[derive(Table)]
+pub struct Bundle {
+    pub id: Id,
+    pub blob: String,
+    pub made: Timestamp,
 }
 
 #[derive(Table)]

@@ -2,12 +2,16 @@ mod suite {
     mod archive;
     #[cfg(feature = "assistants")]
     mod assistant;
+    mod away;
     mod bind;
+    mod due;
+    mod export;
     mod filing;
     mod formats;
     mod inbox;
     mod kept;
     mod languages;
+    mod notes;
     mod order;
     mod own;
     mod privacy;

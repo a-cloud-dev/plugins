@@ -1,5 +1,5 @@
 {
-  "migration": 13,
+  "migration": 14,
   "floor": 0,
   "tables": [
     {
@@ -43,6 +43,81 @@
           "nullable": false,
           "unique": false,
           "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "bundle",
+      "columns": [
+        {
+          "name": "blob",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "made",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "deadline",
+      "columns": [
+        {
+          "name": "document",
+          "type": "i64",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": "document",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "day",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "ahead",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "zone",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "is_done",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": true,
           "references": null
         }
       ]
@@ -292,6 +367,14 @@
           "name": "is_numbered",
           "type": "bool",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "away",
+          "type": "timestamp",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null
@@ -570,6 +653,52 @@
           "name": "last",
           "type": "i64",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "note",
+      "columns": [
+        {
+          "name": "document",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "document",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "made",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "folded",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "past",
+          "type": "i64",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null
@@ -1312,6 +1441,44 @@
           "person",
           "folder"
         ]
+      ]
+    },
+    {
+      "name": "story",
+      "columns": [
+        {
+          "name": "document",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "document",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "made",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "by",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "steps",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
       ]
     },
     {

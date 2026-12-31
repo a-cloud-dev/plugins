@@ -70,7 +70,7 @@ pub fn opened(file: &str) -> Result<Held> {
     };
     let readers: Vec<(String, String)> = statement(
         r#"SELECT d."person", w."version" FROM "document" d
-           JOIN "place" p ON p."id" = d."place" JOIN "paper" w ON w."id" = d."paper"
+           JOIN "place" p ON p."id" IN (d."place", -d."place") JOIN "paper" w ON w."id" = d."paper"
            WHERE w."file" = $1 AND p."folder" = $2 ORDER BY d."id" LIMIT $3"#,
     )
     .bind(file.to_owned())

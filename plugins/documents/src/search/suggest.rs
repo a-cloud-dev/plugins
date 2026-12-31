@@ -2,9 +2,8 @@ use acloud::prelude::*;
 
 use super::names::{Known, Named, PLACES, Place};
 use super::written::written;
-use crate::archive::archive;
 use crate::folded::folded;
-use crate::own::{OwnField, Sort, fields};
+use crate::own::{OwnField, Sort};
 use crate::shelf::{self, Groups, groups};
 
 const MOST: usize = 6;
@@ -139,10 +138,7 @@ pub fn suggested(text: &str, is_german: bool) -> Result<Vec<Suggested>> {
     if last.is_empty() {
         return Ok(offer.list);
     }
-    let known = Known {
-        fields: fields(&person)?,
-        has_archive: archive(&person)?.is_some(),
-    };
+    let known = Known::whole(&person)?;
     let split = last.split_once(':');
     let split = split.map(|(name, value)| (name, name.trim_matches('"'), value));
     let split = split.and_then(|(shown, name, value)| Some((shown, known.named(name)?, value)));

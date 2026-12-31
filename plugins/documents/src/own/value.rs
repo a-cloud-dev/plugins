@@ -6,6 +6,7 @@ use acloud::prelude::*;
 use super::field::{OwnField, Sort, one};
 use crate::facts::typed;
 use crate::folded::folded;
+use crate::history::noting;
 use crate::order::ORDER;
 use crate::parts;
 use crate::shelf::is_day;
@@ -17,6 +18,13 @@ const PLACES: usize = 4;
 #[data]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Held {
+    pub field: i64,
+    pub text: String,
+}
+
+#[data]
+pub struct Filled {
+    pub ids: Vec<i64>,
     pub field: i64,
     pub text: String,
 }
@@ -119,9 +127,15 @@ pub fn put_missing(person: &str, document: i64, field: i64, text: &str) -> Resul
 
 pub fn set(ids: &[i64], field: i64, text: &str) -> Result<()> {
     let person = me()?.id;
-    match valid(&one(&person, field)?, text)? {
+    let kept = valid(&one(&person, field)?, text)?;
+    noting(&person, ids, || fill(&person, ids, field, kept))?;
+    parts::tell(ORDER, "")
+}
+
+fn fill(person: &str, ids: &[i64], field: i64, kept: Option<Kept>) -> Result<()> {
+    match kept {
         Some(kept) => {
-            put(&person, ids, field, kept, true)?;
+            put(person, ids, field, kept, true)?;
         }
         None => {
             statement(
@@ -129,7 +143,7 @@ pub fn set(ids: &[i64], field: i64, text: &str) -> Result<()> {
                        SELECT d."id" FROM "document" d WHERE d."person" = $1
                          AND d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e))"#,
             )
-            .bind(person.clone())
+            .bind(person.to_owned())
             .bind(Json(ids.to_vec()))
             .bind(field)
             .execute()?;
@@ -140,7 +154,7 @@ pub fn set(ids: &[i64], field: i64, text: &str) -> Result<()> {
            AND r."person" = $1 AND r."day_field" = $3
            AND "followed"."document" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)"#,
     )
-    .bind(person.clone())
+    .bind(person.to_owned())
     .bind(Json(ids.to_vec()))
     .bind(field)
     .execute()?;
@@ -148,10 +162,10 @@ pub fn set(ids: &[i64], field: i64, text: &str) -> Result<()> {
         r#"UPDATE "document" SET "is_stale" = true WHERE "person" = $1
            AND "id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)"#,
     )
-    .bind(person)
+    .bind(person.to_owned())
     .bind(Json(ids.to_vec()))
-    .execute()?;
-    parts::tell(ORDER, "")
+    .execute()
+    .map(|_| ())
 }
 
 pub fn held(ids: &[i64]) -> Result<BTreeMap<i64, Vec<Held>>> {

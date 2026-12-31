@@ -2,6 +2,8 @@ use acloud::db::statement;
 use acloud::pages::{Answer, data, done};
 use acloud::prelude::*;
 
+use crate::due::{self, Set};
+use crate::history::{By, acting, noting};
 use crate::order::ORDER;
 use crate::parts;
 
@@ -30,6 +32,8 @@ pub struct Was {
     pub tags: Vec<i64>,
     #[serde(default)]
     pub own: Vec<Worth>,
+    #[serde(default)]
+    pub due: Option<Set>,
 }
 
 type Row = (
@@ -43,6 +47,7 @@ type Row = (
     String,
     Json<Vec<i64>>,
     Json<Vec<Worth>>,
+    Option<Json<Set>>,
 );
 
 pub fn changed(past: Option<i64>) -> Result<Answer> {
@@ -67,7 +72,10 @@ pub fn keep_past(ids: &[i64], is_clearing: bool) -> Result<Option<i64>> {
                       WHERE t."document" = d."id"), '[]'::jsonb),
                   coalesce((SELECT jsonb_agg(jsonb_build_object('field', v."field",
                       'text', v."text", 'folded', v."folded", 'amount', v."amount"))
-                      FROM "value" v WHERE v."document" = d."id"), '[]'::jsonb)
+                      FROM "value" v WHERE v."document" = d."id"), '[]'::jsonb),
+                  (SELECT jsonb_build_object('document', t."document", 'day', t."day",
+                      'ahead', t."ahead", 'zone', t."zone", 'done', t."is_done")
+                      FROM "deadline" t WHERE t."document" = d."id")
            FROM "document" d WHERE d."person" = $1
              AND d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)"#,
     )
@@ -89,7 +97,7 @@ pub fn keep_past(ids: &[i64], is_clearing: bool) -> Result<Option<i64>> {
 }
 
 fn was(row: Row) -> Was {
-    let (id, sender, kind, date, amount, currency, number, settled, tags, own) = row;
+    let (id, sender, kind, date, amount, currency, number, settled, tags, own, due) = row;
     Was {
         id,
         sender,
@@ -101,6 +109,7 @@ fn was(row: Row) -> Was {
         settled,
         tags: tags.0,
         own: own.0,
+        due: due.map(|due| due.0),
     }
 }
 
@@ -114,21 +123,36 @@ pub fn bring_past(past: i64) -> Result<()> {
     let Some((Json(held),)) = held else {
         return Err(Error::conflict("this cannot be undone any more"));
     };
+    let ids: Vec<i64> = held.iter().map(|was| was.id).collect();
+    acting(By::Undo, || {
+        noting(&person, &ids, || put_back(&person, (past, &ids), &held))
+    })?;
+    parts::tell(ORDER, "")
+}
+
+fn put_back(person: &str, (past, ids): (i64, &[i64]), held: &[Was]) -> Result<()> {
     for text in [FIELDS, NO_TAGS, TAGS, NO_VALUES, VALUES] {
         statement(text)
-            .bind(person.clone())
-            .bind(Json(held.clone()))
+            .bind(person.to_owned())
+            .bind(Json(held.to_vec()))
             .execute()?;
     }
     statement(
         r#"UPDATE "document" SET "taught" = $3 WHERE "person" = $1
            AND "id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)"#,
     )
-    .bind(person)
-    .bind(Json(held.iter().map(|was| was.id).collect::<Vec<_>>()))
+    .bind(person.to_owned())
+    .bind(Json(ids.to_vec()))
     .bind(Timestamp::now())
     .execute()?;
-    parts::tell(ORDER, "")
+    statement(r#"DELETE FROM "note" WHERE "past" = $1"#)
+        .bind(past)
+        .execute()?;
+    due::clear(person, ids)?;
+    due::put(
+        person,
+        held.iter().filter_map(|was| was.due.clone()).collect(),
+    )
 }
 
 const FIELDS: &str = r#"UPDATE "document" SET

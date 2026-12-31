@@ -3,6 +3,7 @@ use acloud::prelude::*;
 
 use super::labels::{Group, built_in, label};
 use crate::facts::{Facts, typed};
+use crate::history::noting;
 use crate::inbox::Before;
 use crate::order::{ALL, ORDER};
 use crate::parts;
@@ -20,6 +21,19 @@ pub struct Fields {
     pub date: Option<String>,
     pub amount: Option<String>,
     pub number: Option<String>,
+}
+
+#[data]
+pub struct Change {
+    pub ids: Vec<i64>,
+    pub fields: Fields,
+}
+
+#[data]
+pub struct Tagging {
+    pub ids: Vec<i64>,
+    pub tag: String,
+    pub on: bool,
 }
 
 #[derive(Default)]
@@ -88,15 +102,23 @@ fn written(text: &str) -> Result<Option<String>> {
 }
 
 impl Fields {
-    pub fn is_clearing(&self) -> bool {
-        let given = [
+    fn all(&self) -> [&Option<String>; 5] {
+        [
             &self.sender,
             &self.kind,
             &self.date,
             &self.amount,
             &self.number,
-        ];
-        given
+        ]
+    }
+
+    #[cfg(feature = "assistants")]
+    pub fn is_given(&self) -> bool {
+        self.all().into_iter().any(Option::is_some)
+    }
+
+    pub fn is_clearing(&self) -> bool {
+        self.all()
             .into_iter()
             .flatten()
             .any(|text| text.trim().is_empty())
@@ -134,7 +156,7 @@ pub fn set_fields(ids: &[i64], fields: &Fields) -> Result<()> {
         settled.letters.push('n');
         settled.number = written(number)?;
     }
-    settle(&person, ids, settled)?;
+    noting(&person, ids, || settle(&person, ids, settled))?;
     parts::tell(ORDER, "")
 }
 
@@ -166,9 +188,10 @@ pub fn confirm(ids: &[i64]) -> Result<()> {
     .rows()?;
     let files: Vec<String> = rows.iter().map(|row| row.2.clone()).collect();
     let seen = still(None, &files)?;
-    for row in rows.into_iter().filter(|row| seen.contains(&row.2)) {
-        confirm_one(&person, row)?;
-    }
+    noting(&person, ids, || {
+        let mut rows = rows.into_iter().filter(|row| seen.contains(&row.2));
+        rows.try_for_each(|row| confirm_one(&person, row))
+    })?;
     parts::tell(ORDER, "")
 }
 
@@ -248,9 +271,14 @@ pub fn tag(ids: &[i64], name: &str, is_on: bool) -> Result<()> {
     let Some(label) = label(&person, Group::Tag, name)? else {
         return Err(Error::invalid("a tag needs a name"));
     };
+    noting(&person, ids, || switch_tag(&person, ids, label, is_on))?;
+    parts::tell(ORDER, "")
+}
+
+fn switch_tag(person: &str, ids: &[i64], label: i64, is_on: bool) -> Result<()> {
     let mut settled = Settled::default();
     if is_on {
-        put_tag(&person, ids, label)?;
+        put_tag(person, ids, label)?;
     } else {
         settled.letters.push('t');
         statement(
@@ -258,11 +286,10 @@ pub fn tag(ids: &[i64], name: &str, is_on: bool) -> Result<()> {
                    SELECT d."id" FROM "document" d WHERE d."person" = $1
                      AND d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e))"#,
         )
-        .bind(person.clone())
+        .bind(person.to_owned())
         .bind(Json(ids.to_vec()))
         .bind(label)
         .execute()?;
     }
-    settle(&person, ids, settled)?;
-    parts::tell(ORDER, "")
+    settle(person, ids, settled)
 }

@@ -1,3 +1,4 @@
+use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::archive::archive;
@@ -17,11 +18,13 @@ pub enum Place {
     Number,
     Folder,
     Archive,
+    Note,
+    Due,
 }
 
 type Names = (Place, [&'static str; 2], &'static [&'static str]);
 
-pub const PLACES: [Names; 11] = [
+pub const PLACES: [Names; 13] = [
     (Place::Sender, ["sender", "absender"], &["correspondent"]),
     (Place::Kind, ["kind", "art"], &["type", "document_type"]),
     (Place::Tag, ["tag", "schlagwort"], &["tags", "schlagworter"]),
@@ -37,6 +40,8 @@ pub const PLACES: [Names; 11] = [
         ["archive", "archiv"],
         &["asn", "archivnummer", "archive_serial_number"],
     ),
+    (Place::Note, ["note", "notiz"], &["notes", "notizen"]),
+    (Place::Due, ["due", "frist"], &["deadline"]),
 ];
 
 pub enum Named<'a> {
@@ -47,6 +52,8 @@ pub enum Named<'a> {
 pub struct Known {
     pub fields: Vec<OwnField>,
     pub has_archive: bool,
+    pub has_notes: bool,
+    pub has_due: bool,
 }
 
 fn place(name: &str) -> Option<Place> {
@@ -62,16 +69,38 @@ impl Known {
             return Ok(Self {
                 fields: Vec::new(),
                 has_archive: false,
+                has_notes: false,
+                has_due: false,
             });
         }
+        Self::whole(person)
+    }
+
+    pub fn whole(person: &str) -> Result<Self> {
+        let used = statement(
+            r#"SELECT EXISTS (SELECT 1 FROM "note" n JOIN "document" d ON d."id" = n."document"
+                              WHERE d."person" = $1),
+                      EXISTS (SELECT 1 FROM "deadline" t JOIN "document" d ON d."id" = t."document"
+                              WHERE d."person" = $1)"#,
+        )
+        .bind(person.to_owned())
+        .one::<(bool, bool)>()?;
+        let (has_notes, has_due) = used.unwrap_or_default();
         Ok(Self {
             fields: fields(person)?,
             has_archive: archive(person)?.is_some(),
+            has_notes,
+            has_due,
         })
     }
 
     pub fn has(&self, place: Place) -> bool {
-        place != Place::Archive || self.has_archive
+        match place {
+            Place::Archive => self.has_archive,
+            Place::Note => self.has_notes,
+            Place::Due => self.has_due,
+            _ => true,
+        }
     }
 
     pub fn named(&self, name: &str) -> Option<Named<'_>> {

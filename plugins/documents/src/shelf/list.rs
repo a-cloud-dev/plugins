@@ -1,7 +1,7 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
-use super::{Order, Show, Wanted, with_inner};
+use super::{Order, Show, Wanted, count_away, with_inner};
 use crate::search::{Search, fits};
 use crate::source::fresh;
 
@@ -50,7 +50,10 @@ macro_rules! worded {
 
 macro_rules! bare {
     () => {
-        r#"
+        $crate::shelf::bare!(r#"d."place""#)
+    };
+    ($place:literal) => {
+        concat!(r#"
         SELECT d."id", d."mark", d."paper", d."settled", d."added", d."aside",
                CASE WHEN strpos(d."settled", 's') > 0 THEN d."sender" ELSE d."guessed_sender" END AS "sender",
                CASE WHEN strpos(d."settled", 'k') > 0 THEN d."kind" ELSE d."guessed_kind" END AS "kind",
@@ -69,20 +72,27 @@ macro_rules! bare {
                CASE WHEN h."is_on" THEN d."archived" END AS "archived",
                CASE WHEN h."is_on" THEN lower(concat(h."prefix", CASE WHEN d."archived" < 100000
                     THEN to_char(d."archived", 'FM00000') ELSE d."archived"::text END)) END AS "label",
+               to_char(d."away" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS') AS "left",
+               CASE WHEN NOT t."is_done" THEN t."day" END AS "due",
                CASE WHEN w."print" IS NULL THEN 1
                     ELSE count(*) OVER (PARTITION BY w."print") END AS "copies"
-        FROM "document" d JOIN "place" p ON p."id" = d."place" JOIN "paper" w ON w."id" = d."paper"
+        FROM "document" d JOIN "place" p ON p."id" = "#,
+            $place, r#" JOIN "paper" w ON w."id" = d."paper"
+        LEFT JOIN "deadline" t ON t."document" = d."id"
         LEFT JOIN "archive" h ON h."person" = $1
         LEFT JOIN "label" l ON l."id" = CASE WHEN strpos(d."settled", 'k') > 0 THEN d."kind" ELSE d."guessed_kind" END
-        WHERE d."person" = $1 AND p."person" = $1"#
+        WHERE d."person" = $1 AND p."person" = $1"#)
     };
 }
 
 macro_rules! mine {
     () => {
+        $crate::shelf::mine!(r#"d."place""#)
+    };
+    ($place:literal) => {
         concat!(
             r#"WITH "mine" AS ("#,
-            $crate::shelf::bare!(),
+            $crate::shelf::bare!($place),
             r#" AND (NOT p."mixed" OR p."checked" > $2)"#,
             $crate::shelf::worded!(),
             ")"
@@ -91,9 +101,11 @@ macro_rules! mine {
 }
 pub(crate) use {bare, mine, worded};
 
-const FIND: &str = concat!(
-    mine!(),
-    fits!(),
+macro_rules! find {
+    ($place:literal) => {
+        concat!(
+            mine!($place),
+            fits!(),
     r#"    SELECT m."id", m."paper", m."file", m."name", m."day", m."state", m."reason", m."pages",
            m."sender", m."kind", m."copies", count(*) OVER (),
            m."version"
@@ -112,17 +124,24 @@ const FIND: &str = concat!(
       AND CASE $11 WHEN 'open' THEN m."state" = 'done' AND length(m."settled") < 6 AND NOT m."aside"
                    WHEN 'aside' THEN m."aside" AND length(m."settled") < 6
                    WHEN 'unread' THEN m."state" = 'failed' OR m."reason" IS NOT NULL
-                   WHEN 'twice' THEN m."copies" > 1 ELSE true END
-    ORDER BY CASE WHEN $12 = 'oldest' THEN m."day" END,
+                   WHEN 'twice' THEN m."copies" > 1
+                   WHEN 'due' THEN m."due" IS NOT NULL ELSE true END
+    ORDER BY CASE WHEN $12 = 'due' THEN m."due" END,
+             CASE WHEN $12 = 'oldest' THEN m."day" END,
              CASE WHEN $12 = 'name' THEN m."folded" END,
              CASE WHEN $12 = 'added' THEN m."added" END DESC,
              m."day" DESC, m."id" DESC
     LIMIT $13 OFFSET $14"#
-);
+        )
+    };
+}
+
+const FIND: &str = find!(r#"d."place""#);
+const FIND_AWAY: &str = find!(r#"-d."place""#);
 
 pub fn find(person: &str, wanted: &Wanted, search: &Search) -> Result<Vec<Hit>> {
     let part = wanted.part.unwrap_or_default().clamp(0, 10_000);
-    find_from(person, wanted, search, part * SHOWN)
+    find_from(person, wanted, search, (part * SHOWN, SHOWN))
 }
 
 pub fn count(wanted: &Wanted) -> Result<i64> {
@@ -131,27 +150,35 @@ pub fn count(wanted: &Wanted) -> Result<i64> {
     Ok(hits.first().map_or(0, |hit| hit.total))
 }
 
-pub fn find_from(person: &str, wanted: &Wanted, search: &Search, from: i64) -> Result<Vec<Hit>> {
+pub fn find_from(
+    person: &str,
+    wanted: &Wanted,
+    search: &Search,
+    (from, many): (i64, i64),
+) -> Result<Vec<Hit>> {
     let show = match wanted.show.unwrap_or_default() {
         Show::All => "all",
         Show::Open => "open",
         Show::Unread => "unread",
         Show::Twice => "twice",
         Show::Aside => "aside",
+        Show::Due => "due",
+        Show::Away => "away",
     };
-    let usual = if show == "open" {
-        Order::Added
-    } else {
-        Order::Newest
+    let usual = match show {
+        "open" => Order::Added,
+        "due" => Order::Due,
+        _ => Order::Newest,
     };
     let order = match wanted.order.unwrap_or(usual) {
         Order::Newest => "newest",
         Order::Oldest => "oldest",
         Order::Name => "name",
         Order::Added => "added",
+        Order::Due => "due",
     };
     let some = |id: Option<i64>| id.filter(|id| *id != 0);
-    let rows: Vec<Found> = statement(FIND)
+    let rows: Vec<Found> = statement(if show == "away" { FIND_AWAY } else { FIND })
         .bind(person.to_owned())
         .bind(fresh())
         .bind(Json(search.atoms.clone()))
@@ -164,7 +191,7 @@ pub fn find_from(person: &str, wanted: &Wanted, search: &Search, from: i64) -> R
         .bind(wanted.place)
         .bind(show.to_owned())
         .bind(order.to_owned())
-        .bind(SHOWN)
+        .bind(many)
         .bind(from)
         .bind(wanted.class.map(|class| class.name().to_owned()))
         .bind(wanted.one)
@@ -201,14 +228,20 @@ pub struct State {
     pub twice: i64,
     pub open: i64,
     pub aside: i64,
+    pub due: i64,
+    pub away: i64,
     pub looking: bool,
     pub ordering: bool,
 }
 
+type Counted = (i64, i64, i64, i64, i64, i64, i64, bool);
+
 pub fn state(person: &str) -> Result<State> {
-    let counted: Option<(i64, i64, i64, i64, i64, i64, bool)> = statement(concat!(
+    let counted: Option<Counted> = statement(concat!(
         r#"WITH "mine" AS (SELECT w."state", w."reason", w."print",
-                  length(d."settled") < 6 AS "open", d."aside", d."taught" IS NOT NULL
+                  length(d."settled") < 6 AS "open", d."aside",
+                  EXISTS (SELECT 1 FROM "deadline" t WHERE t."document" = d."id"
+                          AND NOT t."is_done") AS "due", d."taught" IS NOT NULL
                       OR (d."is_stale" AND w."state" = 'done') AS "stale",
                   count(*) OVER (PARTITION BY w."print") AS "many"
                FROM "document" d JOIN "place" p ON p."id" = d."place"
@@ -222,6 +255,7 @@ pub fn state(person: &str) -> Result<State> {
                   count(*) FILTER (WHERE "print" IS NOT NULL AND "many" > 1),
                   count(*) FILTER (WHERE "state" = 'done' AND "open" AND NOT "aside"),
                   count(*) FILTER (WHERE "open" AND "aside"),
+                  count(*) FILTER (WHERE "due"),
                   coalesce(bool_or("stale"), false) FROM "mine""#
     ))
     .bind(person.to_owned())
@@ -233,7 +267,7 @@ pub fn state(person: &str) -> Result<State> {
     )
     .bind(person.to_owned())
     .one::<(bool,)>()?;
-    let (all, waiting, unread, twice, open, aside, ordering) = counted.unwrap_or_default();
+    let (all, waiting, unread, twice, open, aside, due, ordering) = counted.unwrap_or_default();
     Ok(State {
         all,
         waiting,
@@ -241,6 +275,8 @@ pub fn state(person: &str) -> Result<State> {
         twice,
         open,
         aside,
+        due,
+        away: count_away(person)?,
         ordering,
         looking: looking.is_some_and(|(looking,)| looking),
     })

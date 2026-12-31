@@ -5,6 +5,7 @@ use acloud::prelude::*;
 
 use super::fit::{Met, met};
 use super::held;
+use crate::history::{By, acting, noting};
 use crate::model::Rule;
 use crate::order::Guessed;
 use crate::own::put_missing;
@@ -12,9 +13,19 @@ use crate::shelf::put_tag;
 
 pub fn follow(person: &str, guessed: &mut [Guessed]) -> Result<BTreeSet<i64>> {
     let ids: Vec<i64> = guessed.iter().map(|one| one.id).collect();
+    let rules = held(person)?;
+    if rules.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+    acting(By::Rule, || {
+        noting(person, &ids, || follow_all(rules, &ids, guessed))
+    })
+}
+
+fn follow_all(rules: Vec<Rule>, ids: &[i64], guessed: &mut [Guessed]) -> Result<BTreeSet<i64>> {
     let mut moved = BTreeSet::new();
-    for rule in held(person)? {
-        for met in met(&rule, &ids)? {
+    for rule in rules {
+        for met in met(&rule, ids)? {
             let Some(one) = guessed.iter_mut().find(|one| one.id == met.id) else {
                 continue;
             };

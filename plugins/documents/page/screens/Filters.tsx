@@ -102,7 +102,10 @@ function Own({ shelf, browsing }: Shown) {
 
 function Sorting({ shelf, browsing }: Shown) {
   const t = useT()
-  return <Select label={t('order')} compact value={shelf.wanted.order ?? (shelf.wanted.show === 'open' ? 'added' : 'newest')} onChange={(order) => browsing.narrow({ order: ORDERS.find((one) => one === order) ?? null })} options={ORDERS.map((value) => ({ value, label: t(`order.${value}`) }))} />
+  const { order, show } = shelf.wanted
+  const usual = show === 'open' ? 'added' : show === 'due' ? 'due' : 'newest'
+  const orders: Order[] = shelf.state.due > 0 || show === 'due' || order === 'due' ? [...ORDERS, 'due'] : ORDERS
+  return <Select label={t('order')} compact value={order ?? usual} onChange={(next) => browsing.narrow({ order: orders.find((one) => one === next) ?? null })} options={orders.map((value) => ({ value, label: t(`order.${value}`) }))} />
 }
 
 export function Filters({ shelf, browsing, look, onLook }: Shown & { look?: string; onLook?: (look: string) => void }) {

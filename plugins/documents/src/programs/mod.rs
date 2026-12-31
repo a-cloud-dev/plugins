@@ -8,13 +8,16 @@ mod labels;
 mod marks;
 mod papers;
 mod search;
+mod story;
 mod tasks;
+mod trash;
 mod upload;
 
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json, to_vec};
 use acloud::serve::Served;
 
+use crate::history::{By, acting};
 use crate::shelf::Group;
 
 const HOME: &str = "/documents";
@@ -42,6 +45,10 @@ fn address() -> Result<String> {
 }
 
 pub fn served(request: &Served) -> Result<Response> {
+    acting(By::Program, || answered(request))
+}
+
+fn answered(request: &Served) -> Result<Response> {
     let place = request.below(HOME).unwrap_or_default();
     let Some(("api", place)) = place.split_first().map(|(first, rest)| (*first, rest)) else {
         return Err(Error::not_found());
@@ -71,6 +78,7 @@ pub fn served(request: &Served) -> Result<Response> {
             labels::labels(person, (Group::Kind, is_german), rest, request)
         }
         ["tags", rest @ ..] => labels::labels(person, (Group::Tag, is_german), rest, request),
+        ["trash"] => trash::trash(person, is_german, request),
         ["tasks", rest @ ..] => tasks::tasks(person, (rest, version), request),
         _ if !is_read => Ok(Response::empty(405)),
         [] => about::places(),

@@ -141,3 +141,29 @@ fn an_assistant_reads_sets_and_confirms() -> acloud::Result<()> {
     assert!(unknown.is_err());
     Ok(())
 }
+
+#[test]
+fn an_assistant_names_open_deadlines_and_writes_notes() -> acloud::Result<()> {
+    let mut app = started()?;
+    super::order::three(&mut app)?;
+    let id = super::order::row(&mut app, "a.pdf")["id"].clone();
+    let wanted = json!({ "document": id, "deadline": "2031-05-01", "note": "Vorher anrufen" });
+    app.tool("note_on_document", &wanted)?;
+    let due = data(app.tool("documents_due", &json!({}))?);
+    let earlier = data(app.tool("documents_due", &json!({ "until": "2031-04-30" }))?);
+    let path = format!("/documents/{id}/story");
+    let story = super::world::props(app.visit(acloud::http::Method::Get, &path, &json!({})));
+
+    assert_eq!(due["documents"].as_array().map(Vec::len), Some(1));
+    assert_eq!(due["documents"][0]["due"], "2031-05-01");
+    assert_eq!(due["documents"][0]["notes"], json!(["Vorher anrufen"]));
+    assert_eq!(earlier["documents"], json!([]));
+    assert_eq!(story["moments"][0]["by"], "assistant");
+    app.sign_in("2", "Ada");
+    assert!(app.tool("note_on_document", &wanted).is_err());
+    assert_eq!(
+        data(app.tool("documents_due", &json!({}))?)["documents"],
+        json!([])
+    );
+    Ok(())
+}

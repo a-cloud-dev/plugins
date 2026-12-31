@@ -23,15 +23,15 @@ struct Teller {
     note: String,
 }
 
-struct Thing {
-    document: i64,
+pub struct Thing {
+    pub document: i64,
     file: String,
     name: String,
-    title: String,
+    pub title: String,
 }
 
 impl Thing {
-    fn subject(&self) -> Subject {
+    pub fn subject(&self) -> Subject {
         Subject::new(FILE, &self.file)
     }
 }
@@ -77,22 +77,36 @@ pub fn tell_some() -> Result<bool> {
 type Row = (i64, String, String, Option<String>, Option<String>);
 
 fn things(rule: i64, person: &str) -> Result<Vec<Thing>> {
+    let next: Vec<(i64,)> = statement(
+        r#"DELETE FROM "telling" WHERE "id" IN (SELECT "id" FROM "telling"
+                   WHERE "rule" = $1 ORDER BY "made", "id" LIMIT $2) RETURNING "document""#,
+    )
+    .bind(rule)
+    .bind(AT_ONCE)
+    .rows()?;
+    things_of(
+        person,
+        &next.into_iter().map(|(id,)| id).collect::<Vec<_>>(),
+    )
+}
+
+pub fn things_of(person: &str, ids: &[i64]) -> Result<Vec<Thing>> {
     let rows: Vec<Row> = statement(
-        r#"WITH "next" AS (DELETE FROM "telling" WHERE "id" IN (SELECT "id" FROM "telling"
-                   WHERE "rule" = $1 ORDER BY "made", "id" LIMIT $2) RETURNING "document")
-           SELECT d."id", w."file", w."name",
+        r#"SELECT d."id", w."file", w."name",
                   CASE WHEN strpos(d."settled", 's') > 0 OR d."guessed_sender" IS NOT NULL
                        THEN l."name" ELSE w."facts"->>'sender' END,
                   CASE WHEN strpos(d."settled", 'n') > 0 THEN d."number"
                        ELSE w."facts"->>'number' END
-           FROM "next" n JOIN "document" d ON d."id" = n."document"
+           FROM "document" d
            JOIN "place" p ON p."id" = d."place" JOIN "paper" w ON w."id" = d."paper"
            LEFT JOIN "label" l ON l."id" = CASE WHEN strpos(d."settled", 's') > 0
                                                 THEN d."sender" ELSE d."guessed_sender" END
+           WHERE d."person" = $1
+             AND d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)
            ORDER BY d."id""#,
     )
-    .bind(rule)
-    .bind(AT_ONCE)
+    .bind(person.to_owned())
+    .bind(Json(ids.to_vec()))
     .rows()?;
     let mut things = Vec::new();
     let files: Vec<String> = rows.iter().map(|row| row.1.clone()).collect();
@@ -116,7 +130,7 @@ fn things(rule: i64, person: &str) -> Result<Vec<Thing>> {
     Ok(things)
 }
 
-fn short(text: &str) -> String {
+pub fn short(text: &str) -> String {
     text.chars().take(LONGEST).collect()
 }
 

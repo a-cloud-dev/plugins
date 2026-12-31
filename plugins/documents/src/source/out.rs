@@ -10,7 +10,7 @@ pub fn take_out(source: i64, person: &str) -> Result<()> {
     statement(
         r#"UPDATE "document" SET "place" = 0, "lost" = $3
            FROM "place" p JOIN "source" s ON s."id" = p."source", "paper" w, "source" r
-           WHERE p."id" = "document"."place" AND w."id" = "document"."paper"
+           WHERE p."id" IN ("document"."place", -"document"."place") AND w."id" = "document"."paper"
              AND s."id" = $1 AND "document"."person" = $2 AND s."folder" <> $4
              AND r."person" = $2 AND r."folder" = $4 AND NOT r."is_out"
              AND right(lower(w."name"), 4) = '.pdf'"#,
@@ -21,7 +21,7 @@ pub fn take_out(source: i64, person: &str) -> Result<()> {
     .bind(REACH.to_owned())
     .execute()?;
     statement(
-        r#"DELETE FROM "document" USING "place" WHERE "place"."id" = "document"."place"
+        r#"DELETE FROM "document" USING "place" WHERE "place"."id" IN ("document"."place", -"document"."place")
            AND "place"."source" = $1 AND "document"."person" = $2"#,
     )
     .bind(source)

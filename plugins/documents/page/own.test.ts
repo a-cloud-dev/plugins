@@ -52,7 +52,7 @@ test('a field narrows the list and is a column of the table', async () => {
 test('an empty value is not set in several documents', async () => {
   const page = await openPage({ view: 'Shelf', data: shelf({ rows: [row(1), row(2)], fields: FIELDS }), locale: 'en' })
   await page.fire(page.find('List', 'All documents'), 'select', ['1', '2'])
-  await page.fire(page.find('IconButton', 'Set a field of your own'), 'press', null)
+  await page.fire(page.find('Menu', 'More'), 'choose', 'own')
   const dialog = () => page.find('Dialog', 'Set a field of your own')
   expect(dialog().props.confirm).toMatchObject({ disabled: true })
   await page.fire(page.find('TextField', 'Is'), 'change', '12')

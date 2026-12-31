@@ -10,11 +10,11 @@ use super::asked::{Asked, is_on};
 use super::filter::Filter;
 use super::found::{Found, Wish, found, still_there};
 use super::labels::Labels;
-use super::{ME, address, answer, change};
+use super::{ME, address, answer, change, story};
 use crate::address::encoded;
 use crate::archive;
 use crate::format::media;
-use crate::shelf::{self, passages};
+use crate::shelf::{self, Passage, passages};
 use crate::source::look;
 
 const USUAL: i64 = 25;
@@ -28,7 +28,7 @@ fn moment(time: &str) -> String {
     format!("{time}Z")
 }
 
-pub fn shown(one: &Found, labels: &Labels, content: &str) -> Value {
+pub fn shown(one: &Found, labels: &Labels, content: &str, notes: Vec<Value>) -> Value {
     let marked = |id: Option<i64>| id.and_then(|id| labels.mark(id));
     let tags: Vec<i64> = one
         .tags
@@ -47,14 +47,14 @@ pub fn shown(one: &Found, labels: &Labels, content: &str) -> Value {
         "created_date": one.day,
         "modified": moment(&one.altered),
         "added": moment(&one.came),
-        "deleted_at": null,
+        "deleted_at": one.left.as_deref().map(moment),
         "archive_serial_number": one.archived,
         "original_file_name": one.name,
         "archived_file_name": null,
         "owner": ME,
         "user_can_change": true,
         "is_shared_by_requester": false,
-        "notes": [],
+        "notes": notes,
         "custom_fields": [],
         "page_count": one.pages,
         "mime_type": media(&one.name),
@@ -105,6 +105,7 @@ fn list(person: &str, labels: &Labels, asked: &Asked) -> Result<Response> {
             .unwrap_or("-created"),
         many,
         from: (page - 1) * many,
+        is_away: false,
     };
     let (rows, total) = found(person, &filter, wish)?;
     if rows.is_empty() && page > 1 {
@@ -118,18 +119,18 @@ fn list(person: &str, labels: &Labels, asked: &Asked) -> Result<Response> {
         true => BTreeMap::new(),
         false => heads(&rows, if is_short { HEAD } else { MORE })?,
     };
+    let ids: Vec<i64> = rows.iter().map(|one| one.id).collect();
+    let mut noted = story::noted(&ids)?;
     let papers: Vec<i64> = rows.iter().map(|one| one.paper).collect();
     let hits = passages(&papers, &filter.search.words)?;
     let is_searched = !filter.search.words.is_empty();
     let results = rows.iter().enumerate().map(|(rank, one)| {
         let text = texts.remove(&one.paper).unwrap_or_default();
-        let mut row = only(shown(one, labels, &text), fields);
+        let noted = noted.remove(&one.id).unwrap_or_default();
+        let mut row = only(shown(one, labels, &text, noted), fields);
         if is_searched {
             let hit = hits.iter().find(|(paper, _)| *paper == one.paper);
-            let marked = hit.map(|(_, hit)| {
-                let word = format!("<span class=\"match\">{}</span>", safe(&hit.word));
-                format!("{}{word}{}", safe(&hit.before), safe(&hit.after))
-            });
+            let marked = hit.map(|(_, hit)| marked(hit));
             row["__search_hit__"] = json!({
                 "score": 1.0,
                 "highlights": marked.unwrap_or_default(),
@@ -152,6 +153,11 @@ fn list(person: &str, labels: &Labels, asked: &Asked) -> Result<Response> {
     Ok(answer(200, &listed))
 }
 
+fn marked(hit: &Passage) -> String {
+    let word = format!("<span class=\"match\">{}</span>", safe(&hit.word));
+    format!("{}{word}{}", safe(&hit.before), safe(&hit.after))
+}
+
 fn safe(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -164,6 +170,7 @@ pub fn one(person: &str, labels: &Labels, mark: i64) -> Result<Found> {
         order: "",
         many: 1,
         from: 0,
+        is_away: false,
     };
     let (rows, _) = found(person, &Filter::of(person, &asked, labels)?, wish)?;
     let one = still_there(rows)?.into_iter().next();
@@ -183,7 +190,8 @@ fn content(document: i64) -> Result<String> {
 }
 
 pub fn told(one: &Found, labels: &Labels, asked: &Asked) -> Result<Response> {
-    let shown = shown(one, labels, &content(one.id)?);
+    let noted = story::noted(&[one.id])?.remove(&one.id).unwrap_or_default();
+    let shown = shown(one, labels, &content(one.id)?, noted);
     Ok(answer(200, &only(shown, asked.get("fields"))))
 }
 
@@ -276,14 +284,16 @@ pub fn documents(
             let sent: Map<String, Value> = super::asked::body(request)?;
             change::document(person, &labels, &one, &sent)
         }
-        ("DELETE", []) => Ok(super::denied("Files are deleted in Files.")),
+        ("DELETE", []) => shelf::set_away(&[one.id], true).map(|()| Response::empty(204)),
+        (_, ["notes"]) => story::notes(one.id, request),
         (_, _) if !is_read => Ok(Response::empty(405)),
         (_, []) => told(&one, &labels, &asked),
         (_, ["download"]) => file(&one, request, true),
         (_, ["preview"]) => file(&one, request, false),
         (_, ["metadata"]) => metadata(&one, is_german),
         (_, ["suggestions"]) => proposed(&one, &labels),
-        (_, ["notes" | "history" | "share_links"]) => Ok(answer(200, &json!([]))),
+        (_, ["history"]) => story::history(one.id),
+        (_, ["share_links"]) => Ok(answer(200, &json!([]))),
         _ => Err(Error::not_found()),
     }
 }
