@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
-use crate::transfer::{Problem, Work};
+pub use crate::transfer::tables::{NewTransfer, NewTransferItem, Transfer, TransferItem};
 
 #[acloud::resource("view", "comment", "edit", "delete", "share")]
 #[derive(Table)]
@@ -15,6 +15,7 @@ pub struct Space {
     pub colour: String,
     pub kind: String,
     #[index]
+    #[person(stays)]
     pub owner: String,
     pub home_page: Option<i64>,
     pub archived_at: Option<Timestamp>,
@@ -39,11 +40,13 @@ pub struct WikiPage {
     pub title: String,
     pub emoji: String,
     pub cover: String,
+    #[person(stays)]
     pub owner: String,
     pub state: String,
     pub state_at: Option<Timestamp>,
     pub published: Option<i32>,
     pub excerpt: String,
+    #[person(stays)]
     pub editor: Option<String>,
     pub edited_at: Option<Timestamp>,
     pub created_at: Timestamp,
@@ -61,6 +64,7 @@ pub struct PageVersion {
     pub number: i32,
     pub title: String,
     pub doc: Json<Value>,
+    #[person(stays)]
     pub author: String,
     pub created_at: Timestamp,
     pub summary: String,
@@ -73,6 +77,7 @@ pub struct AccessRequest {
     #[references(WikiPage, on_delete = cascade)]
     pub page: Id,
     #[index]
+    #[person(goes)]
     pub person: String,
     pub words: String,
     pub asked_at: Timestamp,
@@ -85,6 +90,7 @@ pub struct VersionAuthor {
     pub id: Id,
     #[references(PageVersion, on_delete = cascade)]
     pub version: Id,
+    #[person(goes)]
     pub person: String,
 }
 
@@ -95,12 +101,14 @@ pub struct Draft {
     #[references(WikiPage, on_delete = cascade)]
     pub page: Id,
     #[index]
+    #[person(goes)]
     pub person: String,
     pub title: String,
     pub doc: Json<Value>,
     pub base_number: i32,
     pub updated_at: Timestamp,
     pub publish_at: Option<Timestamp>,
+    #[person(stays)]
     pub writers: Option<Json<Vec<String>>>,
     pub discarded_at: Option<Timestamp>,
 }
@@ -153,6 +161,7 @@ pub struct Reaction {
     pub id: Id,
     #[references(WikiPage, on_delete = cascade)]
     pub page: Id,
+    #[person(goes)]
     pub person: String,
     pub emoji: String,
     #[index]
@@ -165,6 +174,7 @@ pub struct PageMark {
     pub id: Id,
     #[references(WikiPage, on_delete = cascade)]
     pub page: Id,
+    #[person(goes)]
     pub person: String,
     pub kind: String,
     pub created_at: Timestamp,
@@ -176,6 +186,7 @@ pub struct SpaceMark {
     pub id: Id,
     #[references(Space, on_delete = cascade)]
     pub space: Id,
+    #[person(goes)]
     pub person: String,
     pub kind: String,
     pub created_at: Timestamp,
@@ -185,6 +196,7 @@ pub struct SpaceMark {
 pub struct Daily {
     pub id: Id,
     #[unique]
+    #[person(goes)]
     pub person: String,
 }
 
@@ -192,8 +204,10 @@ pub struct Daily {
 #[table(unique(person, other))]
 pub struct Follow {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     #[index]
+    #[person(goes)]
     pub other: String,
 }
 
@@ -203,6 +217,7 @@ pub struct Visit {
     pub id: Id,
     #[references(WikiPage, on_delete = cascade)]
     pub page: Id,
+    #[person(goes)]
     pub person: String,
     pub visited_at: Timestamp,
     pub visits: i32,
@@ -217,11 +232,13 @@ pub struct Comment {
     #[references(Comment, on_delete = cascade)]
     #[index]
     pub parent: Option<Id>,
+    #[person(stays)]
     pub author: String,
     pub body: Json<Value>,
     pub quote: Option<String>,
     pub block: Option<String>,
     pub resolved_at: Option<Timestamp>,
+    #[person(stays)]
     pub resolved_by: Option<String>,
     #[index]
     pub created_at: Timestamp,
@@ -231,6 +248,7 @@ pub struct Comment {
     pub words: Option<String>,
     #[index]
     pub deleted_at: Option<Timestamp>,
+    #[person(stays)]
     pub deleted_by: Option<String>,
 }
 
@@ -241,6 +259,7 @@ pub struct CommentReaction {
     #[references(Comment, on_delete = cascade)]
     pub comment: Id,
     #[index]
+    #[person(goes)]
     pub person: String,
     pub emoji: String,
 }
@@ -262,6 +281,7 @@ pub struct RestrictionMember {
     #[index]
     pub restriction: Id,
     pub grantee_kind: String,
+    #[person(stays)]
     pub grantee: String,
 }
 
@@ -283,6 +303,7 @@ pub struct Template {
     #[references(Space, on_delete = cascade)]
     #[index]
     pub space: Id,
+    #[person(stays)]
     pub owner: String,
     pub title: String,
     pub emoji: String,
@@ -299,6 +320,7 @@ pub struct Attachment {
     #[references(WikiPage, on_delete = cascade)]
     #[index]
     pub page: Id,
+    #[person(stays)]
     pub owner: String,
     pub name: String,
     pub media_type: String,
@@ -320,52 +342,9 @@ pub struct Tick {
     pub version: i32,
     pub text: String,
     pub is_done: bool,
+    #[person(stays)]
     pub person: String,
     pub created_at: Timestamp,
-}
-
-#[derive(Clone, Table)]
-#[table(index(space, person))]
-pub struct Transfer {
-    pub id: Id,
-    #[references(Space, on_delete = cascade)]
-    pub space: Id,
-    pub person: String,
-    pub name: String,
-    pub language: String,
-    pub kind: String,
-    pub form: String,
-    pub title: String,
-    pub state: String,
-    pub total: i32,
-    pub done: i32,
-    pub tries: i32,
-    pub work: Json<Work>,
-    pub problems: Json<Vec<Problem>>,
-    pub created_at: Timestamp,
-}
-
-#[derive(Table)]
-#[table(
-    unique(transfer, place),
-    index(transfer, title),
-    index(transfer, is_done, position)
-)]
-pub struct TransferItem {
-    pub id: Id,
-    #[references(Transfer, on_delete = cascade)]
-    pub transfer: Id,
-    pub place: String,
-    pub parent: Option<String>,
-    pub position: i32,
-    pub title: String,
-    pub emoji: String,
-    pub source: String,
-    pub more: Json<Value>,
-    #[references(WikiPage, on_delete = cascade)]
-    #[index]
-    pub page: Option<Id>,
-    pub is_done: bool,
 }
 
 #[derive(Table)]
@@ -384,6 +363,7 @@ pub struct Task {
     pub page: Id,
     pub item: i32,
     pub text: String,
+    #[person(stays)]
     pub person: Option<String>,
     pub due: Option<String>,
     pub is_done: bool,

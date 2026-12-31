@@ -15,6 +15,7 @@ pub mod routes;
 mod settle;
 pub mod shown;
 mod survey;
+pub mod tables;
 mod talking;
 mod unpack;
 mod written;
@@ -361,6 +362,11 @@ pub fn forget_old() -> Result<()> {
 pub fn forget_space(space: Id) -> Result<()> {
     let held = Transfer::query().filter(Transfer::SPACE.eq(space)).all()?;
     held.into_iter().try_for_each(forget)
+}
+
+pub fn forget_person(person: &str) -> Result<()> {
+    let held = Transfer::query().filter(Transfer::PERSON.eq(person.to_owned()));
+    held.all()?.into_iter().try_for_each(forget)
 }
 
 pub fn own(access: &Access, id: Id) -> Result<Transfer> {

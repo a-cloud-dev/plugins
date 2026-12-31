@@ -16,6 +16,7 @@ mod heard {
 
     #[on(platform::PERSON_REMOVED)]
     fn person_removed(person: String) -> Result<()> {
+        crate::transfer::forget_person(&person)?;
         crate::social::forget_person(&person)
     }
 }

@@ -32,6 +32,7 @@ pub struct Presence {
     pub id: Id,
     #[references(Room, on_delete = cascade)]
     pub room: Id,
+    #[person(goes)]
     pub person: String,
     pub seen_at: Timestamp,
 }
