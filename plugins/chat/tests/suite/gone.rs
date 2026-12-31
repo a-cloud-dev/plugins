@@ -141,6 +141,39 @@ fn a_person_alone_in_thousands_of_chats_is_let_go_in_steps() {
 }
 
 #[test]
+fn the_days_of_a_device_do_not_count_while_its_person_is_switched_off() {
+    let mut office = Office::start();
+    for person in ["ada", "ben"] {
+        office.app.run(|| {
+            db::statement(
+                r#"INSERT INTO "station" ("person", "device", "label", "since", "seen_at", "ended")
+                    VALUES ($1, 'PAGE12345678', 'Desk', now(), now() - interval '91 days', false)"#,
+            )
+            .bind(person.to_owned())
+            .execute()?;
+            db::statement(
+                r#"INSERT INTO "posted" ("person", "device", "number", "sender", "kind", "value", "at")
+                    VALUES ($1, 'PAGE12345678', 1, 'cleo', 'm.room.encrypted', '{}',
+                        now() - interval '31 days')"#,
+            )
+            .bind(person.to_owned())
+            .execute()
+        }).expect("a device");
+    }
+    office.app.stand_ins().send_away("ben");
+    for _ in 0..2 {
+        office.app.run_job("clean", "null").expect("it cleans");
+    }
+    let left = [
+        r#"SELECT count(*) FROM "station" WHERE NOT "ended" AND "person" = 'ben'"#,
+        r#"SELECT count(*) FROM "posted" WHERE "person" = 'ben'"#,
+        r#"SELECT count(*) FROM "station" WHERE NOT "ended" AND "person" = 'ada'"#,
+        r#"SELECT count(*) FROM "posted" WHERE "person" = 'ada'"#,
+    ];
+    assert_eq!(left.map(|count| office.rows(count)), [1, 1, 0, 0]);
+}
+
+#[test]
 fn every_row_marked_to_go_goes_with_the_person() {
     let mut office = Office::start();
     marked::all_marked_rows_go(

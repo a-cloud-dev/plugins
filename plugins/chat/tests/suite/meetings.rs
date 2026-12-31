@@ -190,6 +190,31 @@ fn a_planned_meeting_is_changed_with_its_conversation_and_only_where_wanted() {
 }
 
 #[test]
+fn who_is_switched_off_stays_invited_when_the_guests_change() {
+    let mut office = Office::with_calendar();
+    let path = go(office.post("/meetings", planned("plan")));
+    let account = office.app.stand_ins().people.clone();
+    office
+        .app
+        .stand_ins()
+        .people
+        .retain(|party| party.id != "ben");
+    let read = value(office.post(&format!("{path}/meeting"), json!({})));
+    assert_eq!(read["people"], json!([]));
+    let wanted = json!({"people": [{"id": "cleo", "name": "cleo"}]});
+    assert_eq!(
+        office.post(&format!("{path}/meeting/change"), wanted),
+        Answer::Done
+    );
+    office.app.stand_ins().people = account;
+    let read = value(office.post(&format!("{path}/meeting"), json!({})));
+    let invited = read["people"].as_array().map(Vec::len);
+    assert_eq!(invited, Some(2));
+    assert_eq!(office.be("ben").status(&path), 200);
+    assert_eq!(office.be("cleo").status(&path), 200);
+}
+
+#[test]
 fn only_who_planned_a_meeting_changes_it_and_never_to_a_wrong_time() {
     let mut office = Office::with_calendar();
     let path = go(office.post("/meetings", planned("plan")));

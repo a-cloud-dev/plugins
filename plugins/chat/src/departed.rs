@@ -1,6 +1,6 @@
-use acloud::ErrorKind;
 use acloud::farewell::{Farewell, GivenTo, Thing};
 use acloud::prelude::*;
+use acloud::{ErrorKind, Standing, standing_of};
 
 use crate::live;
 use crate::tables::Teammate;
@@ -60,6 +60,13 @@ fn forget(person: &str, chosen: Option<&str>) -> Result<()> {
             .execute()?;
     }
     Ok(())
+}
+
+pub fn away(people: &[String]) -> Result<Vec<String>> {
+    let asked: Vec<&str> = people.iter().map(String::as_str).collect();
+    let all = people.iter().zip(standing_of(&asked)?);
+    let away = all.filter(|(_, standing)| *standing == Standing::Away);
+    Ok(away.map(|(person, _)| person.clone()).collect())
 }
 
 fn pass_on(person: &str, chosen: Option<&str>) -> Result<()> {
