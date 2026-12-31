@@ -2,6 +2,7 @@ use acloud::events::platform;
 use acloud::farewell::GivenTo;
 use acloud::http::Method;
 use acloud::pages::Answer;
+use acloud::prelude::Json;
 use acloud::serde_json::{Value, json};
 use acloud::sharing::Grantee;
 use acloud::testing::TestApp;
@@ -318,5 +319,34 @@ fn an_album_outlives_its_owner_only_for_those_who_have_it() -> acloud::Result<()
     let left =
         app.run(|| acloud::db::statement(r#"SELECT count(*) FROM "album""#).one::<(i64,)>())?;
     assert_eq!(left, Some((1,)));
+    Ok(())
+}
+
+#[test]
+fn more_albums_than_one_transaction_holds_go_with_the_person() -> acloud::Result<()> {
+    let mut app = started()?;
+    let made: Vec<(i64,)> = app.run(|| {
+        acloud::db::statement(
+            r#"INSERT INTO "album" ("owner", "name") SELECT '1', 'Trip ' || "at"
+               FROM jsonb_array_elements_text($1::jsonb) AS "at" RETURNING "id""#,
+        )
+        .bind(Json((1..=2_300).collect::<Vec<i64>>()))
+        .rows()
+    })?;
+    app.run(|| {
+        made.iter().try_for_each(|(album,)| {
+            acloud::sharing::Resource::new("photos", "album", album.to_string()).register()
+        })
+    })?;
+    app.stand_ins().remove_person("1", GivenTo::Nobody);
+    let mut tries = 1;
+    while let Err(why) = app.deliver(platform::PERSON_REMOVED, "1") {
+        assert!(tries < 10, "it never ends: {why}");
+        tries += 1;
+    }
+    assert!(tries > 1, "one delivery was enough");
+    let left =
+        app.run(|| acloud::db::statement(r#"SELECT count(*) FROM "album""#).one::<(i64,)>())?;
+    assert_eq!(left, Some((0,)));
     Ok(())
 }

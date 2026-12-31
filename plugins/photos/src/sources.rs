@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use acloud::db::statement;
+use acloud::db::{save, statement};
 use acloud::farewell::Farewell;
 use acloud::files;
 use acloud::prelude::*;
@@ -238,10 +238,11 @@ pub fn person_gone(gone: &Farewell) -> Result<()> {
         if album.shares.is_empty() {
             let id = album.id.parse::<Id>()?;
             seeking::remove(id.get())?;
-            gone.unregister(&album)?;
             statement(r#"DELETE FROM "album" WHERE "id" = $1"#)
                 .bind(id)
                 .execute()?;
+            save()?;
+            gone.unregister(&album)?;
         }
     }
     for table in [
