@@ -7,6 +7,9 @@ use acloud::serde_json::json;
 
 use crate::kit::{Forms, finished};
 
+#[path = "../../../kit/marked.rs"]
+mod marked;
+
 const KINDS: [&str; 4] = ["form", "results", "office", "sheet"];
 const REGISTERED_AT_ONCE: usize = 500;
 
@@ -208,4 +211,20 @@ fn an_heir_stays_the_owner_when_the_farewell_comes_again() {
     let again = forms.app.deliver(PERSON_REMOVED, "1");
     again.expect("heard again");
     assert_eq!(forms.count(OWNERS), 11);
+}
+
+#[test]
+fn every_row_marked_to_go_goes_with_the_person() {
+    let mut forms = Forms::start();
+    marked::all_marked_rows_go(
+        &mut forms.app,
+        ["2", "3"],
+        &marked::Apart::default(),
+        |app| {
+            app.stand_ins().remove_person("2", GivenTo::Nobody);
+            app.deliver(PERSON_REMOVED, "2").expect("it is heard");
+            app.run_jobs().expect("the jobs run");
+        },
+    )
+    .expect("every table is asked");
 }
