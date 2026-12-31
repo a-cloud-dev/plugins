@@ -9,6 +9,9 @@ use latex::tables::Project;
 
 use crate::kit::Desk;
 
+#[path = "../../../kit/marked.rs"]
+mod marked;
+
 fn ada_goes(desk: &mut Desk, given_to: GivenTo) {
     desk.app.stand_ins().remove_person("1", given_to);
     desk.app.deliver(PERSON_REMOVED, "1").expect("it is heard");
@@ -233,4 +236,20 @@ fn more_projects_than_one_transaction_holds_all_change_hands() {
     ada_goes_in_steps(&mut desk, to("2"));
     let hers = "SELECT count(*) FROM project WHERE owner = '2'";
     assert_eq!(desk.count(hers), 1_100);
+}
+
+#[test]
+fn every_row_marked_to_go_goes_with_the_person() {
+    let mut desk = Desk::start();
+    marked::all_marked_rows_go(
+        &mut desk.app,
+        ["2", "3"],
+        &marked::Apart::default(),
+        |app| {
+            app.stand_ins().remove_person("2", GivenTo::Nobody);
+            app.deliver(PERSON_REMOVED, "2").expect("it is heard");
+            app.run_jobs().expect("the jobs run");
+        },
+    )
+    .expect("every table is asked");
 }
