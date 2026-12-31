@@ -6,9 +6,9 @@ Source of what was taken over: [pdfcraft](https://github.com/storytold/pdfcraft)
 
 | Crate | Replaced by | Why | What a person notices |
 | --- | --- | --- | --- |
-| `pdfcraft-sign` | `signatures` | It brings `rsa`, which has an open advisory (RUSTSEC-2023-0071). No advisory is ignored here, so the crate may not be linked | Signatures are found, never checked. The page says "not checked", never "valid". Signing with a certificate is not offered |
-| `pdfcraft-js` | `scripts` | Scripts in a PDF never run. What is not linked cannot run by mistake. It also makes the module smaller | Sums and checks that a form does with a script are not done |
-| `pdfcraft-ocr` | `recognition` | The recogniser needs models that are not shipped, and would make the module larger | Text in scans is not recognised |
+| `pdfcraft-sign` | `signatures` | It brings `rsa`, which has an open advisory (RUSTSEC-2023-0071). No advisory is ignored here, so the crate may not be linked | The engine only finds signatures. The page itself compares the signed content (`plugins/pdf/surface/core/unchanged.ts`) and says whether it is unchanged. Who signed is not checked, and it never says "valid". Signing with a certificate is not offered |
+| `pdfcraft-js` | `scripts` | Scripts in a PDF never run. What is not linked cannot run by mistake. It also makes the module smaller | The usual sums, checks and formats are recognised in the text of the script and worked out by the engine without running it (`editor/src/wants.rs`, `editor/src/formats.rs`). What any other script would do is not done |
+| `pdfcraft-ocr` | `recognition` | The recogniser would make the module larger | Nothing: scans are read by Tesseract in a worker of its own, see `reader.sh` |
 
 Tests that hold this: `editor/tests/suite/scripts.rs`, and `cargo deny check` with `ignore = []`.
 

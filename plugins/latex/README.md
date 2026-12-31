@@ -39,4 +39,4 @@ After a change in `engine/worker` only this is needed:
 ./engine/bundle.sh
 ```
 
-`samples/` holds the four documents the app is tried with. All are written for this app.
+`samples/` holds the documents the app is tried with: an article, slides and a drawing. `node samples/make.mjs` adds their pictures and a long thesis. All are written for this app.

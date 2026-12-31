@@ -1,6 +1,6 @@
 # Calendar
 
-The calendar of a.cloud in the browser: day, four days, week, month, year and agenda, several calendars, sharing, invitations, search, undo, import and export. In English and German. Events are kept in tables of its own, and the app answers CalDAV itself, so phones and other programs see the same ones. [MOVE.md](MOVE.md) lists the proofs.
+The calendar of a.cloud in the browser: day, four days, week, month, year and agenda, several calendars, sharing, invitations, search, undo, import and export. In English and German. Events are kept in tables of its own, and the app answers CalDAV itself, so phones and other programs see the same ones.
 
 ## What is where
 
@@ -70,7 +70,7 @@ Where Contacts is installed, the birthdays of a person's own contacts are a cale
 
 ## When a person is gone
 
-The calendars of a person who is gone for good go to the person the administrator chose, under a name of their own where one is taken, private events too, as with a mailbox; a notification says so. With nobody chosen, a calendar that is shared stays with those who have it, its private events stay hidden from them and out of the search, and it is never removed on the app's own: whoever alone may share it and was not appointed by the gone owner becomes its owner, and one nobody holds stays until the server says it is deleted (the event `thing.deleted` of a.cloud 0.8.4); one that nobody else has is removed at once. The `orphan` table only remembers that such a calendar is one, whom it was shared with and whom the owner had appointed; rights are never read from it. Events keep the organizer they had: whoever takes a calendar over does not send its invitations in their own name, and guests hear nothing of a change or a cancellation.
+The calendars of a person who is gone for good go to the person the administrator chose, under a name of their own where one is taken, private events too, as with a mailbox; a notification says so. With nobody chosen, a calendar that is shared stays with those who have it, its private events stay hidden from them and out of the search, and it is never removed on the app's own: whoever alone may share it and was not appointed by the gone owner becomes its owner, and one nobody holds stays, also when an administrator has it deleted, because the app does not listen to `THING_DELETED`; one that nobody else has is removed at once. The `orphan` table only remembers that such a calendar is one, whom it was shared with and whom the owner had appointed; rights are never read from it. Events keep the organizer they had: whoever takes a calendar over does not send its invitations in their own name, and guests hear nothing of a change or a cancellation.
 
 ## Begun from another app
 

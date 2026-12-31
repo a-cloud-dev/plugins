@@ -8,7 +8,7 @@ In tables of this app, nowhere else. `card` holds each contact once: the vCard a
 
 `scope` says who sees a card: the number of its book is everyone who reads the book, the same number with a minus is only its owner (private cards), 0 is a group of a phone, which is no person.
 
-Phones and computers reach the same cards through CardDAV: `plugin.toml` names the paths, `src/door.rs` takes the request, `src/dav/` answers it. They sign in with an app password.
+Phones and computers reach the same cards through CardDAV: `plugin.toml` names the paths, `src/door.rs` takes the request, `src/dav/` answers it with the crate `acloud-dav`. They sign in with an app password.
 
 What the plugin does not know in a vCard stays in it: `src/vcard/` changes single lines and leaves the others as they were.
 
@@ -27,7 +27,7 @@ Every page with contacts watches its address books. A change, a share and its en
 | `src/paper.rs`, `surface/paper.ts` | the contacts for the printer, 100 at a time |
 | `src/exchange/` | import and export: vCard, Google CSV, Outlook CSV |
 | `src/sharing.rs`, `labels.rs`, `birthdays.rs`, `photos.rs` | address books and rights, labels, agenda, pictures |
-| `src/dav/` | CardDAV: a request of a phone in, an answer out; knows no server. `large.rs` keeps an answer that is too large for one piece for an hour |
+| `src/dav/` | CardDAV: a request of a phone in, an answer out; knows no server |
 | `src/door.rs` | the way from the server to `src/dav/`, with the account of the person |
 | `src/shelf/` | address books, their cards, shares and the counter of changes; nothing else touches these tables |
 | `src/reached.rs` | whom a person wrote to, numbers found under mails, as told by a mail app |
