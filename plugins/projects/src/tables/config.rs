@@ -116,6 +116,7 @@ pub struct Component {
     pub project_id: i64,
     pub name: String,
     pub description: Option<String>,
+    #[person(stays)]
     pub lead_id: Option<String>,
     pub assigns: Option<bool>,
 }
@@ -130,6 +131,7 @@ pub struct FixVersion {
     pub description: String,
     pub released: bool,
     pub archived: bool,
+    #[person(stays)]
     pub driver_id: Option<String>,
     pub approvers: Option<Json<Vec<Approver>>>,
 }

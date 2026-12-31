@@ -16,10 +16,12 @@ pub struct Project {
     pub key: String,
     pub name: String,
     pub description: String,
+    #[person(stays)]
     pub lead_id: Option<String>,
     pub color: String,
     pub kind: String,
     pub issue_counter: i64,
+    #[person(stays)]
     pub created_by: String,
     pub created_at: i64,
     pub archived_at: Option<i64>,
@@ -33,6 +35,7 @@ pub struct Project {
 pub struct ProjectStar {
     pub id: Id,
     pub project_id: i64,
+    #[person(goes)]
     pub user_id: String,
 }
 
@@ -60,6 +63,7 @@ pub struct Rule {
     pub name: String,
     pub event: String,
     pub to_status_id: Option<i64>,
+    #[person(stays)]
     pub created_by: String,
     pub created_at: i64,
     pub enabled: bool,
@@ -108,6 +112,7 @@ pub struct SecurityLevel {
     pub project_id: i64,
     pub name: String,
     pub least: Option<i32>,
+    #[person(stays)]
     pub people: Json<Vec<String>>,
     pub standard: bool,
 }
@@ -118,6 +123,7 @@ pub struct ImportRun {
     #[index]
     #[references(Project, on_delete = cascade)]
     pub project_id: i64,
+    #[person(goes)]
     pub user_id: String,
     pub name: String,
     pub file_id: String,

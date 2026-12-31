@@ -6,6 +6,9 @@ use acloud::sharing::Resource;
 
 use crate::common::*;
 
+#[path = "../../../kit/marked.rs"]
+mod marked;
+
 const KINDS: [&str; 3] = ["saved_filter", "dashboard", "saved_plan"];
 const OWNED: &str = r#"SELECT (SELECT count(*) FROM "saved_filter" WHERE "owner_id" = $1),
     (SELECT count(*) FROM "dashboard" WHERE "owner_id" = $1),
@@ -102,4 +105,37 @@ fn what_nobody_else_has_goes_with_its_rows() {
             .run(|| Resource::new("projects", kind, "1").register());
         assert!(again.is_ok(), "{kind} is still registered");
     }
+}
+
+#[test]
+fn every_row_marked_to_go_goes_with_the_person() {
+    let mut w = World::new();
+    let people = [ANNA.0, BEN.0];
+    let apart = marked::Apart {
+        parents: &[
+            ("issue_type.project_id", "project"),
+            ("status.project_id", "project"),
+            ("project_star.project_id", "project"),
+            ("issue.project_id", "project"),
+            ("issue.type_id", "issue_type"),
+            ("issue.status_id", "status"),
+            ("comment.issue_id", "issue"),
+            ("issue_view.issue_id", "issue"),
+            ("reminder.issue_id", "issue"),
+            ("watcher.issue_id", "issue"),
+        ],
+        values: &[
+            ("project.kind", "scrum"),
+            ("issue.priority", "3"),
+            ("gadget.kind", "list"),
+            ("status.category", "todo"),
+            ("issue_type.level", "1"),
+        ],
+        ..Default::default()
+    };
+    marked::all_marked_rows_go(&mut w.app, people, &apart, |app| {
+        app.stand_ins().remove_person(ANNA.0, GivenTo::Nobody);
+        app.deliver(PERSON_REMOVED, ANNA.0).expect("it is heard");
+    })
+    .expect("every table is asked");
 }

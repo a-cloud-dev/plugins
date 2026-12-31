@@ -14,6 +14,7 @@ pub struct WebLink {
     pub project_id: Option<i64>,
     pub title: String,
     pub url: String,
+    #[person(stays)]
     pub created_by: String,
     pub created_at: i64,
 }

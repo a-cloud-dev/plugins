@@ -5,6 +5,7 @@ use acloud::prelude::*;
 #[derive(Table)]
 pub struct SavedFilter {
     pub id: Id,
+    #[person(stays)]
     pub owner_id: String,
     pub name: String,
     pub query: String,
@@ -18,6 +19,7 @@ pub struct FilterSubscription {
     #[references(SavedFilter, on_delete = cascade)]
     pub filter_id: i64,
     #[index]
+    #[person(goes)]
     pub user_id: String,
     pub days: Json<Vec<i32>>,
     pub known: Json<Vec<i64>>,
@@ -27,6 +29,7 @@ pub struct FilterSubscription {
 #[derive(Table)]
 pub struct IssueView {
     pub id: Id,
+    #[person(goes)]
     pub user_id: String,
     pub issue_id: i64,
     pub viewed_at: i64,
@@ -35,6 +38,7 @@ pub struct IssueView {
 #[derive(Table)]
 pub struct Reminder {
     pub id: Id,
+    #[person(goes)]
     pub user_id: String,
     pub issue_id: i64,
     pub due_date: String,
@@ -45,6 +49,7 @@ pub struct Reminder {
 pub struct Dashboard {
     pub id: Id,
     #[index]
+    #[person(stays)]
     pub owner_id: String,
     pub name: String,
     pub created_at: i64,
@@ -56,6 +61,7 @@ pub struct Gadget {
     #[index]
     #[references(Dashboard, on_delete = cascade)]
     pub dashboard_id: Option<i64>,
+    #[person(goes)]
     pub user_id: String,
     pub title: String,
     pub kind: String,
@@ -70,6 +76,7 @@ pub struct Gadget {
 pub struct Quiet {
     pub id: Id,
     #[index]
+    #[person(goes)]
     pub user_id: String,
     pub kind: Option<String>,
     #[references(Project, on_delete = cascade)]
@@ -80,6 +87,7 @@ pub struct Quiet {
 pub struct WithoutKeys {
     pub id: Id,
     #[unique]
+    #[person(goes)]
     pub user_id: String,
 }
 
@@ -87,6 +95,7 @@ pub struct WithoutKeys {
 pub struct KnownName {
     pub id: Id,
     #[unique]
+    #[person(goes)]
     pub user_id: String,
     pub name: String,
 }

@@ -16,7 +16,9 @@ pub struct Issue {
     pub status_id: i64,
     pub resolution: Option<String>,
     pub priority: i32,
+    #[person(stays)]
     pub assignee_id: Option<String>,
+    #[person(stays)]
     pub reporter_id: Option<String>,
     pub start_date: Option<String>,
     pub due_date: Option<String>,
@@ -87,6 +89,7 @@ pub struct IssueLink {
 pub struct Watcher {
     pub id: Id,
     pub issue_id: i64,
+    #[person(goes)]
     pub user_id: String,
 }
 
@@ -95,6 +98,7 @@ pub struct Attachment {
     pub id: Id,
     pub issue_id: i64,
     pub file: Json<Blob>,
+    #[person(stays)]
     pub added_by: String,
     pub created_at: i64,
 }
@@ -103,6 +107,7 @@ pub struct Attachment {
 pub struct Comment {
     pub id: Id,
     pub issue_id: i64,
+    #[person(stays)]
     pub author_id: String,
     pub body: Json<Value>,
     pub body_text: String,
@@ -119,6 +124,7 @@ pub struct Reaction {
     pub id: Id,
     #[references(Comment, on_delete = cascade)]
     pub comment_id: i64,
+    #[person(goes)]
     pub user_id: String,
     pub sign: String,
 }
@@ -127,6 +133,7 @@ pub struct Reaction {
 pub struct Activity {
     pub id: Id,
     pub issue_id: i64,
+    #[person(stays)]
     pub actor_id: String,
     pub at: i64,
     pub field: String,
@@ -147,6 +154,7 @@ pub struct StatusLog {
 pub struct Worklog {
     pub id: Id,
     pub issue_id: i64,
+    #[person(stays)]
     pub user_id: String,
     pub minutes: i32,
     #[index]
@@ -161,6 +169,7 @@ pub struct Vote {
     pub id: Id,
     #[references(Issue, on_delete = cascade)]
     pub issue_id: i64,
+    #[person(goes)]
     pub user_id: String,
 }
 

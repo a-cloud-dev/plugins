@@ -8,6 +8,7 @@ use crate::planning::plan::Shift;
 pub struct SavedPlan {
     pub id: Id,
     #[index]
+    #[person(stays)]
     pub owner_id: String,
     pub name: String,
     pub projects: Json<Vec<i64>>,
@@ -21,6 +22,7 @@ pub struct PlanScenario {
     #[references(SavedPlan, on_delete = cascade)]
     pub plan_id: Option<i64>,
     #[index]
+    #[person(goes)]
     pub owner_id: String,
     pub name: String,
     pub projects: String,
