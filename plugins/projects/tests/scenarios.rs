@@ -159,6 +159,8 @@ fn a_removed_person_leaves_no_plan_and_no_scenario() {
     let later = scenario(&id, "Later", &[site], "2027-02-01");
     assert!(done(&mut w, Method::Post, KEPT, &later));
     let gone = acloud::events::platform::PERSON_REMOVED;
+    let nobody = acloud::farewell::GivenTo::Nobody;
+    w.app.stand_ins().remove_person(ANNA.0, nobody);
     w.app.deliver(gone, ANNA.0).unwrap();
     assert_eq!(screen(&mut w, "/plan")["plans"], json!([]));
     let held = scenario("WEB", "Alone", &[site], "2027-02-01");

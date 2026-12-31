@@ -9,7 +9,7 @@ const FORGET: [&str; 6] = [
     r#"DELETE FROM "issue_view" WHERE "user_id" = $1"#,
 ];
 
-const FORGET_MORE: [&str; 20] = [
+const FORGET_MORE: [&str; 17] = [
     r#"UPDATE "goal" SET "owner_id" = NULL WHERE "owner_id" = $1"#,
     r#"UPDATE "security_level" SET "people" = "people" - $1 WHERE "people" ? $1"#,
     r#"UPDATE "fix_version" SET "driver_id" = NULL WHERE "driver_id" = $1"#,
@@ -22,11 +22,9 @@ const FORGET_MORE: [&str; 20] = [
     r#"DELETE FROM "quiet" WHERE "user_id" = $1"#,
     r#"DELETE FROM "without_keys" WHERE "user_id" = $1"#,
     r#"DELETE FROM "reminder" WHERE "user_id" = $1"#,
-    r#"DELETE FROM "gadget" WHERE "user_id" = $1"#,
-    r#"DELETE FROM "dashboard" WHERE "owner_id" = $1"#,
+    r#"DELETE FROM "gadget" WHERE "user_id" = $1 AND ("dashboard_id" IS NULL
+       OR "dashboard_id" NOT IN (SELECT "id" FROM "dashboard" WHERE "owner_id" = $1))"#,
     r#"DELETE FROM "filter_subscription" WHERE "user_id" = $1"#,
-    r#"DELETE FROM "saved_filter" WHERE "owner_id" = $1"#,
-    r#"DELETE FROM "saved_plan" WHERE "owner_id" = $1"#,
     r#"DELETE FROM "plan_scenario" WHERE "owner_id" = $1"#,
     r#"UPDATE "team" SET "people" = "people" - $1 WHERE "people" ? $1"#,
     r#"UPDATE "team" SET "owner_id" = NULL WHERE "owner_id" = $1"#,
