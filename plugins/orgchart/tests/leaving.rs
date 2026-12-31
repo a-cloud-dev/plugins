@@ -7,6 +7,9 @@ use acloud::serde_json::json;
 
 use crate::kit::Kit;
 
+#[path = "../../../kit/marked.rs"]
+mod marked;
+
 impl Kit {
     fn leaves(&mut self, person: &str, given_to: GivenTo) {
         self.app.stand_ins().remove_person(person, given_to);
@@ -185,4 +188,16 @@ fn more_charts_than_one_delivery_can_take_away_all_go() {
         .app
         .run(|| db::statement(r#"SELECT count(*) FROM "chart""#).one::<(i64,)>());
     assert_eq!(left.expect("counted"), Some((0,)));
+}
+
+#[test]
+fn every_row_marked_to_go_goes_with_the_person() {
+    let mut kit = Kit::start();
+    marked::all_marked_rows_go(&mut kit.app, ["2", "3"], &marked::Apart::default(), |app| {
+        app.stand_ins().remove_person("2", GivenTo::Nobody);
+        app.deliver(platform::PERSON_REMOVED, "2")
+            .expect("it is heard");
+        app.run_jobs().expect("the jobs run");
+    })
+    .expect("every table is asked");
 }

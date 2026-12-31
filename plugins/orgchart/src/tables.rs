@@ -8,7 +8,7 @@ use crate::state::Look;
 pub struct Chart {
     pub id: Id,
     pub name: String,
-    #[person(goes)]
+    #[person(stays)]
     pub owner: String,
     pub zone: String,
     pub leads_edit: bool,
