@@ -79,18 +79,18 @@ fn known_to(files: &[String]) -> Result<Vec<(String, String)>> {
     .rows()
 }
 
-pub fn forget_old() -> Result<()> {
-    let old: Vec<(String,)> =
-        statement(r#"SELECT "file" FROM "gone" WHERE "since" < $1 ORDER BY "since" LIMIT $2"#)
-            .bind(Timestamp::now().minus(KEPT))
-            .bind(MOST_AT_ONCE)
-            .rows()?;
-    let mut old: Vec<String> = old.into_iter().map(|(file,)| file).collect();
-    let mut pairs = known_to(&old)?;
+struct Asked {
+    files: Vec<String>,
+    open: HashSet<String>,
+    waiting: HashSet<String>,
+}
+
+fn who_opens(mut files: Vec<String>) -> Result<Asked> {
+    let mut pairs = known_to(&files)?;
     if i64::try_from(pairs.len())? == MOST_READERS {
         let cut = pairs.last().map(|(_, file)| file.clone());
         pairs.retain(|(_, file)| Some(file) != cut.as_ref());
-        old.retain(|file| pairs.iter().any(|(_, known)| known == file));
+        files.retain(|file| pairs.iter().any(|(_, known)| known == file));
     }
     let mut known_to: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for (person, file) in pairs {
@@ -101,13 +101,62 @@ pub fn forget_old() -> Result<()> {
     for ((person, files), standing) in known_to.iter().zip(standing_of(&people)?) {
         open.extend(asked(Some(person), files)?);
         if !matches!(standing, Standing::Active | Standing::Gone) && !has_anything_open(person)? {
-            waiting.extend(files);
+            waiting.extend(files.iter().cloned());
         }
     }
-    for file in &old {
-        if open.contains(file) {
+    Ok(Asked {
+        files,
+        open,
+        waiting,
+    })
+}
+
+pub fn look_over(last: &str) -> Result<Option<String>> {
+    let files: Vec<(String,)> = statement(
+        r#"SELECT "file" FROM "opened" WHERE "file" > $1
+           UNION SELECT "file" FROM "remark" WHERE "file" > $1
+           ORDER BY "file" LIMIT $2"#,
+    )
+    .bind(last.to_owned())
+    .bind(MOST_AT_ONCE)
+    .rows()?;
+    let files: Vec<String> = files.into_iter().map(|(file,)| file).collect();
+    let Some(first) = files.first().cloned() else {
+        return Ok(None);
+    };
+    let seen = who_opens(files)?;
+    let (open, shut): (Vec<_>, Vec<_>) = seen
+        .files
+        .iter()
+        .cloned()
+        .partition(|file| seen.open.contains(file));
+    statement(
+        r#"DELETE FROM "gone" WHERE "file" IN (SELECT jsonb_array_elements_text($1::jsonb))"#,
+    )
+    .bind(Json(open))
+    .execute()?;
+    statement(
+        r#"INSERT INTO "gone" ("file", "since")
+           SELECT value, $2 FROM jsonb_array_elements_text($1::jsonb) WHERE true
+           ON CONFLICT ("file") DO NOTHING"#,
+    )
+    .bind(Json(shut))
+    .bind(Timestamp::now())
+    .execute()?;
+    Ok(Some(seen.files.last().cloned().unwrap_or(first)))
+}
+
+pub fn forget_old() -> Result<()> {
+    let old: Vec<(String,)> =
+        statement(r#"SELECT "file" FROM "gone" WHERE "since" < $1 ORDER BY "since" LIMIT $2"#)
+            .bind(Timestamp::now().minus(KEPT))
+            .bind(MOST_AT_ONCE)
+            .rows()?;
+    let seen = who_opens(old.into_iter().map(|(file,)| file).collect())?;
+    for file in &seen.files {
+        if seen.open.contains(file) {
             back(file)?;
-        } else if waiting.contains(file) {
+        } else if seen.waiting.contains(file) {
             mark(file)?;
         } else {
             forget_unless_there(file)?;

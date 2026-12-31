@@ -292,7 +292,16 @@ mod nightly {
     fn tidy() -> Result<()> {
         gone::forget_old()?;
         remarks::forget_deleted()?;
-        model::drop_spare_pictures()
+        model::drop_spare_pictures()?;
+        LOOK_OVER.enqueue(&String::new())
+    }
+
+    #[job]
+    fn look_over(last: String) -> Result<()> {
+        match gone::look_over(&last)? {
+            Some(last) => LOOK_OVER.enqueue(&last),
+            None => Ok(()),
+        }
     }
 }
 

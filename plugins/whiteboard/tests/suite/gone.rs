@@ -256,3 +256,48 @@ fn every_row_marked_to_go_goes_with_the_person() -> acloud::Result<()> {
     })?;
     Ok(())
 }
+
+fn night(app: &mut TestApp) -> acloud::Result<()> {
+    app.run_job("tidy", "")?;
+    while app.run_jobs()? > 0 {}
+    Ok(())
+}
+
+#[test]
+fn a_board_closed_without_a_word_is_noticed_at_night_and_goes_in_time() -> acloud::Result<()> {
+    let mut app = started()?;
+    filled(&mut app, "Fair.excalidraw");
+    let file = listed(&mut app)[0]["file"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    filled(&mut app, "Stays.excalidraw");
+    app.stand_ins().take_back_file("1", &file);
+
+    night(&mut app)?;
+    assert_eq!(count(&mut app)?, Some((2, 2, 2, 2, 1)));
+    night(&mut app)?;
+    later(&mut app, LONG_AGO)?;
+
+    assert_eq!(count(&mut app)?, Some((1, 1, 1, 1, 0)));
+    Ok(())
+}
+
+#[test]
+fn a_board_that_came_back_without_a_word_is_no_longer_counted_as_gone() -> acloud::Result<()> {
+    let mut app = started()?;
+    filled(&mut app, "Fair.excalidraw");
+    let file = listed(&mut app)[0]["file"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    app.stand_ins().take_back_file("1", &file);
+    night(&mut app)?;
+    let marked = count(&mut app)?.map(|counted| counted.4);
+    app.stand_ins().give_file("1", &file, true);
+    night(&mut app)?;
+
+    assert_eq!(marked, Some(1));
+    assert_eq!(count(&mut app)?, Some((1, 1, 1, 1, 0)));
+    Ok(())
+}
