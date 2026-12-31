@@ -6,6 +6,9 @@ use acloud::testing::TestApp;
 
 use crate::visits::{opened, props, started};
 
+#[path = "../../../../kit/marked.rs"]
+mod marked;
+
 fn habits(app: &mut TestApp, file: &str) -> Value {
     props(app.visit(Method::Get, &format!("/edit/{file}"), &json!({})))["habits"].clone()
 }
@@ -48,5 +51,15 @@ fn the_last_settings_are_kept_for_their_person_only() -> acloud::Result<()> {
         json!({ "header": r#"{"size":12}"#, "headerSets": sets, "watermark": r#"{"text":"DRAFT"}"# })
     );
     assert_eq!(habits(&mut app, &file), json!({}));
+    Ok(())
+}
+
+#[test]
+fn every_row_marked_to_go_goes_with_the_person() -> acloud::Result<()> {
+    let mut app = started()?;
+    marked::all_marked_rows_go(&mut app, ["2", "3"], &marked::Apart::default(), |app| {
+        let heard = app.deliver(acloud::events::platform::PERSON_REMOVED, "2");
+        heard.expect("it is heard");
+    })?;
     Ok(())
 }

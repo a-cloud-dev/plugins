@@ -10,6 +10,7 @@ const MOST: i64 = 8;
 #[table(unique(person, name))]
 pub struct Stamp {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub name: String,
     pub picture: String,
