@@ -6,6 +6,9 @@ use acloud::serde_json::json;
 
 use crate::kit::{Office, go, texts};
 
+#[path = "../../../../kit/marked.rs"]
+mod marked;
+
 impl Office {
     fn farewell(&mut self, person: &str, to: GivenTo) {
         self.app.stand_ins().remove_person(person, to);
@@ -135,4 +138,20 @@ fn a_person_alone_in_thousands_of_chats_is_let_go_in_steps() {
     assert!(tries > 1, "one delivery was enough");
     let inside = r#"SELECT count(*) FROM "teammate" WHERE "person" = 'ada'"#;
     assert_eq!(office.rows(inside), 0);
+}
+
+#[test]
+fn every_row_marked_to_go_goes_with_the_person() {
+    let mut office = Office::start();
+    marked::all_marked_rows_go(
+        &mut office.app,
+        ["2", "3"],
+        &marked::Apart::default(),
+        |app| {
+            app.stand_ins().remove_person("2", GivenTo::Nobody);
+            app.deliver(PERSON_REMOVED, "2").expect("it is heard");
+            app.run_jobs().expect("the jobs run");
+        },
+    )
+    .expect("every table is asked");
 }
