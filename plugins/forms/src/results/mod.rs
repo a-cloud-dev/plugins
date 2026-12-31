@@ -6,7 +6,7 @@ mod picking;
 pub mod summary;
 
 use acloud::blobs;
-use acloud::db::statement;
+use acloud::db::{self, statement};
 use acloud::pages::{self, Presentation};
 use acloud::prelude::*;
 
@@ -145,13 +145,22 @@ pub fn files_of(answers: &[Answer]) -> Result<Vec<AnswerFile>> {
 }
 
 pub fn drop_files(form: Id) -> Result<()> {
-    let blobs: Vec<(String,)> = statement(
-        r#"SELECT "f"."blob" FROM "answer_file" AS "f"
-           JOIN "answer" AS "a" ON "a"."id" = "f"."answer" WHERE "a"."form" = $1"#,
-    )
-    .bind(form)
-    .rows()?;
-    blobs.iter().try_for_each(|(blob,)| blobs::release(blob))
+    loop {
+        let blobs: Vec<(String,)> = statement(
+            r#"DELETE FROM "answer_file" WHERE "id" IN (
+                   SELECT "f"."id" FROM "answer_file" AS "f"
+                   JOIN "answer" AS "a" ON "a"."id" = "f"."answer" WHERE "a"."form" = $1
+                   ORDER BY "f"."id" LIMIT 100)
+               RETURNING "blob""#,
+        )
+        .bind(form)
+        .rows()?;
+        if blobs.is_empty() {
+            return Ok(());
+        }
+        blobs.iter().try_for_each(|(blob,)| blobs::release(blob))?;
+        db::save()?;
+    }
 }
 
 pub fn answers(id: Id, input: ResultsInput) -> Result<pages::Answer> {

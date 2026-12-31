@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
 use acloud::ErrorKind;
-use acloud::db::statement;
+use acloud::db::{save, statement};
 use acloud::farewell::{Decided, Farewell, GivenTo, Thing};
 use acloud::prelude::*;
 
-use crate::tables::{Approver, Brand, Crowd, Form};
+use crate::tables::{Approver, Brand, Form};
 use crate::{approval, brands, finding, forms, turns};
 
 const MOST_NAME: usize = 80;
@@ -16,7 +16,7 @@ const HANDED: [&str; 2] = [
 ];
 const OWN: [&str; 2] = [
     r#"DELETE FROM "follower" WHERE "person" = $1"#,
-    r#"DELETE FROM "approver" WHERE "person" = $1"#,
+    r#"UPDATE "crowd" SET "people" = "people" - $1 WHERE "people" ? $1"#,
 ];
 
 #[acloud::events]
@@ -42,6 +42,13 @@ mod heard {
 }
 
 fn hand_over(gone: &Farewell, things: &[Thing], to: &str) -> Result<()> {
+    for sql in HANDED {
+        statement(sql)
+            .bind(gone.person().to_owned())
+            .bind(to.to_owned())
+            .execute()?;
+    }
+    save()?;
     for thing in things {
         match gone.hand_over(thing, to) {
             Err(why) if matches!(why.kind(), ErrorKind::Conflict | ErrorKind::Denied) => {
@@ -49,12 +56,6 @@ fn hand_over(gone: &Farewell, things: &[Thing], to: &str) -> Result<()> {
             }
             done => done?,
         }
-    }
-    for sql in HANDED {
-        statement(sql)
-            .bind(gone.person().to_owned())
-            .bind(to.to_owned())
-            .execute()?;
     }
     Ok(())
 }
@@ -99,38 +100,53 @@ fn let_go(gone: &Farewell, things: &[Thing], is_kept: bool) -> Result<()> {
             }
             continue;
         }
-        for part in lonely {
-            gone.unregister(part)?;
-        }
         if form.is_some() {
             forms::drop_rows(id.parse()?)?;
+            save()?;
+        }
+        for part in lonely {
+            gone.unregister(part)?;
         }
     }
     let brands = things.iter().filter(|thing| thing.kind == "brand");
     for thing in brands.filter(|thing| thing.shares.is_empty()) {
-        match Brand::find(thing.id.parse()?)?.filter(|_| is_kept) {
-            Some(brand) => gone.leave(thing, &name_of(&brand.name, "brand"), None)?,
-            None => {
-                gone.unregister(thing)?;
-                brands::drop_rows(thing.id.parse()?)?;
+        match Brand::find(thing.id.parse()?)? {
+            Some(brand) if is_kept => {
+                gone.leave(thing, &name_of(&brand.name, "brand"), None)?;
+                continue;
             }
+            Some(brand) => {
+                brands::drop_rows(brand.id)?;
+                save()?;
+            }
+            None => {}
         }
+        gone.unregister(thing)?;
     }
     Ok(())
 }
 
 fn handed_over(thing: &Decided) -> Result<()> {
     let id: Id = thing.id().parse()?;
+    let Some(person) = thing.new_owner()? else {
+        return Ok(());
+    };
     let sql = match thing.kind() {
         "form" => r#"UPDATE "form" SET "owner" = $2 WHERE "id" = $1"#,
         "brand" => r#"UPDATE "brand" SET "owner" = $2 WHERE "id" = $1"#,
-        "results" | "sheet" | "office" => return Ok(()),
+        "sheet" => return find_again(id),
+        "results" | "office" => return Ok(()),
         kind => return Err(Error::internal(format!("no kind {kind}"))),
     };
-    if let Some(person) = thing.new_owner()? {
-        statement(sql).bind(id).bind(person).execute()?;
+    statement(sql).bind(id).bind(person).execute()?;
+    if thing.kind() == "form" {
+        find_again(id)?;
     }
     Ok(())
+}
+
+fn find_again(id: Id) -> Result<()> {
+    Form::find(id)?.map_or(Ok(()), |form| finding::write(&form))
 }
 
 fn deleted(thing: &Decided) -> Result<()> {
@@ -144,35 +160,24 @@ fn deleted(thing: &Decided) -> Result<()> {
     }
 }
 
-fn tell_makers(person: &str, forms: Vec<Form>) -> Result<()> {
-    for form in forms {
-        let is_alone = form.rules.approval && approval::approvers(form.id)?.is_empty();
-        if form.owner != person && (is_alone || !turns::left(form.id)?.is_empty()) {
-            turns::tell_owner(&form)?;
-        }
-    }
-    Ok(())
+fn is_left_undecided(form: &Form) -> Result<bool> {
+    let is_alone = form.rules.approval && approval::approvers(form.id)?.is_empty();
+    Ok(is_alone || !turns::left(form.id)?.is_empty())
 }
 
-fn decided_by(person: &str) -> Result<Vec<Form>> {
+fn stop_deciding(person: &str) -> Result<()> {
+    approval::decides_no_more(person)?;
     let held = Approver::query()
         .filter(Approver::PERSON.eq(person.to_owned()))
+        .order_by("id")
         .all()?;
-    let ids: Vec<Id> = held.into_iter().map(|one| one.form).collect();
-    Form::query().filter(Form::ID.is_in(ids)).all()
-}
-
-fn leave_crowds(person: &str) -> Result<()> {
-    let found: Vec<(Id,)> = statement(
-        r#"SELECT "c"."id" FROM "crowd" AS "c"
-           WHERE EXISTS (SELECT 1 FROM jsonb_array_elements_text("c"."people") AS "one" WHERE "one" = $1)"#,
-    )
-    .bind(person.to_owned())
-    .rows()?;
-    for (id,) in found {
-        let mut crowd = Crowd::get(id)?;
-        crowd.people.0.retain(|one| one != person);
-        crowd.update()?;
+    for one in held {
+        let form = Form::get(one.form)?;
+        Approver::delete(one.id)?;
+        if form.owner != person && is_left_undecided(&form)? {
+            turns::tell_owner(&form)?;
+        }
+        save()?;
     }
     Ok(())
 }
@@ -184,18 +189,9 @@ fn settle(gone: &Farewell) -> Result<()> {
         GivenTo::TeamFolder(_) => let_go(gone, &things, true)?,
         _ => let_go(gone, &things, false)?,
     }
-    let decided = decided_by(gone.person())?;
+    stop_deciding(gone.person())?;
     for sql in OWN {
         statement(sql).bind(gone.person().to_owned()).execute()?;
-    }
-    approval::step_down(gone.person(), None)?;
-    tell_makers(gone.person(), decided)?;
-    leave_crowds(gone.person())?;
-    let ids = things.iter().filter(|thing| thing.kind == "form");
-    for thing in ids {
-        if let Some(form) = Form::find(thing.id.parse()?)? {
-            finding::write(&form)?;
-        }
     }
     Ok(())
 }

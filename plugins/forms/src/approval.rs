@@ -1,4 +1,4 @@
-use acloud::db::statement;
+use acloud::db::{save, statement};
 use acloud::notifications::Notification;
 use acloud::prelude::*;
 use acloud::sharing::Grantee;
@@ -13,6 +13,7 @@ use crate::tables::{
 use crate::turns;
 
 const MOST: usize = 10;
+const AT_ONCE: i64 = 100;
 const MOST_WORDS: usize = 2000;
 const MOST_STEPS: i64 = 200;
 
@@ -90,7 +91,7 @@ pub fn choose(id: Id, chosen: &Chosen) -> Result<Vec<Who>> {
         }
         take_up(&form)?;
     } else {
-        step_down(&person, Some(id))?;
+        step_down(&person, id)?;
         if !turns::left(id)?.is_empty() {
             turns::tell_owner(&form)?;
         }
@@ -159,7 +160,7 @@ fn settle(form: &Form, answer: Id, gone: &str) -> Result<()> {
     let asked = deciders(answer)?;
     let answer = Answer::get(answer)?;
     let mut people = judges(form.id, answer.person.as_ref())?;
-    people.retain(|person| asked.iter().all(|one| one.person != *person));
+    people.retain(|person| person != gone && asked.iter().all(|one| one.person != *person));
     let owner = &form.owner;
     if !people.is_empty() {
         no_longer_for_others(form.id, answer.id)?;
@@ -180,18 +181,23 @@ fn no_longer_for_others(form: Id, answer: Id) -> Result<()> {
     Ok(())
 }
 
-pub fn step_down(person: &str, form: Option<Id>) -> Result<()> {
-    let open: Vec<(Id, Id)> = statement(
+fn still_asked(person: &str, form: Option<Id>, most: Option<i64>) -> Result<Vec<(Id, Id)>> {
+    statement(
         r#"SELECT "a"."form", "a"."id" FROM "decider" AS "d" JOIN "answer" AS "a" ON "a"."id" = "d"."answer"
            WHERE "d"."person" = $1 AND ($2::bigint IS NULL OR "a"."form" = $2)
-             AND "a"."state" IN ('waiting', 'asked') ORDER BY "a"."form", "a"."id""#,
+             AND "a"."state" IN ('waiting', 'asked') ORDER BY "a"."form", "a"."id" LIMIT $3"#,
     )
     .bind(person.to_owned())
     .bind(form)
-    .rows()?;
+    .bind(most)
+    .rows()
+}
+
+pub fn step_down(person: &str, form: Id) -> Result<()> {
+    let open = still_asked(person, Some(form), None)?;
     statement(
-        r#"DELETE FROM "decider" WHERE "person" = $1 AND ($2::bigint IS NULL
-           OR "answer" IN (SELECT "id" FROM "answer" WHERE "form" = $2))"#,
+        r#"DELETE FROM "decider" WHERE "person" = $1
+           AND "answer" IN (SELECT "id" FROM "answer" WHERE "form" = $2)"#,
     )
     .bind(person.to_owned())
     .bind(form)
@@ -200,6 +206,28 @@ pub fn step_down(person: &str, form: Option<Id>) -> Result<()> {
         settle(&locked(form)?, answer, person)?;
     }
     Ok(())
+}
+
+pub fn decides_no_more(person: &str) -> Result<()> {
+    loop {
+        let some = still_asked(person, None, Some(AT_ONCE))?;
+        if some.is_empty() {
+            break;
+        }
+        for (form, answer) in some {
+            let form = locked(form)?;
+            statement(r#"DELETE FROM "decider" WHERE "person" = $1 AND "answer" = $2"#)
+                .bind(person.to_owned())
+                .bind(answer)
+                .execute()?;
+            settle(&form, answer, person)?;
+            save()?;
+        }
+    }
+    statement(r#"DELETE FROM "decider" WHERE "person" = $1"#)
+        .bind(person.to_owned())
+        .execute()?;
+    save()
 }
 
 fn take_up(form: &Form) -> Result<()> {

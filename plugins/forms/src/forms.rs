@@ -1,4 +1,4 @@
-use acloud::db::statement;
+use acloud::db::{save, statement};
 use acloud::prelude::*;
 
 use crate::editing::locked;
@@ -100,8 +100,9 @@ pub fn erase(id: Id) -> Result<()> {
         ));
     }
     finding::forget(id)?;
-    rights::unregister(id)?;
-    drop_rows(id)
+    drop_rows(id)?;
+    save()?;
+    rights::unregister(id)
 }
 
 pub fn drop_answers(id: Id) -> Result<()> {
@@ -113,8 +114,8 @@ pub fn drop_answers(id: Id) -> Result<()> {
 }
 
 pub fn drop_rows(id: Id) -> Result<()> {
-    pictures::drop_all(id)?;
     results::drop_files(id)?;
+    pictures::drop_all(id)?;
     statement(r#"DELETE FROM "form" WHERE "id" = $1"#)
         .bind(id)
         .execute()?;
