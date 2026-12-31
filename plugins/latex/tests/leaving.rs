@@ -122,6 +122,7 @@ fn own_marks_go_and_what_was_written_stays() {
         desk.count("SELECT count(*) FROM shelf WHERE person = '2'"),
         1
     );
+    assert!(desk.count("SELECT count(*) FROM findable") > 0);
     let shown = desk.ben().props(&format!("/projects/{project}"));
     let remarks = shown["remarks"].as_array().expect("remarks");
     assert!(remarks.iter().any(|one| one["body"] == "So"), "{remarks:?}");
@@ -252,4 +253,41 @@ fn every_row_marked_to_go_goes_with_the_person() {
         },
     )
     .expect("every table is asked");
+}
+
+fn left_to_an_administrator(desk: &mut Desk) -> i64 {
+    let project = desk.project("article");
+    ada_goes(desk, GivenTo::TeamFolder("5".to_owned()));
+    let left = desk.app.stand_ins().left();
+    let left: Vec<&str> = left.iter().map(|one| one.id.as_str()).collect();
+    assert_eq!(left, [project.to_string()]);
+    project
+}
+
+#[test]
+fn a_left_project_belongs_to_whom_an_administrator_names() {
+    let mut desk = Desk::start();
+    let project = left_to_an_administrator(&mut desk);
+    let id = project.to_string();
+    let given = desk.app.hand_over_left("project", &id, "2");
+    given.expect("it is given");
+    desk.app.run_jobs().expect("the jobs run");
+
+    let hers = "SELECT count(*) FROM project WHERE owner = '2'";
+    assert_eq!(desk.count(hers), 1);
+    assert!(desk.count("SELECT count(*) FROM findable") > 0);
+    let shown = desk.ben().props(&format!("/projects/{project}"));
+    assert_eq!(shown["sharing"]["owner"]["title"], "Ben Cole");
+}
+
+#[test]
+fn a_left_project_goes_when_an_administrator_deletes_it() {
+    let mut desk = Desk::start();
+    let id = left_to_an_administrator(&mut desk).to_string();
+    let gone = desk.app.delete_left("project", &id);
+    gone.expect("it is deleted");
+    desk.app.run_jobs().expect("the jobs run");
+
+    assert_eq!(desk.count("SELECT count(*) FROM project"), 0);
+    assert_eq!(desk.count("SELECT count(*) FROM findable"), 0);
 }

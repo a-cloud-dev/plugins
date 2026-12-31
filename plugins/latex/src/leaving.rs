@@ -1,11 +1,11 @@
 use acloud::ErrorKind;
 use acloud::db::{save, statement};
-use acloud::farewell::{Farewell, GivenTo, Thing};
+use acloud::farewell::{Decided, Farewell, GivenTo, Thing};
 use acloud::prelude::*;
 
 use crate::access::belongs_to;
 use crate::tables::Project;
-use crate::tidying;
+use crate::{index, tidying};
 
 const OWN: [&str; 5] = [
     "DELETE FROM wish WHERE person = $1",
@@ -18,7 +18,7 @@ const OWN: [&str; 5] = [
 #[acloud::events]
 mod heard {
     use acloud::events::platform;
-    use acloud::farewell::Farewell;
+    use acloud::farewell::{Decided, Farewell};
     use acloud::files::Node;
     use acloud::prelude::*;
 
@@ -43,6 +43,16 @@ mod heard {
     fn person_removed(gone: Farewell) -> Result<()> {
         super::settle(&gone)
     }
+
+    #[on(platform::THING_HANDED_OVER)]
+    fn handed_over(thing: Decided) -> Result<()> {
+        super::handed_over(&thing)
+    }
+
+    #[on(platform::THING_DELETED)]
+    fn deleted(thing: Decided) -> Result<()> {
+        super::deleted(&thing)
+    }
 }
 
 fn settle(gone: &Farewell) -> Result<()> {
@@ -56,12 +66,13 @@ fn settle(gone: &Farewell) -> Result<()> {
                 Some(_) => {}
             }
         };
-        if !is_given && thing.shares.is_empty() && given_to == GivenTo::Nobody {
-            if let Some(project) = Project::find(thing.id.parse()?)? {
-                Project::delete(project.id)?;
-                tidying::soon()?;
-                save()?;
-            }
+        if is_given || !thing.shares.is_empty() {
+            continue;
+        }
+        if given_to != GivenTo::Nobody {
+            leave(gone, &thing)?;
+        } else {
+            drop_project(thing.id.parse()?)?;
             gone.unregister(&thing)?;
         }
     }
@@ -69,6 +80,51 @@ fn settle(gone: &Farewell) -> Result<()> {
         statement(own).bind(gone.person().to_owned()).execute()?;
     }
     Ok(())
+}
+
+fn leave(gone: &Farewell, thing: &Thing) -> Result<()> {
+    let Some(project) = Project::find(thing.id.parse()?)? else {
+        return gone.unregister(thing);
+    };
+    match gone.leave(thing, &project.title, None) {
+        Err(why) if why.kind() == ErrorKind::Conflict => {
+            acloud::log::warn!("project {} is not left: {}", thing.id, why.message());
+            Ok(())
+        }
+        done => done,
+    }
+}
+
+fn drop_project(project: Id) -> Result<()> {
+    if Project::find(project)?.is_none() {
+        return Ok(());
+    }
+    Project::delete(project)?;
+    tidying::soon()?;
+    save()
+}
+
+fn project_of(thing: &Decided) -> Result<Id> {
+    match thing.kind() {
+        <Project as Table>::NAME => Ok(thing.id().parse()?),
+        kind => Err(Error::internal(format!("nothing is known of a {kind}"))),
+    }
+}
+
+fn handed_over(thing: &Decided) -> Result<()> {
+    let project = project_of(thing)?;
+    let Some(owner) = thing.new_owner()? else {
+        return Ok(());
+    };
+    belongs_to(project, &owner)?;
+    statement("DELETE FROM findable WHERE project = $1")
+        .bind(project)
+        .execute()?;
+    index::soon(project)
+}
+
+fn deleted(thing: &Decided) -> Result<()> {
+    drop_project(project_of(thing)?)
 }
 
 fn heirs(thing: &Thing, given_to: &GivenTo) -> Result<Vec<String>> {
