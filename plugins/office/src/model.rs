@@ -12,6 +12,7 @@ pub use office_pdf_shared::{file_gone, forget, keep_place, pin, place};
 #[table(unique(person, file))]
 pub struct Opened {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     #[index]
     pub file: String,
@@ -25,6 +26,7 @@ pub struct Opened {
 pub struct Place {
     pub id: Id,
     #[unique]
+    #[person(goes)]
     pub person: String,
     pub folder: String,
 }
@@ -33,6 +35,7 @@ pub struct Place {
 #[table(unique(person, kind))]
 pub struct Options {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub kind: String,
     pub content: String,
