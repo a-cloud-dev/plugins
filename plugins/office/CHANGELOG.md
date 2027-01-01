@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.7](https://github.com/a-cloud-dev/plugins/compare/office-v0.5.6...office-v0.5.7) (2027-01-01)
+
+
+### Features
+
+* **chat:** checks and releases build the key library on the state of main ([cdf8424](https://github.com/a-cloud-dev/plugins/commit/cdf84246167759a9cb7cf04b1fb259599fc69437))
+
+
+### Bug Fixes
+
+* **office, pdf:** a newly chosen folder begins without the days of the old one ([9276d8f](https://github.com/a-cloud-dev/plugins/commit/9276d8febe0c1c1fc0fc7c43efa264837d0a54ff))
+* **office:** a file that comes back keeps its star ([e2a7d16](https://github.com/a-cloud-dev/plugins/commit/e2a7d167b2f6cefedbf423344b9e37ce58ce5dad))
+* **office:** the surface fits the menus of the kit of today ([80a511b](https://github.com/a-cloud-dev/plugins/commit/80a511b019608d770429ffe7a5fa908e4e67a038))
+
 ## [0.5.6](https://github.com/a-cloud-dev/plugins/compare/office-v0.5.5...office-v0.5.6) (2026-12-28)
 
 

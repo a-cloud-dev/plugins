@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.10](https://github.com/a-cloud-dev/plugins/compare/chat-v0.3.9...chat-v0.3.10) (2027-01-01)
+
+
+### Bug Fixes
+
+* **chat:** a person in thousands of chats is let go in steps ([b7dd81e](https://github.com/a-cloud-dev/plugins/commit/b7dd81e1ea71919c2667ab054f17d32e8b56433a))
+* **chat:** who is switched off stays invited and keeps devices ([648ebdf](https://github.com/a-cloud-dev/plugins/commit/648ebdfb39277b337cd4d2529cb578a78b557975))
+
 ## [0.3.9](https://github.com/a-cloud-dev/plugins/compare/chat-v0.3.8...chat-v0.3.9) (2026-12-30)
 
 
