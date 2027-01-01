@@ -262,3 +262,16 @@ LaTeX is in `main` (71442e67). The owner said yes on 30 December: the engine is 
 4. One line in `agents/status/latex.md`: draft made, or why not. Push.
 
 5cf27a4d (Zotero names what it leaves out, long lines in the comparison) comes with the next merge.
+
+## Second version (2 January)
+
+Your first version is in the store and all cures of the last reading are in `main`. First bring `app/latex` up to date: merge `origin/main`, take the `main` side for `.github`, `release-please-config.json` and `sdk.commit`, drop nothing of your own folder. Stay on the SDK that `sdk.commit` names; what a.cloud 0.8.5 brings comes later with its own note. From now on a migration is only added, never edited: 0.1.0 is installed by people. Every new migration is tested on a database of 0.1.0 with rows in it.
+
+In this order, each point with a test that failed before, pushed when done:
+1. **Together**, your step 2: cursors of others in the source with their name, comments at a place in the text that move with it, suggested changes that are accepted or refused one by one. Comments and suggestions are for those who may write; who may only read sees comments and writes none.
+2. What an Overleaf user does most, from your own list: take the first five that are still missing.
+3. Links inside the PDF lead to their target.
+4. Try it with a long document (100 pages, 40 pictures, 10 files) and write down the time to the first page and after a change.
+Not now: Chinese, LuaLaTeX, a dictionary (the size).
+
+When the points are done: news for people at the top of `listing.toml` (`version = "next"`, English and German, plain words), the whole `./build.sh test latex` once on the last commit, and "Ready for the second version: <commit>" in the status with what was not checked. The lead reads it, and the owner decides about the store.

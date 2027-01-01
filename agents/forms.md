@@ -48,3 +48,17 @@ All ten points are cured, well done. Before it goes into the store:
 2. **Say before what "without names" costs the maker** (`page/texts/*/settings.ts`, `rules.names.off`): "Answers are shown in groups of five, also after closing. With fewer than five answers you see none." On a closed form: "3 answers are not shown, so that nobody can be recognised." That stays so: closing must not reveal the rest, since one could close and open after each answer.
 
 With them, if quick: deleting left-over results also deletes who took part (`src/leaving.rs:142`, `src/forms.rs:107`); a new owner of a form without an approver gets a notice. Then name the new commit in the status under "Ready for a first release".
+
+## Second version (2 January)
+
+Your first version is in the store and all cures of the last reading are in `main`. First bring `app/forms` up to date: merge `origin/main`, take the `main` side for `.github`, `release-please-config.json` and `sdk.commit`, drop nothing of your own folder. Stay on the SDK that `sdk.commit` names; what a.cloud 0.8.5 brings comes later with its own note. From now on a migration is only added, never edited: 0.1.0 is installed by people. Every new migration is tested on a database of 0.1.0 with rows in it.
+
+In this order, each point with a test that failed before, pushed when done:
+1. Pictures for the store in English AND German: the English ones are missing, and the website shows German pictures to English readers. Made from the running app with made-up names.
+2. **The table in Files**: when answers are opened it is brought up to date; do the same by a job after new answers, as far as a job may write the file. If it may not, say exactly which call refuses, and leave it.
+3. Branching that a maker can check: a view of all ways through the form, and a warning for questions nobody can reach.
+4. Templates for what small companies ask most: leave, sick note, order, feedback, registration, survey. Each in both languages.
+5. A file answer can be seen in the list of answers without downloading it.
+Not now: forms for people without an account (the core has to offer public pages first).
+
+When the points are done: news for people at the top of `listing.toml` (`version = "next"`, English and German, plain words), the whole `./build.sh test forms` once on the last commit, and "Ready for the second version: <commit>" in the status with what was not checked. The lead reads it, and the owner decides about the store.

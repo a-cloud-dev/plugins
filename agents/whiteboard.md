@@ -72,3 +72,16 @@ A to F are cured, ten of the eleven smaller ones too (the write flag of a member
 **A second template replaces the first and what was written in it.** `surface/tools/clip.ts:78` gives the fixed names `laid0`, `laid1`, …; the menu Tools > Templates uses the same `lay` (`surface/ui/Board.tsx:100, 173`), and adding a name that exists replaces it (`surface/model/change.ts:17`). Fixed names only for the first template on an empty board (`useFirst`), fresh names from the menu. Tests: two templates one after the other, both whole; two people insert one from the menu at once, both whole.
 
 With it, if quick: a reader sees the content from opening the board for up to 3 s after a change from outside (`surface/live/settler.ts:42`): load before showing. A copy of a very long text is cut without a word (`surface/tools/editor.ts:264`). The copy from "could not be shown" does not name missing pictures (`surface/tools/session.ts:156`). Then name the commit under "Ready for a first release"; only this difference is read again.
+
+## Second version (2 January)
+
+Your first version is in the store and all cures of the last reading are in `main`. First bring `app/whiteboard` up to date: merge `origin/main`, take the `main` side for `.github`, `release-please-config.json` and `sdk.commit`, drop nothing of your own folder. Stay on the SDK that `sdk.commit` names; what a.cloud 0.8.5 brings comes later with its own note. From now on a migration is only added, never edited: 0.1.0 is installed by people. Every new migration is tested on a database of 0.1.0 with rows in it.
+
+In this order, each point with a test that failed before, pushed when done:
+1. Your three: bring everybody to me, reactions that stay on a note, a frame that grows with sorted notes, cropped and mirrored pictures of Excalidraw.
+2. A meeting on the board: timer, voting and "everybody writes hidden, then show" run together in one bar for the person who leads.
+3. Export of a frame or of the whole board as PDF and PNG, one page per frame, in the order the frames are shown.
+4. Connectors that go around things and keep their place when things move.
+5. 2,000 things on a board and ten people at once: time per frame, messages per second, written down. Above 20 people the limit of the platform holds; say it to people before, not after.
+
+When the points are done: news for people at the top of `listing.toml` (`version = "next"`, English and German, plain words), the whole `./build.sh test whiteboard` once on the last commit, and "Ready for the second version: <commit>" in the status with what was not checked. The lead reads it, and the owner decides about the store.

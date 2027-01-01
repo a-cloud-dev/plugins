@@ -106,3 +106,17 @@ Good: every picture on a page is checked for the person who asks, albums tell no
 9. `assets/people.webp` shows real, recognisable people grouped by face: replace it with a picture without real people, or leave it out.
 
 Then name the new commit in the status. `build.sh` and `sdk.commit` are done by the lead.
+
+## Second version (2 January)
+
+Your first version is in the store and all cures of the last reading are in `main`. First bring `app/photos` up to date: merge `origin/main`, take the `main` side for `.github`, `release-please-config.json` and `sdk.commit`, drop nothing of your own folder. Stay on the SDK that `sdk.commit` names; what a.cloud 0.8.5 brings comes later with its own note. From now on a migration is only added, never edited: 0.1.0 is installed by people. Every new migration is tested on a database of 0.1.0 with rows in it.
+
+In this order, each point with a test that failed before, pushed when done:
+1. **What you could not look at**: pictures of 12 to 48 megapixels from generated or public domain sources (source noted) in the running app: time, memory, and what a person sees while it works. Cure what is slow.
+2. Cleaning up: duplicates and near duplicates side by side, the person chooses which one stays; into the trash one by one for now, each with its question. Nothing is chosen for them beforehand.
+3. Editing that leaves the original alone: turn, crop, light; "Save as a copy" first.
+4. Memories ("This week, two years ago") on the start page, can be switched off.
+5. The map of places, only if it works without calling a foreign server; if not, a list of places by name from data that ships with the app, its licence noted.
+Not now: search by words, H.265, grouping of children by itself.
+
+When the points are done: news for people at the top of `listing.toml` (`version = "next"`, English and German, plain words), the whole `./build.sh test photos` once on the last commit, and "Ready for the second version: <commit>" in the status with what was not checked. The lead reads it, and the owner decides about the store.

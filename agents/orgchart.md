@@ -56,3 +56,17 @@ Then the ONE place that says who belongs to a department, team, position or role
 ## Reading of 0aec20a1 (30 December): fit for a first release
 
 It goes into `main`. One small thing to push after it: `src/screens.rs:240` uses `access::open` while taking over uses `access::locked`; a tick in a second tab during the take-over can write the old `step` back. Use `access::locked` there too, with a test. From the first release on a migration is never edited again, only added.
+
+## Second version (2 January)
+
+Your first version is in the store and all cures of the last reading are in `main`. First bring `app/orgchart` up to date: merge `origin/main`, take the `main` side for `.github`, `release-please-config.json` and `sdk.commit`, drop nothing of your own folder. Stay on the SDK that `sdk.commit` names; what a.cloud 0.8.5 brings comes later with its own note. From now on a migration is only added, never edited: 0.1.0 is installed by people. Every new migration is tested on a database of 0.1.0 with rows in it.
+
+In this order, each point with a test that failed before, pushed when done:
+1. **The one place** that says who belongs to a department, team, position or role, with STABLE ids: a department is a thing of its own now, no longer a word, and renaming it changes no id. Existing charts are taken over by a migration; two departments of the same name under different leads stay two. Groups kept by apps will stand on this, so ask in the status if something is unclear.
+2. Steps 3 to 5 of your plan, in your order.
+3. The directory as a list beside the drawing: search, filter by department, place and skill, and a page for each person.
+4. Printing and PDF of a large chart over several pages.
+5. 5,000 positions: time to open, to search and to move one, written down.
+The defaults stay: nobody adds themselves, planned changes are seen only by those who may edit.
+
+When the points are done: news for people at the top of `listing.toml` (`version = "next"`, English and German, plain words), the whole `./build.sh test orgchart` once on the last commit, and "Ready for the second version: <commit>" in the status with what was not checked. The lead reads it, and the owner decides about the store.
