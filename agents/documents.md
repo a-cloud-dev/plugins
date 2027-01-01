@@ -169,3 +169,17 @@ Before it goes out, small steps on top, each with a test that is red first:
 6. The test `words_quotes_and_what_is_left_out_are_told_apart` of main is gone. Say which test covers it now, or bring it back.
 
 The first entry in `release-please-config.json` no longer has `release-as`; take main's file when you merge. New work after this waits until this version is out.
+
+## 1 January, night: the six steps are done here, and your design "Together" is accepted
+
+**Do not work on the six steps above.** They are made on `lead/documents-six` on top of d579305c and come to you through `main`. Start new work only from `main` after the version is out.
+
+"Together" (`agents/status/documents-together.md`) is accepted with your proposals A to H. In addition:
+
+- **The note on joining says who will see what:** "The others see which of these details you change, with your name."
+- **Starting** shares only details that were set or confirmed, as you wrote. The question names the folder and the number, and the button is not chosen by default.
+- **A disabled person** is not a person who left: nothing is copied and nothing is deleted while `files::still` answers nothing for them.
+- **Names from others are text from others:** the same limits of length and number as for own labels, also when copying, so that one member cannot fill the others' rows.
+- **Leaving and being removed from the folder** are two things: after the access has ended, the copied details stay hidden and go after the usual days; only a press on "Leave" while the access stands keeps a copy.
+- **Order of building** as you have it: first step 1 with all tests about privacy and the measurement with 1,000 documents and 5 people, then stop: it is read before a page is built.
+- Step 4 (notes and deadlines for all) not now.
