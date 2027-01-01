@@ -2,8 +2,8 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")" && pwd)
-apps=(calendar chat contacts latex mail office pdf projects wiki)
-coming=(documents forms orgchart photos whiteboard)
+apps=(calendar chat contacts documents forms latex mail office orgchart pdf photos projects whiteboard wiki)
+coming=()
 sdk=$root/.sdk
 source_of_sdk=https://github.com/a-cloud-dev/sdk.git
 
@@ -11,7 +11,7 @@ usage() {
   echo "usage: ./build.sh <app>|all        makes the package of an app" >&2
   echo "       ./build.sh test <app>|all   runs its tests and checks" >&2
   echo "       ./build.sh lock <app>|all   brings its Cargo.lock up to date" >&2
-  echo "apps: ${apps[*]} ${coming[*]}" >&2
+  echo "apps: ${apps[*]} ${coming[*]-}" >&2
   exit 2
 }
 
@@ -126,8 +126,8 @@ if [ "$action" = test_app ] && [ -z "${DATABASE_URL:-}" ]; then
 fi
 if [ "$1" = all ]; then
   chosen=("${apps[@]}")
-  [ "$action" = build_app ] || chosen+=("${coming[@]}")
-elif [[ " ${apps[*]} ${coming[*]} " == *" $1 "* ]]; then
+  [ "$action" = build_app ] || chosen+=(${coming[@]+"${coming[@]}"})
+elif [[ " ${apps[*]} ${coming[*]-} " == *" $1 "* ]]; then
   chosen=("$1")
 else
   usage

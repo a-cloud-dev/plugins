@@ -19,6 +19,20 @@
     { "type": "build", "section": "Build", "hidden": true }
   ],
   "packages": {
+    "plugins/documents": {
+      "release-type": "simple",
+      "component": "documents",
+      "release-as": "0.1.0",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
+    "plugins/forms": {
+      "release-type": "simple",
+      "component": "forms",
+      "release-as": "0.1.0",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
     "plugins/latex": {
       "release-type": "simple",
       "component": "latex",
@@ -29,6 +43,27 @@
     "plugins/mail": {
       "release-type": "simple",
       "component": "mail",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
+    "plugins/orgchart": {
+      "release-type": "simple",
+      "component": "orgchart",
+      "release-as": "0.1.0",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
+    "plugins/photos": {
+      "release-type": "simple",
+      "component": "photos",
+      "release-as": "0.1.0",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
+    "plugins/whiteboard": {
+      "release-type": "simple",
+      "component": "whiteboard",
+      "release-as": "0.1.0",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
     }

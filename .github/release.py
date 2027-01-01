@@ -6,9 +6,9 @@ import sys
 import tomllib
 from pathlib import Path
 
-APPS = ("calendar", "chat", "contacts", "latex", "mail", "office", "pdf", "projects", "wiki")
+APPS = ("calendar", "chat", "contacts", "documents", "forms", "latex", "mail", "office", "orgchart", "pdf", "photos", "projects", "whiteboard", "wiki")
 HELD = ("calendar", "chat", "contacts", "office", "pdf", "projects", "wiki")
-COMING = ("documents", "forms", "orgchart", "photos", "whiteboard")
+COMING = ()
 SHARED = ("sdk.commit", "build.sh", "rust-toolchain.toml", "clippy.toml", "tsconfig.app.json")
 PLAIN = {"en": "Small fixes and improvements.", "de": "Kleine Korrekturen und Verbesserungen."}
 WAITING = re.compile(r'^\[\[changelog\]\]\nversion = "next"\ndate = "[^"\n]*"$', re.MULTILINE)
