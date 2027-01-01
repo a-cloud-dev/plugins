@@ -5,6 +5,7 @@ use acloud::prelude::*;
 
 use crate::facts::{Class, Facts};
 use crate::order::ALL;
+use crate::pieces::by_many;
 
 #[data]
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -47,15 +48,17 @@ type Row = (
 );
 
 pub fn about(ids: &[i64]) -> Result<BTreeMap<i64, About>> {
-    let rows: Vec<Row> = statement(
-        r#"SELECT d."id", d."settled", d."amount", d."currency", d."number", d."guessed_sender",
+    let rows: Vec<Row> = by_many(ids, |ids| {
+        statement(
+            r#"SELECT d."id", d."settled", d."amount", d."currency", d."number", d."guessed_sender",
                   d."guessed_kind", d."guessed_tags", w."facts",
                   CASE WHEN strpos(d."settled", 'd') > 0 THEN d."date" ELSE w."day" END IS NOT NULL
            FROM "document" d JOIN "paper" w ON w."id" = d."paper"
            WHERE d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($1) AS e)"#,
-    )
-    .bind(Json(ids.to_vec()))
-    .rows()?;
+        )
+        .bind(Json(ids))
+        .rows()
+    })?;
     Ok(rows.into_iter().map(one).collect())
 }
 

@@ -2,11 +2,12 @@ use acloud::blobs;
 use acloud::db::statement;
 use acloud::http::Method;
 use acloud::pages::{Answer, FileSource};
-use acloud::serde_json::json;
+use acloud::prelude::Json;
+use acloud::serde_json::{Value, json};
 use acloud::testing::TestApp;
 
 use super::order::{post, row, three};
-use super::world::{props, started};
+use super::world::{LETTER, props, shelf, started};
 
 fn asked(path: &str, ids: Option<&str>, has_files: bool) -> String {
     let wanted = "%7B%22words%22%3A%22hafenwerk%22%7D";
@@ -171,5 +172,109 @@ fn more_files_than_go_at_once_are_gathered_in_parts() -> acloud::Result<()> {
     }
     assert!(!holds(&pack, b"64.pdf") && !holds(&pack, &bills[64]));
     assert!(joined(&mut app, &list)?.is_empty());
+    Ok(())
+}
+
+fn crowd(app: &mut TestApp, many: usize) -> acloud::Result<()> {
+    let folder = super::world::folder_with(app, &[("first.pdf", LETTER)])?;
+    let files: Vec<String> = (0..many)
+        .map(|at| {
+            let name = format!("{at:04}.pdf");
+            app.stand_ins().add_file(Some(&folder), &name, LETTER)
+        })
+        .collect();
+    app.run(|| {
+        for some in files.chunks(500) {
+            statement(
+                r#"INSERT INTO "paper" ("file", "version", "name", "folded", "size", "changed",
+                                        "state", "turn", "due", "tries", "pages", "told", "wordless")
+                   SELECT e.file, '1', 'hafenwerk.pdf', 'hafenwerk.pdf', 1, $1, 'done', 0, $1, 0, 1, 99, false
+                   FROM jsonb_array_elements_text($2) AS e(file)"#,
+            )
+            .bind(acloud::Timestamp::now())
+            .bind(Json(some.to_vec()))
+            .execute()?;
+        }
+        statement(
+            r#"INSERT INTO "document" ("person", "paper", "place", "run", "added", "is_stale",
+                                       "settled")
+               SELECT '1', w."id", (SELECT min("id") FROM "place"), 1, $1, false, 'sktdan'
+               FROM "paper" w WHERE w."name" = 'hafenwerk.pdf'"#,
+        )
+        .bind(acloud::Timestamp::now())
+        .execute()?;
+        statement(
+            r#"INSERT INTO "label" ("person", "sort", "name", "folded", "is_inbox")
+               SELECT '1', 'tag', e, lower(e), false
+               FROM unnest(ARRAY['Takelage', 'Ruderblatt', 'Segelmacher']) AS e"#,
+        )
+        .execute()?;
+        statement(
+            r#"INSERT INTO "tagged" ("document", "label")
+               SELECT d."id", l."id" FROM "document" d CROSS JOIN "label" l WHERE l."sort" = 'tag'"#,
+        )
+        .execute()
+    })?;
+    Ok(())
+}
+
+#[test]
+fn two_thousand_documents_with_three_tags_go_into_one_table() -> acloud::Result<()> {
+    let mut app = started()?;
+    crowd(&mut app, 2_000)?;
+    let size = props(app.visit(
+        Method::Get,
+        &asked("/exports/size", None, false),
+        &json!({}),
+    ));
+    assert_eq!(
+        (&size["count"], &size["fits"]),
+        (&json!(2_000), &json!(true))
+    );
+    let table = String::from_utf8(made(&mut app, None, false)?).unwrap_or_default();
+    assert_eq!(table.lines().count(), 2_001);
+    assert_eq!(
+        table.matches("Ruderblatt, Segelmacher, Takelage").count(),
+        2_000
+    );
+    Ok(())
+}
+
+#[test]
+fn documents_full_of_long_notes_are_shown_and_exported() -> acloud::Result<()> {
+    let mut app = started()?;
+    crowd(&mut app, 8)?;
+    let ids: Vec<Value> = shelf(&mut app, "?words=hafenwerk")["rows"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|row| row["name"] == "hafenwerk.pdf")
+        .map(|row| row["id"].clone())
+        .collect();
+    assert_eq!(ids.len(), 8);
+    let long = "Ä".repeat(3_900);
+    for _ in 0..14 {
+        post(&mut app, "/notes", &json!({ "ids": ids, "text": long }));
+    }
+    let count = app
+        .run(|| statement(r#"SELECT count(*) FROM "note" GROUP BY "document""#).rows::<(i64,)>())?;
+    assert_eq!(count, [(12,); 8]);
+
+    let path = format!("/documents/{}/story", ids[0]);
+    let story = props(app.visit(Method::Get, &path, &json!({})));
+    assert_eq!(story["notes"].as_array().map(Vec::len), Some(12));
+    let table = String::from_utf8(made(&mut app, None, false)?).unwrap_or_default();
+    assert_eq!(table.matches('Ä').count(), 8 * 12 * 3_900);
+
+    let listed = super::programs::read(&mut app, "documents/");
+    let results = listed["results"].as_array().cloned().unwrap_or_default();
+    let full: Vec<&Value> = results
+        .iter()
+        .filter(|one| one["title"] == "hafenwerk")
+        .collect();
+    assert_eq!(full.len(), 8);
+    assert!(listed.to_string().len() < 1_000_000);
+    let one = super::programs::read(&mut app, &format!("documents/{}/", full[0]["id"]));
+    assert_eq!(one["notes"].as_array().map(Vec::len), Some(12));
     Ok(())
 }

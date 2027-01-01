@@ -28,7 +28,7 @@ pub use passage::{Passage, passages};
 pub use past::{Was, bring_past, changed, keep_past};
 pub use pointed::{Pointed, pointed};
 pub use screen::{Shelf, screen};
-pub use text::{paper_of, text};
+pub use text::{open_ones, paper_of, text};
 #[cfg(feature = "assistants")]
 pub use told::{Asked, Told, asked, due_until, names, told};
 pub use views::{drop_view, keep_view, views};

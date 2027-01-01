@@ -16,6 +16,7 @@ mod nudge;
 mod order;
 mod own;
 mod parts;
+mod pieces;
 mod programs;
 mod queue;
 mod recital;

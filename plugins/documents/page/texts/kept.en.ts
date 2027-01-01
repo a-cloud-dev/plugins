@@ -60,6 +60,7 @@ export const kept = {
   'export.size': '{count} documents, {size}',
   'export.count': '{count} documents',
   'export.large': '{count} documents with {size} are too much at once. {most} is the most. Take fewer or only the table.',
+  'export.wordy': 'The notes and fields of these documents are too much at once. Take fewer documents.',
   'export.many': '2000 documents is the most at once.',
   'export.get': 'Download',
   'export.ready': 'The file is ready.',

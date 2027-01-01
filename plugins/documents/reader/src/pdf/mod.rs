@@ -14,9 +14,11 @@ use hayro_interpret::hayro_syntax::page::Page;
 use hayro_interpret::hayro_syntax::{DecryptionError, LoadPdfError, Pdf};
 use hayro_interpret::kurbo::{Affine, Rect};
 use hayro_interpret::{Context, Device, InterpreterCache, InterpreterSettings, interpret_page};
+use std::cell::OnceCell;
 
 use crate::reading::Picture;
-pub use bound::{Leaf, Shape, Sink, bound};
+use bound::Shares;
+pub use bound::{Leaf, Losses, Shape, Sink, bound, losses};
 use canvas::Canvas;
 use photo::Finder;
 pub use photo::{Photo, Place, Unfolding};
@@ -39,7 +41,7 @@ pub enum Sight {
     Scan { text: String, share: u8 },
 }
 
-pub struct Document(Pdf);
+pub struct Document(Pdf, OnceCell<Shares>);
 
 impl Document {
     pub fn open(bytes: Vec<u8>) -> Result<Self, Trouble> {
@@ -49,7 +51,7 @@ impl Document {
     pub fn unlocked(bytes: Vec<u8>, password: &str) -> Result<Self, Trouble> {
         match Pdf::new_with_password(bytes, password) {
             Ok(pdf) if pdf.pages().is_empty() => Err(Trouble::Damaged),
-            Ok(pdf) => Ok(Self(pdf)),
+            Ok(pdf) => Ok(Self(pdf, OnceCell::new())),
             Err(LoadPdfError::Decryption(DecryptionError::PasswordProtected)) => {
                 Err(Trouble::Locked)
             }

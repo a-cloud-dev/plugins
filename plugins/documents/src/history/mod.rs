@@ -6,6 +6,7 @@ use std::cell::Cell;
 use acloud::db::statement;
 use acloud::prelude::*;
 
+use crate::pieces::MOST_LETTERS;
 use state::states;
 pub use step::Step;
 use step::steps;
@@ -93,11 +94,15 @@ pub fn noting<T>(person: &str, ids: &[i64], work: impl FnOnce() -> Result<T>) ->
 
 pub fn moments(document: i64) -> Result<Vec<Happened>> {
     let rows: Vec<(Timestamp, String, Json<Vec<Step>>)> = statement(
-        r#"SELECT "made", "by", "steps" FROM "story" WHERE "document" = $1
-           ORDER BY "id" DESC LIMIT $2"#,
+        r#"SELECT "made", "by", "steps" FROM (
+               SELECT "id", "made", "by", "steps",
+                      sum(octet_length("steps"::text)) OVER (ORDER BY "id" DESC) AS "far"
+               FROM "story" WHERE "document" = $1) s
+           WHERE "far" <= $3 ORDER BY "id" DESC LIMIT $2"#,
     )
     .bind(document)
     .bind(SHOWN)
+    .bind(MOST_LETTERS)
     .rows()?;
     let moments = rows.into_iter().map(|(made, by, steps)| Happened {
         made,

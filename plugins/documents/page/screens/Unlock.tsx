@@ -1,5 +1,6 @@
-import { Dialog, FilePicker, Stack, Text, TextField, useState, useT } from '@a-cloud/ui'
+import { Dialog, Stack, Text, TextField, useState, useT } from '@a-cloud/ui'
 import { post, type Row } from '../generated.ts'
+import { Giving } from './Giving.tsx'
 import { useGiving } from './useGiving.ts'
 import type { Browsing } from './useShelf.ts'
 
@@ -18,13 +19,13 @@ export function Unlock({ row, browsing, onDone, onClose }: { row: Row; browsing:
   }
   return (
     <>
-      <Dialog title={t('unlock')} open={giving.asks === null} onClose={onClose} confirm={{ label: t('unlock'), disabled: password === '' || browsing.act.busy }} onConfirm={() => void open()}>
+      <Dialog title={t('unlock')} open={giving.loss === null && !giving.asksFolder} onClose={onClose} confirm={{ label: t('unlock'), disabled: password === '' || browsing.act.busy }} onConfirm={() => void open()}>
         <Stack gap={3}>
           <Text>{t('unlock.text')}</Text>
           <TextField label={t('unlock.password')} value={password} onChange={type} error={isWrong ? t('unlock.wrong') : undefined} secret autoFocus />
         </Stack>
       </Dialog>
-      <FilePicker label={t('bind.where')} kind="folder" write="needed" open={giving.asks === 'folder'} onClose={giving.leave} onChoose={({ id }) => void giving.into(String(id))} />
+      <Giving giving={giving} />
     </>
   )
 }

@@ -21,6 +21,8 @@ use table::table;
 
 const MOST: i64 = 2_000;
 const MOST_BYTES: i64 = 200 * 1024 * 1024;
+const MOST_WORDS: i64 = 8 * 1024 * 1024;
+const FOUND_AT_ONCE: i64 = 400;
 const KEPT: Duration = Duration::from_secs(3_600);
 const AT_ONCE: i64 = 100;
 
@@ -42,6 +44,7 @@ pub struct Weight {
     pub bytes: i64,
     pub most: i64,
     pub fits: bool,
+    pub wordy: bool,
     pub parts: Vec<Vec<i64>>,
 }
 
@@ -58,7 +61,20 @@ impl Export {
         let person = me()?.id;
         let wanted = self.wanted()?;
         let search = Search::wanted(&person, &wanted)?;
-        let mut hits = find_from(&person, &wanted, &search, (0, MOST + 1))?;
+        let mut hits = Vec::new();
+        while (hits.len() as i64) <= MOST {
+            let more = find_from(
+                &person,
+                &wanted,
+                &search,
+                (hits.len() as i64, FOUND_AT_ONCE),
+            )?;
+            let is_last = (more.len() as i64) < FOUND_AT_ONCE;
+            hits.extend(more);
+            if is_last {
+                break;
+            }
+        }
         if let Some(ids) = &self.ids {
             let ids: BTreeSet<i64> = numbers_in(ids).collect();
             hits.retain(|hit| ids.contains(&hit.id));
@@ -68,6 +84,18 @@ impl Export {
         hits.retain(|hit| open.contains(&hit.file));
         Ok(hits)
     }
+}
+
+fn words_of(ids: &[i64]) -> Result<i64> {
+    let words = statement(
+        r#"SELECT ((SELECT coalesce(sum(octet_length("text")), 0) FROM "note" WHERE "document" IN
+                        (SELECT e::bigint FROM jsonb_array_elements_text($1) AS e))
+                 + (SELECT coalesce(sum(octet_length("text")), 0) FROM "value" WHERE "document" IN
+                        (SELECT e::bigint FROM jsonb_array_elements_text($1) AS e)))::bigint"#,
+    )
+    .bind(Json(ids.to_vec()))
+    .one::<(i64,)>()?;
+    Ok(words.map_or(0, |(words,)| words))
 }
 
 fn weighed(hits: &[Hit], has_files: bool) -> Result<Weight> {
@@ -84,14 +112,17 @@ fn weighed(hits: &[Hit], has_files: bool) -> Result<Weight> {
         (hit.id, size)
     });
     let sized: Vec<(i64, i64)> = sized.collect();
-    let bytes = sized.iter().map(|(_, size)| size).sum();
+    let bytes: i64 = sized.iter().map(|(_, size)| size).sum();
+    let words = words_of(&sized.iter().map(|(id, _)| *id).collect::<Vec<_>>())?;
+    let is_wordy = words > MOST_WORDS;
     let count = i64::try_from(hits.len()).unwrap_or(i64::MAX);
-    let fits = (1..=MOST).contains(&count) && (!has_files || bytes <= MOST_BYTES);
+    let fits = (1..=MOST).contains(&count) && !is_wordy && (!has_files || bytes <= MOST_BYTES);
     Ok(Weight {
         count,
         bytes,
         most: if count > MOST { MOST } else { MOST_BYTES },
         fits,
+        wordy: is_wordy,
         parts: if fits && has_files {
             parts_of(&sized)
         } else {
@@ -200,6 +231,15 @@ pub fn tidy() -> Result<()> {
     .bind(Timestamp::now().minus(KEPT))
     .bind(AT_ONCE)
     .rows()?;
+    drop_some(&old);
+    Ok(())
+}
+
+pub fn drop_of(person: &str) -> Result<()> {
+    let old: Vec<(String,)> =
+        statement(r#"DELETE FROM "bundle" WHERE "person" = $1 RETURNING "blob""#)
+            .bind(person.to_owned())
+            .rows()?;
     drop_some(&old);
     Ok(())
 }

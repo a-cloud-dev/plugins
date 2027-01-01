@@ -178,7 +178,7 @@ pub struct Deadline {
 pub struct Bundle {
     pub id: Id,
     #[index]
-    #[person(stays)]
+    #[person(goes)]
     pub person: String,
     pub blob: String,
     pub pieces: Json<Vec<Piece>>,

@@ -59,7 +59,7 @@ export function Exporting({ ids, shelf, browsing, onClose }: { ids: number[]; sh
   const all = weight?.parts ?? []
   const start = () => void (making === 'ready' ? save(parts) : all.length > 1 ? gather(all) : save([]))
   const facts = weight ? { count: String(weight.count), size: size(weight.bytes) } : null
-  const tooMuch = weight !== null && weight.most === MOST ? t('export.many') : fill('export.large', { ...facts, most: size(weight?.most ?? 0) })
+  const tooMuch = weight?.wordy ? t('export.wordy') : weight !== null && weight.most === MOST ? t('export.many') : fill('export.large', { ...facts, most: size(weight?.most ?? 0) })
   const done = all.slice(0, parts.length).flat().length
   const said = making === 'making' && all.length > 1 ? fill('export.making', { done: String(done), count: String(weight?.count ?? 0) }) : ''
   if (making === 'late') {

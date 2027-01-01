@@ -26,6 +26,20 @@ pub fn noted(ids: &[i64]) -> Result<BTreeMap<i64, Vec<Value>>> {
     Ok(noted)
 }
 
+pub fn listed(ids: &[i64], most: usize) -> Result<BTreeMap<i64, Vec<Value>>> {
+    let mut room: BTreeMap<i64, usize> = BTreeMap::new();
+    let mut listed: BTreeMap<i64, Vec<Value>> = BTreeMap::new();
+    for (document, mut note) in notes::notes(ids)? {
+        let left = room.entry(document).or_insert(most);
+        note.text.truncate(note.text.floor_char_boundary(*left));
+        *left -= note.text.len();
+        if !note.text.is_empty() {
+            listed.entry(document).or_default().push(one(&note));
+        }
+    }
+    Ok(listed)
+}
+
 pub fn notes(document: i64, request: &Served) -> Result<Response> {
     match request.method.as_str() {
         "GET" | "HEAD" => {}

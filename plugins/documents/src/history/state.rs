@@ -4,6 +4,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::own::Sort;
+use crate::pieces::by_few;
 
 #[data]
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -65,9 +66,11 @@ const STATES: &str = r#"SELECT d."id", jsonb_build_object(
       AND d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)"#;
 
 pub fn states(person: &str, ids: &[i64]) -> Result<BTreeMap<i64, Snapshot>> {
-    let rows: Vec<(i64, Json<Snapshot>)> = statement(STATES)
-        .bind(person.to_owned())
-        .bind(Json(ids.to_vec()))
-        .rows()?;
+    let rows: Vec<(i64, Json<Snapshot>)> = by_few(ids, |ids| {
+        statement(STATES)
+            .bind(person.to_owned())
+            .bind(Json(ids))
+            .rows()
+    })?;
     Ok(rows.into_iter().map(|(id, state)| (id, state.0)).collect())
 }

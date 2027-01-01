@@ -1,11 +1,14 @@
 use hayro_interpret::hayro_syntax::object::Object;
 
 use super::super::{Document, Sight, Trouble};
-use super::{Leaf, bound};
+use super::attached::enclosed;
+use super::{Leaf, Losses, bound, losses};
 
 const BOOK: &[u8] = include_bytes!("../../../../tests/sheets/pages/book.pdf");
 const SHARED: &[u8] = include_bytes!("../../../../tests/sheets/pages/shared.pdf");
 const SIGNED: &[u8] = include_bytes!("../../../../tests/sheets/pages/signed.pdf");
+const INVOICE: &[u8] = include_bytes!("../../../../tests/sheets/pages/invoice.pdf");
+const PICTURED: &[u8] = include_bytes!("../../../../tests/sheets/pages/pictured.pdf");
 const GUARDED: &[u8] = include_bytes!("../../../../tests/sheets/pages/guarded.pdf");
 const OLD: &[u8] = include_bytes!("../../../../tests/sheets/pages/locked-rc4.pdf");
 const NEW: &[u8] = include_bytes!("../../../../tests/sheets/pages/locked-256.pdf");
@@ -196,4 +199,65 @@ fn a_link_to_a_page_that_is_gone_leads_nowhere() {
     };
     assert_eq!(links(&made(&[BOOK], &[(0, 0, 0), (0, 2, 0)])), [true]);
     assert_eq!(links(&made(&[BOOK], &[(0, 0, 0), (0, 1, 0)])), [false]);
+}
+
+#[test]
+fn what_is_enclosed_goes_with_the_first_page() {
+    for asked in [
+        &[(0, 0, 0), (0, 1, 0), (0, 2, 0), (0, 3, 0)][..],
+        &[(0, 1, 0), (0, 0, 1)],
+    ] {
+        let kept = made(&[INVOICE], asked);
+        for word in ["Seilerei Ankerplatz", "EmbeddedFiles", "AFRelationship"] {
+            assert!(holds(&kept, word), "{word}");
+        }
+        assert_eq!(holds(&kept, "Lochmass"), asked.len() == 4);
+        assert_eq!(enclosed(&kept).len(), 1);
+    }
+    let without = made(&[INVOICE], &[(0, 1, 0), (0, 3, 0)]);
+    assert!(!holds(&without, "Seilerei") && holds(&without, "Lochmass"));
+    let joined = made(&[INVOICE, INVOICE], &[(0, 0, 0), (1, 0, 0)]);
+    assert_eq!(enclosed(&joined).len(), 2);
+}
+
+#[test]
+fn what_would_be_lost_is_named() {
+    let lost = |asked: &[&[(usize, usize, u8)]]| {
+        let results: Vec<Vec<Leaf>> = asked.iter().map(|one| leaves(one)).collect();
+        losses(&[opened(INVOICE)], &results)
+    };
+    let all = [(0, 3, 0), (0, 2, 0), (0, 1, 0), (0, 0, 0)];
+    assert_eq!(lost(&[&all]), Losses::default());
+    assert_eq!(
+        lost(&[&all[..2], &all[2..]]),
+        Losses {
+            files: Vec::new(),
+            has_bookmarks: true
+        }
+    );
+    assert_eq!(lost(&[&all[..1]]).files, ["factur-x.xml"]);
+    assert_eq!(lost(&[&all[2..]]).files, ["Maße.txt"]);
+}
+
+#[test]
+fn a_picture_only_a_removed_page_shows_is_not_in_the_file() {
+    let words = [
+        "Ankerplatz",
+        "Bootssteg",
+        "Leuchtturm",
+        "Netzflicker",
+        "Oelzeug",
+    ];
+    let held = |asked: &[(usize, usize, u8)]| {
+        let part = made(&[PICTURED], asked);
+        words.map(|word| holds(&part, word))
+    };
+    assert_eq!(held(&[(0, 0, 0)]), [true, false, true, false, false]);
+    assert_eq!(held(&[(0, 1, 0)]), [false, true, false, false, false]);
+    assert_eq!(held(&[(0, 2, 0)]), [false, false, false, true, false]);
+    assert_eq!(
+        held(&[(0, 2, 0), (0, 1, 0)]),
+        [false, true, false, true, false]
+    );
+    assert_eq!(held(&[(0, 0, 0), (0, 1, 0), (0, 2, 0)]), [true; 5]);
 }

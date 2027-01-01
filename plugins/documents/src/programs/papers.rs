@@ -14,6 +14,7 @@ use super::{ME, address, answer, change, story};
 use crate::address::encoded;
 use crate::archive;
 use crate::format::media;
+use crate::pieces::by_few;
 use crate::shelf::{self, Passage, passages};
 use crate::source::look;
 
@@ -22,6 +23,8 @@ const MOST: i64 = 100;
 const MOST_NUMBERS: i64 = 5_000;
 const HEAD: i64 = 550;
 const MORE: i64 = 2_500;
+const LISTED: usize = 2_000;
+const FOUND_AT_ONCE: i64 = 500;
 const PARTS: usize = 6;
 
 fn moment(time: &str) -> String {
@@ -64,7 +67,8 @@ pub fn shown(one: &Found, labels: &Labels, content: &str, notes: Vec<Value>) -> 
 
 fn heads(found: &[Found], long: i64) -> Result<BTreeMap<i64, String>> {
     let papers: Vec<i64> = found.iter().map(|one| one.paper).collect();
-    let rows: Vec<(i64, String)> = statement(
+    let rows: Vec<(i64, String)> = by_few(&papers, |papers| {
+        statement(
         r#"SELECT "paper", left(string_agg(left("text", $2::int), $3 ORDER BY "number"), $2::int)
            FROM "sheet" WHERE "number" < 5
              AND "paper" IN (SELECT e::bigint FROM jsonb_array_elements_text($1) AS e)
@@ -73,7 +77,8 @@ fn heads(found: &[Found], long: i64) -> Result<BTreeMap<i64, String>> {
     .bind(Json(papers))
     .bind(long)
     .bind("\n".to_owned())
-    .rows()?;
+    .rows()
+    })?;
     Ok(rows.into_iter().collect())
 }
 
@@ -89,6 +94,22 @@ fn only(shown: Value, fields: Option<&str>) -> Value {
         kept.map(|(name, value)| (name.clone(), value.clone()))
             .collect(),
     )
+}
+
+fn gathered(person: &str, filter: &Filter, wish: Wish<'_>) -> Result<(Vec<Found>, i64)> {
+    let (mut rows, mut total) = (Vec::new(), 0);
+    loop {
+        let held = i64::try_from(rows.len()).unwrap_or_default();
+        let many = (wish.many - held).min(FOUND_AT_ONCE);
+        let from = wish.from + held;
+        let (more, all) = found(person, filter, Wish { many, from, ..wish })?;
+        let is_last = more.len() < usize::try_from(FOUND_AT_ONCE).unwrap_or_default();
+        total = total.max(all);
+        rows.extend(more);
+        if is_last {
+            return Ok((rows, total));
+        }
+    }
 }
 
 fn list(person: &str, labels: &Labels, asked: &Asked) -> Result<Response> {
@@ -107,7 +128,7 @@ fn list(person: &str, labels: &Labels, asked: &Asked) -> Result<Response> {
         from: (page - 1) * many,
         is_away: false,
     };
-    let (rows, total) = found(person, &filter, wish)?;
+    let (rows, total) = gathered(person, &filter, wish)?;
     if rows.is_empty() && page > 1 {
         return Err(Error::not_found());
     }
@@ -115,12 +136,13 @@ fn list(person: &str, labels: &Labels, asked: &Asked) -> Result<Response> {
     let rows = if is_numbers { rows } else { still_there(rows)? };
     let count = total - i64::try_from(before - rows.len()).unwrap_or_default();
     let is_short = asked.get("truncate_content").and_then(is_on) == Some(true);
-    let mut texts = match is_numbers {
-        true => BTreeMap::new(),
-        false => heads(&rows, if is_short { HEAD } else { MORE })?,
-    };
     let ids: Vec<i64> = rows.iter().map(|one| one.id).collect();
-    let mut noted = story::noted(&ids)?;
+    let long = if is_short { HEAD } else { MORE };
+    let (mut texts, mut noted) = if is_numbers {
+        (BTreeMap::new(), BTreeMap::new())
+    } else {
+        (heads(&rows, long)?, story::listed(&ids, LISTED)?)
+    };
     let papers: Vec<i64> = rows.iter().map(|one| one.paper).collect();
     let hits = passages(&papers, &filter.search.words)?;
     let is_searched = !filter.search.words.is_empty();

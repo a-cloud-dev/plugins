@@ -8,7 +8,7 @@ use acloud::prelude::*;
 use crate::history::noting;
 use crate::order::ORDER;
 use crate::parts;
-use crate::shelf::{is_day, keep_past, paper_of};
+use crate::shelf::{is_day, keep_past, open_ones, paper_of};
 
 pub use tell::{is_waiting, tell_some};
 
@@ -122,12 +122,13 @@ fn is_there(day: &str) -> bool {
 pub fn set(wanted: &Setting) -> Result<Option<i64>> {
     let me = me()?;
     let day = wanted.day.trim();
-    let past = keep_past(&wanted.ids, day.is_empty())?;
-    if let [id] = wanted.ids.as_slice() {
+    let ids = open_ones(&wanted.ids)?;
+    let past = keep_past(&ids, day.is_empty())?;
+    if let [id] = ids.as_slice() {
         paper_of(*id)?;
     }
     if day.is_empty() {
-        noting(&me.id, &wanted.ids, || clear(&me.id, &wanted.ids))?;
+        noting(&me.id, &ids, || clear(&me.id, &ids))?;
         return parts::tell(ORDER, "").map(|()| past);
     }
     if !is_day(day) || !is_there(day) {
@@ -140,14 +141,14 @@ pub fn set(wanted: &Setting) -> Result<Option<i64>> {
         return Err(Error::invalid("a reminder comes 0 to 365 days before"));
     }
     let zone = me.time_zone.unwrap_or_else(|| "UTC".to_owned());
-    let all = wanted.ids.iter().map(|id| Set {
+    let all = ids.iter().map(|id| Set {
         document: *id,
         day: day.to_owned(),
         ahead: wanted.ahead,
         zone: zone.clone(),
         done: wanted.done,
     });
-    noting(&me.id, &wanted.ids, || put(&me.id, all.collect()))?;
+    noting(&me.id, &ids, || put(&me.id, all.collect()))?;
     parts::tell(ORDER, "").map(|()| past)
 }
 

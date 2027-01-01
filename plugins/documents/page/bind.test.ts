@@ -7,7 +7,7 @@ import { row, shelf } from './sample.ts'
 const binder = (more: Partial<Binder> = {}): Binder => ({ papers: [{ id: 7, name: 'Book.pdf', version: 'v3' }, { id: 8, name: 'Letter.pdf', version: 'v1' }], writable: true, folder: 'Post', ...more })
 const leaf = (source: number, page: number, turns = 0) => ({ source, page, turns })
 const PLAN = { results: [[leaf(7, 1, 1), leaf(8, 0)], [leaf(7, 0)]], isChanged: true, dropped: 2, canUndo: true }
-type Done = { outcome: string; replaced: boolean; made: string[] }
+type Done = { outcome: string; replaced: boolean; made: string[]; loss?: { signature: boolean; files: string[]; bookmarks: boolean } }
 const saved: Done = { outcome: 'saved', replaced: true, made: ['Book (2).pdf'] }
 
 const answering = (...answers: Done[]) => ({ method }: { method: string }) => (method === 'post' ? { value: answers.shift() ?? null } : {})
@@ -46,10 +46,12 @@ test('a document none of whose pages is left is not sent along', async () => {
   page.close()
 })
 
-test('a file that may only be read asks for a folder and a signed one for a yes', async () => {
-  const page = await working(binder({ writable: false, folder: null }), [{ outcome: 'signed', replaced: false, made: [] }, { outcome: 'asks', replaced: false, made: [] }, saved])
+test('a file that may only be read asks for a folder, and what would be lost is named', async () => {
+  const page = await working(binder({ writable: false, folder: null }), [{ outcome: 'loses', replaced: false, made: [], loss: { signature: true, files: ['factur-x.xml'], bookmarks: true } }, { outcome: 'asks', replaced: false, made: [] }, saved])
   await save(page)
-  await page.fire(page.find('Dialog', 'The document is signed'), 'confirm', null)
+  const words = page.all('Text').flatMap(({ children }) => children).join(' ')
+  for (const word of ['digital signature', 'Enclosed files: factur-x.xml', 'bookmarks']) expect(words).toContain(word)
+  await page.fire(page.find('Dialog', 'This does not come along'), 'confirm', null)
   await page.fire(page.find('FilePicker', 'Folder for the new files'), 'choose', { id: 5, write: true })
 
   expect(sent(page).map((body) => [Reflect.get(body ?? {}, 'anyway'), Reflect.get(body ?? {}, 'folder')])).toEqual([[false, undefined], [true, undefined], [true, '5']])
@@ -92,7 +94,7 @@ test('several chosen documents are joined, but no picture and no locked file', a
 })
 
 test('a password is taken off, and a wrong one is said beside the field', async () => {
-  const visit = answering({ outcome: 'locked', replaced: false, made: [] }, { ...saved, made: [] })
+  const visit = answering({ outcome: 'locked', replaced: false, made: [] }, { outcome: 'loses', replaced: false, made: [], loss: { signature: true, files: [], bookmarks: false } }, { ...saved, made: [] })
   const page = await openPage({ view: 'Shelf', data: shelf({ wanted: { ...shelf().wanted, one: 4 }, rows: [row(4, { state: 'failed', reason: 'locked' })] }), visit })
   expect(page.all('Button').some(({ children }) => children.includes('Edit pages'))).toBe(false)
   await page.fire(page.find('Button', 'Remove password'), 'press', null)
@@ -103,8 +105,10 @@ test('a password is taken off, and a wrong one is said beside the field', async 
   expect(field().props['error']).toBe('The password does not fit.')
   await page.fire(field(), 'change', 'right')
   await page.fire(page.find('Dialog', 'Remove password'), 'confirm', null)
+  expect(page.all('Text').flatMap(({ children }) => children).join(' ')).toContain('digital signature')
+  await page.fire(page.find('Dialog', 'This does not come along'), 'confirm', null)
 
-  expect(page.visits.filter(({ method }) => method === 'post').at(-1)).toMatchObject({ path: '/documents/4/unlocked', data: { version: 'v1', password: 'right' } })
+  expect(page.visits.filter(({ method }) => method === 'post').at(-1)).toMatchObject({ path: '/documents/4/unlocked', data: { version: 'v1', password: 'right', anyway: true } })
   expect(page.all('Dialog').some(({ props }) => props['title'] === 'Remove password' && props['open'] === true)).toBe(false)
   page.close()
 })

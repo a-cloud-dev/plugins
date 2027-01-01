@@ -3,7 +3,7 @@ use acloud::blobs::{self, Blob, Upload};
 use acloud::files::{self, Entry};
 use acloud::prelude::*;
 
-use super::plan::{Done, Outcome, Plan, Source, Unlocking};
+use super::plan::{Done, Loss, Outcome, Plan, Source, Unlocking};
 use super::source::{Held, beside, contents, held, writable};
 use crate::inbox::{put, take_in};
 use crate::pdf::{Document, Leaf, Shape, Sink, Trouble, bound};
@@ -26,9 +26,6 @@ pub fn save(plan: &Plan) -> Result<Done> {
     for bytes in contents {
         match Document::open(bytes) {
             Ok(document) if document.is_guarded() => return Ok(Outcome::Guarded.into()),
-            Ok(document) if document.is_signed() && !plan.anyway => {
-                return Ok(Outcome::Signed.into());
-            }
             Ok(document) => sources.push(document),
             Err(trouble) => return Ok(Outcome::from(trouble).into()),
         }
@@ -36,6 +33,9 @@ pub fn save(plan: &Plan) -> Result<Done> {
     let [first, ..] = held.as_slice() else {
         return Err(Error::not_found());
     };
+    if let Some(loss) = Loss::of(&sources, &results).filter(|_| !plan.anyway) {
+        return Ok(loss.into());
+    }
     give(&person, first, plan.folder.as_deref(), (sources, &results))
 }
 
@@ -66,12 +66,11 @@ pub fn unlock(id: i64, asked: &Unlocking) -> Result<Done> {
         turns: 0,
     };
     let all = [(0..document.pages()).map(leaf).collect()];
-    give(
-        &person,
-        &held[0],
-        asked.folder.as_deref(),
-        (vec![document], &all),
-    )
+    let sources = vec![document];
+    if let Some(loss) = Loss::of(&sources, &all).filter(|_| !asked.anyway) {
+        return Ok(loss.into());
+    }
+    give(&person, &held[0], asked.folder.as_deref(), (sources, &all))
 }
 
 fn give(
@@ -120,6 +119,7 @@ fn give(
         },
         replaced: is_replaced && !is_changed,
         made: new.into_iter().map(|entry| entry.name).collect(),
+        loss: None,
     })
 }
 

@@ -1,6 +1,7 @@
-import { AppHeader, Button, Dialog, FilePicker, IconButton, Menu, Page, Stack, Surface, Text, Toast, useAct, useEffect, useFormat, useMemo, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Dialog, IconButton, Menu, Page, Stack, Surface, Text, Toast, useAct, useEffect, useFormat, useMemo, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { type Binder as Props, get, post } from '../generated.ts'
 import { Adding } from './Adding.tsx'
+import { Giving } from './Giving.tsx'
 import { useGiving, usePlaceBefore } from './useGiving.ts'
 
 const WORDS = ['whole', 'loading', 'unloaded', 'looking', 'none.empty', 'none.marks', 'found.empty', 'found.marks', 'nothing', 'hint', 'page', 'page.of', 'turned', 'file', 'file.first', 'file.new', 'join', 'pages', 'one', 'left', 'right', 'back', 'on', 'cut', 'remove'] as const
@@ -108,10 +109,7 @@ export function Binder(binder: Props) {
       <Dialog title={t('bind.leave')} open={asking === 'leave'} onClose={() => setAsking(null)} confirm={{ label: t('bind.leave.yes'), danger: true }} onConfirm={() => void goBack()}>
         <Text>{t('bind.leave.text')}</Text>
       </Dialog>
-      <Dialog title={t('bind.signed')} open={giving.asks === 'signed'} onClose={giving.leave} confirm={{ label: t('bind.signed.yes'), danger: true }} onConfirm={() => void giving.anyway()}>
-        <Text>{t('bind.signed.text')}</Text>
-      </Dialog>
-      <FilePicker label={t('bind.where')} kind="folder" write="needed" open={giving.asks === 'folder'} onClose={giving.leave} onChoose={({ id }) => void giving.into(String(id))} />
+      <Giving giving={giving} />
       {asking === 'add' ? <Adding act={act} first={papers[0]?.id ?? 0} held={papers.map(({ id }) => id)} onClose={() => setAsking(null)} onAdd={(id) => (setAsking(null), void revisit.add(id))} /> : null}
       {act.message ? <Toast key={act.message} message={act.message} /> : null}
     </Page>

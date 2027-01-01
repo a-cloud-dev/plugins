@@ -6,6 +6,7 @@ use crate::due::{self, Set};
 use crate::history::{By, acting, noting};
 use crate::order::ORDER;
 use crate::parts;
+use crate::pieces::by_few;
 
 const AT_ONCE: usize = 200;
 
@@ -65,8 +66,9 @@ pub fn keep_past(ids: &[i64], is_clearing: bool) -> Result<Option<i64>> {
         return Err(Error::invalid("several documents need a value"));
     }
     let person = me()?.id;
-    let rows: Vec<Row> = statement(
-        r#"SELECT d."id", d."sender", d."kind", d."date", d."amount", d."currency", d."number",
+    let rows: Vec<Row> = by_few(ids, |ids| {
+        statement(
+            r#"SELECT d."id", d."sender", d."kind", d."date", d."amount", d."currency", d."number",
                   d."settled",
                   coalesce((SELECT jsonb_agg(t."label") FROM "tagged" t
                       WHERE t."document" = d."id"), '[]'::jsonb),
@@ -78,10 +80,11 @@ pub fn keep_past(ids: &[i64], is_clearing: bool) -> Result<Option<i64>> {
                       FROM "deadline" t WHERE t."document" = d."id")
            FROM "document" d WHERE d."person" = $1
              AND d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)"#,
-    )
-    .bind(person.clone())
-    .bind(Json(ids.to_vec()))
-    .rows()?;
+        )
+        .bind(person.clone())
+        .bind(Json(ids))
+        .rows()
+    })?;
     let held = rows.into_iter().map(was).collect::<Vec<_>>();
     statement(r#"DELETE FROM "past" WHERE "person" = $1"#)
         .bind(person.clone())

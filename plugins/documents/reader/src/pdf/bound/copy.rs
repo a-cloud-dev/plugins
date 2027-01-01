@@ -1,12 +1,14 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use hayro_interpret::hayro_syntax::object::{
-    Array, Dict, MaybeRef, Name, ObjRef, Object, ObjectIdentifier, Stream,
+    Array, Dict, MaybeRef, ObjRef, Object, ObjectIdentifier, Stream,
 };
 use hayro_interpret::hayro_syntax::{Filter, Pdf};
 
 use super::Trouble;
 use super::file::File;
+use super::shared::holds_any;
+use super::used::{KINDS, Used, Uses};
 
 const DEEPEST: usize = 100;
 const MOST_OBJECTS: usize = 400_000;
@@ -17,6 +19,9 @@ pub struct Copy<'a> {
     numbers: HashMap<ObjectIdentifier, u32>,
     pages: HashMap<ObjectIdentifier, Option<u32>>,
     left: Vec<(ObjectIdentifier, u32)>,
+    uses: Uses<'a>,
+    helds: HashMap<ObjectIdentifier, Dict<'a>>,
+    pub elsewhere: HashSet<ObjectIdentifier>,
 }
 
 impl<'a> Copy<'a> {
@@ -29,6 +34,9 @@ impl<'a> Copy<'a> {
                 .filter_map(|page| Some((page.raw().obj_id()?, None)))
                 .collect(),
             left: Vec::new(),
+            uses: Uses::default(),
+            helds: HashMap::new(),
+            elsewhere: HashSet::new(),
         }
     }
 
@@ -56,6 +64,52 @@ impl<'a> Copy<'a> {
     ) -> Result<Vec<u8>, Trouble> {
         let mut out = Vec::new();
         self.put(file, &mut out, value, 0)?;
+        Ok(out)
+    }
+
+    pub fn resources_of(
+        &mut self,
+        file: &mut File<'_>,
+        page: &Dict<'a>,
+        value: &MaybeRef<Object<'a>>,
+    ) -> Result<Vec<u8>, Trouble> {
+        let xref = self.pdf.xref();
+        let held = match value {
+            MaybeRef::NotRef(object) => object.clone().into_dict().unwrap_or_default(),
+            MaybeRef::Ref(to) => {
+                let found = || xref.get::<Dict<'a>>((*to).into()).unwrap_or_default();
+                self.helds.entry((*to).into()).or_insert_with(found).clone()
+            }
+        };
+        let used = self.uses.page(page, &held)?;
+        self.resources(file, &held, &used)
+    }
+
+    fn resources(
+        &mut self,
+        file: &mut File<'_>,
+        held: &Dict<'a>,
+        used: &Used,
+    ) -> Result<Vec<u8>, Trouble> {
+        let mut out = b"<<".to_vec();
+        out.extend(self.entries(file, held, &KINDS)?);
+        for kind in KINDS {
+            let things = self.uses.things(held, kind);
+            if things.is_empty() {
+                continue;
+            }
+            put_name(&mut out, kind);
+            out.extend_from_slice(b"<<");
+            for name in used.names(kind) {
+                if let Some(thing) = things.get_raw::<Object<'a>>(name) {
+                    put_name(&mut out, name);
+                    out.push(b' ');
+                    self.put(file, &mut out, &thing, 0)?;
+                }
+            }
+            out.extend_from_slice(b">>");
+        }
+        out.extend_from_slice(b">>");
         Ok(out)
     }
 
@@ -87,7 +141,18 @@ impl<'a> Copy<'a> {
             file.object(number, b"null".to_vec());
             return Ok(());
         }
-        let entries = self.entries(file, stream.dict(), &[b"Length"])?;
+        let held = stream.dict().get::<Dict<'a>>("Resources");
+        let xref = self.pdf.xref();
+        let Some(held) = held.filter(|held| holds_any(xref, held, &self.elsewhere)) else {
+            let entries = self.entries(file, stream.dict(), &[b"Length"])?;
+            file.stream(number, &entries, &stream.raw_data());
+            return Ok(());
+        };
+        let left_out: [&[u8]; 3] = [b"Length", b"Resources", b"PieceInfo"];
+        let mut entries = self.entries(file, stream.dict(), &left_out)?;
+        let (used, _) = self.uses.form(stream, &held, 0)?;
+        entries.extend_from_slice(b"/Resources");
+        entries.extend(self.resources(file, &held, &used)?);
         file.stream(number, &entries, &stream.raw_data());
         Ok(())
     }
@@ -105,12 +170,12 @@ impl<'a> Copy<'a> {
         Some(*held)
     }
 
-    fn leads_nowhere(&self, name: &Name<'_>, value: &MaybeRef<Object<'a>>) -> bool {
+    fn leads_nowhere(&self, name: &[u8], value: &MaybeRef<Object<'a>>) -> bool {
         let held = match value {
             MaybeRef::Ref(to) => self.pdf.xref().get::<Object<'a>>((*to).into()),
             MaybeRef::NotRef(object) => Some(object.clone()),
         };
-        match (name.as_ref(), held) {
+        match (name, held) {
             (b"A", Some(Object::Dict(action))) => action
                 .get::<Array<'a>>("D")
                 .is_some_and(|to| self.is_left_out(&to)),
@@ -206,9 +271,9 @@ impl<'a> Copy<'a> {
     }
 }
 
-fn put_name(out: &mut Vec<u8>, name: &Name<'_>) {
+fn put_name(out: &mut Vec<u8>, name: &[u8]) {
     out.push(b'/');
-    for byte in name.as_ref() {
+    for byte in name {
         if byte.is_ascii_alphanumeric() || b"-_.+*,:;@!?".contains(byte) {
             out.push(*byte);
         } else {

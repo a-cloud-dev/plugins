@@ -37,6 +37,8 @@ pub struct Unlocking {
     pub version: String,
     pub password: String,
     pub folder: Option<String>,
+    #[serde(default)]
+    pub anyway: bool,
 }
 
 #[data]
@@ -45,7 +47,7 @@ pub struct Unlocking {
 pub enum Outcome {
     Saved,
     Asks,
-    Signed,
+    Loses,
     Guarded,
     Locked,
     Changed,
@@ -54,11 +56,44 @@ pub enum Outcome {
 }
 
 #[data]
+#[derive(Clone, Debug, Default)]
+pub struct Loss {
+    pub signature: bool,
+    pub files: Vec<String>,
+    pub bookmarks: bool,
+}
+
+impl Loss {
+    pub fn of(sources: &[pdf::Document], results: &[Vec<pdf::Leaf>]) -> Option<Self> {
+        let pdf::Losses {
+            files,
+            has_bookmarks,
+        } = pdf::losses(sources, results);
+        let signature = sources.iter().any(pdf::Document::is_signed);
+        (signature || has_bookmarks || !files.is_empty()).then_some(Self {
+            signature,
+            files,
+            bookmarks: has_bookmarks,
+        })
+    }
+}
+
+#[data]
 #[derive(Clone, Debug)]
 pub struct Done {
     pub outcome: Outcome,
     pub replaced: bool,
     pub made: Vec<String>,
+    pub loss: Option<Loss>,
+}
+
+impl From<Loss> for Done {
+    fn from(loss: Loss) -> Self {
+        Self {
+            loss: Some(loss),
+            ..Outcome::Loses.into()
+        }
+    }
 }
 
 impl From<Outcome> for Done {
@@ -67,6 +102,7 @@ impl From<Outcome> for Done {
             outcome,
             replaced: false,
             made: Vec::new(),
+            loss: None,
         }
     }
 }

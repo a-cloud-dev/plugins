@@ -23,11 +23,11 @@ const KNOWN = {
   ],
 }
 
-const BIG = { count: 70, bytes: 2_000_000, most: 200_000_000, fits: true, parts: [Array.from({ length: 60 }, (_, at) => at + 1), [61, 62]] }
+const BIG = { count: 70, bytes: 2_000_000, most: 200_000_000, fits: true, wordy: false, parts: [Array.from({ length: 60 }, (_, at) => at + 1), [61, 62]] }
 
 const visit = ({ path }: { path: string }) => {
   if (path.endsWith('/story')) return { value: KNOWN }
-  if (path === '/exports/size') return { value: { count: 2, bytes: 2_000_000, most: 200_000_000, fits: true, parts: [[1, 2]] } }
+  if (path === '/exports/size') return { value: { count: 2, bytes: 2_000_000, most: 200_000_000, fits: true, wordy: false, parts: [[1, 2]] } }
   return path === '/deadlines' || path === '/notes' ? { value: 77 } : {}
 }
 

@@ -7,6 +7,7 @@ use crate::archive::{Numbers, archive};
 use crate::due::{Due, dues};
 use crate::notes::notes;
 use crate::own::{Held, OwnField, Sort, fields, held};
+use crate::pieces::by_many;
 use crate::shelf::{About, Group, Hit, Named, about, groups};
 
 const MARK: char = '\u{feff}';
@@ -51,18 +52,19 @@ fn decimal(cents: i64, is_german: bool) -> String {
 }
 
 fn tags(ids: &[i64]) -> Result<BTreeMap<i64, Vec<String>>> {
-    let rows: Vec<(i64, String)> = statement(
-        r#"SELECT t."document", l."name" FROM "tagged" t JOIN "label" l ON l."id" = t."label"
+    let rows: Vec<(i64, Json<Vec<String>>)> = by_many(ids, |ids| {
+        statement(
+        r#"SELECT t."document", jsonb_agg(l."name" ORDER BY l."folded") FROM "tagged" t JOIN "label" l ON l."id" = t."label"
            WHERE t."document" IN (SELECT e::bigint FROM jsonb_array_elements_text($1) AS e)
-           ORDER BY l."folded""#,
+           GROUP BY t."document""#,
     )
-    .bind(Json(ids.to_vec()))
-    .rows()?;
-    let mut tags: BTreeMap<i64, Vec<String>> = BTreeMap::new();
-    for (document, name) in rows {
-        tags.entry(document).or_default().push(name);
-    }
-    Ok(tags)
+    .bind(Json(ids))
+    .rows()
+    })?;
+    Ok(rows
+        .into_iter()
+        .map(|(document, names)| (document, names.0))
+        .collect())
 }
 
 fn numbers(person: &str, ids: &[i64]) -> Result<BTreeMap<i64, String>> {

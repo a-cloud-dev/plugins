@@ -162,3 +162,26 @@ fn a_deadline_for_several_can_be_undone_and_is_nobody_elses() -> acloud::Result<
     assert_eq!(planned(&mut app)?, [true]);
     Ok(())
 }
+
+#[test]
+fn what_is_set_for_several_leaves_out_a_closed_folder() -> acloud::Result<()> {
+    let mut app = started()?;
+    three(&mut app)?;
+    let closed = super::world::folder_with(&mut app, &[("far.pdf", super::world::LETTER)])?;
+    let [a, b, far] = ["a.pdf", "b.pdf", "far.pdf"].map(|name| row(&mut app, name)["id"].clone());
+    app.stand_ins().take_back_file("1", &closed);
+    set(&mut app, &[&a, &b, &far], "2031-05-01", None, false);
+    let note = json!({ "ids": [a, b, far], "text": "Kielschwein" });
+    post(&mut app, "/notes", &note);
+
+    let mut open = [a, b].map(|id| (id.as_i64().unwrap_or_default(),));
+    open.sort_unstable();
+    for ask in [
+        r#"SELECT "document" FROM "deadline" ORDER BY 1"#,
+        r#"SELECT "document" FROM "note" ORDER BY 1"#,
+    ] {
+        let held = app.run(|| statement(ask).rows::<(i64,)>())?;
+        assert_eq!(held, open, "{ask}");
+    }
+    Ok(())
+}

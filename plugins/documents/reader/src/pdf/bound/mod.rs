@@ -1,8 +1,11 @@
+mod attached;
 mod copy;
 mod file;
 mod forms;
+mod shared;
 #[cfg(test)]
 mod tests;
+mod used;
 
 use std::collections::HashSet;
 
@@ -11,12 +14,16 @@ use hayro_interpret::hayro_syntax::object::{Dict, MaybeRef, Object, Rect, Stream
 use hayro_interpret::hayro_syntax::page::{Page, Rotation};
 
 use super::{Document, Trouble, size};
+pub use attached::{Losses, losses};
 use copy::Copy;
 use file::File;
 pub use file::Sink;
+pub(super) use shared::Shares;
+
+type Value<'a> = MaybeRef<Object<'a>>;
 
 const HIGHEST: usize = 50;
-const OF_A_PAGE: [&[u8]; 7] = [
+const OF_A_PAGE: [&[u8]; 8] = [
     b"Type",
     b"Parent",
     b"Rotate",
@@ -24,9 +31,10 @@ const OF_A_PAGE: [&[u8]; 7] = [
     b"CropBox",
     b"Resources",
     b"StructParents",
+    b"PieceInfo",
 ];
-const FROM_ABOVE: [&str; 3] = ["MediaBox", "CropBox", "Resources"];
-const OF_THE_WHOLE: [&[u8]; 8] = [
+const FROM_ABOVE: [&str; 2] = ["MediaBox", "CropBox"];
+const OF_THE_WHOLE: [&[u8]; 11] = [
     b"Type",
     b"Pages",
     b"AcroForm",
@@ -35,6 +43,9 @@ const OF_THE_WHOLE: [&[u8]; 8] = [
     b"DSS",
     b"Extensions",
     b"PageLabels",
+    b"PieceInfo",
+    b"Names",
+    b"AF",
 ];
 const OF_A_PART: [&str; 3] = ["Lang", "ViewerPreferences", "OutputIntents"];
 const OF_A_FORM: [&[u8]; 3] = [b"Fields", b"XFA", b"SigFlags"];
@@ -121,8 +132,14 @@ impl<'a, 's> Binder<'a, 's> {
         }
         let taken = |at: usize| leaves.iter().filter(|leaf| leaf.source == at).count();
         let whole = sources.iter().enumerate();
+        let whole: Vec<bool> = whole.map(|(at, one)| taken(at) == one.pages()).collect();
+        for (at, source) in sources.iter().enumerate().filter(|(at, _)| !whole[*at]) {
+            let kept = leaves.iter().filter(|leaf| leaf.source == at);
+            let kept: Vec<usize> = kept.map(|leaf| leaf.page).collect();
+            copies[at].elsewhere = source.1.get_or_init(|| Shares::of(source)).left(&kept);
+        }
         Ok(Self {
-            whole: whole.map(|(at, one)| taken(at) == one.pages()).collect(),
+            whole,
             sources,
             leaves,
             copies,
@@ -139,6 +156,7 @@ impl<'a, 's> Binder<'a, 's> {
         let above = self.file.number();
         for (leaf, number) in self.leaves.iter().zip(&self.numbers) {
             let page = page(self.sources, leaf)?;
+            let source = &self.sources[leaf.source];
             let copy = &mut self.copies[leaf.source];
             let mut body = format!("<</Type/Page/Parent {above} 0 R").into_bytes();
             let turned = (turns(page) + u32::from(leaf.turns)) % 4 * 90;
@@ -149,6 +167,15 @@ impl<'a, 's> Binder<'a, 's> {
             for name in FROM_ABOVE {
                 if let Some(value) = above_it(page.raw(), name) {
                     body.extend_from_slice(format!("/{name} ").as_bytes());
+                    body.extend(copy.value(&mut self.file, &value)?);
+                }
+            }
+            if let Some(value) = above_it(page.raw(), "Resources") {
+                body.extend_from_slice(b"/Resources ");
+                let shares = source.1.get();
+                if shares.is_some_and(|one| one.touches(leaf.page, &copy.elsewhere)) {
+                    body.extend(copy.resources_of(&mut self.file, page.raw(), &value)?);
+                } else {
                     body.extend(copy.value(&mut self.file, &value)?);
                 }
             }
@@ -194,6 +221,7 @@ impl<'a, 's> Binder<'a, 's> {
                 }
             }
         }
+        body.extend(self.attached()?);
         body.extend(self.form()?);
         body.extend(self.layers()?);
         body.extend_from_slice(b">>");

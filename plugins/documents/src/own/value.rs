@@ -9,6 +9,7 @@ use crate::folded::folded;
 use crate::history::noting;
 use crate::order::ORDER;
 use crate::parts;
+use crate::pieces::{MOST_LETTERS, by_many, until_empty};
 use crate::shelf::is_day;
 
 const LONGEST: usize = 500;
@@ -169,14 +170,26 @@ fn fill(person: &str, ids: &[i64], field: i64, kept: Option<Kept>) -> Result<()>
 }
 
 pub fn held(ids: &[i64]) -> Result<BTreeMap<i64, Vec<Held>>> {
-    let rows: Vec<(i64, i64, String)> = statement(
-        r#"SELECT "document", "field", "text" FROM "value"
-           WHERE "document" IN (SELECT e::bigint FROM jsonb_array_elements_text($1) AS e)"#,
-    )
-    .bind(Json(ids.to_vec()))
-    .rows()?;
+    let some = |ids: Vec<i64>| {
+        let after = |after: i64| {
+            statement(
+                r#"SELECT "id", "document", "field", "text" FROM (
+                       SELECT "id", "document", "field", "text",
+                              sum(octet_length("text") + 60) OVER (ORDER BY "id") AS "far"
+                       FROM "value" WHERE "id" > $2
+                         AND "document" IN (SELECT e::bigint FROM jsonb_array_elements_text($1) AS e)) v
+                   WHERE "far" <= $3 ORDER BY "id""#,
+            )
+            .bind(Json(ids.clone()))
+            .bind(after)
+            .bind(MOST_LETTERS)
+            .rows::<(i64, i64, i64, String)>()
+        };
+        until_empty(0, after, |row| row.0)
+    };
+    let rows = by_many(ids, some)?;
     let mut held: BTreeMap<i64, Vec<Held>> = BTreeMap::new();
-    for (document, field, text) in rows {
+    for (_, document, field, text) in rows {
         held.entry(document).or_default().push(Held { field, text });
     }
     Ok(held)

@@ -11,14 +11,14 @@ de = "Findet jedes Dokument an den Wörtern darin, auch in Scans, und hält Ordn
 
 [descriptions]
 en = """
-Choose folders with PDFs, pictures or Office files, and every document in them is found by the words in it. Scans and photographed pages are read too, on your own server; nothing leaves your cloud.
+Let the app read all your PDFs, or choose folders with PDFs, pictures or Office files, and every document is found by the words in it. Scans and photographed pages are read too, on your own server; nothing leaves your cloud. German and English are always read; the administrator can switch on French, Italian, Spanish, Portuguese, Dutch, Polish and Turkish.
 
 The files stay where they are in Files. Renamed or moved, a file stays the same document; deleted or no longer shared, it is gone here at once.
 
 Narrow the list by sender, kind, tag, date and folder, and keep what you need often as a view, such as "Taxes 2026". The same file stored twice is pointed out. What could not be read is listed with the reason.
 """
 de = """
-Wähle Ordner mit PDFs, Bildern oder Office-Dateien aus, und jedes Dokument darin lässt sich an den Wörtern darin finden. Auch Scans und fotografierte Seiten werden gelesen, auf deinem eigenen Server; nichts verlässt deine Cloud.
+Lass die App alle deine PDFs lesen oder wähle Ordner mit PDFs, Bildern oder Office-Dateien aus, und jedes Dokument lässt sich an den Wörtern darin finden. Auch Scans und fotografierte Seiten werden gelesen, auf deinem eigenen Server; nichts verlässt deine Cloud. Deutsch und Englisch werden immer gelesen; die Verwaltung kann Französisch, Italienisch, Spanisch, Portugiesisch, Niederländisch, Polnisch und Türkisch einschalten.
 
 Die Dateien bleiben in Dateien, wo sie sind. Umbenannt oder verschoben bleibt eine Datei dasselbe Dokument; gelöscht oder nicht mehr geteilt ist sie hier sofort weg.
 
@@ -45,6 +45,32 @@ file = "assets/tiles.webp"
 [screenshots.alt]
 en = "Documents as tiles with a preview of the first page, in the dark look"
 de = "Dokumente als Kacheln mit Vorschau der ersten Seite, in der dunklen Ansicht"
+
+[[changelog]]
+version = "next"
+date = "2027-01-01"
+
+[changelog.entries]
+en = [
+  "Several notes per document, a history of who changed what, and deadlines with a reminder.",
+  "Your own fields, tags inside tags, and links between documents.",
+  "Turn, move, remove, split and join pages, and remove a password. If a signature, enclosed files or bookmarks would not come along, the app asks first.",
+  "Download documents with a table of everything noted about them.",
+  "Rules can do more: by day, by field, and tell other people.",
+  "The search understands “or”, “not” and exact words, looks in single details such as the amount or the day, suggests while you type and shows similar documents.",
+  "Number your paper folders with printed labels. Switch it on under “Add”.",
+  "Take a document out and bring it back later. The file stays in Files.",
+]
+de = [
+  "Mehrere Notizen pro Dokument, ein Verlauf, wer was geändert hat, und Fristen mit Erinnerung.",
+  "Eigene Felder, Schlagwörter in Schlagwörtern und Verknüpfungen zwischen Dokumenten.",
+  "Seiten drehen, verschieben, entfernen, trennen und zusammenfügen und ein Passwort entfernen. Kämen eine Unterschrift, beigelegte Dateien oder Lesezeichen nicht mit, fragt die App vorher.",
+  "Dokumente herunterladen, mit einer Tabelle aller Angaben dazu.",
+  "Regeln können mehr: nach Tag, nach Feld, und anderen Bescheid geben.",
+  "Die Suche versteht „oder“, „nicht“ und genaue Wörter, sucht in einzelnen Angaben wie Betrag oder Tag, schlägt beim Tippen vor und zeigt ähnliche Dokumente.",
+  "Papierordner mit gedruckten Etiketten nummerieren. Einschalten unter „Hinzufügen“.",
+  "Ein Dokument herausnehmen und später zurückholen. Die Datei bleibt in Dateien.",
+]
 
 [[changelog]]
 version = "0.1.0"

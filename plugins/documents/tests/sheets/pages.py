@@ -3,7 +3,15 @@ import sys
 from pathlib import Path
 
 from pypdf import PdfReader, PdfWriter
-from pypdf.generic import ArrayObject, ByteStringObject, DictionaryObject, NameObject, NumberObject, TextStringObject
+from pypdf.generic import (
+    ArrayObject,
+    ByteStringObject,
+    DecodedStreamObject,
+    DictionaryObject,
+    NameObject,
+    NumberObject,
+    TextStringObject,
+)
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
@@ -69,6 +77,67 @@ def signed(pdf):
     return written(writer)
 
 
+def stream(writer, data, **entries):
+    held = DecodedStreamObject()
+    held.set_data(data)
+    for name, value in entries.items():
+        held[NameObject(f"/{name}")] = value
+    return writer._add_object(held)
+
+
+def enclosed(writer, name, data):
+    inner = stream(writer, data, Type=NameObject("/EmbeddedFile"), Subtype=NameObject("/text/xml"))
+    return writer._add_object(DictionaryObject({
+        NameObject("/Type"): NameObject("/Filespec"),
+        NameObject("/F"): TextStringObject(name),
+        NameObject("/UF"): TextStringObject(name),
+        NameObject("/AFRelationship"): NameObject("/Alternative"),
+        NameObject("/EF"): DictionaryObject({NameObject("/F"): inner, NameObject("/UF"): inner}),
+    }))
+
+
+def invoice(pdf):
+    writer = PdfWriter(clone_from=io.BytesIO(pdf))
+    xml = enclosed(writer, "factur-x.xml", b"<rsm:CrossIndustryInvoice>Seilerei Ankerplatz</rsm:CrossIndustryInvoice>")
+    names = DictionaryObject({NameObject("/Names"): ArrayObject([TextStringObject("factur-x.xml"), xml])})
+    root = writer._root_object
+    root[NameObject("/Names")] = DictionaryObject({NameObject("/EmbeddedFiles"): writer._add_object(names)})
+    root[NameObject("/AF")] = ArrayObject([xml])
+    clip = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/FileAttachment"),
+        NameObject("/Rect"): ArrayObject([NumberObject(one) for one in (20, 20, 40, 40)]),
+        NameObject("/FS"): enclosed(writer, "Maße.txt", b"Lochmass"),
+    })
+    writer.pages[3][NameObject("/Annots")] = ArrayObject([writer._add_object(clip)])
+    return written(writer)
+
+
+def pictured():
+    writer = PdfWriter()
+    gray = {
+        "Type": NameObject("/XObject"),
+        "Subtype": NameObject("/Image"),
+        "Width": NumberObject(16),
+        "Height": NumberObject(1),
+        "BitsPerComponent": NumberObject(8),
+        "ColorSpace": NameObject("/DeviceGray"),
+    }
+    named = DictionaryObject()
+    for at, word in enumerate(("Ankerplatz", "Bootssteg", "Leuchtturm", "Netzflicker", "Oelzeug")):
+        named[NameObject(f"/Im{at}")] = stream(writer, word.ljust(16).encode(), **gray)
+    held = DictionaryObject({NameObject("/XObject"): named})
+    box = ArrayObject([NumberObject(one) for one in (0, 0, 200, 200)])
+    form = {"Type": NameObject("/XObject"), "Subtype": NameObject("/Form"), "BBox": box}
+    named[NameObject("/Fm0")] = stream(writer, b"q 50 0 0 50 0 0 cm /Im2 Do Q", **form)
+    named[NameObject("/Fm1")] = stream(writer, b"q /Im3 Do Q", Resources=writer._add_object(held), **form)
+    for drawing in (b"/Im0 Do /Fm0\nDo", b"/Im1 Do", b"/Fm1 Do"):
+        page = writer.add_blank_page(200, 200)
+        page[NameObject("/Resources")] = held
+        page[NameObject("/Contents")] = stream(writer, b"q 100 0 0 100 0 0 cm " + drawing + b" Q")
+    return written(writer)
+
+
 def main(folder):
     book = drawn()
     closing = {"user_password": "geheim", "owner_password": "anders"}
@@ -76,6 +145,8 @@ def main(folder):
         "book": book,
         "shared": shared(book),
         "signed": signed(book),
+        "invoice": invoice(book),
+        "pictured": pictured(),
         "guarded": closed(book, "AES-128", user_password="", owner_password="anders"),
         "locked-rc4": closed(book, "RC4-128", **closing),
         "locked-256": closed(book, "AES-256", **closing),

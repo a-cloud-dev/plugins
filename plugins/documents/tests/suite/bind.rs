@@ -8,6 +8,7 @@ use super::world::{LETTER, LOCKED, all_done, folder_with, give, names, props, sh
 
 const BOOK: &[u8] = include_bytes!("../sheets/pages/book.pdf");
 const GUARDED: &[u8] = include_bytes!("../sheets/pages/guarded.pdf");
+const INVOICE: &[u8] = include_bytes!("../sheets/pages/invoice.pdf");
 const SIGNED: &[u8] = include_bytes!("../sheets/pages/signed.pdf");
 
 fn writable(app: &mut TestApp, files: &[(&str, &[u8])]) -> acloud::Result<String> {
@@ -33,6 +34,12 @@ fn plan(sources: &[&Value], results: &[&[(i64, i64, i64)]]) -> Value {
         "folder": null,
         "anyway": false,
     })
+}
+
+fn save_anyway(app: &mut TestApp, plan: &Value) -> Value {
+    let mut plan = plan.clone();
+    plan["anyway"] = json!(true);
+    save(app, &plan)
 }
 
 fn save(app: &mut TestApp, plan: &Value) -> Value {
@@ -68,10 +75,10 @@ fn pages_are_turned_and_ordered_as_a_new_version_that_is_read_again() -> acloud:
     assert_eq!(screen["papers"][0]["name"], "book.pdf");
 
     let wanted = plan(&[&book], &[&[(0, 2, 0), (0, 0, 1)]]);
-    let done = save(&mut app, &wanted);
+    let done = save_anyway(&mut app, &wanted);
     assert_eq!(
         done,
-        json!({ "outcome": "saved", "replaced": true, "made": [] })
+        json!({ "outcome": "saved", "replaced": true, "made": [], "loss": null })
     );
     all_done(&mut app)?;
 
@@ -83,7 +90,7 @@ fn pages_are_turned_and_ordered_as_a_new_version_that_is_read_again() -> acloud:
     assert_eq!(text(&mut app, &new), words);
     assert!(names(&shelf(&mut app, "?words=Bootssteg")).is_empty());
 
-    let again = save(&mut app, &wanted);
+    let again = save_anyway(&mut app, &wanted);
     assert_eq!(again["outcome"], "changed");
     assert_eq!(row(&mut app, "book.pdf")["version"], new["version"]);
     Ok(())
@@ -96,7 +103,7 @@ fn a_file_is_split_and_the_parts_lie_beside_it() -> acloud::Result<()> {
     let book = row(&mut app, "book.pdf");
 
     let parts: [&[(i64, i64, i64)]; 3] = [&[(0, 0, 0), (0, 1, 0)], &[(0, 2, 0)], &[(0, 3, 0)]];
-    let done = save(&mut app, &plan(&[&book], &parts));
+    let done = save_anyway(&mut app, &plan(&[&book], &parts));
     all_done(&mut app)?;
 
     assert_eq!(done["made"], json!(["book (2).pdf", "book (3).pdf"]));
@@ -114,7 +121,7 @@ fn several_files_become_one_and_the_others_stay() -> acloud::Result<()> {
     writable(&mut app, &[("book.pdf", BOOK), ("letter.pdf", LETTER)])?;
     let (book, letter) = (row(&mut app, "book.pdf"), row(&mut app, "letter.pdf"));
 
-    let done = save(
+    let done = save_anyway(
         &mut app,
         &plan(&[&letter, &book], &[&[(0, 0, 0), (1, 3, 0), (0, 1, 0)]]),
     );
@@ -142,16 +149,16 @@ fn a_file_that_may_only_be_read_is_never_changed() -> acloud::Result<()> {
     assert_eq!(screen["writable"], false);
     assert_eq!(screen["folder"], Value::Null);
 
-    assert_eq!(save(&mut app, &wanted)["outcome"], "asks");
+    assert_eq!(save_anyway(&mut app, &wanted)["outcome"], "asks");
     let mine = app.stand_ins().add_folder(None, "Neu");
     app.stand_ins().give_file("1", &mine, false);
     wanted["folder"] = json!(mine);
-    assert!(save(&mut app, &wanted)["outcome"].is_null());
+    assert!(save_anyway(&mut app, &wanted)["outcome"].is_null());
     app.stand_ins().give_file("1", &mine, true);
-    let done = save(&mut app, &wanted);
+    let done = save_anyway(&mut app, &wanted);
     all_done(&mut app)?;
 
-    let told = json!({ "outcome": "saved", "replaced": false, "made": ["book.pdf"] });
+    let told = json!({ "outcome": "saved", "replaced": false, "made": ["book.pdf"], "loss": null });
     assert_eq!(done, told);
     let all = shelf(&mut app, "");
     let pages = all["rows"].as_array().cloned().unwrap_or_default();
@@ -210,7 +217,9 @@ fn a_signed_file_is_changed_only_when_the_person_says_so() -> acloud::Result<()>
     let signed = row(&mut app, "signed.pdf");
     let mut wanted = plan(&[&signed], &[&[(0, 0, 1)]]);
 
-    assert_eq!(save(&mut app, &wanted)["outcome"], "signed");
+    let asked = save(&mut app, &wanted);
+    assert_eq!(asked["outcome"], "loses");
+    assert_eq!(asked["loss"]["signature"], true);
     assert_eq!(row(&mut app, "signed.pdf")["version"], signed["version"]);
     wanted["anyway"] = json!(true);
     assert_eq!(save(&mut app, &wanted)["outcome"], "saved");
@@ -267,8 +276,34 @@ fn nobody_works_on_the_pages_of_another() -> acloud::Result<()> {
         Answer::Page(_)
     ));
     let wanted = plan(&[&shared], &[&[(0, 0, 0)]]);
-    assert_eq!(save(&mut app, &wanted)["outcome"], "asks");
+    assert_eq!(save_anyway(&mut app, &wanted)["outcome"], "asks");
     app.stand_ins().add_group("7", "Team", &[]);
-    assert!(save(&mut app, &wanted)["outcome"].is_null());
+    assert!(save_anyway(&mut app, &wanted)["outcome"].is_null());
+    Ok(())
+}
+
+#[test]
+fn what_a_file_encloses_is_kept_or_named_before_it_is_gone() -> acloud::Result<()> {
+    let mut app = started()?;
+    writable(&mut app, &[("invoice.pdf", INVOICE)])?;
+    let invoice = row(&mut app, "invoice.pdf");
+    let turned = plan(
+        &[&invoice],
+        &[&[(0, 0, 1), (0, 1, 0), (0, 2, 0), (0, 3, 0)]],
+    );
+    let mut without = plan(&[&invoice], &[&[(0, 1, 0), (0, 2, 0)]]);
+
+    let asked = save(&mut app, &without);
+    assert_eq!(asked["outcome"], "loses");
+    let loss = json!({
+        "signature": false,
+        "files": ["factur-x.xml", "Maße.txt"],
+        "bookmarks": true
+    });
+    assert_eq!(asked["loss"], loss);
+    assert_eq!(row(&mut app, "invoice.pdf")["version"], invoice["version"]);
+    without["anyway"] = json!(true);
+    assert_eq!(save(&mut app, &without)["outcome"], "saved");
+    assert_ne!(save(&mut app, &turned)["outcome"], "loses");
     Ok(())
 }

@@ -2,8 +2,9 @@ import { type Act, useFormat, useShared, useState, useT, useVisit } from '@a-clo
 import { get, type PostPath, type Wanted } from '../generated.ts'
 import { NOTHING, queryOf } from './wanted.ts'
 
-type Outcome = 'saved' | 'asks' | 'signed' | 'guarded' | 'locked' | 'changed' | 'large' | 'damaged'
-export type Done = { outcome: Outcome; replaced: boolean; made: string[] }
+export type Loss = { signature: boolean; files: string[]; bookmarks: boolean }
+type Outcome = 'saved' | 'asks' | 'loses' | 'guarded' | 'locked' | 'changed' | 'large' | 'damaged'
+export type Done = { outcome: Outcome; replaced: boolean; made: string[]; loss: Loss | null }
 
 export const useTold = () => useShared<string>('told', '')
 
@@ -21,7 +22,7 @@ export function useGiving(act: Act, path: PostPath, onSaved: () => void) {
   const { fill } = useFormat()
   const [, setTold] = useTold()
   const [held, setHeld] = useState<Record<string, unknown>>({})
-  const [asks, setAsks] = useState<'folder' | 'signed' | null>(null)
+  const [asks, setAsks] = useState<'folder' | Loss | null>(null)
 
   const said = ({ replaced, made }: Done): string => [replaced ? t('saved.replaced') : '', made.length > 0 ? fill('saved.made', { names: made.join(', ') }) : ''].filter(Boolean).join(' ')
   const give = async (body: Record<string, unknown>): Promise<Outcome | undefined> => {
@@ -31,17 +32,18 @@ export function useGiving(act: Act, path: PostPath, onSaved: () => void) {
     if (!done) return undefined
     const { outcome, made } = done
     if (outcome === 'asks') setAsks('folder')
-    else if (outcome === 'signed') setAsks('signed')
+    else if (done.loss) setAsks(done.loss)
     else if (outcome === 'saved') {
       setTold(said(done))
       onSaved()
     } else if (made.length > 0) act.say(fill('refused.changed.made', { names: made.join(', ') }))
-    else if (outcome !== 'locked' || !('password' in body)) act.say(t(`refused.${outcome}`))
+    else if (outcome !== 'locked' || !('password' in body)) act.say(t(`refused.${outcome === 'loses' ? 'damaged' : outcome}`))
     return outcome
   }
   return {
     give,
-    asks,
+    loss: asks === 'folder' ? null : asks,
+    asksFolder: asks === 'folder',
     leave: () => setAsks(null),
     into: (folder: string) => give({ ...held, folder }),
     anyway: () => give({ ...held, anyway: true }),
