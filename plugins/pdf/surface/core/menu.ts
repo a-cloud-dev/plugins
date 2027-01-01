@@ -1,7 +1,7 @@
 import type { SurfaceAnchor, SurfaceArea, SurfaceEntry } from '@a-cloud/ui/surface'
 import type { Speak, Words } from './words.ts'
 
-export type Choice = Omit<SurfaceEntry, 'id' | 'label' | 'separator'> & { words: Words; run: () => unknown }
+export type Choice = Omit<Extract<SurfaceEntry, { label: string }>, 'id' | 'label' | 'separator'> & { words: Words; run: () => unknown }
 type Asked = { menu: SurfaceArea['menu']; say: Speak; at: SurfaceAnchor; words: Words }
 
 export async function choose({ menu, say, at, words }: Asked, parts: readonly (readonly Choice[])[]): Promise<void> {

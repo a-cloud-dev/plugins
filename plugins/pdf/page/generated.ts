@@ -1,9 +1,9 @@
 export type Habit = { id: number; person: string; kind: string; settings: string }
 export type NewHabit = { person: string; kind: string; settings: string }
-export type Opened = { id: number; person: string; file: string; name: string; seen: string; pinned: boolean; page: number | null }
-export type NewOpened = { person: string; file: string; name: string; seen: string; pinned?: boolean; page?: number | null }
-export type Place = { id: number; person: string; folder: string }
-export type NewPlace = { person: string; folder: string }
+export type Opened = { id: number; person: string; file: string; name: string; seen: string; pinned: boolean; page: number | null; lost: string | null }
+export type NewOpened = { person: string; file: string; name: string; seen: string; pinned?: boolean; page?: number | null; lost?: string | null }
+export type Place = { id: number; person: string; folder: string; lost: string | null }
+export type NewPlace = { person: string; folder: string; lost?: string | null }
 export type Signature = { id: number; person: string; drawing: string }
 export type NewSignature = { person: string; drawing: string }
 export type Stamp = { id: number; person: string; name: string; picture: string; width: number; height: number; made: string }

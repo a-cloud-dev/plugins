@@ -1,4 +1,4 @@
-import type { SurfaceEntry } from '@a-cloud/ui/surface'
+import type { IconName } from '@a-cloud/ui/surface'
 import { Bookmark, Images, MessagesSquare, Paperclip, X, type LucideIcon } from 'lucide-react'
 import { useWords, type Words } from '../core/words.ts'
 import { IconButton } from '../ui/Button.tsx'
@@ -7,8 +7,6 @@ import { Attachments } from './rails/Attachments.tsx'
 import { Bookmarks } from './rails/Bookmarks.tsx'
 import { Comments } from './rails/Comments.tsx'
 import { Thumbs } from './rails/Thumbs.tsx'
-
-type IconName = NonNullable<SurfaceEntry['icon']>
 
 const KINDS: readonly { kind: Exclude<Kind, null>; words: Words; icon: LucideIcon; sign: IconName }[] = [
   { kind: 'comments', words: ['Comments', 'Kommentare'], icon: MessagesSquare, sign: 'comment' },
