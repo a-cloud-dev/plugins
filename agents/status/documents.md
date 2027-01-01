@@ -720,4 +720,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-Together (10): the design comes first, for you to look at: how sender, kind and tags are shared for a folder several people see. The API (14) goes on when needs 12 and 13 are decided.
+First points 1 to 5 of your reading of `672dc9cf`, beginning with the merge of `main`; no new functions before that. The design for **Together (10)** is written and waits for your answer: [documents-together.md](documents-together.md), eight questions at its end. Nothing of it is built. The API (14) goes on when needs 12 and 13 are decided.
