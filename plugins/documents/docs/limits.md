@@ -24,6 +24,7 @@ What a person noted (sender, tags, fields, notes) outlives the file for a year: 
 
 - Files enclosed in a PDF, such as the data of an electronic invoice, go with its first page. If that page is left out, the app names them and asks before it saves. It also asks when bookmarks or a signature would not come along.
 - When pages are split, joined or left out, page names, the structure for screen readers and the description of the file do not come along. An electronic invoice keeps its data then, but may no longer be recognised as one by a strict checking program.
+- To leave no picture of a removed page behind, pages that share pictures with it are looked through. Above about 13 MB of page descriptions, some 500 very dense pages, the app refuses and asks to take fewer pages.
 - Files whose author locked changes are refused.
 
 ## Notes

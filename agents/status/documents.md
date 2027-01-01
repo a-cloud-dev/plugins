@@ -1,6 +1,37 @@
 # Documents: status
 
-Branch `app/documents`, folder `plugins/documents`. Written 2026-12-31. **Notes, history, taking out, deadlines, zip with a table and more for several at once (9) are built, see right below, with a fault of (8) mended. The archive number (8), work on the pages (7) and better search (6) are built. On a.cloud 0.8.4 since today; the first release stays on `app/documents-ready` with 0.8.3.** **Steps 1 to 3 are accepted. The tools for assistants are built and tested, and switched off, see below. Filing (1) shows its proposals; nothing is moved until need 7 is there. A folder in Files is the inbox (2). Pictures and Office files are read (3), and more amounts are found. The rules are now workflows (4). There are fields of one's own, tags in tags and links (5).**
+Branch `app/documents`, folder `plugins/documents`. Written 2027-01-01. **Your points 1 to 5 on `672dc9cf` and the small ones are mended, see right below. `main` is merged as of `ba901c50`. Please read once more.** No new functions since then. Built and not yet released: workflows (4), fields, tags in tags and links (5), search (6), work on the pages (7), archive number (8), notes, history, deadlines, taking out and download (9). Filing (1) shows its proposals; nothing is moved until need 7 is there. The tools for assistants are built and switched off.
+
+## Your points on 672dc9cf
+
+| | |
+|---|---|
+| ![What would not come along is named first](documents/pages-loses.webp) | <img src="documents/pages-loses-phone-dark.webp" width="260" alt="The same on a phone, dark"> |
+
+| | Now | Test |
+|---|---|---|
+| 1 | `main` is merged. The code of the first release was already here in a later form, compared line by line, so my side stayed in the files that conflicted. Outside `plugins/documents` and `agents` nothing differs from `main`. | the tests of both |
+| 2 | Enclosed files and `AF` go with the first page, also when files are joined. What would not come along is named, and nothing is saved before a yes: signature, enclosed files (also those pinned to a page), bookmarks. | `invoice.pdf`, made in the shape of ZUGFeRD, in the reader and through the server |
+| 3 | A page that shares pictures, patterns, forms, layers, masks or drawn fonts with a page that is left out keeps only what it uses, also inside forms. | `pictured.pdf`: three pages, one list of pictures, each part searched for the pictures of the others |
+| 4 | Tags, values, notes, history, lists for programs are read in pieces. All notes of a document: 100,000 bytes together. A table: 8 MB of notes and values, otherwise the page says so. | 2,000 documents with three tags each; eight documents full of long notes. Both failed on the old code |
+| 5 | `archive`, `marks`, `slot` with its values, `past`, `desk`, `filing` and the prepared downloads go with the person. | your test that walks every table |
+
+**Small ones:** removing a password asks first when a signature would be lost. Notes and deadlines for several documents leave out those in a closed folder; tested.
+
+**Other than you might expect:**
+- Ordinary fonts are not sorted out under 3: a font only a removed page used can stay when both pages had it in their list. It can tell which letters that page used, no words.
+- A file that was cut is no longer a formal ZUGFeRD or PDF/A file, because the description of the whole file (XMP) does not come along. Its XML does. It stands in `docs/limits.md`.
+- Programs get about the first 2,000 letters of notes in a list, and all of them with the document.
+
+**Two faults of my own, found in the real cloud.** My first cure for 3 went over the computing limit: one page out of a book of 500 ended in an error. Now only pages that share something are looked through. Removing a page from it took 0.58 s, splitting it in two 0.48 s, a page out of 500 dense pages with a shared logo 0.36 s (once each, a.cloud 0.8.4). The second: on "Edit pages" a key worked on the page last used, not on the one with the focus, when something else than the arrow keys had moved the focus.
+
+**Measured outside the cloud,** computing steps of 1,000 million: 314 for a page out of the book of 29 MB, 398 in 50 parts, 795 for 500 dense pages with a logo. 1,406, too much, for 500 pages that share one list of 500 pictures: that ends in an error and saves nothing. Opening alone takes 488 there.
+
+**Checked:** 185 pages taken out of 81 PDFs one by one look the same point for point as in the original (poppler, 50 dpi). `./build.sh test documents`; the suite with the assistants 140, 56 tests of the reader, 88 of page and surface, clippy with the assistants. By hand in the real cloud: the question at 1440 and, dark, at 390 px. The server part is 8,133,382 bytes, 255,226 are left.
+
+**Not checked:** a real electronic invoice from a shop or a tax program, and a program that checks them; a file with a password and a signature at once in the real cloud (only the page test); the message for too many notes by eye; English by eye.
+
+**Never read by a second reader:** everything since `672dc9cf`, above all `reader/src/pdf/bound/{attached,shared,used}.rs`, `src/pieces.rs` and `src/bind/{plan,give}.rs`. Of what was there before I only know what you wrote about. You name no findings, and I have no sign of a second reading, for: the search (`src/search`), the workflows (`src/rules`), the finding of labels (`reader/src/reading/{eyes,codes}.rs`), the page and surface code of steps 4 to 9, and the tools for assistants. Nobody but me has looked at the migrations 0009 to 0014 as far as I know; after a release they cannot be changed, so they are the most important to read.
 
 ## Notes, history, deadlines, taking out, download (9)
 
@@ -720,4 +751,4 @@ Not checked: Firefox and Safari, a real phone, real scanned paper, the English p
 
 ## Next
 
-First points 1 to 5 of your reading of `672dc9cf`, beginning with the merge of `main`; no new functions before that. The design for **Together (10)** is written and waits for your answer: [documents-together.md](documents-together.md), eight questions at its end. Nothing of it is built. The API (14) goes on when needs 12 and 13 are decided.
+Your second reading. The design for **Together (10)** is written and waits for your answer: [documents-together.md](documents-together.md), eight questions at its end. Nothing of it is built. The API (14) goes on when needs 12 and 13 are decided.
