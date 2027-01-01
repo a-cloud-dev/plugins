@@ -22,12 +22,18 @@ What a person noted (sender, tags, fields, notes) outlives the file for a year: 
 
 ## Working on pages
 
-- Bookmarks, page names and the structure for screen readers do not come along when pages are split, joined or left out.
+- Files enclosed in a PDF, such as the data of an electronic invoice, go with its first page. If that page is left out, the app names them and asks before it saves. It also asks when bookmarks or a signature would not come along.
+- When pages are split, joined or left out, page names, the structure for screen readers and the description of the file do not come along. An electronic invoice keeps its data then, but may no longer be recognised as one by a strict checking program.
 - Files whose author locked changes are refused.
+
+## Notes
+
+- Up to 5,000 letters for a note, and 100 notes or about 100,000 letters for a document, whichever is reached first.
+- Programs made for paperless-ngx get the first 2,000 letters or so of the notes in a list, and all of them with the document itself.
 
 ## Download
 
-- Up to 2,000 documents and 200 MB at once.
+- Up to 2,000 documents and 200 MB at once, and about 8 million letters of notes and fields.
 
 ## Not there yet
 
