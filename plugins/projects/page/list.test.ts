@@ -2,7 +2,7 @@ import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
 import { changeOf } from './bulk-fields.tsx'
-import { config, frame, issue, openPart, OWN, project } from './samples.ts'
+import { choices, config, frame, issue, openPart, OWN, project } from './samples.ts'
 import { undoOf } from './undo.ts'
 
 const pointed = { ...issue(1, 10, 'maya'), reporterId: null, points: 3, labels: ['pier'] }
@@ -12,15 +12,15 @@ const settings = { frame, project, config, boards: [], rules: [], runs: [], form
 
 type Page = Awaited<ReturnType<typeof openPage>>
 const view = (page: Page) => page.find('Menu', 'View')
-const part = (page: Page, id: string) => view(page).props.items.find((item) => item.id === id)!
+const part = (page: Page, id: string) => choices(view(page).props.items).find((item) => item.id === id)!
 
 test('grouping, order and columns are in one View menu that says what is chosen', async () => {
   const page = await openPage({ view: 'ProjectIssues', data: list })
-  expect(view(page).props.items.map((item) => item.label)).toEqual(['Group by', 'Sort by', 'Columns'])
+  expect(choices(view(page).props.items).map((item) => item.label)).toEqual(['Group by', 'Sort by', 'Columns'])
   expect(page.all('Select').filter((select) => ['Group by', 'Sort by'].includes(select.props.label))).toHaveLength(0)
   await page.fire(view(page), 'choose', 'group:assignee')
   expect(part(page, 'group').label).toBe('Group by: Assignee')
-  expect(part(page, 'group').items?.filter((item) => item.checked).map((item) => item.label)).toEqual(['Assignee'])
+  expect(choices(part(page, 'group').items).filter((item) => item.checked).map((item) => item.label)).toEqual(['Assignee'])
   await page.fire(view(page), 'choose', 'order:due ASC')
   expect(decodeURIComponent(page.visits.at(-1)!.path.replaceAll('+', ' '))).toContain('ORDER BY due ASC')
   page.close()
@@ -28,7 +28,7 @@ test('grouping, order and columns are in one View menu that says what is chosen'
 
 test('a phone has the filter, the number, the view and the actions, without columns', async () => {
   const page = await openPage({ view: 'ProjectIssues', data: list, narrow: true })
-  expect(view(page).props.items.map((item) => item.id)).toEqual(['group', 'order'])
+  expect(choices(view(page).props.items).map((item) => item.id)).toEqual(['group', 'order'])
   expect(page.all('Popover').map((popover) => popover.props.label)).toEqual(['Filter'])
   page.close()
 })

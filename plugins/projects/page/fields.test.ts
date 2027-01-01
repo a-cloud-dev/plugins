@@ -6,7 +6,7 @@ import { inOrder } from './latest.ts'
 import { localMoment, momentOf } from './own-field.tsx'
 import { measured } from './own-columns.ts'
 import { joined, namesOf, openedOptions, raised, seconds, spelled, summed, without } from './pairs.ts'
-import { config, detail, frame, issue, OWN, panel, project, openPart } from './samples.ts'
+import { choices, config, detail, frame, issue, openPart, OWN, panel, project } from './samples.ts'
 
 test('a moment is shown in the time of the reader and kept in the time of the world', () => {
   const { day, time } = localMoment('2027-01-02T09:30')
@@ -70,7 +70,7 @@ test('the list shows own fields as columns, sorts by them and never drops a chos
   const menu = () => page.find('Menu', 'View')
   const table = () => page.find('Table', 'Issues').props
   expect(table().columns.map(({ title }) => title)).not.toContain('Unit cost')
-  for (const name of ['Unit cost', 'Crew', 'Reporter', 'Sprint', 'Components', 'Fix versions']) await page.fire(menu(), 'choose', menu().props.items.find(({ id }) => id === 'columns')!.items!.find(({ label }) => label === name)!.id)
+  for (const name of ['Unit cost', 'Crew', 'Reporter', 'Sprint', 'Components', 'Fix versions']) await page.fire(menu(), 'choose', choices(choices(menu().props.items).find(({ id }) => id === 'columns')!.items).find(({ label }) => label === name)!.id)
   expect(table().columns.map(({ title }) => title)).toEqual(['Title', 'Unit cost', 'Crew', 'Components', 'Sprint', 'Reporter', 'Due', 'Priority', 'Status', 'Assignee'])
   expect(table().columns.some(({ hideOnNarrow }) => hideOnNarrow)).toBe(false)
   expect(table().columns[1]!.align).toBe('end')

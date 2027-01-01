@@ -1,13 +1,13 @@
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
-import { board, detail, frame, panel, project } from './samples.ts'
+import { board, choices, detail, frame, panel, project } from './samples.ts'
 
 test('status and comment stand out, everything to add is in one menu', async () => {
   const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel } })
   const strong = (shown: typeof page) => shown.all('Button').filter(({ props }) => props.variant === 'filled').map(({ children }) => children?.join('')).filter((label) => label !== 'Create')
   expect(strong(page)).toEqual(['Comment'])
-  expect(page.find('Menu', 'Add').props.items.map(({ label }) => label)).toEqual(['From my files', 'Link', 'Time'])
+  expect(choices(page.find('Menu', 'Add').props.items).map(({ label }) => label)).toEqual(['From my files', 'Link', 'Time'])
   expect(page.all('RichText').some(({ props }) => props.label === 'Add a comment' && props.autoFocus)).toBe(false)
   await page.press(page.find('Button', 'Comment'))
   expect(page.all('RichText').some(({ props }) => props.label === 'Add a comment' && props.autoFocus)).toBe(true)

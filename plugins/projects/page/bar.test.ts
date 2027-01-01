@@ -1,7 +1,7 @@
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
-import { config, frame, project } from './samples.ts'
+import { choices, config, frame, project } from './samples.ts'
 
 type Page = Awaited<ReturnType<typeof openPage>>
 
@@ -41,7 +41,7 @@ test('on a phone the menu of the views names the open one and holds the star', a
   const page = await openPage({ ...summary, narrow: true })
   expect(page.all('IconButton').filter((button) => button.props.icon === 'star')).toEqual([])
   const views = page.find('Menu', 'Summary')
-  expect(views.props.items.filter((item) => item.checked).map((item) => item.id)).toEqual(['summary'])
+  expect(choices(views.props.items).filter((item) => item.checked).map((item) => item.id)).toEqual(['summary'])
   expect(views.props.items.at(-1)).toMatchObject({ id: 'star', label: 'Star project', separator: true })
   await page.fire(views, 'choose', 'star')
   expect(page.visits.at(-1)).toMatchObject({ method: 'put', path: '/projects/WEB/star', data: { starred: true } })

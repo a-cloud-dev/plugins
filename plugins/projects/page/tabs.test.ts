@@ -1,7 +1,7 @@
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
-import { config, frame, OWN, project } from './samples.ts'
+import { choices, config, frame, OWN, project } from './samples.ts'
 
 const settings = { frame, project, config, boards: [], rules: [], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [], sources: [], servers: [] }
 const calendar = { view: 'week', day: '2026-03-18', issues: [], cut: false, undated: [], undatedTotal: 0, sprints: [], releases: [] }
@@ -16,7 +16,7 @@ test('a project shows its daily tabs and keeps the rest under More', async () =>
   for (const [kind, daily] of [['kanban', ['Board', 'Issues', 'Calendar']], ['scrum', ['Sprint board', 'Backlog', 'Issues', 'Calendar']]] as const) {
     const page = await openPage({ view: 'ProjectCalendar', data: { frame, project: { ...project, kind }, config, calendar, panel: null } })
     expect(tabs(page)).toEqual(daily)
-    expect(more(page).props.items.map((item) => item.label)).toEqual(['Summary', 'Roadmap', 'Releases', 'Reports', 'Settings'])
+    expect(choices(more(page).props.items).map((item) => item.label)).toEqual(['Summary', 'Roadmap', 'Releases', 'Reports', 'Settings'])
     await page.fire(more(page), 'choose', 'reports')
     expect(page.visits.at(-1)?.path).toBe('/WEB/reports')
     page.close()
@@ -27,7 +27,7 @@ test('a view from More stands among the tabs while it is open', async () => {
   const page = await openPage({ view: 'ProjectSettings', data: settings })
   expect(tabs(page)).toEqual(['Board', 'Issues', 'Calendar', 'Settings'])
   expect(page.find('Tabs', 'Website').props.active).toBe('settings')
-  expect(more(page).props.items.map((item) => item.label)).toEqual(['Summary', 'Roadmap', 'Releases', 'Reports'])
+  expect(choices(more(page).props.items).map((item) => item.label)).toEqual(['Summary', 'Roadmap', 'Releases', 'Reports'])
   page.close()
 })
 
