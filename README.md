@@ -21,24 +21,17 @@ Every app runs in a sandbox and gets only the rights an administrator allows. Ou
 | <img src="plugins/calendar/assets/icon.svg" alt="" width="32" height="32"> | [Calendar](plugins/calendar/README.md) | Plan days and weeks, invite people and share calendars. |
 | <img src="plugins/chat/assets/icon.svg" alt="" width="32" height="32"> | [Chat](plugins/chat/README.md) | Chats, teams and meetings in one place. |
 | <img src="plugins/contacts/assets/icon.svg" alt="" width="32" height="32"> | [Contacts](plugins/contacts/README.md) | Everyone you know in one place, on every device. |
+| <img src="plugins/documents/assets/icon.svg" alt="" width="32" height="32"> | [Documents](plugins/documents/README.md) | Find scanned paper and other documents by the words in them. |
+| <img src="plugins/forms/assets/icon.svg" alt="" width="32" height="32"> | [Forms](plugins/forms/README.md) | Ask questions and collect the answers. |
+| <img src="plugins/latex/assets/icon.svg" alt="" width="32" height="32"> | [LaTeX](plugins/latex/README.md) | Write LaTeX together and see the finished page beside it. |
 | <img src="plugins/mail/assets/icon.svg" alt="" width="32" height="32"> | [Mail](plugins/mail/README.md) | Your mail, quick to read and quick to answer. |
 | <img src="plugins/office/assets/icon.svg" alt="" width="32" height="32"> | [Office](plugins/office/README.md) | Documents, spreadsheets and presentations next to your files. |
-| <img src="plugins/pdf/assets/icon.svg" alt="" width="32" height="32"> | [PDF](plugins/pdf/README.md) | Read, edit, comment, sign, redact and arrange PDF files. |
-| <img src="plugins/projects/assets/icon.svg" alt="" width="32" height="32"> | [Projects](plugins/projects/README.md) | Plan work with issues, boards, sprints and reports. |
-| <img src="plugins/wiki/assets/icon.svg" alt="" width="32" height="32"> | [Wiki](plugins/wiki/README.md) | Write down what your team knows, and find it again. |
-
-## Coming
-
-Not in the App Store yet, and without a date.
-
-| | App | What it is for |
-| --- | --- | --- |
-| <img src="plugins/latex/assets/icon.svg" alt="" width="32" height="32"> | [LaTeX](plugins/latex/README.md) | Write LaTeX together and see the finished page beside it. |
-| <img src="plugins/whiteboard/assets/icon.svg" alt="" width="32" height="32"> | [Whiteboard](plugins/whiteboard/README.md) | Draw and plan together on one large sheet. |
-| <img src="plugins/documents/assets/icon.svg" alt="" width="32" height="32"> | [Documents](plugins/documents/README.md) | Find scanned paper and other documents by the words in them. |
 | <img src="plugins/orgchart/assets/icon.svg" alt="" width="32" height="32"> | [Org chart](plugins/orgchart/README.md) | Departments, teams and roles. |
-| <img src="plugins/forms/assets/icon.svg" alt="" width="32" height="32"> | [Forms](plugins/forms/README.md) | Ask questions and collect the answers. |
+| <img src="plugins/pdf/assets/icon.svg" alt="" width="32" height="32"> | [PDF](plugins/pdf/README.md) | Read, edit, comment, sign, redact and arrange PDF files. |
 | <img src="plugins/photos/assets/icon.svg" alt="" width="32" height="32"> | [Photos](plugins/photos/README.md) | Pictures from your files, by day and by place. |
+| <img src="plugins/projects/assets/icon.svg" alt="" width="32" height="32"> | [Projects](plugins/projects/README.md) | Plan work with issues, boards, sprints and reports. |
+| <img src="plugins/whiteboard/assets/icon.svg" alt="" width="32" height="32"> | [Whiteboard](plugins/whiteboard/README.md) | Draw and plan together on one large sheet. |
+| <img src="plugins/wiki/assets/icon.svg" alt="" width="32" height="32"> | [Wiki](plugins/wiki/README.md) | Write down what your team knows, and find it again. |
 
 ## Build
 

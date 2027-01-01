@@ -10,11 +10,16 @@ body:
         - Calendar
         - Chat
         - Contacts
+        - Documents
+        - Forms
         - LaTeX
         - Mail
         - Office
+        - Org chart
         - PDF
+        - Photos
         - Projects
+        - Whiteboard
         - Wiki
         - Several apps
     validations:
