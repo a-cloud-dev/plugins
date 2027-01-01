@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.5](https://github.com/a-cloud-dev/plugins/compare/wiki-v0.3.4...wiki-v0.3.5) (2027-01-01)
+
+
+### Bug Fixes
+
+* **contacts, wiki:** names are sorted the same on every server ([0d8c6ec](https://github.com/a-cloud-dev/plugins/commit/0d8c6ecbf6ba561f7875ebfe80971620cddb576e))
+* **wiki:** exports and imports of a removed person go with their files ([9d4928e](https://github.com/a-cloud-dev/plugins/commit/9d4928e2c8589937aab51b918b4bad304bbb83d4))
+
 ## [0.3.4](https://github.com/a-cloud-dev/plugins/compare/wiki-v0.3.3...wiki-v0.3.4) (2026-12-30)
 
 

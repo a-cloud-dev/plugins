@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.10](https://github.com/a-cloud-dev/plugins/compare/contacts-v0.3.9...contacts-v0.3.10) (2027-01-01)
+
+
+### Bug Fixes
+
+* **contacts, wiki:** names are sorted the same on every server ([0d8c6ec](https://github.com/a-cloud-dev/plugins/commit/0d8c6ecbf6ba561f7875ebfe80971620cddb576e))
+* **contacts:** a book is deleted before it is unregistered ([ff95fb0](https://github.com/a-cloud-dev/plugins/commit/ff95fb0f6acfc9d763d8cb0b280f2cd47e797745))
+
 ## [0.3.9](https://github.com/a-cloud-dev/plugins/compare/contacts-v0.3.8...contacts-v0.3.9) (2026-12-30)
 
 

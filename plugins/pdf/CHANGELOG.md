@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.4](https://github.com/a-cloud-dev/plugins/compare/pdf-v0.3.3...pdf-v0.3.4) (2027-01-01)
+
+
+### Features
+
+* **chat:** checks and releases build the key library on the state of main ([cdf8424](https://github.com/a-cloud-dev/plugins/commit/cdf84246167759a9cb7cf04b1fb259599fc69437))
+
+
+### Bug Fixes
+
+* **office, pdf:** a newly chosen folder begins without the days of the old one ([9276d8f](https://github.com/a-cloud-dev/plugins/commit/9276d8febe0c1c1fc0fc7c43efa264837d0a54ff))
+* **pdf:** a file that comes back keeps its star and page ([187d9d9](https://github.com/a-cloud-dev/plugins/commit/187d9d95ae072a5b73f18f6ad41d7a73d44d3c50))
+* **pdf:** the surface fits the menus of the kit of today ([bccbac9](https://github.com/a-cloud-dev/plugins/commit/bccbac912cd8f02a59d1e0872a18a318c671bbb0))
+
 ## [0.3.3](https://github.com/a-cloud-dev/plugins/compare/pdf-v0.3.2...pdf-v0.3.3) (2026-12-28)
 
 

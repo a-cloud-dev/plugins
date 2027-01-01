@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.9.1](https://github.com/a-cloud-dev/plugins/compare/projects-v3.9.0...projects-v3.9.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **projects:** a subscription waits while its person is switched off ([f3b380c](https://github.com/a-cloud-dev/plugins/commit/f3b380c2472c52f8dd1d1010286b50962962b998))
+* **projects:** filters, dashboards and plans leave together with their rows ([c3955cf](https://github.com/a-cloud-dev/plugins/commit/c3955cf552a3a50e4040c258deb373fac87f9039))
+
 ## [3.9.0](https://github.com/a-cloud-dev/plugins/compare/projects-v3.8.0...projects-v3.9.0) (2026-12-30)
 
 

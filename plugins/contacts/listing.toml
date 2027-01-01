@@ -69,7 +69,7 @@ en = "The list of contacts in dark colours"
 de = "Die Liste der Kontakte in dunklen Farben"
 
 [[changelog]]
-version = "next"
+version = "0.3.10"
 date = "2027-01-01"
 
 [changelog.entries]

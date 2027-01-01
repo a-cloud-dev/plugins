@@ -1,5 +1,13 @@
 # Changes
 
+## [3.11.1](https://github.com/a-cloud-dev/plugins/compare/calendar-v3.11.0...calendar-v3.11.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **calendar:** a delivery that breaks off leaves no calendar behind ([e54ab9b](https://github.com/a-cloud-dev/plugins/commit/e54ab9bfb1c1690262f376a7e07d968e442fc559))
+* **calendar:** left calendars, far dates and very many birthdays ([bf47a8d](https://github.com/a-cloud-dev/plugins/commit/bf47a8db1745324e2ab704f5a8ffb4a81d500302))
+
 ## [3.11.0](https://github.com/a-cloud-dev/plugins/compare/calendar-v3.10.0...calendar-v3.11.0) (2026-12-30)
 
 
