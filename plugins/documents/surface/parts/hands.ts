@@ -54,6 +54,7 @@ export function keys({ room, leaves, grid, act, draw, undo }: Given): void {
     return true
   }
   room.addEventListener('keydown', (event) => {
+    grid.current = keyOf(event.target) || grid.current
     if (press(event)) event.preventDefault()
   })
 }
