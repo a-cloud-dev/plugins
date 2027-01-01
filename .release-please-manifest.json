@@ -2,9 +2,15 @@
   "plugins/calendar": "3.11.0",
   "plugins/chat": "0.3.9",
   "plugins/contacts": "0.3.9",
-  "plugins/mail": "0.8.12",
+  "plugins/documents": "0.1.0",
+  "plugins/forms": "0.1.0",
+  "plugins/latex": "0.1.0",
+  "plugins/mail": "0.8.13",
   "plugins/office": "0.5.6",
+  "plugins/orgchart": "0.1.0",
   "plugins/pdf": "0.3.3",
+  "plugins/photos": "0.1.0",
   "plugins/projects": "3.9.0",
+  "plugins/whiteboard": "0.1.0",
   "plugins/wiki": "0.3.4"
 }
