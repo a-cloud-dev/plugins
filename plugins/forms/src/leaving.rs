@@ -200,14 +200,23 @@ fn stop_deciding(person: &str) -> Result<()> {
 
 fn settle(gone: &Farewell) -> Result<()> {
     let things = gone.things()?;
-    match gone.given_to()? {
-        GivenTo::Person(to) => hand_over(gone, &things, &to)?,
-        GivenTo::TeamFolder(_) => let_go(gone, &things, true)?,
-        _ => let_go(gone, &things, false)?,
+    let settled = match gone.given_to()? {
+        GivenTo::Person(to) => hand_over(gone, &things, &to),
+        GivenTo::TeamFolder(_) => let_go(gone, &things, true),
+        _ => let_go(gone, &things, false),
+    };
+    if !matches!(&settled, Err(why) if why.kind() == ErrorKind::Limit) {
+        settled?;
+        return forget(gone.person());
     }
-    stop_deciding(gone.person())?;
+    forget(gone.person())?;
+    settled
+}
+
+fn forget(person: &str) -> Result<()> {
+    stop_deciding(person)?;
     for sql in OWN {
-        statement(sql).bind(gone.person().to_owned()).execute()?;
+        statement(sql).bind(person.to_owned()).execute()?;
     }
-    Ok(())
+    save()
 }

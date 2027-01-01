@@ -182,6 +182,30 @@ fn a_form_with_more_files_than_one_delivery_can_release_goes_when_it_is_deleted(
 const OWNERS: &str = r#"SELECT (SELECT count(*) FROM "form" WHERE "owner" = '2')
     + 10 * (SELECT count(*) FROM "brand" WHERE "owner" = '2')"#;
 
+#[test]
+fn own_rows_go_although_the_administrators_have_too_much_to_decide() {
+    let mut forms = Forms::start();
+    forms.many(300);
+    let mine = forms.app.run(|| {
+        statement(r#"INSERT INTO "approver" ("form", "person") SELECT "id", '1' FROM "form" WHERE "title" = 'Harbour 2'"#)
+            .execute()?;
+        statement(r#"INSERT INTO "follower" ("form", "person", "tell", "told", "files", "news", "rev") SELECT "id", '1', '', 0, false, 0, 0 FROM "form" WHERE "title" = 'Harbour 3'"#)
+            .execute()
+    });
+    mine.expect("they decide and follow");
+    let team = GivenTo::TeamFolder("5".to_owned());
+    forms.app.stand_ins().remove_person("1", team);
+    let tries = (0..4).map(|_| forms.app.deliver(PERSON_REMOVED, "1"));
+    assert!(tries.collect::<Vec<_>>().iter().all(Result::is_err));
+
+    assert_eq!(forms.app.stand_ins().left().len(), 1_000);
+    let own = [
+        forms.count(r#"SELECT count(*) FROM "approver""#),
+        forms.count(r#"SELECT count(*) FROM "follower""#),
+    ];
+    assert_eq!(own, [0, 0]);
+}
+
 fn with_a_brand() -> Forms {
     let mut forms = Forms::start();
     forms.blank();
