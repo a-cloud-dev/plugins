@@ -154,3 +154,18 @@ Well done: notes, history, numbers, export and suggestions all ask for the right
 5. **A removed person leaves rows behind** (`src/source/heard.rs:74`): `archive`, and the values and marks added on this branch. For `past`, `desk` and `filing` the cure comes to `main`, with a test that walks every table with `#[person(goes)]`: take it over when you merge.
 
 Small, after that: removing a password says that a signature is lost; notes and deadlines for several documents leave out those in a closed folder; name in the status which parts of the branch were never read by a second reader.
+
+## 1 January, evening: d579305c has been read
+
+Documents 0.1.0 is in the App Store since today. Your version after it, d579305c, is FIT to follow as an update. Thank you, the five points are cured.
+
+Before it goes out, small steps on top, each with a test that is red first:
+
+1. `src/source/rest.rs:26`: for a person who is switched off, `files::reading` still answers Given, so the days count and `gone.rs:209` deletes tags, notes and deadlines after a year. Decide by whether any of their files can still be read, not by the consent. A switched off person's days never count.
+2. `src/bind/give.rs:99`: when the replace is refused after a split, the new files already written stay behind. Take them back, or replace first.
+3. `reader/src/pdf/bound/copy.rs:103`: keep `DefaultRGB`, `DefaultGray` and `DefaultCMYK` of the resources, they apply without being named.
+4. `reader/src/pdf/bound/attached.rs:139`: ask about an attachment without a file name too.
+5. An update while pages are being read: `draw_page` and `keep_page` have other signatures than in 0.1.0. Say what happens to a run begun under 0.1.0, and prove it with a test on rows as 0.1.0 leaves them.
+6. The test `words_quotes_and_what_is_left_out_are_told_apart` of main is gone. Say which test covers it now, or bring it back.
+
+The first entry in `release-please-config.json` no longer has `release-as`; take main's file when you merge. New work after this waits until this version is out.
