@@ -9,6 +9,7 @@ mod lists;
 mod loose;
 mod manner;
 mod names;
+mod origin;
 mod people;
 pub mod programs;
 mod reach;
@@ -19,6 +20,7 @@ mod shift;
 pub mod tables;
 mod threads;
 mod turn;
+mod unanswered;
 mod ways;
 
 pub use arrive::{Added, Arrived, MOST_NAMED, Placed, add, delivered, handed, prepare};
@@ -35,12 +37,17 @@ pub use lists::{News, Page, Wish, labels, news, talks};
 pub use loose::{keep as keep_piece, let_go, sweep};
 pub use manner::{absence, set_absence, set_signature, signature};
 pub use names::{addresses, domains, give, host};
-pub use people::{has_written, recent};
+pub use origin::judged;
+pub use people::{has_written, recent, written_to};
 pub use reach::{Mark, NOBODY, owner, parse_address};
-pub use read::{Content, Found, contents, newest, rows};
+pub use read::{
+    A_PORTION, Content, Found, contents, inside, labelled, last_place, lately_read, marked, newest,
+    of_talks, older, rows, senders, within,
+};
 pub use rules::{Fate, fate, rules, set_rules};
 pub use shift::{expunge, link, move_letters, remove, transfer, unlink};
 pub use turn::{Turn, last, numbers};
+pub use unanswered::unanswered;
 pub use ways::{forget_ways, learn_ways};
 
 #[cfg(test)]

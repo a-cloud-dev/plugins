@@ -1,6 +1,8 @@
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
+use crate::numbers;
+
 const NAMELESS: &str = "zzzz ";
 const COUNTED: usize = 12;
 pub const MOST_INDEXED: usize = 1_000;
@@ -87,10 +89,9 @@ pub fn words(query: &str) -> Vec<String> {
             .chars()
             .all(|c| c.is_ascii_digit() || " +()-/.".contains(c));
     if looks_like_phone {
-        let number = digits(query);
-        let number = number.trim_start_matches('0');
+        let number = numbers::at_home(query);
         if !number.is_empty() {
-            return vec![number.to_owned()];
+            return vec![number];
         }
     }
     fold(query)
@@ -133,7 +134,7 @@ mod tests {
     #[test]
     fn a_number_is_found_however_it_is_typed() {
         assert_eq!(words("0170 / 123"), ["170123"]);
-        assert_eq!(words("+49 (170) 123"), ["49170123"]);
+        assert_eq!(words("+49 (170) 123"), ["170123"]);
         assert_eq!(words("Ada  Berg"), ["ada", "berg"]);
     }
 }

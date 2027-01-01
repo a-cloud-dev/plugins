@@ -95,3 +95,25 @@ fn a_subscription_counts_what_its_person_may_see_and_ends_with_the_share() {
     let left: Vec<(i64,)> = w.app.run(|| acloud::db::statement(left).rows()).unwrap();
     assert_eq!(left, [(0,)]);
 }
+
+#[test]
+fn a_subscription_waits_while_its_person_is_switched_off() {
+    let mut w = World::new();
+    w.wake(BEN);
+    w.project("OPEN");
+    w.issue("OPEN", "Lamp");
+    w.member("OPEN", BEN, "viewer");
+    let id = filter(&mut w, "summary ~ Lamp");
+    let shares = w.send(&format!("/filters/{id}/shares"), json!({"userId": BEN.0}));
+    w.act(BEN);
+    subscribe(&mut w, id, &EVERY_DAY);
+    w.act(ANNA);
+    let share = shares[0]["id"].as_i64().unwrap();
+    let gone = w.app.delete(&format!("/filters/{id}/shares/{share}"));
+    w.ok(gone);
+    w.app.stand_ins().send_away(BEN.0);
+    assert_eq!(morning(&mut w), []);
+    let left = r#"SELECT count(*) FROM "filter_subscription""#;
+    let left: Vec<(i64,)> = w.app.run(|| acloud::db::statement(left).rows()).unwrap();
+    assert_eq!(left, [(1,)]);
+}

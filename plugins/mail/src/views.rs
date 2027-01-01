@@ -14,6 +14,7 @@ use crate::prefs::Prefs;
 use crate::search::Sought;
 use crate::snippets::{SignatureRow, TemplateRow};
 use crate::subscriptions::SubscriptionRow;
+use crate::unanswered::Unanswered;
 
 #[data]
 pub struct Frame {
@@ -32,6 +33,7 @@ pub struct Frame {
     pub on_the_way: i64,
     pub mailboxes: Vec<MailboxRow>,
     pub may_connect: bool,
+    pub alarm: crate::signing::Alarm,
 }
 
 #[data]
@@ -65,6 +67,7 @@ pub struct Mail {
     pub gone: bool,
     pub kept: i64,
     pub compose: String,
+    pub unanswered: Vec<Unanswered>,
 }
 
 #[acloud::view]
@@ -79,6 +82,7 @@ pub struct Setup {
     pub subscriptions: Vec<SubscriptionRow>,
     pub accounts: Vec<AccountRow>,
     pub inherited: Vec<InheritedRow>,
+    pub signing: Option<crate::signing::SigningView>,
 }
 
 const SHOWN_BYTES: u64 = 180 * 1024;

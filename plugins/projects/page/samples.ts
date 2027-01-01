@@ -36,4 +36,6 @@ export const picks = { labels: ['harbour'], parents: [{ id: 4, key: 'WEB-4', sum
 export const panel = { me: 'maya', detail, project, config, people: [] }
 
 type Page = Awaited<ReturnType<typeof openPage>>
+const menuOf = (page: Page, label: string) => page.find('Menu', label)
+export const choices = (items: ReturnType<typeof menuOf>['props']['items'] = []) => items.flatMap((item) => ('begin' in item ? [] : [item]))
 export const openPart = (page: Page, part: string) => page.press(page.all('ListItem').find((row) => row.props.id === `part-${part}`)!)

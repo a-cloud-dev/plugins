@@ -121,6 +121,50 @@ impl Incoming {
     }
 }
 
+const PRIVATE_BEFORE: &str = "SELECT text FROM (
+       SELECT left(c.data, c.picture_at) || substr(c.data, c.picture_at + c.picture_size + 1)
+         AS text, 0 AS place
+       FROM card c JOIN address_book b ON b.id = c.book
+       WHERE b.owner = $1 AND c.uid = $2 AND c.private
+       UNION ALL
+       (SELECT CASE WHEN h.kind = 'removed' AND h.scope < 0 THEN h.before END, 1
+        FROM change h WHERE h.uid = $2 AND h.scope = ANY(ARRAY(
+          SELECT unnest(ARRAY[id, -id]) FROM address_book WHERE owner = $1))
+        ORDER BY h.id DESC LIMIT 1)) AS known
+     WHERE text IS NOT NULL ORDER BY place LIMIT 1";
+
+fn private_elsewhere(uid: &str) -> Outcome<Option<Node>> {
+    let known: Option<(String,)> = db::statement(PRIVATE_BEFORE)
+        .bind(me()?.id)
+        .bind(uid.to_owned())
+        .one()?;
+    Ok(known.and_then(|(text,)| vcard::parse(&text).ok()))
+}
+
+fn last_known(shelf: &Shelf, sent: &Incoming, old: Option<&Head>) -> Outcome<Option<Node>> {
+    if let Some(old) = old.filter(|old| old.uid == sent.uid) {
+        let held = super::held(&[old.card])?;
+        return Ok(held.first().and_then(|held| held.node().ok()));
+    }
+    let found = private_elsewhere(&sent.uid)?;
+    let is_public = vcard::first_text(&sent.node, "CLASS").eq_ignore_ascii_case("PUBLIC");
+    if found.is_some() && !is_public && shelf.right != Right::Owner {
+        return Err(Fault::Denied(
+            "A private contact stays in your own address books",
+        ));
+    }
+    Ok(found)
+}
+
+fn carried(shelf: &Shelf, mut sent: Incoming, old: Option<&Head>) -> Outcome<Incoming> {
+    let before = last_known(shelf, &sent, old)?;
+    if before.is_some_and(|before| vcard::carry(&mut sent.node, &before)) {
+        sent.data = sent.node.render();
+        sent.is_as_sent = false;
+    }
+    Ok(sent)
+}
+
 fn writable(shelf: &Shelf) -> Outcome<()> {
     if shelf.right >= Right::Edit {
         return Ok(());
@@ -166,6 +210,11 @@ fn store(
         now: work.now,
     };
     let new = record::read(place, sent.node, sent.data)?;
+    if new.private && !shelf.takes_private() {
+        return Err(Fault::Denied(
+            "This address book belongs to nobody, so it takes no private contacts",
+        ));
+    }
     let kept = Kept {
         etag: new.etag.clone(),
         is_new: old.is_none(),
@@ -190,6 +239,7 @@ pub fn put(shelf: &Shelf, uri: &str, data: String, condition: &Condition) -> Out
         let mut work = Work::open(vec![shelf.key])?;
         let old = at(shelf, uri)?;
         guard(shelf, old.as_ref(), condition)?;
+        let card = carried(shelf, card, old.as_ref())?;
         let kept = store(&mut work, shelf, uri, old.as_ref(), card)?;
         work.settle(&Step::elsewhere()?)?;
         Ok(kept)

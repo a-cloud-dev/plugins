@@ -30,17 +30,41 @@ pub fn recent(person: &str, text: &str) -> Result<Vec<Line>> {
     Ok(lines.collect())
 }
 
-pub fn has_written(person: &str, address: &str) -> Result<bool> {
+const ASKED_AT_ONCE: usize = 40;
+
+fn named(person: &str, addresses: &[String]) -> Result<Vec<String>> {
     let found = statement(
-        "SELECT l.recipients || ', ' || l.copies
-        FROM shelf f JOIN slot p ON p.folder = f.id JOIN letter l ON l.id = p.letter
-        WHERE f.person = $1 AND f.kind = 'sent'
-            AND (l.recipients ILIKE $2 ESCAPE '!' OR l.copies ILIKE $2 ESCAPE '!')
-        ORDER BY p.uid DESC LIMIT 100",
+        "WITH sent AS (SELECT DISTINCT lower(l.recipients || ', ' || l.copies) AS line
+            FROM shelf f JOIN slot p ON p.folder = f.id JOIN letter l ON l.id = p.letter
+            WHERE f.person = $1 AND f.kind = 'sent'
+        ), named AS (SELECT DISTINCT wanted AS address, s.line FROM sent s
+            CROSS JOIN LATERAL jsonb_array_elements_text(cast(
+                '[' || replace(cast(to_jsonb(s.line) AS text), ', ', '\",\"') || ']' AS jsonb)) part
+            JOIN jsonb_array_elements_text($2) wanted
+                ON wanted = rtrim(split_part(part, '<', -1), '>')
+        ), ranked AS (SELECT address, line, row_number() OVER
+            (PARTITION BY address ORDER BY length(line)) AS place FROM named)
+        SELECT address, line FROM ranked WHERE place <= 3",
     )
     .bind(person.to_owned())
-    .bind(pattern(address))
-    .rows::<(String,)>()?;
-    let mut people = found.iter().flat_map(|(line,)| people::read(line));
-    Ok(people.any(|one| one.address.eq_ignore_ascii_case(address)))
+    .bind(Json(addresses.to_vec()))
+    .rows::<(String, String)>()?;
+    let is_meant = |(address, line): &(String, String)| {
+        let mut people = people::read(line).into_iter();
+        people.any(|one| one.address == *address)
+    };
+    let meant = found.into_iter().filter(is_meant);
+    Ok(meant.map(|(address, _)| address).collect())
+}
+
+pub fn written_to(person: &str, addresses: &[String]) -> Result<Vec<String>> {
+    let mut all = Vec::new();
+    for some in addresses.chunks(ASKED_AT_ONCE) {
+        all.extend(named(person, some)?);
+    }
+    Ok(all)
+}
+
+pub fn has_written(person: &str, address: &str) -> Result<bool> {
+    Ok(!written_to(person, &[address.to_lowercase()])?.is_empty())
 }

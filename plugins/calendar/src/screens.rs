@@ -1,122 +1,83 @@
-use acloud::Timestamp;
-use acloud::blobs::Blob;
-use acloud::pages::{Answer, Presentation, show};
-use acloud::prelude::*;
-
-use crate::calendars::{self, CalendarView};
-use crate::events::range::{self, Drawn};
-use crate::people::{self, Me};
-use crate::settings::{self, Settings};
-use crate::tasks::{self, Shown as Task};
-
-#[acloud::view]
-pub struct Calendar {
-    pub me: Me,
-    pub calendars: Vec<CalendarView>,
-    pub settings: Settings,
-    pub drawn: Drawn,
-    pub tasks: Vec<Task>,
-    pub asked: Asked,
-    pub exported: bool,
-    pub seen: i64,
-}
-
-#[acloud::data]
-#[derive(Clone, Default)]
-pub struct Asked {
-    pub event: Option<String>,
-    pub at: Option<i64>,
-    pub new: Option<String>,
-    pub title: Option<String>,
-    pub find: Option<String>,
-    pub view: Option<String>,
-    pub side: Option<String>,
-    pub settings: Option<String>,
-}
-
-#[acloud::data]
-pub struct Words {
-    pub q: String,
-}
-
-#[acloud::data]
-pub struct BusyAsked {
-    pub people: String,
-    pub from: i64,
-    pub to: i64,
-    pub event: Option<String>,
-    pub at: Option<i64>,
-}
-
-#[acloud::data]
-pub struct Shown {
-    pub shown: bool,
-}
-
-#[acloud::data]
-#[serde(rename_all = "camelCase")]
-pub struct UndoAsked {
-    pub change_id: String,
-}
-
-fn calendar(asked: &Asked) -> Result<Calendar> {
-    let settings = settings::mine()?.settings;
-    let now = Timestamp::now().unix_micros();
-    Ok(Calendar {
-        me: people::myself()?,
-        calendars: calendars::list()?,
-        drawn: range::drawn_first(&settings.default_view, now / 1_000_000)?,
-        tasks: tasks::list()?,
-        settings,
-        asked: asked.clone(),
-        exported: false,
-        seen: now,
-    })
-}
-
-fn ready(file: &Blob) -> Result<Answer> {
-    let shown = Calendar {
-        exported: true,
-        ..calendar(&Asked::default())?
-    };
-    Ok(show(&shown)?.file("export", file, Presentation::Download))
-}
-
 #[acloud::pages]
 mod pages {
-    use acloud::pages::{Answer, data, done, show};
+    use acloud::pages::{Answer, data, done, redirect, show};
     use acloud::prelude::*;
 
-    use super::{Asked, BusyAsked, Shown, UndoAsked, Words};
     use crate::around;
+    use crate::begin::{self, BegunEvent, BegunTask};
     use crate::calendars::{self, Wanted};
+    use crate::clearing::{self, Back, List};
     use crate::events::days::{self, Asked as DaysAsked};
     use crate::events::edit::{self, Create, Delete, Forward, Reply, Update};
     use crate::events::range::{self, Asked as Span};
     use crate::events::trash::{self, Asked as TrashAsked};
     use crate::events::{search, undo};
     use crate::feeds::{self, Country, Wanted as Subscribe};
-    use crate::files::{self, Chosen, Place};
+    use crate::files::{self, Chosen, Ids, Place, Saved};
+    use crate::groups;
     use crate::importing::{self, From, Part, Text};
     use crate::people;
     use crate::provider::{self, Watched};
+    use crate::queries::{BusyAsked, OfGroup, Shown, UndoAsked, Words};
     use crate::settings::{self, Settings};
     use crate::sharing::{self, Wanted as Share};
-    use crate::tasks::{self, Asked as Task};
+    use crate::tasks::{self, Asked as Task, Spot};
     use crate::transfer::{self, Asked as Exported};
+    use crate::views::{Asked, BeginEvent, BeginTask, calendar, ready};
     use crate::writing::{self, Written};
 
     #[get("/")]
     fn home(asked: Query<Asked>) -> Result<Answer> {
         provider::begin()?;
-        let shown = super::calendar(&asked)?;
+        crate::store::open_all_for_search()
+            .unwrap_or_else(|why| acloud::log::warn!("not in the search: {}", why.message()));
+        let shown = calendar(&asked)?;
         let start = show(&shown)?;
-        let held: Vec<&str> = shown.calendars.iter().map(|one| one.id.as_str()).collect();
+        let stored = shown
+            .calendars
+            .iter()
+            .filter(|one| one.id != crate::birthdays::ID);
+        let held: Vec<&str> = stored.map(|one| one.id.as_str()).collect();
         let lists = sharing::lists_of(&acloud::me()?.id);
         Ok(lists
             .into_iter()
             .chain(around::watched(&held))
             .fold(start, |answer, about| answer.watch(about, &["seen"])))
+    }
+
+    #[get("/begin/event")]
+    fn begin_event() -> Result<Answer> {
+        provider::begin()?;
+        show(&BeginEvent {
+            me: people::myself()?,
+            calendars: calendars::list()?,
+            settings: settings::mine()?.settings,
+        })
+    }
+
+    #[get("/begin/names", read_only)]
+    fn begun_names(ids: Query<Words>) -> Result<Answer> {
+        let asked: Vec<String> = ids.q.split(',').take(50).map(str::to_owned).collect();
+        data(&acloud::people(&asked)?)
+    }
+
+    #[post("/begin/event")]
+    fn save_begun_event(wanted: Json<BegunEvent>) -> Result<Answer> {
+        Ok(redirect(begin::event(&wanted)?))
+    }
+
+    #[get("/begin/task")]
+    fn begin_task() -> Result<Answer> {
+        provider::begin()?;
+        show(&BeginTask {
+            lists: calendars::lists()?,
+            settings: settings::mine()?.settings,
+        })
+    }
+
+    #[post("/begin/task")]
+    fn save_begun_task(wanted: Json<BegunTask>) -> Result<Answer> {
+        Ok(redirect(begin::task(&wanted)?))
     }
 
     #[get("/calendars")]
@@ -220,9 +181,19 @@ mod pages {
         data(&files::take_chosen(&chosen)?)
     }
 
+    #[post("/files/rows")]
+    fn file_rows(asked: Json<Ids>) -> Result<Answer> {
+        data(&files::rows(&asked)?)
+    }
+
+    #[post("/files/save")]
+    fn save_file(saved: Json<Saved>) -> Result<Answer> {
+        data(&files::save(saved.0)?)
+    }
+
     #[get("/files/{key}")]
     fn give_file(key: String, place: Query<Place>) -> Result<Answer> {
-        super::ready(&files::give(&key, place.0)?)
+        ready(&files::give(&key, place.0)?)
     }
 
     #[post("/exports")]
@@ -237,7 +208,7 @@ mod pages {
 
     #[get("/exports/{id}")]
     fn give_export(id: Id) -> Result<Answer> {
-        super::ready(&transfer::file(id)?)
+        ready(&transfer::file(id)?)
     }
 
     #[put("/settings")]
@@ -318,15 +289,39 @@ mod pages {
         data(&tasks::create(&wanted)?)
     }
 
+    #[get("/tasks/lists", read_only)]
+    fn list_task_lists() -> Result<Answer> {
+        data(&calendars::lists()?)
+    }
+
+    #[put("/tasks/place")]
+    fn place_task(wanted: Json<Spot>) -> Result<Answer> {
+        data(&tasks::place(&wanted)?)
+    }
+
+    #[post("/tasks/lists")]
+    fn create_task_list(wanted: Json<Wanted>) -> Result<Answer> {
+        data(&calendars::create_list(&wanted)?)
+    }
+
     #[put("/tasks")]
     fn change_task(wanted: Json<Task>) -> Result<Answer> {
         data(&tasks::change(&wanted)?)
     }
 
+    #[post("/tasks/clear")]
+    fn clear_tasks(wanted: Json<List>) -> Result<Answer> {
+        data(&clearing::clear(&wanted)?)
+    }
+
+    #[post("/tasks/unclear")]
+    fn unclear_tasks(wanted: Json<Back>) -> Result<Answer> {
+        data(&clearing::unclear(&wanted)?)
+    }
+
     #[post("/tasks/delete")]
     fn delete_task(wanted: Json<Task>) -> Result<Answer> {
-        tasks::remove(&wanted)?;
-        Ok(done())
+        data(&clearing::remove(&wanted)?)
     }
 
     #[get("/trash", read_only)]
@@ -364,6 +359,11 @@ mod pages {
     #[get("/guests", read_only)]
     fn find_guests(words: Query<Words>) -> Result<Answer> {
         data(&people::guests(&words.q)?)
+    }
+
+    #[get("/members", read_only)]
+    fn group_members(asked: Query<OfGroup>) -> Result<Answer> {
+        data(&groups::members(&asked.group)?)
     }
 
     #[get("/busy", read_only)]

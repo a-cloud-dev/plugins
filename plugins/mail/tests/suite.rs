@@ -18,6 +18,10 @@ mod copies;
 #[cfg(test)]
 mod copying;
 #[cfg(test)]
+mod crowded;
+#[cfg(test)]
+mod endless;
+#[cfg(test)]
 mod farewells;
 #[cfg(test)]
 mod filing;
@@ -28,6 +32,8 @@ mod foreign;
 #[cfg(test)]
 mod forwarding;
 #[cfg(test)]
+mod groups;
+#[cfg(test)]
 mod handing;
 #[cfg(test)]
 mod hostile;
@@ -37,6 +43,10 @@ mod importing;
 mod inbox;
 #[cfg(test)]
 mod invitations;
+#[cfg(test)]
+mod judge;
+#[cfg(test)]
+mod keeping;
 #[cfg(test)]
 mod kit;
 #[cfg(test)]
@@ -69,15 +79,27 @@ mod reading;
 #[cfg(test)]
 mod rounds;
 #[cfg(test)]
+mod sealing;
+#[cfg(test)]
 mod search;
 #[cfg(test)]
 mod sent;
+#[cfg(test)]
+mod signing;
 #[cfg(test)]
 mod slow;
 #[cfg(test)]
 mod sorting;
 #[cfg(test)]
 mod spam;
+#[cfg(test)]
+mod spam_effect;
+#[cfg(test)]
+mod spam_known;
+#[cfg(test)]
+mod spam_release;
+#[cfg(test)]
+mod spam_silent;
 #[cfg(test)]
 mod taking_back;
 #[cfg(test)]
@@ -88,6 +110,10 @@ mod tidying_cures;
 mod tidying_drafts;
 #[cfg(test)]
 mod tidying_hard;
+#[cfg(test)]
+mod unanswered;
+#[cfg(test)]
+mod unsigned;
 #[cfg(test)]
 mod waiting;
 #[cfg(test)]

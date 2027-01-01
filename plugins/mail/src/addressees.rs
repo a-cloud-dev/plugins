@@ -3,7 +3,7 @@ use acloud::log;
 use acloud::prelude::*;
 
 use crate::contacts::{self, Person};
-use crate::mailbox::{self, Contact};
+use crate::mailbox::{self, Contact, Suggested};
 use crate::people::is_address;
 
 const BOOK_HITS: u32 = 10;
@@ -14,7 +14,7 @@ const AT_ONCE: usize = 50;
 fn unless_missing<T: Default>(answer: Result<T>) -> Result<T> {
     match answer {
         Err(error) if error.kind() != ErrorKind::Internal => {
-            log::info!("no address books: {error}");
+            log::info!("a directory does not answer: {error}");
             Ok(T::default())
         }
         answer => answer,
@@ -30,12 +30,15 @@ fn from_books(text: &str) -> Result<Vec<Contact>> {
     Ok(people.collect())
 }
 
-pub fn in_books(addresses: &[String]) -> Result<Vec<String>> {
+pub fn in_books(addresses: &[String]) -> Result<Option<Vec<String>>> {
     let mut found = Vec::new();
     for some in addresses.chunks(AT_ONCE) {
-        found.extend(unless_missing(contacts::known(some))?);
+        let Some(known) = unless_missing(contacts::known(some).map(Some))? else {
+            return Ok(None);
+        };
+        found.extend(known);
     }
-    Ok(found)
+    Ok(Some(found))
 }
 
 pub fn wrote(to: &[Contact]) -> Result<()> {
@@ -56,7 +59,7 @@ pub fn heard(address: &str, text: &str) -> Result<()> {
     unless_missing(contacts::heard(address, text))
 }
 
-pub fn suggest(text: &str) -> Result<Vec<Contact>> {
+pub fn suggest(text: &str) -> Result<Vec<Suggested>> {
     let text: String = text.trim().chars().take(60).collect();
     if text.is_empty() {
         return Ok(Vec::new());
@@ -85,6 +88,8 @@ pub fn suggest(text: &str) -> Result<Vec<Contact>> {
         let starts = |text: &str| text.to_lowercase().starts_with(&wanted);
         !(starts(&one.name) || starts(&one.address))
     });
-    kept.truncate(MOST);
-    Ok(kept)
+    let groups = unless_missing(mailbox::groups(&text))?;
+    kept.truncate(MOST.saturating_sub(groups.len()));
+    let people = kept.into_iter().map(Suggested::from);
+    Ok(people.chain(groups).collect())
 }

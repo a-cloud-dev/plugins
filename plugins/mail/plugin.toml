@@ -21,6 +21,14 @@ ports = [465, 587]
 hosts = "any"
 why = { en = "Sends the mail of mailboxes that people connect", de = "Verschickt die Mail aus Postfächern, die Personen verbinden" }
 
+[signing.acloud-a]
+kind = "rsa-sha256"
+why = { en = "Signs the mail you send, so that others can tell it is yours", de = "Unterschreibt eure Mail, damit andere sie als echt erkennen" }
+
+[signing.acloud-b]
+kind = "rsa-sha256"
+why = { en = "Takes over when you change the key for your mail", de = "Löst den ersten Schlüssel ab, wenn ihr ihn wechselt" }
+
 [notifications.arrived]
 en = "{sender}: {subject}"
 de = "{sender}: {subject}"

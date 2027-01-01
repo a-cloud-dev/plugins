@@ -6,6 +6,9 @@ use acloud::testing::{Certificate, Client, Server};
 
 use super::kit::{Post, letter};
 
+#[path = "../../../kit/marked.rs"]
+mod marked;
+
 const OFFERS: &str = "250-mx.example.com\r\n250-SIZE 90000000\r\n250 STARTTLS\r\n";
 
 fn heard(client: &mut Client) -> String {
@@ -198,4 +201,21 @@ fn a_mail_that_was_refused_can_still_be_read_and_searched() {
         row["id"].as_str().unwrap_or("")
     ));
     assert!(talk.to_string().contains("At noon"), "{talk}");
+}
+
+#[test]
+fn every_row_marked_to_go_goes_with_the_person() {
+    let mut post = Post::start();
+    let apart = marked::Apart {
+        whole: &["clue.person", "errand.sender", "parcel.sender"],
+        ..Default::default()
+    };
+    marked::all_marked_rows_go(&mut post.app, ["2", "3"], &apart, |app| {
+        app.stand_ins()
+            .remove_person("2", acloud::farewell::GivenTo::Nobody);
+        app.deliver(acloud::events::platform::PERSON_REMOVED, "2")
+            .expect("it is heard");
+        app.run_jobs().expect("the jobs run");
+    })
+    .expect("every table is asked");
 }

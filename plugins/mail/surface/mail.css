@@ -39,3 +39,16 @@ th { font-weight: 650; }
 .quote > :last-child { margin-bottom: 0; }
 summary { display: inline-grid; place-items: center; width: 34px; height: 18px; margin: 4px 0 8px; font-weight: 700; line-height: 1; letter-spacing: 1px; list-style: none; cursor: pointer; border-radius: var(--radius-md); color: var(--muted-foreground); background: var(--muted); }
 summary::-webkit-details-marker { display: none; }
+.paper { display: none; }
+@media print {
+  html, body { overflow: visible; background: #fff !important; }
+  main { display: none; }
+  .paper { display: block; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; color: #000; background: #fff; color-scheme: light; }
+  .paper h1 { margin: 0 0 16px; font-size: 20px; font-weight: 600; }
+  .paper article + article { margin-top: 24px; padding-top: 16px; border-top: 1px solid #999; }
+  .paper .own { padding: 0; }
+  .paper img, .paper tr { break-inside: avoid; }
+  dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0 0 16px; font-size: 13px; }
+  dt { color: #555; }
+  dd { margin: 0; }
+}

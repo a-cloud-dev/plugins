@@ -1,8 +1,8 @@
 import { useT, type Doc } from '@a-cloud/ui'
 import { remove } from '../generated.ts'
 import { within, type Teller } from '../shared/act.ts'
-import { addressTitle, fill } from '../shared/format.ts'
-import { isAddress } from '../shared/people.ts'
+import { fill } from '../shared/format.ts'
+import { isAddress, titleOf } from '../shared/people.ts'
 import type { Conversation, Frame, Message, Sent } from '../shared/types.ts'
 import { useDraft, type SaveState } from './useDraft.ts'
 import { useSending } from './useSending.ts'
@@ -70,7 +70,7 @@ export function useCompose({ frame, teller: given, refresh, begun, onSent, onDis
     const held = latest.current
     if (!held || state === 'clean') return true
     const wrong = [...held.to, ...held.cc, ...held.bcc].find((one) => !isAddress(one.address))
-    const told = wrong ? fill(t('draft.kept.without'), { address: addressTitle(wrong.address) }) : t('draft.kept')
+    const told = wrong ? fill(t('draft.kept.without'), { address: titleOf(wrong) }) : t('draft.kept')
     if (state === 'saved') {
       if (wrong) teller.say(told)
       return true

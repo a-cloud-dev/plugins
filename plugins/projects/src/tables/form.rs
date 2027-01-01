@@ -27,6 +27,7 @@ pub struct FormEntry {
     #[unique]
     #[references(Issue, on_delete = cascade)]
     pub issue_id: i64,
+    #[person(goes)]
     pub user_id: String,
     pub summary: String,
     pub at: i64,

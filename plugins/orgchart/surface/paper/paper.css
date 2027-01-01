@@ -1,0 +1,45 @@
+html,
+body {
+  margin: 0;
+}
+
+.sheets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 1px;
+  gap: calc(var(--spacing) * 4);
+  justify-items: center;
+}
+
+.sheet {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  box-sizing: border-box;
+  content-visibility: auto;
+}
+
+.sheet svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media print {
+  .sheets {
+    display: block;
+    padding: 0;
+  }
+
+  .sheet {
+    border: 0;
+    overflow: hidden;
+    break-after: page;
+    break-inside: avoid;
+    content-visibility: visible;
+  }
+
+  .sheet:last-child {
+    break-after: auto;
+  }
+}

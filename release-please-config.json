@@ -37,30 +37,6 @@
       "changelog-path": "CHANGELOG.md",
       "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
     },
-    "plugins/documents": {
-      "release-type": "simple",
-      "component": "documents",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
-    },
-    "plugins/mail": {
-      "release-type": "simple",
-      "component": "mail",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
-    },
-    "plugins/office": {
-      "release-type": "simple",
-      "component": "office",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
-    },
-    "plugins/pdf": {
-      "release-type": "simple",
-      "component": "pdf",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
-    },
     "plugins/projects": {
       "release-type": "simple",
       "component": "projects",

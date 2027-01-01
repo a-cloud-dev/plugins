@@ -23,6 +23,7 @@ pub struct Preference {
     pub index_place: String,
     pub indexed_all: bool,
     pub told: i64,
+    pub reminders: bool,
 }
 
 #[derive(Table)]
@@ -195,6 +196,7 @@ pub struct Lesson {
     #[person(goes)]
     pub person: String,
     pub message: String,
+    pub talk: String,
     pub address: String,
     pub words: String,
     pub spam: bool,

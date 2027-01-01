@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use crate::category::{self, Taught};
+use crate::deeds;
 use crate::mailbox::{self, Folders, Marks};
 use crate::snooze;
 use crate::spam::{self, Learned};
@@ -42,6 +43,15 @@ pub struct Undo {
     pub learned: Vec<Learned>,
     #[serde(default)]
     pub weighed: Vec<Weighed>,
+    #[serde(default)]
+    pub known: Vec<String>,
+    #[serde(default)]
+    pub rest: String,
+}
+
+#[data]
+pub struct Undone {
+    pub whole: bool,
 }
 
 pub fn unmute(person: &str, talk: &str) -> Result<()> {
@@ -52,7 +62,8 @@ pub fn unmute(person: &str, talk: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn take_back(person: &str, folders: &Folders, undo: &Undo) -> Result<()> {
+pub fn take_back(person: &str, folders: &Folders, undo: &Undo) -> Result<Undone> {
+    let whole = undo.rest.is_empty() || deeds::call_off(person, &undo.rest)?;
     for talk in &undo.muted {
         unmute(person, talk)?;
     }
@@ -79,5 +90,5 @@ pub fn take_back(person: &str, folders: &Folders, undo: &Undo) -> Result<()> {
         };
         mailbox::mark(&marked.messages, &marks)?;
     }
-    Ok(())
+    Ok(Undone { whole })
 }

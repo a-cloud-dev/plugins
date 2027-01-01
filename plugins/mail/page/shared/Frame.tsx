@@ -1,18 +1,19 @@
 import { Button, NavAction, NavItem, NavSection, Page, Row, Text, Toast, useEffect, useRemember, useState, useT, type IconName } from '@a-cloud/ui'
 import { FolderDialog } from '../parts/FolderDialog.tsx'
 import { LabelDialog } from '../parts/LabelDialog.tsx'
-import { TOAST_SECONDS, type Teller } from './act.ts'
+import { saidOf, TOAST_SECONDS, type Teller } from './act.ts'
 import { boxTitle, count } from './format.ts'
 import { boxOf, boxPath, isFar, placePath, setupPath } from './paths.ts'
 import type { Search } from '../state/useSearch.ts'
 import { isInbox } from '../state/deeds.ts'
 import { placeName, SPOTS } from './places.ts'
+import type { Unanswered } from '../generated.ts'
 import type { Frame as FrameData, LabelRow } from './types.ts'
 import { Notices } from './Notices.tsx'
 import { useLost } from './visit.ts'
 
 export type Children = Parameters<typeof Page>[0]['children']
-type Props = { title: string; isOwn?: boolean; frame: FrameData; place: string; here: string; teller: Teller; onCompose?: () => void; search?: Search; children?: Children }
+type Props = { title: string; isOwn?: boolean; frame: FrameData; place: string; here: string; teller: Teller; onCompose?: () => void; search?: Search; unanswered?: Unanswered[]; children?: Children }
 
 const SIGNS: Record<string, string> = { gray: '#6b7280', blue: '#427bfa', teal: '#0f9f93', green: '#2f9e44', amber: '#c98a04', orange: '#e8710a', red: '#d9363e', pink: '#d6408f', violet: '#7c5cdb', indigo: '#4f5bd5' }
 
@@ -93,13 +94,13 @@ export function UndoLine({ teller }: { teller: Teller }) {
   if (!undo || !isLong || over !== undo.at) return null
   return (
     <Row gap={1}>
-      <Text size="small">{undo.words}</Text>
+      <Text size="small">{saidOf(undo)}</Text>
       <Button variant="text" onPress={() => void teller.takeBack(undo)}>{t('undo')}</Button>
     </Row>
   )
 }
 
-export function Frame({ title, isOwn, frame, place, here, teller, onCompose, search, children }: Props) {
+export function Frame({ title, isOwn, frame, place, here, teller, onCompose, search, unanswered, children }: Props) {
   const t = useT()
   const [asked, setAsked] = useState<'label' | 'folder' | ''>('')
   const [lost] = useLost()
@@ -112,7 +113,7 @@ export function Frame({ title, isOwn, frame, place, here, teller, onCompose, sea
       <Spots frame={frame} place={place} />
       <Labels frame={frame} place={place} onNew={() => setAsked('label')} />
       <Folders frame={frame} place={place} onNew={() => setAsked('folder')} />
-      <Notices frame={frame} here={here} teller={teller} />
+      <Notices frame={frame} unanswered={unanswered ?? []} here={here} teller={teller} />
       {children}
       {asked === 'label' ? <LabelDialog labels={frame.labels} here={here} teller={teller} onClose={() => setAsked('')} /> : null}
       {asked === 'folder' ? <FolderDialog here={here} teller={teller} onClose={() => setAsked('')} /> : null}

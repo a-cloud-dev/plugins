@@ -1,4 +1,6 @@
 import { boxesDe } from './boxes.de.ts'
+import { domainsDe } from './domains.de.ts'
+import { filesDe } from './files.de.ts'
 import { actsDe, settingsDe } from './more.de.ts'
 
 export const de = {
@@ -6,6 +8,8 @@ export const de = {
   ...actsDe,
   ...settingsDe,
   ...boxesDe,
+  ...domainsDe,
+  ...filesDe,
   me: 'ich',
   'me.to': 'mich',
   to: 'An',
@@ -32,6 +36,9 @@ export const de = {
   remove: 'Löschen',
   undo: 'Rückgängig',
   undone: 'Rückgängig gemacht: {what}',
+  'undone.newest': 'Für die neuesten Nachrichten rückgängig gemacht. Ältere waren schon geändert und bleiben so.',
+  rest: 'Der Rest folgt',
+  'label.rest': 'Das Label ist gelöscht. Die übrigen Nachrichten folgen',
   'undo.none': 'Nichts rückgängig zu machen',
   loading: 'Lädt …',
   failed: 'Das hat nicht geklappt. Bitte versuche es noch einmal.',
@@ -144,9 +151,6 @@ export const de = {
   'file.huge': 'Diese Datei ist zu groß, um sie hier herauszunehmen. Sie steckt in der Originalnachricht: Lade sie herunter und öffne sie mit einem Mailprogramm.',
   'file.no_text': 'Darin wurde kein Text gefunden. Lade die Datei herunter, um sie zu sehen.',
   'file.text': 'Inhalt',
-  'file.keep': 'In Dateien speichern',
-  'file.kept': 'In Dateien gespeichert',
-  'file.drive': 'Aus Dateien anhängen',
   unsubscribe: 'Abbestellen',
   reply: 'Antworten',
   'reply.all': 'Allen antworten',
@@ -205,6 +209,7 @@ export const de = {
   'sender.search': 'E-Mails von dieser Person finden',
   'sender.filter': 'Ähnliche Nachrichten filtern',
   'sender.block': 'Diesen Absender blockieren',
+  'sender.stop': 'Blockieren',
   'sender.unblock': 'Absender nicht mehr blockieren',
   'sender.blocked': 'E-Mails von {address} kommen ab jetzt in den Spam.',
   'sender.unblocked': 'E-Mails von {address} kommen wieder in den Posteingang.',

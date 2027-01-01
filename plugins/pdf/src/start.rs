@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use acloud::ErrorKind;
 use acloud::files;
 use acloud::pages::{Answer, show};
@@ -23,7 +25,10 @@ pub struct Start {
 }
 
 pub fn screen(words: &str, pinned: bool) -> Result<Answer> {
-    let recent = model::found(words, pinned, SHOWN)?
+    let held = model::found(words, pinned, SHOWN)?;
+    let mut there = model::only_there(held, |held| &held.file)?;
+    there.sort_by_key(|held| Reverse((held.pinned, held.seen)));
+    let recent = there
         .into_iter()
         .map(|held| Recent {
             file: held.file,

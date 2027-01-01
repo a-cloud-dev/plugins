@@ -1,0 +1,10 @@
+/target
+/node_modules
+/surface/assets/tex
+/engine/built/
+/samples/thesis
+/samples/**/*.png
+/surface/assets/tex.js
+/surface/assets/pdf.js
+/surface/assets/word.js
+/surface/assets/katex

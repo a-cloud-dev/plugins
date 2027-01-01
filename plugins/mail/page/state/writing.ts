@@ -2,7 +2,7 @@ import type { Doc } from '@a-cloud/ui'
 import { isAddress, once, same } from '../shared/people.ts'
 import type { Contact, Conversation, Draft, Frame, Kept, Message, Quote, SignatureRow, TemplateRow } from '../shared/types.ts'
 
-type Node = { type: string; text?: string; content?: Node[] }
+type Node = { type: string; text?: string; content?: Node[]; marks?: { type: string; attrs: { href: string } }[] }
 type Whole = { type: 'doc'; content: Node[] }
 
 export type Writing = {
@@ -48,6 +48,14 @@ export function templated(body: Doc | null, template: TemplateRow, signature: Si
   const without = signed(body, signature, undefined)
   const start = plain(without) === '' ? [] : nodes(without)
   return signed(whole([...start, ...nodes(template.body)]), undefined, signature)
+}
+
+export function linked(body: Doc | null, file: { name: string; way: string }, signature: SignatureRow | undefined): Doc {
+  const link = { type: 'paragraph', content: [{ type: 'text', text: file.name, marks: [{ type: 'link', attrs: { href: file.way } }] }] }
+  const held = nodes(signed(body, signature, undefined))
+  const last = held.at(-1)
+  const kept = last && plain(whole([last])) === '' ? held.slice(0, -1) : held
+  return signed(whole([...kept, link, blank]), undefined, signature)
 }
 
 const mainOf = (frame: Frame): string => (frame.identities.find((one) => one.default) ?? frame.identities[0])?.address ?? ''

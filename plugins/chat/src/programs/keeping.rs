@@ -8,6 +8,7 @@ const KEPT_MARKS: i64 = 10;
 const LARGEST: usize = 65_536;
 const UNUSED_SECONDS: i64 = 86_400;
 const POSTED_SECONDS: i64 = 30 * 86_400;
+const PEOPLE_AT_ONCE: i64 = 1_000;
 
 pub struct Kept {
     pub room: String,
@@ -193,16 +194,37 @@ pub fn tidy() -> Result<()> {
     .bind(limit)
     .rows()?;
     give_back(left)?;
-    let limit = Timestamp::now().unix_seconds() - POSTED_SECONDS;
-    for old in [
-        r#"DELETE FROM "posted" WHERE "at" < $1"#,
-        r#"DELETE FROM "claimed" WHERE "at" < $1"#,
-    ] {
-        acloud::db::statement(old)
-            .bind(Timestamp::from_unix_seconds(limit))
-            .execute()?;
-    }
-    Ok(())
+    let limit = Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() - POSTED_SECONDS);
+    acloud::db::statement(r#"DELETE FROM "claimed" WHERE "at" < $1"#)
+        .bind(limit)
+        .execute()?;
+    tidy_posted(limit)
+}
+
+fn tidy_posted(limit: Timestamp) -> Result<()> {
+    let people: Vec<(String,)> =
+        acloud::db::statement(r#"SELECT DISTINCT "person" FROM "posted" WHERE "at" < $1 LIMIT $2"#)
+            .bind(limit)
+            .bind(PEOPLE_AT_ONCE)
+            .rows()?;
+    let mut people: Vec<String> = people.into_iter().map(|(person,)| person).collect();
+    let away = crate::departed::away(&people)?;
+    people.retain(|person| !away.contains(person));
+    acloud::db::statement(
+        r#"UPDATE "posted" SET "at" = $2
+            WHERE "person" IN (SELECT jsonb_array_elements_text($1::jsonb))"#,
+    )
+    .bind(Json(away))
+    .bind(Timestamp::now())
+    .execute()?;
+    acloud::db::statement(
+        r#"DELETE FROM "posted" WHERE "at" < $2
+            AND "person" IN (SELECT jsonb_array_elements_text($1::jsonb))"#,
+    )
+    .bind(Json(people))
+    .bind(limit)
+    .execute()
+    .map(drop)
 }
 
 pub fn bearer(blob: &str) -> Result<Option<String>> {
@@ -214,10 +236,11 @@ pub fn bearer(blob: &str) -> Result<Option<String>> {
 }
 
 pub fn forget(person: &str) -> Result<()> {
-    let left: Vec<(String,)> =
-        acloud::db::statement(r#"DELETE FROM "brought" WHERE "person" = $1 RETURNING "blob""#)
-            .bind(person.to_owned())
-            .rows()?;
+    let left: Vec<(String,)> = acloud::db::statement(
+        r#"DELETE FROM "brought" WHERE "person" = $1 AND "event" IS NULL RETURNING "blob""#,
+    )
+    .bind(person.to_owned())
+    .rows()?;
     give_back(left)?;
     for forgotten in [
         r#"DELETE FROM "reader" WHERE "person" = $1"#,

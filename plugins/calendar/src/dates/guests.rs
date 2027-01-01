@@ -65,10 +65,17 @@ fn person(name: &str, address: &str, role: ParticipantRole) -> (String, Particip
         participation_status: status,
         kind: ParticipantKind::Individual,
         note: String::new(),
+        member_of: Vec::new(),
+        invited_alone: false,
         proposed: None,
         is_here: false,
     };
     (email.to_lowercase(), person)
+}
+
+pub fn invite(all: &mut People, address: &str, role: ParticipantRole) {
+    let (address, one) = person("", address, role);
+    all.entry(address).or_insert(one);
 }
 
 pub fn people(wanted: &[String], before: Option<&People>) -> Result<People> {

@@ -39,6 +39,12 @@ pub struct AllInput {
 pub struct AllDone {
     pub changed: u32,
     pub next: Option<String>,
+    pub rest: bool,
+}
+
+#[data]
+pub struct Unlabelled {
+    pub rest: bool,
 }
 
 #[data]
@@ -129,8 +135,20 @@ pub struct RespondInput {
 #[data]
 pub struct KeepInput {
     pub message: String,
-    pub index: u32,
+    pub files: Vec<u32>,
     pub folder: String,
+}
+
+#[data]
+pub struct ChosenInput {
+    pub id: String,
+    #[serde(default)]
+    pub people: Vec<String>,
+}
+
+#[data]
+pub struct MessageInput {
+    pub message: String,
 }
 
 #[data]

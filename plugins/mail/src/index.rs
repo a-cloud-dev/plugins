@@ -11,6 +11,7 @@ use crate::mailbox::{self, Folders, Letter, Narrow, Part};
 use crate::peek;
 use crate::people::Me;
 use crate::prefs;
+use crate::sorting;
 use crate::subscriptions;
 
 const SIFTED_AT_ONCE: usize = 100;
@@ -223,7 +224,8 @@ pub fn step() -> Result<Progress> {
     let me = Me::load()?;
     let folders = Folders::load()?;
     acquaintance::sent(&me.id)?;
-    let sorter = Sorter::load(&me, &folders)?;
+    sorting::release(&me, &folders)?;
+    let sorter = Sorter::load(&me)?;
     let row = prefs::load(&me.id)?;
     let about = subject(row.id);
     let newest = mailbox::newest()?;
@@ -253,6 +255,7 @@ pub fn step() -> Result<Progress> {
     }
     if complete {
         invitation::introduce()?;
+        prefs::let_go_of_aside()?;
     }
     Ok(Progress {
         complete: complete && !news.more,

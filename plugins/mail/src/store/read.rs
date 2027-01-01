@@ -31,9 +31,12 @@ pub struct Found {
     pub at: i64,
 }
 
-macro_rules! rows_by {
-    ($column:literal) => {
-        concat!("SELECT jsonb_build_object('id', l.id, 'talk', l.talk, 'subject', l.subject,
+const OF_TALKS: &str = "SELECT id FROM (SELECT l.id, l.arrived_at, row_number() OVER
+        (PARTITION BY l.talk ORDER BY l.arrived_at DESC, l.id DESC) AS place
+        FROM letter l WHERE l.person = $1 AND l.talk = ANY(cast(cast($2 AS text) AS bigint[]))
+        AND EXISTS (SELECT 1 FROM slot WHERE letter = l.id) ORDER BY place, l.id LIMIT $3) chosen
+    ORDER BY arrived_at, id";
+const ROWS: &str = "SELECT jsonb_build_object('id', l.id, 'talk', l.talk, 'subject', l.subject,
         'sender', l.sender, 'address', l.address, 'recipients', l.recipients, 'copies', l.copies,
         'preview', l.preview, 'files', l.files,
         'enclosed', coalesce(l.enclosed, '[]'::jsonb), 'size', l.size,
@@ -49,23 +52,108 @@ macro_rules! rows_by {
     LEFT JOIN LATERAL (SELECT jsonb_agg(DISTINCT word) AS words FROM slot q
         CROSS JOIN LATERAL jsonb_array_elements_text(q.keywords) word
         WHERE q.letter = l.id) k ON true
-    WHERE l.person = $1 AND ", $column, " = ANY(cast(cast($2 AS text) AS bigint[]))
-    ORDER BY l.arrived_at, l.id LIMIT $3")
-    };
+    WHERE l.person = $1 AND l.id = ANY(cast(cast($2 AS text) AS bigint[]))
+    ORDER BY l.arrived_at, l.id";
+pub const A_PORTION: usize = 4000;
+const MOST_AT_ONCE: i64 = 4000;
+const ROWS_AT_ONCE: usize = 250;
+
+pub fn of_talks(person: &str, talks: &[i64]) -> Result<Vec<i64>> {
+    let found = statement(OF_TALKS)
+        .bind(person.to_owned())
+        .bind(numbers(talks))
+        .bind(MOST_AT_ONCE)
+        .rows::<(i64,)>()?;
+    Ok(found.into_iter().map(|(id,)| id).collect())
 }
 
-const BY_TALK: &str = rows_by!("l.talk");
-const BY_LETTER: &str = rows_by!("l.id");
-const MOST_ROWS: i64 = 500;
+pub fn last_place() -> Result<i64> {
+    let found = statement("SELECT max(id) FROM slot").one::<(Option<i64>,)>()?;
+    Ok(found.and_then(|(id,)| id).unwrap_or(0))
+}
 
-pub fn rows(person: &str, ids: &[i64], by_talk: bool) -> Result<Vec<Found>> {
-    let text = if by_talk { BY_TALK } else { BY_LETTER };
-    let found = statement(text)
-        .bind(person.to_owned())
-        .bind(numbers(ids))
-        .bind(MOST_ROWS)
-        .rows::<(Json<Found>,)>()?;
-    Ok(found.into_iter().map(|(row,)| row.0).collect())
+pub fn older(person: &str, talks: &[i64], than: i64, place: i64) -> Result<Vec<i64>> {
+    let found = statement(
+        "SELECT l.id FROM letter l WHERE l.person = $1 AND l.id < $3
+            AND l.talk = ANY(cast(cast($2 AS text) AS bigint[]))
+            AND EXISTS (SELECT 1 FROM slot WHERE letter = l.id)
+            AND NOT EXISTS (SELECT 1 FROM slot WHERE letter = l.id AND id > $4)
+         ORDER BY l.id DESC LIMIT $5",
+    )
+    .bind(person.to_owned())
+    .bind(numbers(talks))
+    .bind(than)
+    .bind(place)
+    .bind(MOST_AT_ONCE)
+    .rows::<(i64,)>()?;
+    Ok(found.into_iter().map(|(id,)| id).collect())
+}
+
+pub fn inside(person: &str, folder: i64, limit: i64) -> Result<Vec<i64>> {
+    let found = statement(
+        "SELECT s.letter FROM slot s JOIN shelf f ON f.id = s.folder
+         WHERE f.person = $1 AND f.id = $2 ORDER BY s.id LIMIT $3",
+    )
+    .bind(person.to_owned())
+    .bind(folder)
+    .bind(limit)
+    .rows::<(i64,)>()?;
+    Ok(found.into_iter().map(|(id,)| id).collect())
+}
+
+pub fn within(person: &str, talk: i64, folder: i64, than: i64) -> Result<Vec<i64>> {
+    let found = statement(
+        "SELECT l.id FROM letter l JOIN slot s ON s.letter = l.id
+         WHERE l.person = $1 AND l.talk = $2 AND s.folder = $3 AND l.id < $4
+         ORDER BY l.id DESC LIMIT $5",
+    )
+    .bind(person.to_owned())
+    .bind(talk)
+    .bind(folder)
+    .bind(than)
+    .bind(MOST_AT_ONCE)
+    .rows::<(i64,)>()?;
+    Ok(found.into_iter().map(|(id,)| id).collect())
+}
+
+pub fn labelled(person: &str, keyword: &str, limit: i64) -> Result<Vec<i64>> {
+    let found = statement(
+        "SELECT DISTINCT l.id FROM tag t JOIN letter l ON l.talk = t.talk
+            JOIN slot s ON s.letter = l.id
+         WHERE t.person = $1 AND t.keyword = $2 AND s.keywords @> to_jsonb(cast($2 AS text))
+         ORDER BY l.id LIMIT $3",
+    )
+    .bind(person.to_owned())
+    .bind(keyword.to_owned())
+    .bind(limit)
+    .rows::<(i64,)>()?;
+    Ok(found.into_iter().map(|(id,)| id).collect())
+}
+
+pub fn senders(person: &str, talks: &[i64], but: &[i64]) -> Result<Vec<(i64, String)>> {
+    statement(
+        "SELECT DISTINCT l.talk, lower(l.address) FROM letter l JOIN slot s ON s.letter = l.id
+         WHERE l.person = $1 AND l.talk = ANY(cast(cast($2 AS text) AS bigint[]))
+            AND s.folder <> ALL(cast(cast($3 AS text) AS bigint[])) LIMIT $4",
+    )
+    .bind(person.to_owned())
+    .bind(numbers(talks))
+    .bind(numbers(but))
+    .bind(MOST_AT_ONCE)
+    .rows::<(i64, String)>()
+}
+
+pub fn rows(person: &str, letters: &[i64]) -> Result<Vec<Found>> {
+    let mut all = Vec::with_capacity(letters.len());
+    for some in letters.chunks(ROWS_AT_ONCE) {
+        let found = statement(ROWS)
+            .bind(person.to_owned())
+            .bind(numbers(some))
+            .rows::<(Json<Found>,)>()?;
+        all.extend(found.into_iter().map(|(row,)| row.0));
+    }
+    all.sort_by_key(|row| (row.at, row.id));
+    Ok(all)
 }
 
 pub struct Content {
@@ -95,4 +183,33 @@ pub fn contents(person: &str, ids: &[i64]) -> Result<Vec<Content>> {
 pub fn newest() -> Result<i64> {
     let found = statement("SELECT id FROM letter ORDER BY id DESC LIMIT 1").one::<(i64,)>()?;
     Ok(found.map_or(0, |(id,)| id))
+}
+
+pub fn lately_read(person: &str, folder: i64, limit: i64) -> Result<Vec<String>> {
+    let found = statement(
+        "SELECT l.subject FROM letter l WHERE l.person = $1 AND EXISTS
+           (SELECT 1 FROM slot s WHERE s.letter = l.id AND s.folder = $2 AND s.seen)
+         ORDER BY l.arrived_at DESC LIMIT $3",
+    )
+    .bind(person.to_owned())
+    .bind(folder)
+    .bind(limit)
+    .rows::<(String,)>()?;
+    Ok(found.into_iter().map(|(subject,)| subject).collect())
+}
+
+pub fn marked(person: &str, folder: i64, word: &str, limit: i64) -> Result<Vec<i64>> {
+    let found = statement(
+        "SELECT l.id FROM tag t JOIN letter l ON l.talk = t.talk
+            JOIN slot s ON s.letter = l.id AND s.folder = t.folder
+         WHERE t.person = $1 AND t.folder = $2 AND t.keyword = $3
+            AND s.keywords @> to_jsonb(cast($3 AS text))
+         ORDER BY l.arrived_at DESC, l.id DESC LIMIT $4",
+    )
+    .bind(person.to_owned())
+    .bind(folder)
+    .bind(word.to_owned())
+    .bind(limit)
+    .rows::<(i64,)>()?;
+    Ok(found.into_iter().map(|(id,)| id).collect())
 }

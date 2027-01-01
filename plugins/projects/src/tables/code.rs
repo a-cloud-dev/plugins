@@ -12,6 +12,7 @@ pub struct CodeItem {
     pub title: String,
     pub url: String,
     pub state: String,
+    #[person(stays)]
     pub author: String,
     pub at: i64,
 }

@@ -1,4 +1,6 @@
 use acloud::db::statement;
+use acloud::events::platform::PERSON_REMOVED;
+use acloud::farewell::GivenTo;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
@@ -117,4 +119,49 @@ fn an_open_mailbox_takes_a_new_password_but_no_other_person_or_server() {
     let other =
         json!({"password": "word", "server": "imap.evil.example", "outlet": "smtp.example.net"});
     refused(enter(&mut post, id, other));
+}
+
+fn registered(post: &mut Post) -> usize {
+    let held = || acloud::sharing::accessible("preference", "view");
+    post.app.run(held).unwrap().len()
+}
+
+#[test]
+fn a_disconnected_mailbox_leaves_nothing_registered() {
+    let mut post = start();
+    let id = filled(&mut post);
+    post.page("/");
+    let before = registered(&mut post);
+    post.delete(&format!("/mailboxes/{id}"));
+    assert_eq!((before, registered(&mut post)), (2, 1));
+}
+
+#[test]
+fn a_mailbox_that_went_at_night_is_unregistered_with_the_next_visit() {
+    let mut post = start();
+    filled(&mut post);
+    post.page("/");
+    allow(&mut post, "off");
+    let long = "UPDATE connected SET resting_since = now() - interval '31 days'";
+    post.app.run(|| statement(long).execute()).unwrap();
+    post.app.run_job("sweep", "").unwrap();
+    assert_eq!(count(&mut post, "SELECT count(*) FROM connected"), 0);
+
+    while post.ask("/index", json!({}))["complete"] != true {}
+
+    assert_eq!(registered(&mut post), 1);
+    assert_eq!(count(&mut post, "SELECT count(*) FROM preference"), 1);
+}
+
+#[test]
+fn a_person_who_never_came_back_takes_the_settings_of_the_night_along() {
+    let mut post = start();
+    filled(&mut post);
+    let old = "UPDATE connected SET resting_since = now() - interval '31 days'";
+    allow(&mut post, "off");
+    post.app.run(|| statement(old).execute()).unwrap();
+    post.app.run_job("sweep", "").unwrap();
+    post.app.stand_ins().remove_person("1", GivenTo::Nobody);
+    post.app.deliver(PERSON_REMOVED, "1").unwrap();
+    assert_eq!(count(&mut post, "SELECT count(*) FROM preference"), 0);
 }

@@ -1,4 +1,6 @@
 import { boxesEn } from './boxes.en.ts'
+import { domainsEn } from './domains.en.ts'
+import { filesEn } from './files.en.ts'
 import { actsEn, settingsEn } from './more.en.ts'
 
 export const en = {
@@ -6,6 +8,8 @@ export const en = {
   ...actsEn,
   ...settingsEn,
   ...boxesEn,
+  ...domainsEn,
+  ...filesEn,
   me: 'me',
   'me.to': 'me',
   to: 'To',
@@ -32,6 +36,9 @@ export const en = {
   remove: 'Delete',
   undo: 'Undo',
   undone: 'Undone: {what}',
+  'undone.newest': 'Undone for the newest messages. Older ones were already changed and stay so.',
+  rest: 'The rest follows',
+  'label.rest': 'The label is deleted. The rest of the messages follows',
   'undo.none': 'Nothing to undo',
   loading: 'Loading …',
   failed: 'That did not work. Please try again.',
@@ -144,9 +151,6 @@ export const en = {
   'file.huge': 'This file is too large to be taken out here. The original message holds it: download that and open it with a mail program.',
   'file.no_text': 'No text was found inside. Download the file to see it.',
   'file.text': 'Content',
-  'file.keep': 'Save to Files',
-  'file.kept': 'Saved to Files',
-  'file.drive': 'Attach from Files',
   unsubscribe: 'Unsubscribe',
   reply: 'Reply',
   'reply.all': 'Reply to all',
@@ -205,6 +209,7 @@ export const en = {
   'sender.search': 'Find mail from this person',
   'sender.filter': 'Filter messages like this',
   'sender.block': 'Block this sender',
+  'sender.stop': 'Block',
   'sender.unblock': 'Unblock this sender',
   'sender.blocked': 'Mail from {address} goes to spam from now on.',
   'sender.unblocked': 'Mail from {address} arrives in the inbox again.',

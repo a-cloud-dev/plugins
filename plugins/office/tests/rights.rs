@@ -7,6 +7,9 @@ use acloud::sharing::Grantee;
 use acloud::testing::TestApp;
 use office as _;
 
+#[path = "../../../kit/marked.rs"]
+mod marked;
+
 const TYPE: &str = "application/octet-stream";
 
 struct Held {
@@ -178,5 +181,15 @@ fn who_may_only_read_gets_a_copy_but_never_writes_the_file() -> acloud::Result<(
         app.stand_ins().file_versions(&file),
         vec![b"first".to_vec()]
     );
+    Ok(())
+}
+
+#[test]
+fn every_row_marked_to_go_goes_with_the_person() -> acloud::Result<()> {
+    let mut app = TestApp::start(env!("CARGO_MANIFEST_DIR"))?;
+    marked::all_marked_rows_go(&mut app, ["2", "3"], &marked::Apart::default(), |app| {
+        let heard = app.deliver(platform::PERSON_REMOVED, "2");
+        heard.expect("it is heard");
+    })?;
     Ok(())
 }

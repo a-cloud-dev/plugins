@@ -214,6 +214,26 @@ mod screens {
     }
 }
 
+#[acloud::jobs]
+mod nightly {
+    use acloud::prelude::*;
+
+    use crate::model;
+
+    #[job(daily = "03:20")]
+    fn tidy() -> Result<()> {
+        LOOK_OVER.enqueue(&String::new())
+    }
+
+    #[job]
+    fn look_over(last: String) -> Result<()> {
+        match model::look_over(&last)? {
+            Some(last) => LOOK_OVER.enqueue(&last),
+            None => Ok(()),
+        }
+    }
+}
+
 #[acloud::events]
 mod heard {
     use acloud::events::platform;
@@ -224,7 +244,12 @@ mod heard {
 
     #[on(platform::FILE_REMOVED)]
     fn removed(node: Node) -> Result<()> {
-        model::file_gone(node.id())
+        model::lose(node.id())
+    }
+
+    #[on(platform::FOLDER_WITHDRAWN)]
+    fn withdrawn(node: Node) -> Result<()> {
+        model::lose(node.id())
     }
 
     #[on(platform::PERSON_REMOVED)]

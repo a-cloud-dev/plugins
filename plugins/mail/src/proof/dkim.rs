@@ -56,8 +56,8 @@ fn unsigned(field: &[u8]) -> Vec<u8> {
     out
 }
 
-fn sealed(fields: &[&[u8]], named: &[String], own: &[u8], form: Form) -> Hash {
-    let mut hash = Sha256::new();
+pub fn sealed(fields: &[&[u8]], named: &[String], own: &[u8], form: Form) -> Vec<u8> {
+    let mut all = Vec::new();
     let mut used = vec![false; fields.len()];
     for name in named {
         let found = (0..fields.len())
@@ -65,12 +65,12 @@ fn sealed(fields: &[&[u8]], named: &[String], own: &[u8], form: Form) -> Hash {
             .find(|at| !used[*at] && name_of(fields[*at]) == *name);
         if let Some(at) = found {
             used[at] = true;
-            hash.update(line(fields[at], form));
+            all.extend(line(fields[at], form));
         }
     }
     let own = line(&unsigned(own), form);
-    hash.update(own.strip_suffix(b"\r\n").unwrap_or(&own));
-    hash.finalize().into()
+    all.extend_from_slice(own.strip_suffix(b"\r\n").unwrap_or(&own));
+    all
 }
 
 impl Signature {
@@ -95,7 +95,7 @@ impl Signature {
         is_beneath(&identity, &domain).then_some(())?;
         Some(Self {
             selector: tags.get("s")?.to_ascii_lowercase(),
-            digest: sealed(fields, &named, own, form(head)?),
+            digest: Sha256::digest(sealed(fields, &named, own, form(head)?)).into(),
             body: form(body)?,
             body_hash: tags.bytes("bh")?,
             value: tags.bytes("b")?,

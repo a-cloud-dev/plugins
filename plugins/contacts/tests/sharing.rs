@@ -19,7 +19,8 @@ fn nobody_sees_the_contacts_of_others() {
     assert_eq!(kit.get(&format!("{path}/history")), Answer::NotFound);
     assert_eq!(kit.put(&path, json!({"patch": {"job": "x"}})), refused());
     let answer = kit.post("/delete", json!({"ids": [id]}));
-    assert_eq!(answer, Answer::Denied);
+    let unknown = kit.post("/delete", json!({"ids": [999_999]}));
+    assert_eq!((answer, unknown), (Answer::Denied, Answer::Denied));
     assert_eq!(kit.ada().names("/"), ["Ida Lund"]);
     assert_eq!(kit.person(id)["fields"]["job"], "");
 }
@@ -230,4 +231,35 @@ fn a_contact_made_private_on_a_phone_leaves_the_others_and_comes_back() {
     kit.ada().phone_changes("p1", show);
     assert_eq!(kit.ben().id("Ida Lund"), id);
     assert_eq!(kit.props("/")["frame"]["total"], 1);
+}
+
+#[test]
+fn a_private_contact_of_somebody_else_answers_like_an_unknown_one_and_stops_nothing() {
+    let mut kit = Kit::start();
+    let open = kit.create(json!({"name": "Ida Lund"}));
+    kit.phone_adds("p1", &card("p1", "Tom Hush", "CLASS:PRIVATE"));
+    let hidden = kit.id("Tom Hush");
+    let book = kit.book();
+    kit.share(&book, "2", Right::Edit);
+    kit.ben();
+    for (path, more) in [("/delete", json!({})), ("/star", json!({"on": true}))] {
+        let mut asked = |id: i64| {
+            let mut input = more.clone();
+            input["ids"] = json!([id]);
+            match path {
+                "/star" => kit.put(path, input),
+                _ => kit.post(path, input),
+            }
+        };
+        assert_eq!(asked(hidden), asked(999_999), "{path}");
+    }
+    kit.put("/star", json!({"ids": [hidden, open], "on": true}));
+    assert_eq!(kit.person(open)["fields"]["starred"], true);
+    kit.ada();
+    assert_eq!(kit.person(hidden)["fields"]["starred"], false);
+    kit.post("/delete", json!({"ids": [hidden]}));
+    let trace = kit.props("/bin")["events"]["rows"][0]["id"].clone();
+    let foreign = kit.ben().post("/restore", json!({"ids": [trace]}));
+    assert_eq!(foreign, kit.post("/restore", json!({"ids": [999_999]})));
+    assert_eq!(kit.ada().names("/"), ["Ida Lund"]);
 }

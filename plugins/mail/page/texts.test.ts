@@ -18,6 +18,7 @@ const FAMILIES: Record<string, string[]> = {
   'compose.': ['new', 'reply', 'forward', 'draft'],
   'colour.': ['blue', 'teal', 'green', 'amber', 'orange', 'red', 'pink', 'violet', 'indigo', 'gray'],
   'did.': [...ACTS, 'unlabel', 'labels', 'discard'].flatMap((act) => [`${act}.one`, `${act}.more`]),
+  'domains.': ['key', 'old_key', 'senders', 'policy'].flatMap((kind) => [kind, `${kind}.why`, `${kind}.wrong`]).concat('unknown', 'there', 'other', 'missing', 'key.ask', 'key.then', 'exposed.ask', 'exposed.then'),
   'draft.': ['dirty', 'saving', 'saved'],
   'empty.': [...places, 'label', 'folder', 'fresh'].flatMap((place) => [place, `${place}.body`]),
   'empty.now.': ['spam', 'trash'],
@@ -37,7 +38,7 @@ const FAMILIES: Record<string, string[]> = {
   'tabs.': ['general', 'writing', 'labels', 'filters', 'accounts'],
 }
 
-const COUNTED = ['everything.done', 'filter.applied', 'hidden', 'import.added', 'import.known', 'import.broken', 'box.copying', 'box.skipped', 'messages', 'pictures', 'kept', 'on.way', 'stuck', 'subs.count'].flatMap((key) => [`${key}.one`, `${key}.more`])
+const COUNTED = ['group', 'everything.done', 'filter.applied', 'hidden', 'import.added', 'import.known', 'import.broken', 'box.copying', 'box.skipped', 'messages', 'pictures', 'kept', 'on.way', 'stuck', 'subs.count'].flatMap((key) => [`${key}.one`, `${key}.more`])
 const KEYS = ['go', 'list', 'act', 'all', 'none', 'read', 'unread', 'starred', 'unstarred'].map((end) => `keys.${end}`)
 
 const sources = import.meta.glob(['./**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts', '!./generated.ts'], { query: '?raw', import: 'default', eager: true })

@@ -1,6 +1,6 @@
 # Calendar
 
-The calendar of a.cloud in the browser: day, four days, week, month, year and agenda, several calendars, sharing, invitations, search, undo, import and export. In English and German. Events are kept in tables of its own, and the app answers CalDAV itself, so phones and other programs see the same ones. [MOVE.md](MOVE.md) lists the proofs.
+The calendar of a.cloud in the browser: day, four days, week, month, year and agenda, several calendars, sharing, invitations, search, undo, import and export. In English and German. Events are kept in tables of its own, and the app answers CalDAV itself, so phones and other programs see the same ones.
 
 ## What is where
 
@@ -13,8 +13,9 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 | `src/ahead.rs` | the day of a person for the start page |
 | `src/writing.rs` | a message to all guests of an event |
 | `src/proof.rs`, `src/guests.rs` | the secret of each invitation; whom a person has invited by email before |
-| `src/tasks.rs` | tasks: `VTODO` in the calendars; `src/ical/task.rs` reads and writes one |
-| `src/files.rs` | files on an event, and who may open them; `src/store/attached.rs` keeps them |
+| `src/find.rs` | events and tasks in the search of the cloud; `src/store/searching.rs` keeps who may find them and how far each calendar is taken in |
+| `src/tasks.rs` | tasks: `VTODO` in the calendars; a list is a calendar that takes only tasks, a star is `PRIORITY`, the order by hand `X-APPLE-SORT-ORDER`, a subtask `RELATED-TO`; `src/ical/task.rs` reads and writes one |
+| `src/files.rs` | files on an event: linked as `/f/<id>` from Files, uploaded into a folder of the person there; `src/store/attached.rs` keeps the copies made before |
 | `src/importing.rs`, `src/transfer.rs` | importing a file in parts, named by their place in it; exporting in steps |
 | `src/feeds` | calendars subscribed by their address, and holidays; `src/store/fed.rs` keeps them |
 | `src/words.rs` | the words of these emails in both languages |
@@ -65,6 +66,16 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 
 Guests are suggested from Contacts with `find` where that app is installed, and from the directory and earlier invitations without it.
 
+Where Contacts is installed, the birthdays of a person's own contacts are a calendar of their own under "Other calendars": read only, shown or hidden like any other, asked page by page from `contacts.birthdays-from` at every load, so a changed contact shows with the next one. An age is told only where the year of birth is known. CalDAV and the export do not carry it.
+
+## When a person is gone
+
+The calendars of a person who is gone for good go to the person the administrator chose, under a name of their own where one is taken, private events too, as with a mailbox; a notification says so. With nobody chosen, a calendar that is shared stays with those who have it, its private events stay hidden from them and out of the search, and it is never removed on the app's own: whoever alone may share it and was not appointed by the gone owner becomes its owner, and one nobody holds stays, also when an administrator has it deleted, because the app does not listen to `THING_DELETED`; one that nobody else has is removed at once. The `orphan` table only remembers that such a calendar is one, whom it was shared with and whom the owner had appointed; rights are never read from it. Events keep the organizer they had: whoever takes a calendar over does not send its invitations in their own name, and guests hear nothing of a change or a cancellation.
+
+## Begun from another app
+
+Another app can begin an event or a task here (`[[begins]]` in `plugin.toml`, forms in `page/begin`, needs kit 139). The form opens filled and nothing is stored before the person saves. A time that was not given is marked as a proposal for an event and left empty for a task. Files are linked, not copied, and the event or task keeps a way back to where it came from. From a meeting, its menu offers a mail and a message to all guests.
+
 ## Rights of guests
 
 `X-ACLOUD-GUESTS` in an event holds what guests may not do: `NO-INVITES`, `NO-LIST`. Without it they may invite others here (`POST /events/forward`) and see each other. With `NO-LIST` the copy of a guest and the mail to one name only the organizer and that guest.
@@ -92,3 +103,5 @@ npm test && acloud-plugin check && acloud-plugin test && acloud-plugin build
 ```
 
 `src/ical/windows_zones.txt` holds the time zone names of Windows and their IANA names, as in the `windowsZones` data of Unicode CLDR.
+
+A file on an event is written as Nextcloud writes it (`nextcloud/calendar`, `src/components/Editor/Attachments/AttachmentsList.vue` and `src/store/calendarObjectInstance.js`, `main` on 2026-12-30): `ATTACH` with `/f/<id>`, `FILENAME` and `X-NC-FILE-ID`. Nextcloud puts the path into `FILENAME`; here it is the name, as the calendar does not know the path. a.cloud answers no `/f/<id>` yet, so other programs cannot follow the link.

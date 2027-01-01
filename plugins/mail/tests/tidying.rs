@@ -1,5 +1,4 @@
 use acloud::db::statement;
-use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
 use super::kit::Post;
@@ -55,7 +54,7 @@ pub fn wishes(post: &mut Post) -> i64 {
 }
 
 pub fn undo(post: &mut Post, deed: Value) {
-    assert_eq!(post.post("/undo", deed), Answer::Done);
+    assert_eq!(post.ask("/undo", deed), json!({"whole": true}));
 }
 
 #[test]

@@ -10,7 +10,7 @@ const query = { q: '', label: '', book: '', view: '', page: 0 }
 const found = { rows: [row(1, ['Choir']), row(2, ['Choir', 'Work']), row(3, [])], total: 3, page: 0, pages: 1, letters: [] }
 
 async function choose(ids: string[]) {
-  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame, query, found })) })
+  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ colleagues: [], frame, query, found })) })
   await page.fire(page.find('Table', 'Contacts'), 'select', ids)
   return page
 }
@@ -73,7 +73,7 @@ test('labels that were only looked at change nothing', async () => {
 
 test('of many labels a few stand there, the rest is found by typing', async () => {
   const labels = Array.from({ length: 40 }, (_, at) => ({ name: `Club ${at}`, count: 1 }))
-  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame: { ...frame, labels }, query, found })) })
+  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ colleagues: [], frame: { ...frame, labels }, query, found })) })
   await page.fire(page.find('Table', 'Contacts'), 'select', ['3'])
   expect(page.all('Checkbox')).toHaveLength(10)
   await page.fire(page.find('SearchField', FIND), 'change', 'club 39')
@@ -85,7 +85,7 @@ test('of many labels a few stand there, the rest is found by typing', async () =
 test('with people chosen beyond this page only the label of the list counts as given to all', async () => {
   const labelled = { ...query, label: 'Work' }
   const rows = [row(1, ['Choir', 'Work']), row(2, ['Choir', 'Work'])]
-  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame, query: labelled, found: { ...found, rows, total: 3 } })), visit: () => ({ value: [1, 2, 3] }) })
+  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ colleagues: [], frame, query: labelled, found: { ...found, rows, total: 3 } })), visit: () => ({ value: [1, 2, 3] }) })
   await page.fire(page.find('Table'), 'select', ['1', '2'])
   await page.fire(page.find('SelectionBar'), 'all', null)
   expect(page.find('SelectionBar').props.count).toBe(3)
@@ -94,7 +94,7 @@ test('with people chosen beyond this page only the label of the list counts as g
 
 test('labels that did not reach the server are told and sent again with one press', async () => {
   let isOffline = true
-  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame, query, found })), visit: (visit) => (isOffline && visit.method === 'put' ? { errors: { visit: 'failed 0' } } : {}) })
+  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ colleagues: [], frame, query, found })), visit: (visit) => (isOffline && visit.method === 'put' ? { errors: { visit: 'failed 0' } } : {}) })
   await page.fire(page.find('Table', 'Contacts'), 'select', ['3'])
   await page.fire(page.find('Checkbox', 'Work'), 'change', true)
   await page.press(page.find('Button', 'Done'))
@@ -106,7 +106,7 @@ test('labels that did not reach the server are told and sent again with one pres
 })
 
 test('what is not allowed is told without a second try', async () => {
-  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame, query, found })), visit: (visit) => (visit.method === 'put' ? { errors: { visit: 'failed 403' } } : {}) })
+  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ colleagues: [], frame, query, found })), visit: (visit) => (visit.method === 'put' ? { errors: { visit: 'failed 403' } } : {}) })
   await page.fire(page.find('Table', 'Contacts'), 'select', ['3'])
   await page.fire(page.find('Checkbox', 'Work'), 'change', true)
   await page.press(page.find('Button', 'Done'))
@@ -115,8 +115,18 @@ test('what is not allowed is told without a second try', async () => {
 
 test('arranging the columns keeps the labels ticked', async () => {
   const wide = { ...frame, prefs: { ...frame.prefs, columns: ['email', 'labels', 'phone'] } }
-  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame: wide, query, found })) })
+  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ colleagues: [], frame: wide, query, found })) })
   await page.fire(page.find('Menu', 'View'), 'choose', 'arrange')
   await page.fire(page.find('List', 'Arrange columns'), 'move', { items: ['phone'], list: 'columns', before: 'email' })
   expect(sent(page).at(-1)).toMatchObject({ columns: ['phone', 'email', 'labels'] })
+})
+
+test('a mail to more people than one link can hold is refused with the reason', async () => {
+  const everybody = Array.from({ length: 1001 }, (_, at) => at + 1)
+  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ colleagues: [], frame, query, found })), visit: () => ({ value: everybody }) })
+  await page.fire(page.find('Table'), 'select', ['1'])
+  await page.fire(page.find('SelectionBar'), 'all', null)
+  await page.press(page.find('Button', 'Email'))
+  expect(page.find('Toast').props.message).toBe('That works with at most 1,000 contacts. Choose fewer.')
+  expect(page.visits.some((visit) => visit.path.startsWith('/addresses'))).toBe(false)
 })

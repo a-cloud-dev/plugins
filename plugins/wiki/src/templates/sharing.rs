@@ -27,7 +27,7 @@ pub fn from_elsewhere(space: Id) -> Result<Vec<TemplateRow>> {
         "SELECT t.id, t.title, t.emoji, t.description, TRUE
          FROM template t JOIN space s ON s.id = t.space
          WHERE t.shared_at IS NOT NULL AND t.space <> $1 AND s.archived_at IS NULL
-         ORDER BY lower(t.title), t.id LIMIT 200",
+         ORDER BY lower(t.title) COLLATE \"C\", t.id LIMIT 200",
     )
     .bind(space)
     .rows()?;

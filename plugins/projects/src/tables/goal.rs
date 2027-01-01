@@ -6,8 +6,10 @@ pub struct Goal {
     pub name: String,
     pub description: String,
     pub state: String,
+    #[person(stays)]
     pub owner_id: Option<String>,
     pub due_date: Option<String>,
+    #[person(stays)]
     pub created_by: String,
     pub created_at: i64,
     pub updated_at: i64,
@@ -19,6 +21,7 @@ pub struct GoalNote {
     #[index]
     #[references(Goal, on_delete = cascade)]
     pub goal_id: i64,
+    #[person(stays)]
     pub user_id: String,
     pub at: i64,
     pub state: String,

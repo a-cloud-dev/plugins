@@ -1,0 +1,58 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[ngerman]{babel}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{graphicx}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=numeric]{biblatex}
+\usepackage{hyperref}
+\addbibresource{sources.bib}
+
+\title{Mein Dokument}
+\author{Dein Name}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+  In zwei, drei Sätzen: worum es geht und was herauskam.
+\end{abstract}
+
+\section{Einleitung}
+Schreib hier deinen Text. Eine leere Zeile beginnt einen neuen Absatz. Quellen stehen in \texttt{sources.bib} und werden so genannt~\cite{knuth1984}.
+
+\section{Was wir getan haben}
+Eine Liste braucht keine Nummern von dir:
+\begin{itemize}
+  \item schreib den ersten Punkt,
+  \item dann den zweiten.
+\end{itemize}
+
+Eine Formel steht in einer eigenen Zeile und kann einen Namen haben:
+\begin{equation}
+  \label{eq:mean}
+  \bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i
+\end{equation}
+
+\begin{table}[ht]
+  \centering
+  \caption{Zwei Messungen}
+  \label{tab:values}
+  \begin{tabular}{lr}
+    \toprule
+    Ort & Wert \\
+    \midrule
+    Nordkai & 4.2 \\
+    Südkai & 3.9 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Gleichung~\eqref{eq:mean} wird über ihren Namen gefunden, ebenso Tabelle~\ref{tab:values}.
+
+\printbibliography
+
+\end{document}

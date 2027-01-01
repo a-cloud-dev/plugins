@@ -22,6 +22,12 @@ export function LabelsTab({ view, teller, here }: TabProps) {
     { id: 'remove', icon: 'trash' as const, label: t('remove') },
   ]
   const close = () => setAsked(null)
+  const removeLabel = async (keyword: string) => {
+    const done = await teller.ask<{ rest?: boolean }>('delete', remove(`/labels/${keyword}`), {})
+    if (done === null) return
+    await teller.reload(here)
+    if (done.rest) teller.say(t('label.rest'))
+  }
   return (
     <>
       <Section title={t('nav.labels')} hint={t('label.why')}>
@@ -42,7 +48,7 @@ export function LabelsTab({ view, teller, here }: TabProps) {
       </Section>
       {asked?.kind === 'label' && !asked.removing ? <LabelDialog label={asked.label} labels={labels} here={here} teller={teller} onClose={close} /> : null}
       {asked?.kind === 'folder' && !asked.removing ? <FolderDialog folder={asked.folder} here={here} teller={teller} onClose={close} /> : null}
-      {asked?.label && asked.removing ? <Confirm title={fill(t('label.remove'), { name: asked.label.name })} why={t('label.remove.why')} onClose={close} onYes={() => void teller.run('delete', remove(`/labels/${asked.label?.keyword}`), {}, here)} /> : null}
+      {asked?.label && asked.removing ? <Confirm title={fill(t('label.remove'), { name: asked.label.name })} why={t('label.remove.why')} onClose={close} onYes={() => void removeLabel(asked.label?.keyword ?? '')} /> : null}
       {asked?.folder && asked.removing ? <Confirm title={fill(t('folder.remove'), { name: asked.folder.name })} why={t('folder.remove.why')} onClose={close} onYes={() => void teller.run('delete', remove(`/folders/${asked.folder?.id}`), {}, here)} /> : null}
     </>
   )

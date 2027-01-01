@@ -1,10 +1,10 @@
-mod canon;
+pub mod canon;
 mod dkim;
-mod dmarc;
+pub mod dmarc;
 mod internet;
 mod macros;
-mod spf;
-mod tags;
+pub mod spf;
+pub mod tags;
 mod witness;
 
 use std::future::Future;
@@ -12,8 +12,9 @@ use std::net::IpAddr;
 
 use acloud::prelude::*;
 
+pub use dkim::sealed;
 pub use internet::Internet;
-pub use witness::{Seen, Witness};
+pub use witness::{Seen, Witness, fields};
 
 pub trait Names {
     fn txt(&self, name: &str) -> impl Future<Output = Result<Vec<String>>>;
@@ -96,6 +97,26 @@ impl Outcome {
 impl Proof {
     pub fn is_forged(&self) -> bool {
         self.dmarc == Outcome::Fail && self.wish != Wish::Nothing
+    }
+
+    pub fn has_failed(&self) -> bool {
+        self.dmarc == Outcome::Fail || (self.spf == Outcome::Fail && self.dkim != Outcome::Pass)
+    }
+
+    pub fn is_certain(&self) -> bool {
+        let is_its_own = |outcome: Outcome, domain: &str| {
+            outcome == Outcome::Pass
+                && domain.contains('.')
+                && (is_beneath(domain, &self.from) || is_beneath(&self.from, domain))
+        };
+        match self.dmarc {
+            _ if self.from.is_empty() => false,
+            Outcome::Pass => true,
+            Outcome::None => {
+                is_its_own(self.spf, &self.mailed) || is_its_own(self.dkim, &self.signed)
+            }
+            _ => false,
+        }
     }
 
     pub fn is_open(&self) -> bool {

@@ -22,6 +22,12 @@ function read(part: string): Contact | null {
   return { name: (named[1] ?? '').trim().replace(/^"(.*)"$/, '$1'), address: (named[2] ?? '').trim() }
 }
 
+const GROUP = 'group:'
+export const groupKey = (id: string): string => GROUP + id
+export const groupOf = ({ address }: Contact): string => (address.startsWith(GROUP) && !address.includes('@') ? address.slice(GROUP.length) : '')
+export const titleOf = (one: Contact): string => (groupOf(one) === '' ? addressTitle(one.address) : headline(one.name))
+
+export type Suggested = Contact & { group?: { id: string; count: number } }
 export type Entry = { id: string; title: string; description?: string; typed?: boolean; invalid?: boolean }
 
 export const entryOf = (one: Contact): Entry => ({

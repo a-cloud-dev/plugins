@@ -70,7 +70,7 @@ fn with_one_key(scopes: &[i64]) -> Result<Vec<Shared>> {
     Ok(found)
 }
 
-fn words(name: &str) -> Vec<String> {
+pub fn words(name: &str) -> Vec<String> {
     if name.contains('@') || !name.contains(char::is_alphabetic) {
         return Vec::new();
     }

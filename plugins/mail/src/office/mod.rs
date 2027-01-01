@@ -2,12 +2,13 @@ mod absence;
 mod copies;
 pub mod errands;
 mod forward;
-mod head;
+pub mod head;
 mod note;
 mod post;
 mod receive;
 mod returned;
 mod submit;
+pub mod unsigned;
 
 pub use absence::reply;
 pub use copies::transfer;

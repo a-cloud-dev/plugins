@@ -67,6 +67,30 @@ pub struct Contact {
     pub address: String,
 }
 
+#[data]
+pub struct Group {
+    pub id: String,
+    pub count: usize,
+}
+
+#[data]
+pub struct Suggested {
+    pub name: String,
+    pub address: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<Group>,
+}
+
+impl From<Contact> for Suggested {
+    fn from(one: Contact) -> Self {
+        Self {
+            name: one.name,
+            address: one.address,
+            group: None,
+        }
+    }
+}
+
 impl From<Who> for Contact {
     fn from(found: Who) -> Self {
         Self {

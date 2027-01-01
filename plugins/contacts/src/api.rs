@@ -1,4 +1,4 @@
-#[acloud::export(version = "1.2.0")]
+#[acloud::export(version = "1.3.0")]
 pub mod api {
     use acloud::prelude::*;
 
@@ -14,6 +14,11 @@ pub mod api {
         pub name: String,
         pub date: String,
         pub age: Option<i64>,
+    }
+
+    pub struct BirthdayPage {
+        pub birthdays: Vec<Birthday>,
+        pub next: Option<String>,
     }
 
     pub struct Person {
@@ -49,11 +54,17 @@ pub mod api {
     }
 
     pub fn birthdays(from: String, to: String) -> Result<Vec<Birthday>> {
+        birthdays_from(from, to, None).map(|page| page.birthdays)
+    }
+
+    pub fn birthdays_from(from: String, to: String, next: Option<String>) -> Result<BirthdayPage> {
         let read = |text: &str| {
             Date::parse(text).ok_or_else(|| Error::invalid("a day is written like 2026-12-24"))
         };
-        let found = birthdays::between(&Books::load()?, read(&from)?, read(&to)?)?;
-        let shown = found.into_iter().map(|one| Birthday {
+        let after = next.map_or(Ok(0), |next| next.parse());
+        let after = after.map_err(|_| Error::invalid("next is what the page before gave"))?;
+        let page = birthdays::page(&Books::load()?, (read(&from)?, read(&to)?), after)?;
+        let shown = page.found.into_iter().map(|one| Birthday {
             contact: one.contact,
             book: one.book,
             uid: one.uid,
@@ -61,6 +72,9 @@ pub mod api {
             date: one.date,
             age: one.age,
         });
-        Ok(shown.collect())
+        Ok(BirthdayPage {
+            birthdays: shown.collect(),
+            next: page.next.map(|id| id.to_string()),
+        })
     }
 }

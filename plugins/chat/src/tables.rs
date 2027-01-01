@@ -3,6 +3,7 @@ use acloud::prelude::*;
 #[derive(Table)]
 pub struct Profile {
     pub id: Id,
+    #[person(goes)]
     #[unique]
     pub person: String,
     pub emoji: String,
@@ -14,6 +15,7 @@ pub struct Profile {
 #[derive(Table)]
 pub struct Pulse {
     pub id: Id,
+    #[person(goes)]
     #[unique]
     pub person: String,
     pub seen_at: Timestamp,
@@ -24,8 +26,10 @@ pub struct Pulse {
 #[table(unique(person, room))]
 pub struct Lookout {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub room: String,
+    #[person(goes)]
     #[index]
     pub other: String,
 }
@@ -33,6 +37,7 @@ pub struct Lookout {
 #[derive(Table)]
 pub struct Shelf {
     pub id: Id,
+    #[person(goes)]
     #[index]
     pub person: String,
     pub name: String,
@@ -43,6 +48,7 @@ pub struct Shelf {
 #[table(unique(person, room))]
 pub struct Placement {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub room: String,
     pub starred: bool,
@@ -81,6 +87,7 @@ pub struct Unheard {
     #[references(Alarm, on_delete = cascade)]
     pub alarm: Id,
     pub room: String,
+    #[person(goes)]
     pub person: String,
 }
 
@@ -89,6 +96,7 @@ pub struct Unheard {
 #[table(unique(person, event), index(person, state))]
 pub struct Saved {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub room: String,
     pub event: String,
@@ -104,6 +112,7 @@ pub struct Pin {
     pub id: Id,
     pub room: String,
     pub event: String,
+    #[person(stays)]
     pub person: String,
     pub created_at: Timestamp,
 }
@@ -121,6 +130,7 @@ pub struct Bookmark {
 #[table(unique(person, event), index(person, following))]
 pub struct Follow {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub room: String,
     #[index]
@@ -134,6 +144,7 @@ pub struct Follow {
 #[table(unique(person, room, thread))]
 pub struct Draft {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub room: String,
     pub thread: String,
@@ -154,6 +165,7 @@ pub struct Channel {
     pub team: Option<Id>,
     pub general: bool,
     pub posts: bool,
+    #[person(stays)]
     pub person: String,
     pub changed_at: Timestamp,
 }
@@ -163,6 +175,7 @@ pub struct Channel {
 pub struct Wish {
     pub id: Id,
     pub room: String,
+    #[person(goes)]
     pub person: String,
     pub name: String,
     pub created_at: Timestamp,
@@ -183,6 +196,7 @@ pub struct Teammate {
     pub id: Id,
     #[references(Team, on_delete = cascade)]
     pub team: Id,
+    #[person(goes)]
     #[index]
     pub person: String,
     pub name: String,
@@ -193,11 +207,13 @@ pub struct Teammate {
 #[table(unique(person, event, kind, by, sign), index(person, at))]
 pub struct Notice {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub room: String,
     pub event: String,
     pub root: Option<String>,
     pub kind: String,
+    #[person(stays)]
     pub by: String,
     pub name: String,
     pub sign: String,
@@ -216,6 +232,7 @@ pub struct Meeting {
     #[unique]
     pub uid: String,
     pub title: String,
+    #[person(stays)]
     pub person: String,
     pub starts_at: Option<Timestamp>,
     pub ends_at: Option<Timestamp>,
@@ -229,6 +246,7 @@ pub struct Call {
     #[index]
     pub room: String,
     pub video: bool,
+    #[person(stays)]
     pub person: String,
     pub name: String,
     pub title: String,
@@ -243,6 +261,7 @@ pub struct Seat {
     pub id: Id,
     #[references(Call, on_delete = cascade)]
     pub call: Id,
+    #[person(goes)]
     #[index]
     pub person: String,
     pub name: String,
@@ -258,6 +277,7 @@ pub struct Poll {
     pub event: String,
     #[index]
     pub room: String,
+    #[person(stays)]
     pub person: String,
     pub question: String,
     pub options: Json<Vec<String>>,
@@ -271,6 +291,7 @@ pub struct Poll {
 pub struct Vote {
     pub id: Id,
     pub poll: Id,
+    #[person(stays)]
     pub person: String,
     pub choice: i32,
 }

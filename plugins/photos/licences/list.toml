@@ -1,0 +1,100 @@
+[[package]]
+name = "rten"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-base"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-gemm"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-onnx"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-parallel"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-shape-inference"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-simd"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-tensor"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "rten-vecmath"
+kind = "rust"
+texts = ["rten.txt"]
+why = "The package carries none; from LICENSE-MIT.txt of the same project, as published on PyPI (rten 0.29.0a1). It may be used under MIT or Apache-2.0"
+
+[[package]]
+name = "thumbhash"
+kind = "rust"
+texts = ["thumbhash.txt"]
+why = "The package carries none; from LICENSE.md of its repository, github.com/evanw/thumbhash"
+
+[[package]]
+name = "thumbhash"
+kind = "npm"
+texts = ["thumbhash.txt"]
+why = "The package carries none; from LICENSE.md of its repository, github.com/evanw/thumbhash"
+
+[[data]]
+name = "YuNet, finds faces, made ready for the app by plugins/photos/models/small.py"
+source = "https://huggingface.co/opencv/face_detection_yunet at 3cc26e7f1014a5ee5d74a42acee58bafc9d0a310"
+licence = "MIT"
+files = ["../data/finder.bin"]
+text = "yunet.txt"
+
+[[data]]
+name = "SFace, tells faces apart. Changed: its numbers are stored with 8 bits by plugins/photos/models/small.py"
+source = "https://huggingface.co/opencv/face_recognition_sface at 3d7082438a6e4551e840c9b2bb60b71e8da4b524"
+licence = "Apache-2.0"
+files = ["../data/knower.bin"]
+text = "sface.txt"
+
+[[data]]
+name = "FairFace by Kimmo Kärkkäinen and Jungseock Joo. The app holds no picture of it, only 129 numbers learnt from one half of it"
+source = "https://github.com/joojs/fairface"
+licence = "CC-BY-4.0"
+files = ["../src/eyes/child.txt"]
+text = "cc-by-4.0.txt"
+
+[[data]]
+name = "GeoNames: places of 15,000 people and more, shortened and packed by plugins/photos/places/build.py"
+source = "https://download.geonames.org/export/dump/"
+licence = "CC-BY-4.0"
+files = ["../src/atlas/places.bin"]
+text = "geonames.txt"
+
+[[data]]
+name = "Coasts and borders of Natural Earth (public domain), as packed by world-atlas 2.0.2"
+source = "https://www.naturalearthdata.com, https://github.com/topojson/world-atlas"
+licence = "ISC"
+files = ["../surface/assets/coast.json"]
+text = "world-atlas.txt"

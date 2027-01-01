@@ -55,7 +55,7 @@ pub fn rules(repeat: &Repeat) -> Vec<RecurrenceRule> {
     }
 }
 
-fn fields(wanted: &Planned, before: Option<&People>) -> Result<EventFields> {
+pub fn fields(wanted: &Planned, before: Option<&People>) -> Result<EventFields> {
     let zone = wanted.time_zone.as_str();
     Ok(EventFields {
         title: wanted.title.clone(),

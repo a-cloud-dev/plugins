@@ -1,4 +1,4 @@
-use acloud::db::statement;
+use acloud::db::{save, statement};
 use acloud::farewell::{Farewell, GivenTo, Thing};
 use acloud::prelude::*;
 use acloud::{ErrorKind, Standing, log};
@@ -6,7 +6,7 @@ use acloud::{ErrorKind, Standing, log};
 use crate::mailbox::{self, Folders};
 use crate::store;
 use crate::tables::{Inherited, NewInherited, Preference};
-use crate::{connected, hooks, outbox, snooze};
+use crate::{connected, hooks, outbox, prefs, snooze};
 
 const MARK: &str = "left";
 
@@ -25,7 +25,7 @@ const ACTS_BY_ITSELF: [&str; 14] = [
     "DELETE FROM lesson WHERE person = $1",
     "DELETE FROM weight WHERE person = $1",
     "UPDATE preference SET index_token = '', index_place = '', indexed_all = false,
-     notices = 'main' WHERE person = $1",
+     notices = 'main', reminders = false WHERE person = $1",
 ];
 
 pub fn all(person: &str) -> Result<Vec<Inherited>> {
@@ -75,7 +75,9 @@ pub fn remove(id: Id) -> Result<()> {
     let row = owned(&me()?.id, id)?;
     Inherited::delete(row.id)?;
     acloud::live::changed(hooks::boxes(&row.person))?;
-    hooks::clear(row.owner)
+    prefs::set_aside(&row.owner)?;
+    hooks::clear(row.owner)?;
+    prefs::let_go_of_aside()
 }
 
 enum Next {
@@ -133,9 +135,15 @@ fn forget_drafts(owner: &str) -> Result<()> {
     statement("DELETE FROM writing WHERE person = $1")
         .bind(owner.to_owned())
         .execute()?;
-    let drafts = store::forget_drafts(owner)?;
-    let drafts: Vec<String> = drafts.iter().map(i64::to_string).collect();
-    crate::index::forget(&drafts)
+    loop {
+        let drafts = store::forget_drafts(owner)?;
+        if drafts.is_empty() {
+            return Ok(());
+        }
+        let drafts: Vec<String> = drafts.iter().map(i64::to_string).collect();
+        crate::index::forget(&drafts)?;
+        save()?;
+    }
 }
 
 fn hand_on(owner: &str, to: &str) -> Result<()> {
@@ -170,6 +178,7 @@ fn settle(gone: &Farewell, thing: &Thing, heir: Option<&str>) -> Result<()> {
         (Some(row), Some(to)) if of(&row.person)?.is_some() => Some(to),
         _ => None,
     };
+    prefs::drop_aside(id)?;
     let done = match kept {
         Some(to) => gone.hand_over(thing, to),
         None => gone.unregister(thing),
@@ -188,7 +197,9 @@ pub fn part(gone: &Farewell) -> Result<()> {
     let next = next(gone)?;
     for row in connected::all(person)? {
         connected::end(&row)?;
+        save()?;
     }
+    connected::forget_visits(person)?;
     let mut left = owners(person)?;
     if of(person)?.is_none() {
         left.push(person.to_owned());
@@ -199,6 +210,7 @@ pub fn part(gone: &Farewell) -> Result<()> {
             Next::Locked => hand_on(&owner, store::NOBODY)?,
             Next::Deleted => end(owner)?,
         }
+        save()?;
     }
     let heir = match &next {
         Next::Person(to) => Some(to.as_str()),

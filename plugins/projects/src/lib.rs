@@ -16,6 +16,7 @@ mod http_api;
 mod input;
 mod issue;
 mod keys;
+mod leaving;
 mod lookup;
 #[cfg(test)]
 mod morning_tests;

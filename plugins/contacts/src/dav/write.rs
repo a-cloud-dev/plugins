@@ -81,17 +81,18 @@ pub fn transfer(from: &[&str], to: &[&str], how: Transfer) -> Answer<Saved> {
         let reason = "The destination must be a contact in an address book";
         return Err(Refusal::bad_request(reason));
     };
-    if is_shared_name(from) || is_shared_name(to) {
-        let reason = "Contacts cannot be copied or moved to or from shared address books";
-        return Err(Refusal::forbidden(reason));
-    }
     check_length(new_uri)?;
     let library = Library::open()?;
     let missing = |_| Refusal::conflict("The destination address book does not exist");
+    let (from, to) = (library.find(from)?, library.find(to).map_err(missing)?);
+    if !from.is_own() || !to.is_own() {
+        let reason = "Contacts cannot be copied or moved to or from shared address books";
+        return Err(Refusal::forbidden(reason));
+    }
     let done = shelf::transfer(&shelf::Transfer {
-        from: &library.find(from)?.shelf,
+        from: &from.shelf,
         uri,
-        to: &library.find(to).map_err(missing)?.shelf,
+        to: &to.shelf,
         new_uri,
         is_move: how.is_move,
         may_replace: how.overwrite,

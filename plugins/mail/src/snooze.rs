@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use acloud::prelude::*;
 
 use crate::jobs::{Waking, work};
@@ -10,6 +12,7 @@ use crate::prefs;
 use crate::tables::{NewSnooze, Snooze};
 
 const FARTHEST: i64 = 366 * 86_400;
+const AT_ONCE: u32 = 100;
 
 fn of(person: &str) -> acloud::db::Select<Snooze> {
     Snooze::query().filter(Snooze::PERSON.eq(person.to_owned()))
@@ -38,7 +41,7 @@ pub fn set(person: &str, folders: &Folders, talks: &[String], until: Timestamp) 
             "Wähle eine Zeit in den nächsten 12 Monaten.",
         ));
     }
-    let heads = mailbox::heads(talks)?;
+    let (heads, is_cut) = mailbox::reach(talks)?;
     let inbox = folders.of(Kind::Inbox)?;
     let mut moving = Vec::new();
     for talk in talks {
@@ -49,8 +52,16 @@ pub fn set(person: &str, folders: &Folders, talks: &[String], until: Timestamp) 
         let held = of(person).filter(Snooze::THREAD.eq(talk.clone())).first()?;
         let mut messages = held.map_or_else(Vec::new, |row| row.messages.0);
         let inside = own.iter().filter(|head| head.is_in(inbox));
-        moving.extend(inside.clone().map(|head| head.id.clone()));
-        messages.extend(inside.map(|head| head.id.clone()));
+        let mut inside: Vec<String> = inside.map(|head| head.id.clone()).collect();
+        if is_cut {
+            let known: HashSet<String> = inside.iter().cloned().collect();
+            let mut all = mailbox::within(talk, inbox)?;
+            all.retain(|id| !known.contains(id));
+            all.append(&mut inside);
+            inside = all;
+        }
+        moving.extend(inside.clone());
+        messages.extend(inside);
         if messages.is_empty() {
             messages.push(last.id.clone());
         }
@@ -131,8 +142,19 @@ pub fn end(person: &str, folders: &Folders, talks: &[String]) -> Result<()> {
 }
 
 pub fn end_all(person: &str, folders: &Folders) -> Result<()> {
-    let talks = of(person).all()?.into_iter().map(|row| row.thread);
-    end(person, folders, &talks.collect::<Vec<String>>())
+    let some = Page {
+        offset: 0,
+        limit: AT_ONCE,
+    };
+    loop {
+        let rows = of(person).order_by(Snooze::ID).page(some).all()?;
+        if rows.is_empty() {
+            return Ok(());
+        }
+        let talks: Vec<String> = rows.into_iter().map(|row| row.thread).collect();
+        end(person, folders, &talks)?;
+        acloud::db::save()?;
+    }
 }
 
 pub fn end_by_job(waking: &Waking) -> Result<()> {

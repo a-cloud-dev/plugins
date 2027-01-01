@@ -254,7 +254,7 @@ impl Filler<'_> {
                  WHERE l.label = $5 AND p.id <> $6 AND p.state = 'current' AND p.published IS NOT NULL
                    AND s.archived_at IS NULL AND ",
                 crate::may_see!(),
-                " ORDER BY lower(p.title), p.id LIMIT $7"
+                " ORDER BY lower(p.title) COLLATE \"C\", p.id LIMIT $7"
             ))
             .bind(label)
             .bind(self.page.id)

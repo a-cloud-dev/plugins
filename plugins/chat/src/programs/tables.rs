@@ -5,6 +5,7 @@ use acloud::serde_json::Value;
 #[derive(Table)]
 pub struct Reader {
     pub id: Id,
+    #[person(goes)]
     #[unique]
     pub person: String,
     pub revision: i64,
@@ -17,6 +18,7 @@ pub struct Reader {
 #[table(unique(person, room, kind), index(person, revision))]
 pub struct Keepsake {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub room: String,
     pub kind: String,
@@ -29,6 +31,7 @@ pub struct Brought {
     pub id: Id,
     #[unique]
     pub blob: String,
+    #[person(stays)]
     pub person: String,
     pub at: Timestamp,
     #[index]
@@ -40,6 +43,7 @@ pub struct Brought {
 #[table(unique(person, device, number))]
 pub struct Waypoint {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub device: String,
     pub number: i64,
@@ -50,6 +54,7 @@ pub struct Waypoint {
 #[table(unique(person, device))]
 pub struct Lock {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub device: String,
     pub keys: Json<Value>,
@@ -59,6 +64,7 @@ pub struct Lock {
 #[table(unique(person, kind))]
 pub struct Signet {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub kind: String,
     pub keys: Json<Value>,
@@ -68,8 +74,10 @@ pub struct Signet {
 #[table(unique(person, target, signer, key))]
 pub struct Signed {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub target: String,
+    #[person(goes)]
     pub signer: String,
     pub key: String,
     pub value: String,
@@ -79,6 +87,7 @@ pub struct Signed {
 #[table(unique(person, device, algorithm, name))]
 pub struct Spare {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub device: String,
     pub algorithm: String,
@@ -92,8 +101,10 @@ pub struct Spare {
 #[table(unique(person, device, claimer))]
 pub struct Claimed {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub device: String,
+    #[person(goes)]
     pub claimer: String,
     pub count: i64,
     #[index]
@@ -104,9 +115,11 @@ pub struct Claimed {
 #[table(unique(person, device, number))]
 pub struct Posted {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub device: String,
     pub number: i64,
+    #[person(stays)]
     pub sender: String,
     pub kind: String,
     pub value: Json<Value>,
@@ -118,6 +131,7 @@ pub struct Posted {
 #[table(unique(person, version))]
 pub struct Vault {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub version: i64,
     pub algorithm: String,
@@ -130,6 +144,7 @@ pub struct Vault {
 #[table(unique(person, version, room, session))]
 pub struct Deposit {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub version: i64,
     pub room: String,

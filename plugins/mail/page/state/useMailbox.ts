@@ -1,7 +1,7 @@
 import { useRef, useShared, useState, useT, type Json } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import { mailPath, type Where } from '../shared/paths.ts'
-import type { Teller } from '../shared/act.ts'
+import { saidOf, type Teller } from '../shared/act.ts'
 import type { Act, Conversation, Mail, Row } from '../shared/types.ts'
 import { changeOf, didWords, QUIET, type Change } from './deeds.ts'
 import { useGoing } from '../shared/visit.ts'
@@ -10,6 +10,7 @@ import type { Windows } from './windows.ts'
 
 const UNDO_SECONDS = 8
 
+type Done = { known?: string[]; rest?: string }
 type Deed = { act: Act; talks: string[]; value?: string; name?: string; messages?: string[] }
 
 export type Mailbox = {
@@ -108,17 +109,23 @@ export function useMailbox(view: Mail, teller: Teller, windows: Windows): Mailbo
     go(view.frame.prefs.after === 'next' ? (rows.slice(at + 1).find((row) => !talks.includes(row.id))?.id ?? '') : '')
     return true
   }
-  const offer = (deed: Deed, undo: Json) => {
+  const blocking = ({ known = [] }: Done) => {
+    const [address] = known
+    return address !== undefined && known.length === 1 ? { words: t('sender.stop'), run: () => teller.block(address, true) } : undefined
+  }
+  const offer = (deed: Deed, undo: Done) => {
     const { act, talks } = deed
     const back = async () => {
-      const done = await teller.ask('post', post('/undo'), undo as object)
+      const done = await teller.ask<{ whole?: boolean }>('post', post('/undo'), undo)
       drop(talks)
       await refresh()
+      if (done?.whole === false) return t('undone.newest')
       return done !== null
     }
     const words = didWords(t, deed, view.place, talks.length)
-    if (act === 'delete' || act === 'unsnooze') teller.say(words)
-    else teller.offer({ words, run: back, seconds: UNDO_SECONDS, quiet: QUIET.includes(act) && talks.length === 1 })
+    const note = undo.rest ? t('rest') : ''
+    if (act === 'delete' || act === 'unsnooze') teller.say(saidOf({ words, note }))
+    else teller.offer({ words, note, run: back, seconds: UNDO_SECONDS, quiet: QUIET.includes(act) && talks.length === 1, also: blocking(undo) })
   }
   const act = async (deed: Deed) => {
     const { act: name, talks, value = '', messages = [] } = deed
@@ -129,7 +136,7 @@ export function useMailbox(view: Mail, teller: Teller, windows: Windows): Mailbo
     if (messages.length === 0) put(touched, change)
     if (goes) passOn(talks)
     pending.current += 1
-    const undo = await teller.ask<Json>('post', post('/do'), { act: name, talks, messages, value, place: view.place })
+    const undo = await teller.ask<Done>('post', post('/do'), { act: name, talks, messages, value, place: view.place })
     pending.current -= 1
     if (undo === null) return drop(talks)
     if (name === 'trash' && view.place === 'drafts') windows.forget(touched.map((row) => row.message))

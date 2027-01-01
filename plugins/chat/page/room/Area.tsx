@@ -5,13 +5,14 @@ import type { Act, Outcome } from '../shared/act.ts'
 import type { Begins } from '../shared/beginning.ts'
 import { quickOf, withSign } from '../shared/emoji.ts'
 import { keep, newest, writtenIn, type Drafts } from '../shared/drafts.ts'
-import { plainOf } from '../shared/plain.ts'
+import { isPicture, wordsOf } from '../shared/carried.ts'
 import type { Rail } from '../shared/rail.ts'
 import { startCall, isListed } from '../shared/keys.ts'
 import { ownOf, railOf } from '../shared/rail.ts'
 import { closes } from '../shared/closed.ts'
 import { calledOf, isChannel, isOwn, pathOf, titleOf } from '../shared/rooms.ts'
 import { presenceText, statusText } from '../shared/status.ts'
+import { useChoosing } from './Choosing.tsx'
 import { useLeaving } from './leaving.ts'
 import type { Wished } from './Wishes.tsx'
 
@@ -47,7 +48,7 @@ function first<T>(list: T[], room: number): T[] {
 
 type Say = (key: string) => string
 
-const pinOf = (pin: MessageView | undefined): TalkData['pin'] => (pin === undefined ? null : { id: pin.id, thread: pin.thread, name: pin.name, words: (plainOf(pin.text) || (pin.file?.name ?? '')).slice(0, 200) })
+const pinOf = (pin: MessageView | undefined, t: Say): TalkData['pin'] => (pin === undefined ? null : { id: pin.id, thread: pin.thread, name: pin.name, words: wordsOf(pin, t).slice(0, 200) })
 
 export function othersOf({ rooms, teams }: Frame, here: string): TalkData['others'] {
   return rooms.flatMap((one) => {
@@ -84,7 +85,7 @@ function talkOf(data: Talk, t: Say): TalkData {
     people: joined.map((member) => member.name).slice(0, 500),
     others: room.posts ? othersOf(frame, room.id) : [],
     tags: head.tags,
-    joined: joined.length,
+    joined: head.people,
     alone: isOwn(room, frame.name),
     channels: frame.rooms.filter(isChannel).map((one) => one.name).slice(0, 300),
     shut: frame.teams.some((team) => team.id === room.team && team.shut),
@@ -98,7 +99,7 @@ function talkOf(data: Talk, t: Say): TalkData {
     notify: head.notify,
     links: head.bookmarks,
     pins: data.pins.length,
-    pin: pinOf(data.pins[0]),
+    pin: pinOf(data.pins[0], t),
     draft: newest(drafts, writtenIn(room.id, null), head.draft, head.drawn),
     readUpTo: head.read_up_to,
     flagged: head.flagged,
@@ -117,7 +118,7 @@ export type Relay = { does: string; count: number } | null
 type Fixed = 'current' | 'leaving' | 'barred' | 'signs' | 'part' | 'begins'
 
 export function deskOf(frame: Frame, area: Rail['area'], data: Talk | null, t: Say, notices: NoticeLine[] | null = null, calls: CallLine[] | null = null, current = data?.room.id, part: Part = 'all'): Omit<DeskData, Fixed> {
-  const rail = notices || calls || part === 'room' ? { area, groups: [], shelves: frame.shelves, more: false, own: ownOf(frame) } : railOf(frame, area, t('you.said'), current)
+  const rail = notices || calls || part === 'room' ? { area, groups: [], shelves: frame.shelves, more: false, own: ownOf(frame) } : railOf(frame, area, t('you.said'), current, t('files.file'))
   const told = notices && first(notices, 60_000)
   const { ringing, sealing, sealed_away: away } = frame
   const asks = sealing !== null && frame.has_keys
@@ -128,7 +129,11 @@ export function deskOf(frame: Frame, area: Rail['area'], data: Talk | null, t: S
 }
 
 function filesOf(messages: MessageView[]): Record<string, string> {
-  const addresses = messages.flatMap(({ kind, file }) => (file?.ready ? [`d:${file.address}`, ...(kind === 'image' || file.media_type.startsWith('image/') ? [`i:${file.address}`] : [])] : []))
+  const addresses = messages.flatMap((message) => {
+    const { file } = message
+    if (!file?.ready) return []
+    return [...(file.node === null ? [`d:${file.address}`] : []), ...(file.node !== null || isPicture(message) ? [`i:${file.address}`] : [])]
+  })
   return Object.fromEntries(addresses.map((address) => [address, address]))
 }
 
@@ -165,10 +170,10 @@ function useTalk({ data, act, onWish, onKey, onRelay }: Props): Heard {
     file: (said) => {
       const sealed = [...messages, ...(thread?.messages ?? [])].find((one) => one.id === said && one.sealed !== null)
       const found = sealed ?? wish('file', [String(said)])
-      if (found?.file && !found.file.ready) open({ thread: thread?.root, panel, file: found.file.address })
+      if (found?.file && !found.file.ready && (found.file.node === null || isPicture(found))) open({ thread: thread?.root, panel, file: found.file.address })
     },
     wish: (said) => {
-      const { wish: what, messages: ids } = said as { wish: 'remind' | 'forward'; messages: string[] }
+      const { wish: what, messages: ids } = said as { wish: 'remind' | 'forward' | 'keep'; messages: string[] }
       wish(what, ids)
     },
   }
@@ -179,6 +184,7 @@ export function Area(props: Props) {
   const canvas = useSurface()
   const { frame, area, data, notices, calls, act } = props
   const talk = useTalk(props)
+  const choosing = useChoosing(act, (chosen) => canvas.send('chosen', chosen))
   const [signs, setSigns] = useRemember('', 'signs')
   const heardBefore = useRef(props.relay?.count)
   useEffect(() => {
@@ -195,6 +201,7 @@ export function Area(props: Props) {
   }
   const heard: Heard = {
     ...talk,
+    ...choosing.heard,
     remove: (said) => (data ? leaving.remove(data.room.id, String(said)) : undefined),
     undo: (said) => leaving.undo(String(said)),
     call: (said) => void answer(said as unknown as Called),
@@ -213,5 +220,5 @@ export function Area(props: Props) {
     shelfWith: (said) => props.onKey('shelfWith', String(said)),
   }
   const all = data ? [...data.messages, ...(data.thread?.messages ?? [])] : []
-  return <Surface name="talk" height="fill" autoFocus={data !== null && props.part !== 'list' && props.begins === undefined} label={data ? titleOf(data.room, t('room.nameless')) : calls ? t('nav.calls') : t(`nav.${area}`)} surface={canvas} data={{ ...deskOf(frame, area, data, t, notices, calls, props.current?.room ?? data?.room.id, props.part), leaving: leaving.ids, barred: props.barred, signs: quickOf(signs), part: props.part ?? 'all', current: props.current ?? { room: data?.room.id ?? '', at: data?.at ?? null }, begins: props.begins ?? null }} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
+  return <>{choosing.shown}<Surface name="talk" height="fill" autoFocus={data !== null && props.part !== 'list' && props.begins === undefined} label={data ? titleOf(data.room, t('room.nameless')) : calls ? t('nav.calls') : t(`nav.${area}`)} surface={canvas} data={{ ...deskOf(frame, area, data, t, notices, calls, props.current?.room ?? data?.room.id, props.part), leaving: leaving.ids, barred: props.barred, signs: quickOf(signs), part: props.part ?? 'all', current: props.current ?? { room: data?.room.id ?? '', at: data?.at ?? null }, begins: props.begins ?? null }} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} /></>
 }

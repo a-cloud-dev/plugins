@@ -1,22 +1,44 @@
-# Apps for a.cloud
+<h1 align="center">Apps for a.cloud</h1>
 
-The apps of [a.cloud](https://github.com/a-cloud-dev/a.cloud). They are installed from the server's app store.
+<p align="center">
+  <strong>The apps we maintain ourselves.</strong><br>
+  An administrator installs them from the App Store of <a href="https://github.com/a-cloud-dev/a.cloud">a.cloud</a>.
+</p>
 
-## The apps
+<p align="center">
+  <a href="#in-the-app-store">Apps</a> &nbsp; · &nbsp;
+  <a href="#build">Build</a> &nbsp; · &nbsp;
+  <a href="https://github.com/a-cloud-dev/sdk/blob/main/guide/README.md">Write your own</a> &nbsp; · &nbsp;
+  <a href="CONTRIBUTING.md">Take part</a>
+</p>
 
-| App | Folder | What it is for |
+Every app runs in a sandbox and gets only the rights an administrator allows. Ours use the same [SDK](https://github.com/a-cloud-dev/sdk) and the same rights as an app by anybody else.
+
+## In the App Store
+
+| | App | What it is for |
 | --- | --- | --- |
-| [Calendar](plugins/calendar/README.md) | `plugins/calendar` | Events, shared calendars and invitations |
-| [Chat](plugins/chat/README.md) | `plugins/chat` | Messages, teams, meetings and calls |
-| [Contacts](plugins/contacts/README.md) | `plugins/contacts` | People and address books |
-| [Documents](plugins/documents/README.md) | `plugins/documents` | Every document found by the words in it, scans, pictures and Office files too |
-| [Mail](plugins/mail/README.md) | `plugins/mail` | Your own mail server and mailbox |
-| [Office](plugins/office/README.md) | `plugins/office` | Documents, spreadsheets and presentations |
-| [PDF](plugins/pdf/README.md) | `plugins/pdf` | Reading and changing PDF files |
-| [Projects](plugins/projects/README.md) | `plugins/projects` | Issues, boards and releases |
-| [Wiki](plugins/wiki/README.md) | `plugins/wiki` | Pages written together |
+| <img src="plugins/calendar/assets/icon.svg" alt="" width="32" height="32"> | [Calendar](plugins/calendar/README.md) | Plan days and weeks, invite people and share calendars. |
+| <img src="plugins/chat/assets/icon.svg" alt="" width="32" height="32"> | [Chat](plugins/chat/README.md) | Chats, teams and meetings in one place. |
+| <img src="plugins/contacts/assets/icon.svg" alt="" width="32" height="32"> | [Contacts](plugins/contacts/README.md) | Everyone you know in one place, on every device. |
+| <img src="plugins/mail/assets/icon.svg" alt="" width="32" height="32"> | [Mail](plugins/mail/README.md) | Your mail, quick to read and quick to answer. |
+| <img src="plugins/office/assets/icon.svg" alt="" width="32" height="32"> | [Office](plugins/office/README.md) | Documents, spreadsheets and presentations next to your files. |
+| <img src="plugins/pdf/assets/icon.svg" alt="" width="32" height="32"> | [PDF](plugins/pdf/README.md) | Read, edit, comment, sign, redact and arrange PDF files. |
+| <img src="plugins/projects/assets/icon.svg" alt="" width="32" height="32"> | [Projects](plugins/projects/README.md) | Plan work with issues, boards, sprints and reports. |
+| <img src="plugins/wiki/assets/icon.svg" alt="" width="32" height="32"> | [Wiki](plugins/wiki/README.md) | Write down what your team knows, and find it again. |
 
-`kit/shared` holds what Office and PDF share. `kit/office` and `kit/pdf` hold the engines of Office and PDF. Their built files are kept in the app folders, so building an app does not build them. After a change to an engine, run `kit/office/build.sh` or `kit/pdf/build.sh`.
+## Coming
+
+Not in the App Store yet, and without a date.
+
+| | App | What it is for |
+| --- | --- | --- |
+| <img src="plugins/latex/assets/icon.svg" alt="" width="32" height="32"> | [LaTeX](plugins/latex/README.md) | Write LaTeX together and see the finished page beside it. |
+| <img src="plugins/whiteboard/assets/icon.svg" alt="" width="32" height="32"> | [Whiteboard](plugins/whiteboard/README.md) | Draw and plan together on one large sheet. |
+| <img src="plugins/documents/assets/icon.svg" alt="" width="32" height="32"> | [Documents](plugins/documents/README.md) | Find scanned paper and other documents by the words in them. |
+| <img src="plugins/orgchart/assets/icon.svg" alt="" width="32" height="32"> | [Org chart](plugins/orgchart/README.md) | Departments, teams and roles. |
+| <img src="plugins/forms/assets/icon.svg" alt="" width="32" height="32"> | [Forms](plugins/forms/README.md) | Ask questions and collect the answers. |
+| <img src="plugins/photos/assets/icon.svg" alt="" width="32" height="32"> | [Photos](plugins/photos/README.md) | Pictures from your files, by day and by place. |
 
 ## Build
 
@@ -37,6 +59,8 @@ All apps:
 The first run fetches the SDK from [a-cloud-dev/sdk](https://github.com/a-cloud-dev/sdk) into `.sdk`, at the commit named in `sdk.commit`. To move to a newer SDK, change that file.
 
 Each app is packaged and signed with your key. `.sdk/target/debug/acloud-plugin keys` shows it and creates one if you have none.
+
+`kit` holds what several apps share: `kit/shared` is for Office and PDF, `kit/office` and `kit/pdf` are their engines. Their built files are kept in the folders of the apps, so building an app does not build them. After a change to an engine run `kit/office/build.sh` or `kit/pdf/build.sh`.
 
 ## Test
 
@@ -81,6 +105,10 @@ A change outside `plugins/`, such as in `kit/` or `sdk.commit`, releases nothing
 | `tsconfig.app.json` | TypeScript settings of the pages |
 | `build.sh` | How apps are built and tested |
 
-## Earlier plugins
+## Take part
 
-Plugins in the format of a.cloud before 0.7 are kept in the branch `originals`.
+Faults and ideas go into the [issues](https://github.com/a-cloud-dev/plugins/issues), security faults into a [private report](https://github.com/a-cloud-dev/plugins/security/advisories/new). How to change an app is in [`CONTRIBUTING.md`](CONTRIBUTING.md), the rules are in [`AGENTS.md`](AGENTS.md).
+
+## Licence
+
+[AGPL-3.0-or-later](LICENSE). Plugins in the format of a.cloud before 0.7 are kept in the branch `originals`.

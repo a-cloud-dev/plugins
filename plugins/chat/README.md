@@ -28,9 +28,9 @@ acloud-plugin test
 ```bash
 npx vitest run page && npx tsc --noEmit -p page && npx tsc --noEmit -p surface
 ```
-- `surface/sealed/` is for encrypted chats, see [docs/matrix.md](docs/matrix.md): so far the index of words that is searched on the device. No page uses it yet, it waits for a store on the device.
+- `surface/sealed/` is for encrypted chats, see [docs/matrix.md](docs/matrix.md): keys, messages, files, the recovery key and the index of words, all kept on the device with `surface.store`. The conversation in `surface/talk/` uses it. The server offers encrypted chats only when the package holds the files of `sealed/build.sh` and the setting `sealed_chats` is on.
 - `sealed/` is a crate of its own for the browser: `matrix-sdk-crypto` with a store of ours for the keys. `cargo test` in that folder.
-  - **Before the tests and before every release: `sealed/build.sh`.** It writes `surface/assets/keys/`, which git does not hold, and the sums of sources and files into `sealed/built.sha256`, which git does hold. The same sources must give the same files, else it stops. A test of the plugin fails when the files are missing or older than their sources.
+  - **Before the tests: `sealed/build.sh`.** It writes `surface/assets/keys/`, which git does not hold, and the sums of sources and files into `sealed/built.sha256`, which git does hold. The same sources must give the same files, else it stops. Releases run it with `--check`: it records nothing, stops when their platform has no lines yet, and prints the lines it would need. `./build.sh test chat` tests everything first and then stops with those lines. The one tool from outside, `wasm-bindgen-cli`, is built from the crate whose sum stands in `sealed/tool.sha256`. When the sources change, all lines go: commit those of your computer, let the checks run, and add the lines they print for `x86_64-unknown-linux-gnu`. A test of the plugin fails when the files are older than their sources. Without the files `acloud-plugin` stops at `[settings.sealed_chats]`: run `sealed/build.sh`.
   - `Shelf` is the store on the device: names, read, and one change that is kept whole or not at all.
   - The library itself saves a new channel and the room key in it in two writes. A tab that closes in between loses the key. So `Engine::step` gathers all that one step changes and writes it at once. **What a step gives back may only be sent after the step is done.**
   - `policy` says who gets keys (only devices their own person signed) and how far a message can be trusted. What comes back from a backup counts as `Restored`: the server knows the public key of the backup, so it cannot prove who wrote.
@@ -61,7 +61,7 @@ python tests/matrix/programs/python.py --finish
 `ours.mjs` lets our own keys (`sealed/`) talk to matrix-js-sdk in an encrypted room, starts them anew in between, loses a device and comes back with the recovery key. At the end no request may hold a readable word. It needs our real tables and our keys built for Node:
 
 ```bash
-sealed/target/tools-0.2.131/bin/wasm-bindgen --target nodejs --out-dir /tmp/sealed sealed/target/wasm32-unknown-unknown/release/chat_sealed.wasm
+sealed/target/wasm-bindgen-cli-0.2.131/bin/wasm-bindgen --target nodejs --out-dir /tmp/sealed sealed/target/wasm32-unknown-unknown/release/chat_sealed.wasm
 ```
 
 Then start the program with `SEALED=/tmp/sealed/chat_sealed.js`.

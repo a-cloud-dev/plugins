@@ -6,12 +6,13 @@ use crate::Kind;
 
 const MOST_WORDS: usize = 12;
 
-pub use office_pdf_shared::{file_gone, forget, keep_place, pin, place};
+pub use office_pdf_shared::{forget, keep_place, look_over, lose, only_there, pin, place};
 
 #[derive(Table)]
 #[table(unique(person, file))]
 pub struct Opened {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     #[index]
     pub file: String,
@@ -19,20 +20,24 @@ pub struct Opened {
     pub kind: String,
     pub seen: Timestamp,
     pub pinned: bool,
+    pub lost: Option<Timestamp>,
 }
 
 #[derive(Table)]
 pub struct Place {
     pub id: Id,
     #[unique]
+    #[person(goes)]
     pub person: String,
     pub folder: String,
+    pub lost: Option<Timestamp>,
 }
 
 #[derive(Table)]
 #[table(unique(person, kind))]
 pub struct Options {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub kind: String,
     pub content: String,
@@ -46,7 +51,8 @@ pub fn remember(entry: &Entry) -> Result<()> {
         r#"INSERT INTO "opened" ("person", "file", "name", "kind", "seen", "pinned")
            VALUES ($1, $2, $3, $4, $5, false)
            ON CONFLICT ("person", "file")
-           DO UPDATE SET "name" = excluded."name", "kind" = excluded."kind", "seen" = excluded."seen""#,
+           DO UPDATE SET "name" = excluded."name", "kind" = excluded."kind", "seen" = excluded."seen",
+                         "lost" = NULL"#,
     )
     .bind(me()?.id)
     .bind(entry.id.clone())
@@ -61,12 +67,12 @@ pub fn recent(kind: Option<&str>, words: &str, limit: u32) -> Result<Vec<Opened>
     let words = words.to_lowercase();
     let wanted: Vec<_> = words.split_whitespace().take(MOST_WORDS).collect();
     statement(
-        r#"SELECT "id", "person", "file", "name", "kind", "seen", "pinned" FROM "opened"
+        r#"SELECT "id", "person", "file", "name", "kind", "seen", "pinned", "lost" FROM "opened"
            WHERE "person" = $1 AND ("kind" = $2 OR $2 = '')
              AND NOT EXISTS (
                SELECT 1 FROM jsonb_array_elements_text($3::jsonb) AS "word"
                WHERE strpos(lower("name"), "word") = 0)
-           ORDER BY "pinned" DESC, "seen" DESC, "id" DESC LIMIT $4"#,
+           ORDER BY "lost" IS NOT NULL, "pinned" DESC, "seen" DESC, "id" DESC LIMIT $4"#,
     )
     .bind(me()?.id)
     .bind(kind.unwrap_or_default().to_owned())

@@ -41,7 +41,7 @@ test('a made event is named with its time', async () => {
 })
 
 test('a task that is moved is said too', async () => {
-  const page = await open(nothing, true, { events: [], tasks: [{ calendarId: 'work', uid: 'paint', title: 'Paint the hull', text: '', due: { at: `${today()}T09:00:00`, timeZone: 'UTC' }, rules: [], doneAt: null }] })
+  const page = await open(nothing, true, { events: [], tasks: [{ calendarId: 'work', uid: 'paint', title: 'Paint the hull', text: '', due: { at: `${today()}T09:00:00`, timeZone: 'UTC' }, rules: [], doneAt: null, isStarred: false, order: 0, parent: null }] })
   const id = page.find('Calendar').props.entries[0]?.id ?? ''
   await move(page, id, at(10), at(10, 30))
   expect(message(page)).toMatch(/^Paint the hull moved to /)

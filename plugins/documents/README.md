@@ -24,7 +24,7 @@ Finds every document of a person by the words in it: PDF, pictures and Office fi
 
 It needs a.cloud 0.8.4.
 
-Limits: 30 MB and 500 pages for a file, 0.9 million dots for WebP and 3 million for progressive JPEG, 60,000 bytes of text for a page, 20,000 documents for a person. What a person noted is kept hidden for a year when a file goes away or may not be read any more; its text and preview go at once (`src/source/gone.rs`). Asian scripts whose letters are not packed into the PDF give no text. 
+Limits: 30 MB and 500 pages for a file, 0.9 million dots for WebP and 3 million for progressive JPEG, 60,000 bytes of text for a page, 20,000 documents for a person. What a person noted is kept hidden for a year when a file goes away or may not be read any more; its text and preview go at once (`src/source/gone.rs`). Asian scripts whose letters are not packed into the PDF give no text. What the app cannot do yet: [limits](docs/limits.md).
 
 Languages of scans are settings of the administrator for the whole server. The German model, which reads English too, is always there; seven more are files of the package (`engine/models.sh`, from tessdata_fast 4.1.0 with checksums). With several switched on, each is tried on the four widest lines of a page and the two surest on twelve; the surest reads the page. Measured in the real a.cloud 0.8.4 at half a processor: about 2.5 s for a page with one language, 6 s with all eight.
 

@@ -6,11 +6,12 @@ pub mod handlers {
     use crate::addressees;
     use crate::compose::{self, Written};
     use crate::inputs::*;
-    use crate::mailbox::Folders;
+    use crate::mailbox::{self, Folders};
     use crate::outbox;
     use crate::owner::Whose;
     use crate::people::Me;
     use crate::snippets::{self, SignatureInput, TemplateInput};
+    use crate::unanswered;
 
     #[post("/drafts")]
     fn save(whose: Query<Whose>, written: Json<Written>) -> Result<Answer> {
@@ -64,6 +65,19 @@ pub mod handlers {
     fn suggest(whose: Query<Whose>, query: Query<TextQuery>) -> Result<Answer> {
         let _owner = whose.owner()?;
         data(&addressees::suggest(&query.text)?)
+    }
+
+    #[get("/suggest/group")]
+    fn group(whose: Query<Whose>, query: Query<TextQuery>) -> Result<Answer> {
+        let _owner = whose.owner()?;
+        data(&mailbox::members(&query.text)?)
+    }
+
+    #[post("/unanswered")]
+    fn hide(whose: Query<Whose>, input: Json<MessageInput>) -> Result<Answer> {
+        let _owner = whose.owner()?;
+        unanswered::hide(&input.message)?;
+        Ok(done())
     }
 
     #[get("/templates", read_only)]

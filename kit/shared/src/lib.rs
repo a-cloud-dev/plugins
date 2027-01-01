@@ -5,6 +5,10 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
+mod lost;
+
+pub use lost::{look_over, lose, only_there};
+
 pub fn pin(file: &str, pinned: bool) -> Result<()> {
     statement(r#"UPDATE "opened" SET "pinned" = $3 WHERE "person" = $1 AND "file" = $2"#)
         .bind(me()?.id)
@@ -50,11 +54,15 @@ pub fn place() -> Result<Option<String>> {
 }
 
 pub fn keep_place(folder: &str) -> Result<()> {
+    let person = me()?.id;
+    statement(r#"DELETE FROM "place" WHERE "person" = $1"#)
+        .bind(person.clone())
+        .execute()?;
     statement(
         r#"INSERT INTO "place" ("person", "folder") VALUES ($1, $2)
            ON CONFLICT ("person") DO UPDATE SET "folder" = excluded."folder""#,
     )
-    .bind(me()?.id)
+    .bind(person)
     .bind(folder.to_owned())
     .execute()?;
     Ok(())

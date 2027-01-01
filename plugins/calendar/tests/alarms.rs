@@ -16,7 +16,7 @@ fn with_alarm(uid: &str, starts_in: i64, extra: &str) -> String {
 }
 
 impl World {
-    fn alarmed(&mut self, uid: &str, starts_in: i64, extra: &str) {
+    pub(crate) fn alarmed(&mut self, uid: &str, starts_in: i64, extra: &str) {
         let data = with_alarm(uid, starts_in, extra);
         let reply = self.put(&format!("{uid}.ics"), &data);
         assert!(matches!(reply.status, 201 | 204));

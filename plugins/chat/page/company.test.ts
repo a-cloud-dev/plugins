@@ -189,4 +189,27 @@ describe.skipIf(!isBuilt)('a server that lies', () => {
     const finder = await Finder.open({ store: ben.store, desk: ben.desk, ask, hall: mine, room: 'quay' })
     expect((await finder.finds('nine')).map(({ id, mark }) => [id, mark])).toEqual([['copy', 'repeated'], ['event1', null]])
   })
+
+  test('asks on until every found message of a heavy chat is there', async () => {
+    const { home, ben } = await begun()
+    const sealed = JSON.stringify(home.sent[0]?.content)
+    const row = (id: string, cursor: number) => ({ id, cursor, person: 'ada', at: '2026-12-28T10:00:00Z', change: null, sealed })
+    const asked: string[] = []
+    const ask = async (path: string, input: object) => {
+      const places = 'places' in input && Array.isArray(input.places) ? input.places : []
+      if (path === '/sealed/found') asked.push(places.join())
+      const answers: Record<string, object> = {
+        '/sealed/changed': { messages: [], before: null },
+        '/sealed/back': { messages: [row('event1', 1), row('copy', 2)], before: null },
+        '/sealed/found': places.includes(1) ? { messages: [row('event1', 1)], before: '1' } : { messages: [row('copy', 2)], before: null },
+      }
+      return { ok: true, reason: '', value: answers[path] }
+    }
+    const mine = { ...hall(ADA, BEN), me: BEN }
+    await ben.desk.enters(mine)
+    await ben.desk.refresh()
+    const finder = await Finder.open({ store: ben.store, desk: ben.desk, ask, hall: mine, room: 'quay' })
+    expect((await finder.finds('nine')).map(({ id }) => id)).toEqual(['copy', 'event1'])
+    expect(asked.at(-1)).toBe('2')
+  })
 })

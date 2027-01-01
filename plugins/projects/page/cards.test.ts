@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { cardOf } from './board-model.ts'
 import './index.tsx'
 import { DAY_SECONDS, localDay } from './model.ts'
-import { board, config, issue, project } from './samples.ts'
+import { board, choices, config, issue, project } from './samples.ts'
 
 const inDays = (days: number) => localDay(Date.now() / 1000 + days * DAY_SECONDS)
 const look = { types: config.types, t: (key: string) => (key === 'prj.locale' ? 'en' : key), fields: ['priority', 'due'] }
@@ -41,7 +41,7 @@ test('points stand only on a board with sprints', async () => {
 test('the menu of the board switches what else a card shows, for whoever may change the board', async () => {
   const page = await open({ settings: { ...setup.settings, cardFields: ['priority', 'labels'] } })
   const menu = page.find('Menu', 'Board actions')
-  expect(menu.props.items.filter(({ id }) => id.startsWith('card:')).map(({ id, checked }) => [id, checked])).toEqual([['card:parent', false], ['card:labels', true], ['card:age', false]])
+  expect(choices(menu.props.items).filter(({ id }) => id.startsWith('card:')).map(({ id, checked }) => [id, checked])).toEqual([['card:parent', false], ['card:labels', true], ['card:age', false]])
   await page.fire(menu, 'choose', 'card:age')
   expect(page.visits.at(-1)).toMatchObject({ method: 'put', path: '/WEB/boards/5', data: { board: { name: 'Website', settings: { cardFields: ['priority', 'labels', 'age'] } }, back: '/WEB/board' } })
   page.close()

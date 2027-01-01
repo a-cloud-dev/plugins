@@ -35,3 +35,5 @@ export type Meeting = { title: string; start: string; end: string; whole_day: bo
 export type Facts = Pick<Meeting, 'title' | 'start' | 'end' | 'whole_day' | 'repeats' | 'place' | 'organizer' | 'address' | 'called_off'> & { zone: string }
 export type Invitation = { missing: boolean; event: Meeting | null; facts: Facts | null }
 export type Peek = { text: string; cut: boolean }
+export type KeptFiles = { failed: string[]; count: number; name: string; folder: string; way: string }
+export type ChosenFile = { outside: boolean; id: string; name: string; way: string }

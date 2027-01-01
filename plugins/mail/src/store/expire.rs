@@ -8,7 +8,7 @@ use super::reach::NOBODY;
 use super::shift;
 use super::turn::Turn;
 
-const AT_ONCE: i64 = 500;
+const AT_ONCE: i64 = 400;
 
 pub fn expire(before: Timestamp) -> Result<(Vec<i64>, bool)> {
     let old = statement(

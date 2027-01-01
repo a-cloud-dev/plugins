@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use acloud::prelude::*;
 
 use crate::context::shortened;
@@ -6,12 +8,14 @@ use crate::programs;
 const MOST: i64 = 20;
 const LONGEST_LABEL: usize = 80;
 const UNUSED_SECONDS: i64 = 90 * 86_400;
+const ENDED_AT_ONCE: i64 = 1_000;
 const START: &str = "PAGE";
 
 #[derive(Table)]
 #[table(unique(person, device))]
 pub struct Station {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub device: String,
     pub label: String,
@@ -122,11 +126,23 @@ pub fn begin_anew(person: &str) -> Result<()> {
 
 pub fn tidy() -> Result<()> {
     let limit = Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() - UNUSED_SECONDS);
-    let unused = acloud::db::statement(
-        r#"SELECT "person", "device" FROM "station" WHERE "seen_at" < $1 AND NOT "ended""#,
+    let mut unused: Vec<(String, String)> = acloud::db::statement(
+        r#"SELECT "person", "device" FROM "station" WHERE "seen_at" < $1 AND NOT "ended"
+            ORDER BY "seen_at" LIMIT $2"#,
     )
     .bind(limit)
+    .bind(ENDED_AT_ONCE)
     .rows()?;
+    let people: BTreeSet<String> = unused.iter().map(|(person, _)| person.clone()).collect();
+    let away = crate::departed::away(&Vec::from_iter(people))?;
+    acloud::db::statement(
+        r#"UPDATE "station" SET "seen_at" = $2 WHERE NOT "ended"
+            AND "person" IN (SELECT jsonb_array_elements_text($1::jsonb))"#,
+    )
+    .bind(Json(away.clone()))
+    .bind(Timestamp::now())
+    .execute()?;
+    unused.retain(|(person, _)| !away.contains(person));
     leave(unused)
 }
 

@@ -109,3 +109,30 @@ test('a search whose excluded words are unsure offers nothing for the whole list
   expect(await offered(false)).toBe(true)
   expect(await offered(true)).toBe(false)
 })
+
+test('after "Spam" on one known person the message offers to block them', async () => {
+  const pressed = async (known: string[]) => {
+    const page = await mail({}, (visit) => (visit.path === '/do' ? { value: { moved: [], known } } : {}))
+    await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'menu', data: { id: '5', act: 'spam' } })
+    return page
+  }
+  const page = await pressed(['lena@example.com'])
+  const toast = page.all('Toast').at(-1)
+  expect(toast?.props).toMatchObject({ action: 'Undo', second: 'Block' })
+  if (toast) await page.fire(toast, 'second', null)
+  expect(found(page.visits, '/block')[0]).toMatchObject({ data: { address: 'lena@example.com', on: true } })
+  expect(page.all('Toast').at(-1)?.props.message).toContain('goes to spam from now on')
+  for (const known of [[], ['lena@example.com', 'tom@example.net']]) {
+    expect((await pressed(known)).all('Toast').at(-1)?.props.second).toBeUndefined()
+  }
+})
+
+test('what is too much for one go says that the rest follows, and undo says what stays', async () => {
+  const page = await mail({}, () => ({ value: { moved: [], rest: '1/a', whole: false } }))
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'menu', data: { id: '5', act: 'archive' } })
+  const toast = page.all('Toast').at(-1)
+  expect(toast?.props.message).toBe('Conversation archived. The rest follows')
+  if (toast) await page.fire(toast, 'action', null)
+  expect(found(page.visits, '/undo')[0]).toMatchObject({ data: { rest: '1/a' } })
+  expect(page.all('Toast').at(-1)?.props.message).toMatch(/^Undone for the newest messages/)
+})

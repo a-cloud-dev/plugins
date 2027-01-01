@@ -45,6 +45,8 @@ mod large_boards;
 #[cfg(test)]
 mod layout;
 #[cfg(test)]
+mod leaving;
+#[cfg(test)]
 mod losses;
 #[cfg(test)]
 mod moving;

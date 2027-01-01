@@ -5,6 +5,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use super::errands::{Outgoing, dispatch, may_post};
+use super::submit::may_send_as;
 use super::{head, receive};
 use crate::connected;
 use crate::jobs::{Leaving, work};
@@ -78,7 +79,7 @@ pub fn draft(turn: &Turn, blob: Blob, key: &str, replaces: Option<i64>) -> Resul
         None => store::delivered(&turn.person, key)?,
     };
     if let Some(old) = replaces {
-        let old = store::rows(&turn.person, &[old], false)?;
+        let old = store::rows(&turn.person, &[old])?;
         let old: Vec<i64> = old
             .iter()
             .filter(|one| one.draft)
@@ -270,6 +271,7 @@ pub fn leave(id: i64) -> Result<()> {
         sender: &parcel.sender,
         blob: &arrived.blob,
         is_german: parcel.german,
+        is_signed: may_send_as(&parcel.person, &parcel.sender)?,
     };
     dispatch(&outgoing, &sorted.outside)?;
     let failed = parcel.people.0.iter().any(|one| one.status == FAILED);
@@ -304,7 +306,7 @@ pub fn settled(turn: &Turn, parcel: &Parcel) -> Result<()> {
 
 pub fn withdrawn(turn: &Turn, letter: i64) -> Result<()> {
     let sent: i64 = store::of_kind(&turn.person, store::SENT)?.id.into();
-    let rows = store::rows(&turn.person, &[letter], false)?;
+    let rows = store::rows(&turn.person, &[letter])?;
     if !rows.iter().any(|row| row.folders.contains(&sent)) {
         return Ok(());
     }

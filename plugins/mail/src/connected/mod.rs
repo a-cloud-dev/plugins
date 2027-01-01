@@ -27,9 +27,9 @@ pub use folders::{Counted, Laid, Looked, done, lay, look, windows};
 pub use providers::{Known, by_servers, outlet};
 pub use queue::{FIRST_LOOK, Outcome, Task, claim, hold, hurry, look_soon, settle};
 pub use rest::sweep;
-pub use visits::{goes_on, release};
+pub use visits::{forget as forget_visits, goes_on, release};
 
-const MARK: &str = "mailbox:";
+pub const MARK: &str = "mailbox:";
 const ON: &str = "on";
 const OWN: &str = "own";
 
@@ -92,6 +92,13 @@ pub fn person_of(owner: &str) -> Result<String> {
     }
     let found = of(owner)?.ok_or_else(Error::not_found)?;
     Ok(found.person)
+}
+
+pub fn is_open_to(person: &str, owner: &str) -> Result<bool> {
+    match is_connected(owner) {
+        true => Ok(owners(person)?.iter().any(|one| one == owner)),
+        false => Ok(inherited::person_of(owner)? == person),
+    }
 }
 
 fn key(owner: &str) -> Result<Option<String>> {

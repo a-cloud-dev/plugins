@@ -325,7 +325,8 @@ pub fn name(id: Id, typed: &str) -> Result<()> {
 }
 
 pub fn remove(id: Id) -> Result<()> {
-    end(&of(&me()?.id, id)?)
+    end(&of(&me()?.id, id)?)?;
+    crate::prefs::let_go_of_aside()
 }
 
 pub fn end(row: &Connected) -> Result<()> {
@@ -339,5 +340,6 @@ pub fn end(row: &Connected) -> Result<()> {
     crate::posting::clear(row.id)?;
     Connected::delete(row.id)?;
     acloud::live::changed(crate::hooks::boxes(&row.person))?;
+    crate::prefs::set_aside(&owner)?;
     crate::hooks::clear(owner)
 }

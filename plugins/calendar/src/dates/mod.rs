@@ -1,4 +1,4 @@
-mod guests;
+pub mod guests;
 pub mod invited;
 pub mod key;
 pub mod plan;

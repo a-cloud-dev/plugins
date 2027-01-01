@@ -1,3 +1,4 @@
+import { people } from '@/state/groups'
 import { useEffect, useState, type ComponentProps } from '@a-cloud/ui'
 import { hueOf, loadBusy, type Meeting, type Span } from '@/data/people'
 import { useUsers } from '@/data/useUsers'
@@ -84,7 +85,7 @@ export function useFindTime({ env, model, range, isOpen, event, onDay }: Params)
   const shown = spanOf(range, zone)
   const seen: Span = { fromMs: shown.from * 1000, toMs: shown.to * 1000 }
   const organizer = event?.organizer ? [event.organizer] : []
-  const users = useUsers([...(event?.guests ?? []), ...organizer])
+  const users = useUsers(people([...(event?.guests ?? []), ...organizer]))
   const known = (guest: Guest): Guest => ({ ...guest, id: users?.get(guest.email) ?? guest.email })
   const inForm = event && { ...event, guests: event.guests.map(known) }
   const wish = inForm ? { guests: inForm.guests, minutes: inForm.minutes, isLate: kept.isLate } : kept
@@ -93,7 +94,7 @@ export function useFindTime({ env, model, range, isOpen, event, onDay }: Params)
   const needed: Span[] = [{ fromMs: firstDay, toMs: firstDay + FIND_WINDOW_MS + MS_DAY }]
   const slots = inForm ? [inForm.slot] : []
   const spans = [...needed, ...slots.filter((slot) => !covers(needed, slot)), ...(isOpen ? [seen] : [])]
-  const others = [...wish.guests, ...organizer.map(known)].filter(({ email }) => !isMe(myAddresses, email))
+  const others = people([...wish.guests, ...organizer.map(known)]).filter(({ email }) => !isMe(myAddresses, email))
   const ids = others.filter(({ email }) => !isMailAddress(email)).map(({ id }) => id)
   const who = ids.join(',')
   const without = inForm?.own ?? null
@@ -102,25 +103,25 @@ export function useFindTime({ env, model, range, isOpen, event, onDay }: Params)
   const { told, failed, retry } = useTold(isNeeded, ids, spans, { asked, events, without })
 
   const [me] = env.people
-  const people: Person[] = [...(me ? [me] : []), ...others.map(({ id, name, email }) => ({ id, name, email, timeZone: zone, workingHours: OFFICE, hue: hueOf(id) }))]
+  const together: Person[] = [...(me ? [me] : []), ...others.map(({ id, name, email }) => ({ id, name, email, timeZone: zone, workingHours: OFFICE, hue: hueOf(id) }))]
   const isCurrent = told?.who === who && isNeeded && [...needed, ...slots].every((span) => covers(told.spans, span))
   const own = isNeeded ? myBusy(occurrencesBetween(indexFor(events), seen.fromMs, seen.toMs, { displayZone: zone, myAddresses }), model.calendars, told?.busy.get('me') ?? [], seen, without) : []
   const busy: Busy = isCurrent ? new Map([...told.busy, ['me', own]]) : NOBODY
-  const suggestions = isCurrent ? suggestionsFor(people, busy, { ...wish, now: fromMs, zone }) : []
+  const suggestions = isCurrent ? suggestionsFor(together, busy, { ...wish, now: fromMs, zone }) : []
   const picked = suggestions.find(({ startMs }) => startMs === pickedAt) ?? null
   const minute = (ms: number) => Math.round(table.instantToLocal(ms) / MS_MINUTE)
   const intervalOf = (startMs: number): Interval => ({ start: minute(startMs), end: minute(startMs + wish.minutes * MS_MINUTE), allDay: false })
-  const times = inForm && isCurrent ? timesOf({ ...inForm, guests: inForm.guests.filter(({ email }) => !isMe(myAddresses, email)) }, busy) : NO_TIMES
+  const times = inForm && isCurrent ? timesOf({ ...inForm, guests: people(inForm.guests).filter(({ email }) => !isMe(myAddresses, email)) }, busy) : NO_TIMES
   const isHindered = [...times.values()].some((time) => time === 'busy' || time === 'maybe')
-  const next = isHindered && people.every(({ id }) => busy.has(id)) ? suggestions.find(({ everyoneFree }) => everyoneFree) : undefined
-  const signals = personSignals(people, model.calendars, model.signals)
+  const next = isHindered && together.every(({ id }) => busy.has(id)) ? suggestions.find(({ everyoneFree }) => everyoneFree) : undefined
+  const signals = personSignals(together, model.calendars, model.signals)
   return {
     wish,
     change: (change) => {
       setWish({ ...kept, ...change })
       setPickedAt(null)
     },
-    people,
+    people: together,
     signals,
     isKnown: (id) => id === 'me' || busy.has(id),
     state: failed === asked ? 'failed' : isCurrent ? 'ready' : 'loading',
@@ -131,12 +132,12 @@ export function useFindTime({ env, model, range, isOpen, event, onDay }: Params)
       setPickedAt(suggestion.startMs)
       onDay(Math.floor(table.instantToLocal(suggestion.startMs) / MS_DAY))
     },
-    isBySide: isBySide && isOpen && people.length > 1,
+    isBySide: isBySide && isOpen && together.length > 1,
     putBySide,
     interval: picked ? intervalOf(picked.startMs) : null,
     times,
     next: next ? intervalOf(next.startMs) : null,
     intervalOf,
-    lanes: isOpen ? people.map((person) => laneOf(person, person.id === 'me' ? t('cal.ft.you') : person.name.slice(0, 500), signals.get(person.id) ?? 'gray', busy.get(person.id) ?? [], { ...seen, ...(isCurrent && person.id !== 'me' && !busy.has(person.id) ? { note: t('cal.people.unknown') } : {}) })) : [],
+    lanes: isOpen ? together.map((person) => laneOf(person, person.id === 'me' ? t('cal.ft.you') : person.name.slice(0, 500), signals.get(person.id) ?? 'gray', busy.get(person.id) ?? [], { ...seen, ...(isCurrent && person.id !== 'me' && !busy.has(person.id) ? { note: t('cal.people.unknown') } : {}) })) : [],
   }
 }

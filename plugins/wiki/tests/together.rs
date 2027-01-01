@@ -5,6 +5,9 @@ use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 use wiki::rooms::Room;
 
+#[path = "../../../kit/marked.rs"]
+mod marked;
+
 fn start() -> (Wiki, i64) {
     let mut wiki = Wiki::start();
     let space = wiki.space("team", json!({}));
@@ -357,4 +360,21 @@ fn two_windows_of_the_author_write_one_new_page() {
     let gone = wiki.delete(&format!("/pages/{new}/room/draft"));
     assert_eq!(gone, Answer::Redirect("/".to_owned()));
     assert!(wiki.is_closed(new));
+}
+
+#[test]
+fn every_row_marked_to_go_goes_with_the_person() {
+    let mut wiki = Wiki::start();
+    let apart = marked::Apart {
+        values: &[(
+            "transfer.work",
+            r#"{"pieces": [], "joined": 0, "results": []}"#,
+        )],
+        ..Default::default()
+    };
+    marked::all_marked_rows_go(&mut wiki.app, ["2", "3"], &apart, |app| {
+        let heard = app.deliver(platform::PERSON_REMOVED, "2");
+        heard.expect("it is heard");
+    })
+    .expect("every table is asked");
 }

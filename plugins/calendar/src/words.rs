@@ -18,6 +18,9 @@ pub struct Words {
     other: &'static str,
     writes: &'static str,
     pub untitled: &'static str,
+    pub birthdays: &'static str,
+    turns: &'static str,
+    pub open_contact: &'static str,
     days: [&'static str; 7],
     months: [&'static str; 12],
 }
@@ -44,6 +47,9 @@ const ENGLISH: Words = Words {
     other: "Another time is proposed",
     writes: "{who} writes to the guests of this event:",
     untitled: "(No title)",
+    birthdays: "Birthdays",
+    turns: "Turns",
+    open_contact: "Open contact",
     days: [
         "Monday",
         "Tuesday",
@@ -91,6 +97,9 @@ const GERMAN: Words = Words {
     other: "Vorgeschlagen ist eine andere Zeit",
     writes: "{who} schreibt an die Gäste dieses Termins:",
     untitled: "(Kein Titel)",
+    birthdays: "Geburtstage",
+    turns: "Wird",
+    open_contact: "Kontakt öffnen",
     days: [
         "Montag",
         "Dienstag",
@@ -145,6 +154,17 @@ impl Words {
         } else {
             &ENGLISH
         }
+    }
+
+    pub fn birthday(&self, name: &str) -> String {
+        match self.is_german {
+            true => format!("{name}, Geburtstag"),
+            false => format!("{name}, birthday"),
+        }
+    }
+
+    pub fn age(&self, years: i64) -> String {
+        format!("{} {years}", self.turns)
     }
 
     pub fn heading(&self, letter: &Letter, summary: &Summary) -> String {

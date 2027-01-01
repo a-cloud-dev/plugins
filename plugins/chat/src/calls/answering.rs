@@ -38,7 +38,7 @@ pub mod answered {
 
     use super::{Calls, Entry, InCall, Staying};
     use crate::context::caller;
-    use crate::frame::frame;
+    use crate::frame::{frame, line_of};
     use crate::live::{with_inbox, with_room};
     use crate::messenger as chat;
     use crate::{calls, meetings};
@@ -66,10 +66,11 @@ pub mod answered {
     fn call(room: String, kind: Query<Kind>) -> Result<Answer> {
         let caller = caller()?;
         let frame = frame(&caller)?;
-        let line = frame.rooms.iter().find(|line| line.id == room).cloned();
+        let line = line_of(&caller, &frame, &room)?;
         let line = line.ok_or_else(Error::not_found)?;
         if line.entering || line.invited {
             chat::join(&caller, &room)?;
+            chat::even_out(&caller)?;
         }
         let answer = show(&InCall {
             status: frame.status.clone(),

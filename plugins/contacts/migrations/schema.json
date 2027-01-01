@@ -1,5 +1,5 @@
 {
-  "migration": 12,
+  "migration": 15,
   "floor": 11,
   "tables": [
     {
@@ -72,6 +72,30 @@
         {
           "name": "sheets",
           "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "noted",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "stalled",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "address",
+          "type": "text",
           "nullable": false,
           "unique": false,
           "index": false,
@@ -679,6 +703,14 @@
           "references": null
         },
         {
+          "name": "private",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
           "name": "turn",
           "type": "i64",
           "nullable": false,
@@ -806,6 +838,46 @@
         {
           "name": "label",
           "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "without_alike",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "begun",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "looked",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "fresh",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "same",
+          "type": "i64",
           "nullable": false,
           "unique": false,
           "index": false,
@@ -971,6 +1043,28 @@
         {
           "name": "columns",
           "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "private_side",
+      "columns": [
+        {
+          "name": "book",
+          "type": "i64",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": "address_book",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "ready",
+          "type": "bool",
           "nullable": false,
           "unique": false,
           "index": false,

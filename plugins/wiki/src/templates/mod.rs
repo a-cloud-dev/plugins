@@ -80,7 +80,7 @@ pub fn list(access: &Access, space: Id) -> Result<Vec<TemplateRow>> {
 pub fn custom(access: &Access, space: Id) -> Result<Vec<TemplateRow>> {
     access.require_space(space, Role::View)?;
     let rows: Vec<sharing::Row> = acloud::db::statement(
-        "SELECT id, title, emoji, description, shared_at IS NOT NULL FROM template WHERE space = $1 ORDER BY lower(title), id LIMIT 200",
+        "SELECT id, title, emoji, description, shared_at IS NOT NULL FROM template WHERE space = $1 ORDER BY lower(title) COLLATE \"C\", id LIMIT 200",
     )
     .bind(space)
     .rows()?;

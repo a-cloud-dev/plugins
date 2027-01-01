@@ -64,7 +64,7 @@ class ChangedApps(unittest.TestCase):
 
     def test_what_every_build_uses_tests_all(self) -> None:
         for path in ("sdk.commit", "build.sh", "rust-toolchain.toml", "clippy.toml", "tsconfig.app.json"):
-            self.assertEqual(release.changed([path]), list(release.APPS), path)
+            self.assertEqual(release.changed([path]), [*release.APPS, *release.COMING], path)
 
     def test_notes_alone_test_nothing(self) -> None:
         self.assertEqual(release.changed(["README.md", "LICENSE"]), [])
@@ -75,11 +75,13 @@ class Configuration(unittest.TestCase):
         root = Path(__file__).parent.parent
         manifest = release.read_json(root / ".release-please-manifest.json")
         packages = release.read_json(root / "release-please-config.json")["packages"]
-        self.assertEqual(sorted(packages), sorted(f"plugins/{app}" for app in release.APPS))
+        self.assertEqual(sorted(packages), sorted(f"plugins/{app}" for app in release.APPS if app not in release.HELD))
         for app in release.APPS:
             self.assertEqual(manifest[f"plugins/{app}"], release.version(root / "plugins" / app), app)
-            self.assertEqual(packages[f"plugins/{app}"]["component"], app)
+            if app not in release.HELD:
+                self.assertEqual(packages[f"plugins/{app}"]["component"], app)
         self.assertIn(f"apps=({' '.join(release.APPS)})", (root / "build.sh").read_text())
+        self.assertIn(f"coming=({' '.join(release.COMING)})", (root / "build.sh").read_text())
 
 
 if __name__ == "__main__":

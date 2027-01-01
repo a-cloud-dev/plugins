@@ -194,7 +194,7 @@ fn told_apart(names: impl Iterator<Item = String>) -> Vec<String> {
 
 fn chosen(asked: &Asked) -> Result<Vec<Calendar>> {
     let Some(id) = &asked.calendar else {
-        let mut own = calendars::held()?;
+        let mut own = provider::everything()?;
         own.retain(|found| found.role == Role::Owner);
         return Ok(own);
     };
@@ -228,6 +228,16 @@ fn drop_pieces(export: &Export, but: Option<&str>) -> Result<()> {
 pub fn forget_old() -> Result<()> {
     let old = Timestamp::now().unix_seconds() - LONGEST_SECONDS;
     for export in Export::query().filter(Export::AT.lt(old)).all()? {
+        drop_pieces(&export, None)?;
+    }
+    Ok(())
+}
+
+pub fn forget(person: &str) -> Result<()> {
+    for export in Export::query()
+        .filter(Export::PERSON.eq(person.to_owned()))
+        .all()?
+    {
         drop_pieces(&export, None)?;
     }
     Ok(())

@@ -59,7 +59,7 @@ fn an_answer_joins_the_conversation_it_answers() {
             assert_eq!(answer.talk, first.talk);
             assert_ne!(other.talk, first.talk);
             assert_eq!(listed(&Wish::default())?, [first.talk, other.talk]);
-            let rows = rows(ADA, &[first.talk], true)?;
+            let rows = rows(ADA, &of_talks(ADA, &[first.talk])?)?;
             assert_eq!(rows.len(), 2);
             assert_eq!(rows[0].sender, "Lena Vogt <lena@example.com>");
             assert_eq!(rows[0].preview, "The boat leaves at nine.");
@@ -81,7 +81,7 @@ fn a_late_mail_joins_two_conversations_into_one() {
             let joined = put(ADA, &both, Placed::default())?.unwrap();
             assert_eq!(joined.talk, first.talk);
             assert_eq!(listed(&Wish::default())?, [first.talk]);
-            assert_eq!(rows(ADA, &[second.letter], false)?[0].talk, first.talk);
+            assert_eq!(rows(ADA, &[second.letter])?[0].talk, first.talk);
             assert_eq!(counts(INBOX)?, (3, 3));
             Ok(())
         })
@@ -209,7 +209,7 @@ fn a_mail_in_the_bin_is_gone_from_everywhere_but_the_bin() {
             assert_eq!((counts(INBOX)?, counts(TRASH)?), ((0, 0), (1, 1)));
 
             remove(&turn, &[one.letter])?;
-            assert!(rows(ADA, &[one.letter], false)?.is_empty());
+            assert!(rows(ADA, &[one.letter])?.is_empty());
             assert_eq!(counts(TRASH)?, (0, 0));
             Ok(())
         })
@@ -227,7 +227,7 @@ fn a_mail_program_copies_moves_and_clears_away() {
             let turn = Turn::take(ADA)?;
             let pairs = transfer(&turn, (inbox, &[one.uid, two.uid]), plans, true)?;
             assert_eq!(pairs, [(1, 1), (2, 2)]);
-            assert_eq!(rows(ADA, &[one.letter], false)?[0].folders, [inbox, plans]);
+            assert_eq!(rows(ADA, &[one.letter])?[0].folders, [inbox, plans]);
             assert_eq!(listed(&Wish::default())?.len(), 2);
 
             assert!(expunge(&turn, inbox, &[one.uid])?.is_empty());
@@ -237,12 +237,12 @@ fn a_mail_program_copies_moves_and_clears_away() {
             };
             mark(&turn, &Chosen::Uids(inbox, &[one.uid]), &deleted)?;
             assert_eq!(expunge(&turn, inbox, &[one.uid, two.uid])?, [one.uid]);
-            assert_eq!(rows(ADA, &[one.letter], false)?[0].folders, [plans]);
+            assert_eq!(rows(ADA, &[one.letter])?[0].folders, [plans]);
 
             remove_folder(ADA, plans)?;
             let trash = i64::from(of_kind(ADA, TRASH)?.id);
-            assert_eq!(rows(ADA, &[one.letter], false)?[0].folders, [trash]);
-            assert_eq!(rows(ADA, &[two.letter], false)?[0].folders, [inbox]);
+            assert_eq!(rows(ADA, &[one.letter])?[0].folders, [trash]);
+            assert_eq!(rows(ADA, &[two.letter])?[0].folders, [inbox]);
             Ok(())
         })
         .unwrap();

@@ -1,5 +1,6 @@
 use acloud::db::statement;
 use acloud::prelude::*;
+use acloud::{ErrorKind, log};
 
 use crate::category;
 use crate::language::refuse;
@@ -24,6 +25,7 @@ pub struct Prefs {
     pub categories: Vec<String>,
     pub density: String,
     pub notices: String,
+    pub reminders: bool,
 }
 
 impl Prefs {
@@ -47,6 +49,7 @@ impl From<&Preference> for Prefs {
             categories: chosen(&row.categories),
             density: row.density.clone(),
             notices: row.notices.clone(),
+            reminders: row.reminders,
         }
     }
 }
@@ -69,9 +72,9 @@ pub fn load(person: &str) -> Result<Preference> {
     let made = statement(
         "INSERT INTO preference (person, undo_seconds, pane, after, reply_all, previews, layout,
            categories, density, index_token, index_place, indexed_all, told,
-           notices)
+           notices, reminders)
          VALUES ($1, 10, 'none', 'list', false, true, 'tabs',
-           'promotions,social,updates', 'normal', '', '', false, 0, 'main') ON CONFLICT DO NOTHING",
+           'promotions,social,updates', 'normal', '', '', false, 0, 'main', true) ON CONFLICT DO NOTHING",
     )
     .bind(person.to_owned())
     .execute()?;
@@ -80,6 +83,55 @@ pub fn load(person: &str) -> Result<Preference> {
         Preference::item(found.id).register()?;
     }
     Ok(found)
+}
+
+const ASIDE: &str = "gone:";
+
+fn let_go(id: Id) -> Result<()> {
+    Preference::delete(id)?;
+    acloud::db::save()?;
+    match Preference::item(id).unregister() {
+        Err(why)
+            if matches!(
+                why.kind(),
+                ErrorKind::NotFound | ErrorKind::Denied | ErrorKind::Conflict
+            ) =>
+        {
+            log::warn!("the settings {id} stay registered: {}", why.message());
+            Ok(())
+        }
+        done => done,
+    }
+}
+
+pub fn set_aside(person: &str) -> Result<()> {
+    statement("UPDATE preference SET person = $2 WHERE person = $1")
+        .bind(person.to_owned())
+        .bind(format!("{ASIDE}{person}"))
+        .execute()
+        .map(drop)
+}
+
+pub fn drop_aside(id: Id) -> Result<()> {
+    statement("DELETE FROM preference WHERE id = $1 AND starts_with(person, $2)")
+        .bind(id)
+        .bind(ASIDE.to_owned())
+        .execute()
+        .map(drop)
+}
+
+pub fn let_go_of_aside() -> Result<()> {
+    let aside: Vec<(Id,)> =
+        statement("SELECT id FROM preference WHERE starts_with(person, $1) LIMIT 1000")
+            .bind(ASIDE.to_owned())
+            .rows()?;
+    if aside.is_empty() {
+        return Ok(());
+    }
+    let held = acloud::sharing::accessible(<Preference as Table>::NAME, "view")?;
+    let is_mine = |id: &Id| held.iter().any(|one| one.id == id.to_string());
+    let mut mine = aside.into_iter().map(|(id,)| id).filter(is_mine);
+    mine.try_for_each(let_go)
 }
 
 pub fn save(person: &str, prefs: Prefs) -> Result<()> {
@@ -102,7 +154,8 @@ pub fn save(person: &str, prefs: Prefs) -> Result<()> {
     let row = load(person)?;
     statement(
         "UPDATE preference SET undo_seconds = $2, pane = $3, after = $4, reply_all = $5,
-           previews = $6, layout = $7, categories = $8, density = $9, notices = $10 WHERE id = $1",
+           previews = $6, layout = $7, categories = $8, density = $9, notices = $10,
+           reminders = $11 WHERE id = $1",
     )
     .bind(row.id)
     .bind(prefs.undo_seconds)
@@ -114,6 +167,7 @@ pub fn save(person: &str, prefs: Prefs) -> Result<()> {
     .bind(prefs.categories.join(","))
     .bind(prefs.density)
     .bind(prefs.notices)
+    .bind(prefs.reminders)
     .execute()?;
     Ok(())
 }

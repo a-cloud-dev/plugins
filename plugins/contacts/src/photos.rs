@@ -4,6 +4,7 @@ use acloud::pages::{Answer, Presentation};
 use acloud::prelude::*;
 use sha2::{Digest, Sha256};
 
+use crate::jobs::work::RELEASE_PHOTOS;
 use crate::tables::{NewPhoto, Photo};
 use crate::text::id_list;
 use crate::vcard::Picture;
@@ -70,13 +71,30 @@ pub fn with_faces(answer: Answer, faces: &[(Id, String)]) -> Answer {
     })
 }
 
+pub fn with_picked(answer: Answer, file: &str) -> Answer {
+    if file.is_empty() {
+        answer
+    } else {
+        answer.drive_file("picked", file, Presentation::Inline)
+    }
+}
+
+const RELEASED_AT_ONCE: i64 = 200;
+
 pub fn release_unused() -> Result<()> {
     let gone: Vec<(String,)> = statement(
-        "DELETE FROM photo p WHERE p.made_at < now() - interval '1 day'
-           AND NOT EXISTS (SELECT 1 FROM card c WHERE c.photo = p.id)
-           AND NOT EXISTS (SELECT 1 FROM change h WHERE h.photo = p.id)
-         RETURNING p.blob",
+        "DELETE FROM photo WHERE id IN (
+           SELECT p.id FROM photo p WHERE p.made_at < now() - interval '1 day'
+             AND NOT EXISTS (SELECT 1 FROM card c WHERE c.photo = p.id)
+             AND NOT EXISTS (SELECT 1 FROM change h WHERE h.photo = p.id)
+           ORDER BY p.id LIMIT $1)
+         RETURNING blob",
     )
+    .bind(RELEASED_AT_ONCE)
     .rows()?;
-    gone.iter().try_for_each(|(blob,)| blobs::release(blob))
+    gone.iter().try_for_each(|(blob,)| blobs::release(blob))?;
+    match gone.is_empty() {
+        true => Ok(()),
+        false => RELEASE_PHOTOS.enqueue(&()),
+    }
 }

@@ -1,4 +1,4 @@
-#[acloud::pages(with = [crate::connected::pages::handlers, crate::upkeep::handlers, crate::writing::handlers])]
+#[acloud::pages(with = [crate::connected::pages::handlers, crate::keeping::handlers, crate::signing::pages::handlers, crate::upkeep::handlers, crate::writing::handlers])]
 mod handlers {
     use acloud::pages::{Answer, Presentation, data, done, show};
     use acloud::prelude::*;
@@ -24,6 +24,7 @@ mod handlers {
     use crate::searched;
     use crate::snooze;
     use crate::store::{JUNK, TRASH};
+    use crate::unanswered;
     use crate::undo::{self, Undo};
     use crate::views::{Mail, Original};
     use crate::wishes;
@@ -85,6 +86,8 @@ mod handlers {
             open.with_files = true;
             files = handed::choose(&me.id, open, &query.files)?;
         }
+        let reminds = shown.reminders && place == Place::Inbox && query.q.is_empty();
+        let waiting = reminds.then(|| unanswered::all(&folders, &keywords));
         let view = Mail {
             frame: frame::load(me, &folders, &sight, shown, &keywords)?,
             place: place.name(),
@@ -102,9 +105,14 @@ mod handlers {
                 _ => 0,
             },
             compose: query.compose.clone(),
+            unanswered: waiting.transpose()?.unwrap_or_default(),
         };
         let answer = handed::give(show(&view)?, &files);
-        frame::watched(answer, me, &["frame", "tabs", "list", "open", "kept"])
+        frame::watched(
+            answer,
+            me,
+            &["frame", "tabs", "list", "open", "kept", "unanswered"],
+        )
     }
 
     #[get("/more")]
@@ -140,9 +148,9 @@ mod handlers {
     #[post("/undo")]
     fn undo(whose: Query<Whose>, undo: Json<Undo>) -> Result<Answer> {
         let owner = whose.owner()?;
-        undo::take_back(&owner.id, &Folders::load()?, &undo)?;
+        let undone = undo::take_back(&owner.id, &Folders::load()?, &undo)?;
         wishes::follow(&owner.id, &undo)?;
-        Ok(done())
+        data(&undone)
     }
 
     #[post("/empty")]
@@ -196,14 +204,6 @@ mod handlers {
             input.index,
             &input.answer,
         )?)
-    }
-
-    #[post("/keep")]
-    fn keep(whose: Query<Whose>, input: Json<KeepInput>) -> Result<Answer> {
-        let _owner = whose.owner()?;
-        let blob = mailbox::part(&input.message, input.index)?;
-        acloud::files::create(&input.folder, &blob.name, &blob)?;
-        Ok(done())
     }
 
     #[get("/original/{id}")]

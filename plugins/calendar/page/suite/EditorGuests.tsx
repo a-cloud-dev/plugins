@@ -4,6 +4,7 @@ import { MS_MINUTE, zoneTable } from '@/engine/time'
 import type { ParticipationStatus } from '@/engine/model'
 import type { Guest } from '@/state/editorDraft'
 import { useEnv } from '@/state/env'
+import { merged, without } from '@/state/groups'
 import { isMailAddress } from '@/state/named'
 import type { EditProps } from './EditorWhen.tsx'
 import { Invite } from './Invite.tsx'
@@ -58,8 +59,9 @@ export function EditorGuests({ draft, set, help, answers }: EditProps & { help: 
   const { guests } = draft
   const { times } = help
   const isAsked = (email: string) => guests.some((guest) => guest.email.toLowerCase() === email.toLowerCase())
-  const replace = (email: string, next: Guest | null) => set({ guests: guests.flatMap((guest) => (guest.email === email ? (next ? [next] : []) : [guest])) })
+  const replace = (email: string, next: Guest) => set({ guests: guests.map((guest) => (guest.email === email ? next : guest)) })
   const about = (guest: Guest) => {
+    if (guest.isGroup) return t('cal.guests.group.later')
     const time = times.get(guest.email)
     const byMail = isMailAddress(guest.email) && !guest.isHere ? t(myMail === null ? 'cal.guests.noMail' : 'cal.guests.byMail') : ''
     const answer = answers.get(guest.email.toLowerCase())
@@ -77,7 +79,7 @@ export function EditorGuests({ draft, set, help, answers }: EditProps & { help: 
   ]
   return (
     <Stack gap={2}>
-      <Invite guests={[]} unclear={[]} isAsked={isAsked} onChange={(added) => added.length > 0 && set({ guests: [...guests, ...added.filter(({ email }) => !isAsked(email))] })} />
+      <Invite guests={[]} unclear={[]} listed={guests} isAsked={isAsked} onChange={(added) => added.length > 0 && set({ guests: merged(guests, added) })} />
       {guests.length > 0 ? (
         <List label={t('cal.guests')}>
           {guests.map((guest) => {
@@ -89,10 +91,10 @@ export function EditorGuests({ draft, set, help, answers }: EditProps & { help: 
                 key={guest.email}
                 title={name}
                 {...(told ? { description: told } : {})}
-                leading={[{ kind: 'avatar', name, size: 'small' }]}
+                leading={[guest.isGroup ? { kind: 'sign', icon: 'people' } : { kind: 'avatar', name, size: 'small' }]}
                 trailing={marks(guest)}
-                actions={[{ id: 'optional', icon: 'user', label: t(guest.optional ? 'cal.guests.makeRequired' : 'cal.guests.makeOptional', { name }), pressed: guest.optional === true }, ...(isSelf ? [] : [{ id: 'remove', icon: 'close' as const, label: t('cal.guests.remove', { name }) }])]}
-                onAction={(id) => replace(guest.email, id === 'remove' ? null : { ...guest, optional: !guest.optional })}
+                actions={[...(guest.isGroup ? [] : [{ id: 'optional', icon: 'user' as const, label: t(guest.optional ? 'cal.guests.makeRequired' : 'cal.guests.makeOptional', { name }), pressed: guest.optional === true }]), ...(isSelf ? [] : [{ id: 'remove', icon: 'close' as const, label: t('cal.guests.remove', { name }) }])]}
+                onAction={(id) => (id === 'remove' ? set({ guests: without(guests, guest.email) }) : replace(guest.email, { ...guest, optional: !guest.optional }))}
               />
             )
           })}

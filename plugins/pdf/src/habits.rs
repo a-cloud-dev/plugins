@@ -17,6 +17,7 @@ const LONGEST: usize = 100_000;
 #[table(unique(person, kind))]
 pub struct Habit {
     pub id: Id,
+    #[person(goes)]
     pub person: String,
     pub kind: String,
     pub settings: String,

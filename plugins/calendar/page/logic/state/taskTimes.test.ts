@@ -9,7 +9,7 @@ const LOCAL = Date.parse('2026-06-17T12:00:00Z')
 const wish = (text: string) => wishFrom(parseQuick(text, LOCAL, 'en', true), text, ZONE)
 
 function task(title: string, due: TaskDue | null, doneAt: number | null = null): Task {
-  return { calendarId: '1', uid: title, title, text: '', due, rules: [], doneAt }
+  return { calendarId: '1', uid: title, title, text: '', due, rules: [], doneAt, isStarred: false, order: 0, parent: null }
 }
 
 describe('when a task is due', () => {

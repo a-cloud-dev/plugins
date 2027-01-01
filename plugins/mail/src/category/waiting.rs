@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 
 use super::{Sorter, WAITING};
-use crate::mailbox::{self, Folders, Marks, Narrow};
+use crate::mailbox::{self, Marks, Narrow};
 use crate::people::Me;
 
 const TALKS_A_STEP: u32 = 10;
@@ -19,8 +19,8 @@ fn step() -> Result<bool> {
     if talks.is_empty() {
         return Ok(false);
     }
-    let (me, folders) = (Me::load()?, Folders::load()?);
-    let sorter = Sorter::load(&me, &folders)?;
+    let me = Me::load()?;
+    let sorter = Sorter::load(&me)?;
     let heads = mailbox::heads(&talks)?;
     let waiting = heads
         .iter()

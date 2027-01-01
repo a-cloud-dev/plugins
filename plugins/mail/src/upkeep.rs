@@ -18,6 +18,7 @@ pub mod handlers {
     use crate::owner::Whose;
     use crate::people::Me;
     use crate::prefs::{self, Prefs};
+    use crate::signing;
     use crate::snippets;
     use crate::sorting;
     use crate::subscriptions;
@@ -57,8 +58,10 @@ pub mod handlers {
                 "accounts" => frame::inherited(&acloud::me()?.id)?,
                 _ => Vec::new(),
             },
+            signing: signing::view(&query.tab)?,
         })?;
         let page = frame::watched(page, me, &["frame", "imports"])?;
+        let page = page.watch(signing::topic(), &["signing"]);
         let mut owners = connected::owners(&acloud::me()?.id)?;
         owners.push(acloud::me()?.id);
         let page = owners.iter().fold(page, |page, one| {
@@ -142,8 +145,8 @@ pub mod handlers {
     #[delete("/labels/{keyword}")]
     fn delete_label(whose: Query<Whose>, keyword: String) -> Result<Answer> {
         let owner = whose.owner()?;
-        labels::delete(&owner.id, &keyword)?;
-        Ok(done())
+        let rest = labels::delete(&owner.id, &keyword)?;
+        data(&Unlabelled { rest })
     }
 
     fn folder_name(input: &NameInput) -> Result<String> {

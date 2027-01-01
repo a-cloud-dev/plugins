@@ -73,6 +73,22 @@ en = "A plan with the epics of three projects and their dependencies"
 de = "Ein Plan mit den Epics von drei Projekten und ihren Abhängigkeiten"
 
 [[changelog]]
+version = "3.9.0"
+date = "2026-12-30"
+
+[changelog.entries]
+en = [
+  "An import goes on by itself and brings nothing twice.",
+  "Before an import you see what will not come over as it is.",
+  "Lists, labels and the summary look and work as in the other apps.",
+]
+de = [
+  "Ein Import läuft von selbst weiter und bringt nichts doppelt.",
+  "Vor einem Import siehst du, was nicht unverändert übernommen wird.",
+  "Listen, Labels und die Übersicht sehen aus und funktionieren wie in den anderen Apps.",
+]
+
+[[changelog]]
 version = "3.8.0"
 date = "2026-12-28"
 

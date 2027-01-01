@@ -1,0 +1,114 @@
+name: latex engine
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: latex-engine
+
+jobs:
+  build:
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 150
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+        with:
+          persist-credentials: false
+      - name: Select Node
+        run: |
+          echo "LATEX_ENGINE=$RUNNER_TEMP/engine" >> "$GITHUB_ENV"
+          NODE=$(compgen -G '/opt/hostedtoolcache/node/*/x64/bin/node' | sort -V | tail -n 1)
+          echo "$(dirname "$NODE")" >> "$GITHUB_PATH"
+      - name: Fetch what the page of the app needs
+        run: |
+          git init -q .sdk
+          git -C .sdk fetch -q --depth 1 https://github.com/a-cloud-dev/sdk.git "$(cat sdk.commit)"
+          git -C .sdk checkout -q --detach FETCH_HEAD
+          (cd .sdk/ui && npm install --no-package-lock --no-audit --no-fund)
+          (cd plugins/latex && npm ci --no-audit --no-fund)
+      - name: Build the engine from its sources
+        run: |
+          df -h .
+          plugins/latex/engine/engine.sh
+      - name: Compare with the engine the app was tried with
+        run: |
+          cat "$LATEX_ENGINE/release/sums.txt"
+          read -r sum name < plugins/latex/engine/release.txt
+          if grep -q "^$sum " "$LATEX_ENGINE/release/sums.txt"; then
+            echo "The same as recorded in release.txt." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::$name differs from release.txt. Try the app with it before it is recorded."
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: latex-engine
+          path: ${{ env.LATEX_ENGINE }}/release
+          if-no-files-found: error
+          retention-days: 7
+
+  try:
+    needs: build
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+        with:
+          persist-credentials: false
+      - name: Select Node
+        run: |
+          NODE=$(compgen -G '/opt/hostedtoolcache/node/*/x64/bin/node' | sort -V | tail -n 1)
+          echo "$(dirname "$NODE")" >> "$GITHUB_PATH"
+      - name: Fetch what the page of the app needs
+        run: |
+          git init -q .sdk
+          git -C .sdk fetch -q --depth 1 https://github.com/a-cloud-dev/sdk.git "$(cat sdk.commit)"
+          git -C .sdk checkout -q --detach FETCH_HEAD
+          (cd .sdk/ui && npm install --no-package-lock --no-audit --no-fund)
+          (cd plugins/latex && npm ci --no-audit --no-fund)
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: latex-engine
+          path: made
+      - name: Build the app from the archive alone and typeset with it
+        env:
+          LATEX_ENGINE_FROM: https://localhost/not-needed
+        run: |
+          cd made
+          sha256sum -c sums.txt
+          cd ../plugins/latex
+          mkdir -p engine/built/got
+          cp ../../made/latex-engine.tar.xz engine/built/got/
+          grep latex-engine.tar.xz ../../made/sums.txt | sed 's#\./##; s/  */ /' > engine/release.txt
+          engine/take.sh
+          node samples/make.mjs
+          result=0
+          for format in pdflatex xelatex; do
+            node engine/try.mjs "$format" - samples/article samples/drawing samples/slides samples/thesis src/templates/*/de src/templates/*/en || result=1
+          done
+          exit "$result"
+
+  draft:
+    needs: try
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: latex-engine
+          path: made
+      - name: Keep both archives in a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd made
+          sha256sum -c sums.txt
+          gh release create latex-engine-1 --draft --latest=false --target "$GITHUB_SHA" \
+            --title "LaTeX engine 1" \
+            --notes "The TeX programs and packages of the LaTeX app, and the sources they are made from. Built by plugins/latex/engine/engine.sh." \
+            latex-engine.tar.xz latex-engine-sources.tar.xz sums.txt files.txt

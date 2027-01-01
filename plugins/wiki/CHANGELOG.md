@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.4](https://github.com/a-cloud-dev/plugins/compare/wiki-v0.3.3...wiki-v0.3.4) (2026-12-30)
+
+
+### Features
+
+* **chat:** checks and releases build the key library on the state of main ([cdf8424](https://github.com/a-cloud-dev/plugins/commit/cdf84246167759a9cb7cf04b1fb259599fc69437))
+* **wiki:** comments look and work as everywhere in the suite, with answers inside ([19b9d33](https://github.com/a-cloud-dev/plugins/commit/19b9d338880290234c1c48efc58ec32e20e5fc66))
+* **wiki:** every question is a dialog of the kit, publishing later in two presses ([513100d](https://github.com/a-cloud-dev/plugins/commit/513100d9e4770dec74c4edc508d9d4198506bb44))
+* **wiki:** files are attached from the menu, seen large and brought back at once ([f021f6c](https://github.com/a-cloud-dev/plugins/commit/f021f6cc2ab84fdcffc598e0b17378f2f9bef5e8))
+* **wiki:** labels are found and made in one field, changes run through the kit's useAct ([4825519](https://github.com/a-cloud-dev/plugins/commit/4825519df4aaad8a480286fc23074124ce3667c0))
+* **wiki:** long lists are turned in parts and say how many there are ([e27f080](https://github.com/a-cloud-dev/plugins/commit/e27f08051828061573e0bbb88aece3ac6dacd3e4))
+
+
+### Refactoring
+
+* **wiki:** every address is built in one place ([4917d36](https://github.com/a-cloud-dev/plugins/commit/4917d3601ad2c55b4d095b50e126c247f99a7df8))
+* **wiki:** times, sizes and counts come from the kit ([2bc724f](https://github.com/a-cloud-dev/plugins/commit/2bc724f94d06128f8ae2e0a61109616d67113593))
+
 ## [0.3.3](https://github.com/a-cloud-dev/plugins/compare/wiki-v0.3.2...wiki-v0.3.3) (2026-12-28)
 
 

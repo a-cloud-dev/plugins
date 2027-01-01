@@ -74,3 +74,22 @@ fn the_height_of_an_hour_is_remembered_within_its_limits() {
     settings["hourHeight"] = json!(300);
     assert!(w.refused(Method::Put, "/settings", &settings));
 }
+
+#[test]
+fn a_date_far_out_of_range_in_the_address_shows_the_nearest_valid_one() {
+    let mut w = World::new();
+    let first = -30_610_224_000_i64;
+    let last = 253_370_764_800_i64;
+    for (asked, shown) in [
+        ("1804200000", json!(1_804_200_000)),
+        ("9999999999999999", json!(last)),
+        ("-9223372036854775808", json!(first)),
+        ("99999999999999999999999", json!(last)),
+        ("-99999999999999999999999", json!(first)),
+        ("tomorrow", json!(null)),
+        ("", json!(null)),
+    ] {
+        let page = w.page(&format!("/?at={asked}"));
+        assert_eq!(page["asked"]["at"], shown, "{asked}");
+    }
+}

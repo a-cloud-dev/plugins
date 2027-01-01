@@ -85,3 +85,10 @@ pub fn release(mailbox: i64, round: i64) -> Result<()> {
         .execute()
         .map(|_| ())
 }
+
+pub fn forget(person: &str) -> Result<()> {
+    statement("DELETE FROM visit WHERE person = $1")
+        .bind(person.to_owned())
+        .execute()
+        .map(|_| ())
+}

@@ -1,26 +1,22 @@
-# Matrix and encrypted chats: design
+# Matrix and encrypted chats
 
-Accepted on 25 December with changes, they are worked in. Nothing of the platform is built before its own review. What was tried is marked *tried* (25 December, Chromium 159, a.cloud `platform2/core-fixes`), the rest is read or planned.
+Encrypted chats between two people are built: `sealed/`, `surface/sealed/` and `src/sealing.rs`. They need the key library in the package (`sealed/build.sh`) and the setting `sealed_chats`, which is off until an administrator turns it on. Answers for programs that speak Matrix are written and tested (`src/matrix`, `src/programs`), but no program can reach them: that needs what stands in section 1. What was tried is marked *tried*.
 
-## 1. What the platform needs (takes the place of request 37)
+## 1. What programs that speak Matrix need from a.cloud
 
-One change to 37: **no exchange of a password for a token.** Matrix now has OAuth 2.0 with PKCE. A person signs in on the page of a.cloud, with passkey and second factor; neither Chat nor the program sees the password.
+None of this is in a.cloud 0.8.4. An app may claim paths below its own id, `/remote.php/dav/` and `/.well-known/`, not `_matrix`.
 
-| Piece, in general words | Who else | First version |
+| Piece, in general words | Who else | Needed for |
 | --- | --- | --- |
-| **A. Sign-in for programs.** a.cloud is an OAuth server: a program registers, the person agrees on a page that names program and device, short tokens that renew, an end for each. Code with PKCE only; plugin paths take `Bearer` | tools for agents: `mcp` already points to such a server, there is none; calendar programs | needed |
-| **B. Paths of a protocol.** `_matrix` and its well-known word are free to claim (37.1); a path may be `open`, asked as nobody, with a limit for each address (37.2); the path as it was sent (37.6) | a public feed, a booking page | needed |
-| **C. An answer that waits** up to 30 s without an instance or a transaction (37.4). At most three waiting programs for each person, the oldest is answered at once when a fourth comes | watching a folder, a long job | needed: programs ask again at once, forever |
-| **D. Other addresses.** `any_origin`, only with `Bearer`, never with cookies (37.5) | a page of a company that reads its own calendar | only for Element Web at another address. Element X does not need it |
-| **E. A device has ended**: an event with its id, from sign-out, a taken back token, a locked account (37.7) | whoever keeps something for a device | needed |
-| **F. A store on this device**, see 3 | writing without a network in Notes or Documents; whatever is too private for the server | needed for step 2, not for step 1 |
-| **G. Results from the device** for the search over everything: an open page answers a query itself, the shell shows it under the app's name, nothing of it is sent | open documents, unsaved drafts | design only |
+| **A. Sign-in for programs.** a.cloud is an OAuth server: a program registers, the person agrees on a page that names program and device, short tokens that renew, an end for each. Code with PKCE only; plugin paths take `Bearer` | tools for agents, calendar programs | every program |
+| **B. Paths of a protocol.** `_matrix` is free to claim; a path may be `open`, asked as nobody, with a limit for each address; the path as it was sent | a public feed, a booking page | every program |
+| **C. An answer that waits** up to 30 s without an instance or a transaction. At most three waiting programs for each person, the oldest is answered at once when a fourth comes | watching a folder, a long job | every program: they ask again at once, forever |
+| **D. Other addresses.** `any_origin`, only with `Bearer`, never with cookies | a page of a company that reads its own calendar | only Element Web at another address |
+| **E. A device has ended**: an event with its id, from sign-out, a taken back token, a locked account | whoever keeps something for a device | every program |
 
-37.7, the password once more, falls away: with OAuth the program sends the person to a page of ours to replace their keys.
+A person signs in on the page of a.cloud, with passkey and second factor; neither Chat nor the program sees the password. App passwords in place of A would lead people to type the password of the cloud into any program.
 
-**Order for the review:** B, then A, C, E. A is the delicate one and general enough to be worth it without Matrix. If A is too much now: 37.3 with app passwords made by hand (Element X takes passwords too, read in a forum, not tried). I advise against it: people would type the password of the cloud into any program.
-
-**On the first day:** Element X needs A, B, C, E; Element Web also D. **Missing at first:** notices on a phone while Element X is closed. They would go through the sender of its maker, who then learns when somebody gets a message.
+Notices on a phone while Element X is closed would go through the sender of its maker, who then learns when somebody gets a message. We do not do that.
 
 ## 2. Who may do what
 
@@ -30,22 +26,15 @@ One change to 37: **no exchange of a password for a token.** Matrix now has OAut
 
 ## 3. Encrypted chats in our page
 
-**Tried in our own surface, in a real a.cloud:** storage of every kind is refused (`localStorage`, IndexedDB, caches, files). Random numbers, `crypto.subtle`, Wasm and workers run. There is no network, so opened text can only leave through our page.
+**What a surface may do** (*tried*): storage of every kind is refused (`localStorage`, IndexedDB, caches, files). Random numbers, `crypto.subtle`, Wasm and workers run. There is no network, so opened text can only leave through our page.
 
-**Library:** `matrix-sdk-crypto` 0.21.0 with `vodozemac` 0.12.0, Apache-2.0. The build for the browser (`matrix-sdk-crypto-wasm` 19.3.1) is 4.9 MB, 1.3 MB sent. It keeps keys in memory or IndexedDB and nothing else, so it does not fit. The Rust library takes a store of ours by a public trait (about 45 functions). *Tried:* such a build, with a store in memory and the functions we need most, is 1.8 MB, 0.44 MB sent; complete, with our store and the way back, it is 3.2 MB, 0.69 MB sent, and a surface may already carry it in `surface/assets`. We write a store, no cryptography. *Tried:* it talks to matrix-js-sdk over our own server, in both directions, also after a lost device.
+**Library:** `matrix-sdk-crypto` 0.21.0 with `vodozemac` 0.12.0, Apache-2.0. Its own build for the browser keeps keys in memory or IndexedDB and nothing else, so it does not fit. The Rust library takes a store of ours by a public trait. We write a store, no cryptography. *Tried:* it talks to matrix-js-sdk over our own server, in both directions, also after a lost device.
 
-| *Tried*, two devices, one message | This computer | Four times slower |
-| --- | --- | --- |
-| Start the library | 20 ms | 42 ms |
-| Seal / open | 0.15 / 0.3 ms | 0.9 / 1.9 ms |
+*Tried* with `surface.store` in Chromium, Firefox and WebKit: first chat, files, reload, two tabs writing at once, sign-out with and without a recovery key, a second device let in by comparing signs, a device removed, the store emptied, closed and full. Words nobody else uses were searched for in all requests, the database, the stored files and the logs: none found. Not tried: the export of a person's data, and a real phone.
 
-*Tried* in our real surface, in a real a.cloud, two people in Chromium, their requests answered by our real tables: loaded in 35 ms, opened in 20 ms, one message sealed in 1 ms; four times slower 103, 122 and 6 ms. Both read each other after the library was opened anew, and the word nobody else uses is in no request of the page or of the keys. That was with a store in memory.
+**What the page has to do:** a message is "from a device nobody vouched for" until we have asked who its sender is; so the page asks for the people of a chat before it opens the first message, or it would mark honest ones. After 100 messages the key of a room changes, so the page prepares before each message, not once.
 
-*Tried again on 29 December* with `surface.store` of a.cloud `59ca597ca`, one person in Chromium at a desk, the other in Firefox at 390 pixels, and WebKit as a second device: first chat, files, reload, two tabs writing at once, sign-out with and without a recovery key, a second device let in by comparing signs, a device removed, the store emptied, closed and full, Chat brought back to 0.3.8 and forward again, the app removed and installed again. Ten words nobody else uses were searched for in all requests, a whole copy of the database (3,854 tables), 221 stored files and logs: none found. The export of a person's data was not tried. A real phone was not tried.
-
-**What that taught the page:** a message is "from a device nobody vouched for" until we have asked who its sender is; so the page asks for the people of a chat before it opens the first message, or it would mark honest ones. After 100 messages the key of a room changes, so the page prepares before each message, not once.
-
-**F, the store on this device.** `surface.store`: `get` (several names at once), `change` (puts and deletes, all or none), `keys`, with bytes as values, and `lock(name)`, because two tabs are one device. The shell keeps it in IndexedDB under app and person, names it itself, seals each value with a key the browser does not give away, and throws that key away at sign-out. A limit for each app, and an honest answer when the browser has emptied it. No query, no index, no order.
+**The store on this device.** `surface.store`: `get` (several names at once), `change` (puts and deletes, all or none), `keys`, with bytes as values, and `lock(name)`, because two tabs are one device. The shell keeps it in IndexedDB under app and person, names it itself, seals each value with a key the browser does not give away, and throws that key away at sign-out. A limit for each app, and an honest answer when the browser has emptied it. No query, no index, no order.
 
 | What happens | The store | What the person sees in Chat |
 | --- | --- | --- |
@@ -69,7 +58,7 @@ One change to 37: **no exchange of a password for a token.** Matrix now has OAut
 
 **The name of the cloud.** Every person, room and key carries it (`@7:cloud.example.org`), so it can never change. It is the host of the public address at the moment encrypted chats are first used after the switch, kept in one row of `cloud_name`; from then on only this row counts. Refused, so that nothing is sealed under a name that cannot last: an IP address, a name without a dot, and names that end in `invalid`, `test`, `example`, `localhost` or `local`.
 
-*A port.* Matrix allows one in a name (`host:8443`), and other servers then go straight to that port, for ever. We leave it out: a port belongs to the set-up of today, the name to all keys. Other servers find the cloud under its host at 443 through `/.well-known/matrix/server`; where 443 is taken, an SRV record (`_matrix-fed._tcp`) names any port. Two clouds on one host that differ only in the port would share a name, so they must not both speak to other servers.
+*A port.* Matrix allows one in a name (`host:8443`), and other servers then go straight to that port, for ever. We leave it out: a port belongs to the present set-up, the name to all keys. Other servers find the cloud under its host at 443 through `/.well-known/matrix/server`; where 443 is taken, an SRV record (`_matrix-fed._tcp`) names any port. Two clouds on one host that differ only in the port would share a name, so they must not both speak to other servers.
 
 If the address changes later, chats, keys and devices go on under the old name. Before other servers are connected, the old host must still answer the well-known request, or the administrator is told that they cannot reach us.
 
@@ -118,40 +107,22 @@ If the address changes later, chats, keys and devices go on under the old name. 
 
 - If the store cannot be read (`unavailable`, `ended`), Chat cannot tell whether a chat was encrypted. Every chat, whatever kind the server names, then stays closed until the person presses "Write anyway" in it, once per chat and visit. In a private window that press is all there is. Nobody is asked who has no keys of encrypted chats on this server, or while the switch is off: both are the word of the server. So a server that lies can leave out this question, but only where the store cannot be read as well.
 - The page outside the drawn chat (forwarding, the Files tab) learns from it which chats are closed. Loaded directly on a phone at the Files tab, it does not know yet, takes no file and points to the chat. While encrypted chats are switched off it takes files at once, as nobody shall notice a switch that is off. The switch is the word of the server: one that lies about it and also calls an encrypted chat an open one gets a file that is added on a phone in a directly opened Files tab. As soon as the chat was drawn once in this visit, what the browser knows holds again.
-- A package without the key library has no switch and opens no encrypted chat. Where one was used before, Chat says that they are not available in this version; nothing is deleted.
+- A build without the key library opens no encrypted chat and offers none. It cannot become a package: `acloud-plugin` stops because `plugin.toml` names the switch and the code has none. Where encrypted chats were used before, Chat says that they are not available in this version; nothing is deleted.
 - A file is tied to the next encrypted message its sender sends. If a program sends a file at the same moment, the message shows the name without the file. Nothing gets out, but a file can be lost.
 - An older version of Chat that is brought back does not know that a chat was encrypted in this browser. The server still takes only sealed messages there.
 - Sizes are not hidden: a known file can be recognised by its length.
 - We rely on the shell for the store (key, separation of people, emptying) and have not reviewed it.
-- The wasm is built for two platforms with different results; the record covers one of them.
+- The key library is built by the release from pinned sources, and `sealed/built.sha256` says for each platform which files must come out. Different platforms give different files, so the one in the package can only be repeated on x86_64 Linux.
 
 ## 4. Search on the device
 
-An index of words in sealed parts of 5,000 messages, newest first. New messages go into a small open part. It holds numbers, not texts; what is found is fetched sealed and opened. Open chats are searched on the server as today; one list, by time.
+An index of words in parts of 5,000 messages, kept in `surface.store`. It holds the places of messages, not texts; what is found is fetched sealed and opened. An encrypted chat is searched inside the chat; the search over all chats leaves it out and says so.
 
-| *Tried*, invented messages, 12 words each | 10,000 | 100,000 |
-| --- | --- | --- |
-| Build the index, this computer / four times slower | 0.1 / 0.5 s | 1.0 / 3.8 s |
-| One search, slowest of five | 1 / 6 ms | 12 / 51 ms |
-| Size, sealed | 0.25 MB | 2.5 MB |
-| After a loss: fetch and open all, reckoned | 4 MB, 3 / 19 s | 44 MB, 30 / 190 s |
+The index is cheap and opening is dear: so older messages are read step by step when the person presses "Search further back", and the search says how far back it has looked.
 
-The module itself stands in `surface/sealed/`, with the place of every message in it: 100,000 messages in 1.8 s and 3.1 MB, a search at most 15 ms, in Node.
+## 5. What was decided
 
-So the index is cheap and opening is dear: it runs in a worker, in steps, while the page is open, and the search says "Back to 3 March". "Slower" is a brake in the browser. A real phone, Safari and Firefox were not tried.
-
-## 5. Order of work
-
-1. **Now, without the platform:** the library with a store behind an interface, tested with two devices and a lost one; index and search; keys and sealed messages through our own routes; the walk of the proof. All behind a switch that stays off until the administrator turns it on.
-2. With F: the page as in 3, on a phone too. 3. With A, B, C, E: Element X, then with D Element Web, real programs in one room with us.
-4. Other servers: a design of its own, after the review of 1 to 3.
-
-## Questions
-
-Answered: A is an OAuth server, designed by the lead after the release. Reactions stay open, and we say so where one reads about encryption.
-
-For the owner, with pictures of the page. Until then I go on with my answer:
-
-1. Are new chats of two encrypted by default? *Off, one switch of the administrator.*
-2. Notices for closed programs through the sender of their maker? *No.*
-3. Nobody, no administrator either, can open an encrypted chat without its keys. Right for a company? *Yes, and the switch says it.*
+- New chats are not encrypted by default. The switch stands in a new chat with one person.
+- Nobody, no administrator either, can open an encrypted chat without its keys.
+- Reactions stay open.
+- Other servers come after programs, with a design of their own.

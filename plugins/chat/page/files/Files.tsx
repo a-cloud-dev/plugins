@@ -2,8 +2,10 @@ import { Button, CommandPicker, Crumbs, DropArea, Empty, FileField, Row, Table, 
 import type { Talk } from '../generated.ts'
 import type { Wished } from '../room/Wishes.tsx'
 import type { Act } from '../shared/act.ts'
+import { isPicture } from '../shared/carried.ts'
 import { Inset } from '../shared/Inset.tsx'
 import { pathOf } from '../shared/rooms.ts'
+import { Linking } from './Linking.tsx'
 import { columnsOf, foldersOf, pageOf, rowsOf, turned } from './rows.ts'
 import { useFiles } from './useFiles.ts'
 
@@ -35,13 +37,15 @@ export function Files({ data, files, act, onWish, onKey }: Props) {
   const press = (id: string) => {
     if (id.startsWith('folder:')) return does.show({ folder: id.slice(7) })
     const message = files.messages.find((one) => one.id === id)
-    if (message?.file?.ready && message.file.media_type.startsWith('image/')) onWish({ wish: 'file', message, more: [] })
+    if (message?.file && (message.file.node !== null || (message.file.ready && isPicture(message)))) onWish({ wish: 'file', message, more: [] })
     else if (message) void does.save(message)
   }
   const choose = ({ row, action }: { row: string; action: string }) => {
     if (action === 'move') return move(row)
     if (action === 'edit') return onKey('folder', `${row.slice(7)}:${folders.find((one) => `folder:${one.id}` === row)?.name ?? ''}`)
     const message = files.messages.find((one) => one.id === row)
+    if (message && (action === 'keep' || action === 'share')) return onWish({ wish: action, message, more: [] })
+    if (action === 'copy') return does.copy(row)
     if (message) act.go(pathOf(room.id, { at: message.thread ?? message.id, thread: message.thread }))
   }
   const add = (picked: Parameters<typeof does.add>[0]) => {
@@ -49,7 +53,7 @@ export function Files({ data, files, act, onWish, onKey }: Props) {
     void does.add(picked)
   }
   const inside = isUntold ? <Row gap={2} wrap><Text tone="muted">{t('files.inside')}</Text><Button onPress={() => act.go(pathOf(room.id))}>{t('files.toChat')}</Button></Row> : null
-  const field = canAdd ? <FileField key={round} label="" multiple onChange={add} /> : inside
+  const field = canAdd ? <Row gap={2} wrap><FileField key={round} label="" multiple onChange={add} />{room.encrypted ? null : <Linking onAdd={(node) => void does.link(node)} />}</Row> : inside
   return (
     <>
       <Inset>
@@ -60,9 +64,10 @@ export function Files({ data, files, act, onWish, onKey }: Props) {
         ) : (
           <>
             {mayAdd ? <Row gap={2} wrap>{field}{shelf ? null : <Button onPress={() => onKey('folder', '')}>{t('folder.new')}</Button>}</Row> : null}
+            {files.partly ? <Text tone="muted">{t('files.partly')}</Text> : null}
             <Table
               label={t('tabs.files')}
-              columns={columnsOf(t)}
+              columns={columnsOf(t, isNarrow)}
               rows={rowsOf(files, mayAdd, t)}
               sort={{ column: files.sort, descending: files.down }}
               page={pageOf(files)}

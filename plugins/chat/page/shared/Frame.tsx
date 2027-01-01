@@ -145,7 +145,7 @@ export function Frame({ title, tabTitle, frame, at, act, room, team, tools, acti
       <Ringing frame={frame} does={does} />
       {bare || listed ? null : <Here act={act} />}
       {children}
-      {act.message === '' ? null : <Toast key={act.count} message={act.message} />}
+      {act.message === '' ? null : <Toast key={act.count} message={act.message} {...(act.undo ? { action: t('message.undo'), onAction: act.undo } : {})} />}
       <Keys calendar={frame.calendar} does={does} pressed={pressed} isRoom={room !== undefined} />
       <Dialogs opened={opened} frame={frame} act={act} team={team} room={room} onClose={() => open(null)} />
     </Page>

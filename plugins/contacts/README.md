@@ -8,7 +8,7 @@ In tables of this app, nowhere else. `card` holds each contact once: the vCard a
 
 `scope` says who sees a card: the number of its book is everyone who reads the book, the same number with a minus is only its owner (private cards), 0 is a group of a phone, which is no person.
 
-Phones and computers reach the same cards through CardDAV: `plugin.toml` names the paths, `src/door.rs` takes the request, `src/dav/` answers it. They sign in with an app password.
+Phones and computers reach the same cards through CardDAV: `plugin.toml` names the paths, `src/door.rs` takes the request, `src/dav/` answers it with the crate `acloud-dav`. They sign in with an app password.
 
 What the plugin does not know in a vCard stays in it: `src/vcard/` changes single lines and leaves the others as they were.
 
@@ -27,7 +27,7 @@ Every page with contacts watches its address books. A change, a share and its en
 | `src/paper.rs`, `surface/paper.ts` | the contacts for the printer, 100 at a time |
 | `src/exchange/` | import and export: vCard, Google CSV, Outlook CSV |
 | `src/sharing.rs`, `labels.rs`, `birthdays.rs`, `photos.rs` | address books and rights, labels, agenda, pictures |
-| `src/dav/` | CardDAV: a request of a phone in, an answer out; knows no server. `large.rs` keeps an answer that is too large for one piece for an hour |
+| `src/dav/` | CardDAV: a request of a phone in, an answer out; knows no server |
 | `src/door.rs` | the way from the server to `src/dav/`, with the account of the person |
 | `src/shelf/` | address books, their cards, shares and the counter of changes; nothing else touches these tables |
 | `src/reached.rs` | whom a person wrote to, numbers found under mails, as told by a mail app |
@@ -46,7 +46,8 @@ Every page with contacts watches its address books. A change, a share and its en
 | `known` | up to 50 addresses | those of them that stand in a book, written as they were given |
 | `wrote` | up to 500 people: name (may be empty) and address | nothing. Call it once for each mail that is sent, with everybody in To, Cc and Bcc but the sender. It feeds "Frequently contacted" and "Other contacts" |
 | `heard` | the address a mail came from, its text without HTML | nothing. Call it when somebody opens a mail. Telephone numbers in the last lines are offered on the page of the contact; nothing else of the text is kept, and nothing at all when the address stands in no book |
-| `birthdays` | from, to as `2026-12-24`, up to 800 days | contact, book, uid, name, date, age |
+| `birthdays` | from, to as `2026-12-24`, up to 800 days | contact, book, uid, name, date, age. At most the first page, up to 480 KiB: some 3,500 birthdays |
+| `birthdays_from` | the same, and `next`: nothing for the first page, then what the page before gave | the birthdays of this page by day, and `next` as long as there are more. A person with several birthdays in the range stands on one page |
 
 - Upper and lower case do not matter, in `find` accents neither: `jorg` finds Jörg. In `known` they do: `moller@…` is not `möller@…`.
 - `wrote` and `heard` write, so they cannot be called from a route that may only read. They take 8 and 20 ms.
@@ -54,6 +55,8 @@ Every page with contacts watches its address books. A change, a share and its en
 - `find` is made to be asked while typing: 28 to 44 ms with 10,000 contacts and 2,000 people written to. `known` takes about 10 ms, ask for all addresses at once.
 - What a phone or computer changed is there with the next call.
 - An address in a book says that the person wrote it down, not that a mail really came from there.
+
+What it cannot do: [`docs/limits.md`](docs/limits.md).
 
 ## What is shipped, and where it is from
 

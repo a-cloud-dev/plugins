@@ -9,14 +9,15 @@ export type Act = {
   run: (path: PostPath, input?: object, done?: string) => Promise<boolean>
   drop: (path: DeletePath, done?: string) => Promise<boolean>
   go: (path: string) => void
-  say: (message: string) => void
+  say: (message: string, undo?: () => void) => void
+  undo: (() => void) | null
   message: string
   count: number
 }
 
 export const newKey = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
 
-export const KNOWN = ['empty', 'key', 'nobody', 'past', 'state', 'searchMore', 'unknownPerson', 'tooLong', 'tooLarge', 'command', 'name', 'tooMany', 'address', 'time', 'lastOwner', 'meetingCode', 'noCalendar', 'noMeeting', 'level', 'media', 'gone', 'shut', 'poll', 'pollClosed', 'channelName', 'tagName', 'tagTaken', 'folderTaken', 'sealedPair', 'sealedAway']
+export const KNOWN = ['empty', 'key', 'nobody', 'past', 'state', 'searchMore', 'unknownPerson', 'tooLong', 'tooLarge', 'command', 'name', 'tooMany', 'address', 'time', 'lastOwner', 'meetingCode', 'noCalendar', 'noMeeting', 'level', 'media', 'gone', 'shut', 'poll', 'pollClosed', 'channelName', 'tagName', 'tagTaken', 'folderTaken', 'sealedPair', 'sealedAway', 'folder']
 
 export const problemKey = (reason: string): string => (KNOWN.some((name) => reason === `problem.${name}`) ? reason : 'problem.failed')
 
@@ -24,8 +25,8 @@ export function useAct(): Act {
   const call = useCall()
   const visit = useVisit()
   const t = useT()
-  const [told, tell] = useState({ message: '', count: 0 })
-  const say = (message: string) => tell((before) => ({ message, count: before.count + 1 }))
+  const [told, tell] = useState<{ message: string; count: number; undo: (() => void) | null }>({ message: '', count: 0, undo: null })
+  const say: Act['say'] = (message, undo) => tell((before) => ({ message, count: before.count + 1, undo: undo ?? null }))
 
   const ask: Act['ask'] = async <T extends Json>(path: PostPath, input: object = {}, files: string[] = []) => {
     const { data, errors } = await call('post', path, input, files.length > 0 ? { files } : {})
@@ -45,7 +46,7 @@ export function useAct(): Act {
     return failure === undefined
   }
 
-  return { ask, run, drop, say, go: (path) => void visit('get', path), message: told.message, count: told.count }
+  return { ask, run, drop, say, go: (path) => void visit('get', path), message: told.message, undo: told.undo, count: told.count }
 }
 
 export async function talkTo(act: Act, person: string): Promise<void> {

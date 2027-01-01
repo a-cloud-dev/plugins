@@ -9,7 +9,7 @@ const fields = { ...NOTHING, name: 'Ida Lund', given: 'Ida', family: 'Lund', ema
 const person = { id: 1, version: 'v1', book: 'b1', book_name: 'Contacts', can_write: true, fields, photo: false, updated_at: '2026-01-01T00:00:00Z', reference: '/person?book=b1&uid=u1', damaged: false, hidden: false }
 
 const written = (page: Awaited<ReturnType<typeof openPage>>) => page.visits.filter((visit) => visit.method !== 'get')
-const edit = (changes: object = {}, visit?: (visit: Visit) => Reply) => openPage({ view: 'EditPerson', data: JSON.parse(JSON.stringify({ frame, person, label: '', book: '', name: '', ...changes })), visit })
+const edit = (changes: object = {}, visit?: (visit: Visit) => Reply) => openPage({ view: 'EditPerson', data: JSON.parse(JSON.stringify({ frame, person, label: '', book: '', name: '', picture: '', ...changes })), visit })
 
 test('what was typed into a form and not saved is asked about before it is thrown away', async () => {
   const page = await edit()

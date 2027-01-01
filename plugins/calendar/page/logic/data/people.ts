@@ -16,6 +16,10 @@ export function findGuests(text: string): Promise<GuestParty[]> {
   return call('get', `/guests?${new URLSearchParams({ q: text }).toString()}`, listOf(having<GuestParty>('id', 'name')))
 }
 
+export function groupMembers(group: string): Promise<GuestParty[]> {
+  return call('get', `/members?${new URLSearchParams({ group }).toString()}`, listOf(having<GuestParty>('id', 'name')))
+}
+
 export function passOn(event: Pick<CalendarEvent, 'calendarId' | 'uid'>, guests: readonly string[]): Promise<unknown> {
   return call('post', '/events/forward', anything, { calendarId: event.calendarId, uid: event.uid, guests })
 }

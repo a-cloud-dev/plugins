@@ -237,6 +237,8 @@ fn a_removed_person_is_forgotten() {
         .app
         .patch(&format!("/issue/{id}"), &json!({"assigneeId": "ben"}));
     w.ok(response);
+    let nobody = acloud::farewell::GivenTo::Nobody;
+    w.app.stand_ins().remove_person("ben", nobody);
     w.app
         .deliver(acloud::events::platform::PERSON_REMOVED, "ben")
         .unwrap();

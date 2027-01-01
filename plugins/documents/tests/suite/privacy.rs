@@ -3,6 +3,9 @@ use acloud::serde_json::{Value, json};
 use acloud::sharing::Grantee;
 use acloud::testing::TestApp;
 
+#[path = "../../../../kit/marked.rs"]
+mod marked;
+
 use super::world::{LETTER, MIXED, give, names, settle, shelf, started};
 
 fn seen(app: &mut TestApp) -> String {
@@ -183,5 +186,19 @@ fn a_person_who_is_removed_leaves_nothing() -> acloud::Result<()> {
 
     assert_eq!(left, Some((0,)));
     assert_eq!(names(&shelf(&mut app, "")), ["secret.pdf"]);
+    Ok(())
+}
+
+#[test]
+fn every_row_marked_to_go_goes_with_the_person() -> acloud::Result<()> {
+    let mut app = started()?;
+    let apart = marked::Apart {
+        whole: &["place.person"],
+        ..Default::default()
+    };
+    marked::all_marked_rows_go(&mut app, ["2", "3"], &apart, |app| {
+        let heard = app.deliver(acloud::events::platform::PERSON_REMOVED, "2");
+        heard.expect("it is heard");
+    })?;
     Ok(())
 }

@@ -15,6 +15,7 @@ pub struct Post<'a> {
     pub text: String,
     pub parent: Option<String>,
     pub is_automatic: bool,
+    pub is_signed: bool,
 }
 
 pub fn write_to(post: &Post<'_>) -> Result<()> {
@@ -58,6 +59,7 @@ pub(super) fn write(post: &Post<'_>) -> Result<()> {
             sender: if post.is_automatic { "" } else { post.from },
             blob: &blob,
             is_german: german(),
+            is_signed: post.is_signed,
         };
         return dispatch(&outgoing, &[post.to.to_owned()]);
     };

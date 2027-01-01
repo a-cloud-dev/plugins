@@ -17,6 +17,7 @@ pub struct TemplateFile {
     #[references(Template, on_delete = cascade)]
     #[index]
     pub template: Id,
+    #[person(stays)]
     pub owner: String,
     pub name: String,
     pub media_type: String,

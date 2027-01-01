@@ -94,10 +94,11 @@ pub fn add_labels(page: Id, more: &[String]) -> Result<()> {
 }
 
 pub fn labels_of(page: Id) -> Result<Vec<String>> {
-    let rows: Vec<(String,)> =
-        statement("SELECT label FROM page_label WHERE page = $1 ORDER BY label LIMIT 20")
-            .bind(page)
-            .rows()?;
+    let rows: Vec<(String,)> = statement(
+        "SELECT label FROM page_label WHERE page = $1 ORDER BY lower(label) COLLATE \"C\" LIMIT 20",
+    )
+    .bind(page)
+    .rows()?;
     Ok(rows.into_iter().map(|(label,)| label).collect())
 }
 
@@ -107,7 +108,7 @@ pub fn known_labels(access: &Access, space: Option<Id>) -> Result<Vec<String>> {
             "SELECT l.label, count(*) FROM page_label l JOIN wiki_page p ON p.id = l.page
              WHERE p.state = 'current' AND ",
             crate::may_see!(),
-            " GROUP BY l.label ORDER BY count(*) FILTER (WHERE p.space = $5) > 0 DESC, count(*) DESC, l.label LIMIT 200"
+            " GROUP BY l.label ORDER BY count(*) FILTER (WHERE p.space = $5) > 0 DESC, count(*) DESC, lower(l.label) COLLATE \"C\" LIMIT 200"
         ))
         .bind(space)
         .rows()?;

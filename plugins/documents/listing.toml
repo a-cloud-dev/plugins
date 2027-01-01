@@ -11,14 +11,14 @@ de = "Findet jedes Dokument an den Wörtern darin, auch in Scans, und hält Ordn
 
 [descriptions]
 en = """
-Let the app read all your PDFs, or choose folders with PDFs, pictures or Office files, and every document is found by the words in it. Scans and photographed pages are read too, on your own server; nothing leaves your cloud. German and English are always read; the administrator can switch on French, Italian, Spanish, Portuguese, Dutch, Polish and Turkish.
+Choose folders with PDFs, pictures or Office files, and every document in them is found by the words in it. Scans and photographed pages are read too, on your own server; nothing leaves your cloud.
 
 The files stay where they are in Files. Renamed or moved, a file stays the same document; deleted or no longer shared, it is gone here at once.
 
 Narrow the list by sender, kind, tag, date and folder, and keep what you need often as a view, such as "Taxes 2026". The same file stored twice is pointed out. What could not be read is listed with the reason.
 """
 de = """
-Lass die App alle deine PDFs lesen oder wähle Ordner mit PDFs, Bildern oder Office-Dateien aus, und jedes Dokument lässt sich an den Wörtern darin finden. Auch Scans und fotografierte Seiten werden gelesen, auf deinem eigenen Server; nichts verlässt deine Cloud. Deutsch und Englisch werden immer gelesen; die Verwaltung kann Französisch, Italienisch, Spanisch, Portugiesisch, Niederländisch, Polnisch und Türkisch einschalten.
+Wähle Ordner mit PDFs, Bildern oder Office-Dateien aus, und jedes Dokument darin lässt sich an den Wörtern darin finden. Auch Scans und fotografierte Seiten werden gelesen, auf deinem eigenen Server; nichts verlässt deine Cloud.
 
 Die Dateien bleiben in Dateien, wo sie sind. Umbenannt oder verschoben bleibt eine Datei dasselbe Dokument; gelöscht oder nicht mehr geteilt ist sie hier sofort weg.
 
@@ -48,8 +48,18 @@ de = "Dokumente als Kacheln mit Vorschau der ersten Seite, in der dunklen Ansich
 
 [[changelog]]
 version = "0.1.0"
-date = "2026-12-29"
+date = "2026-12-30"
 
 [changelog.entries]
-en = ["Find every document by the words in it, also in scans; filters, tags and views."]
-de = ["Jedes Dokument an den Wörtern darin finden, auch in Scans; Filter, Schlagwörter und Ansichten."]
+en = [
+  "Find every PDF, picture and Office file by the words in it, also in scans and photographed pages.",
+  "Sender, kind, day, amount and number are proposed from the text. You confirm or correct them, and the app learns from it.",
+  "New documents wait to be checked, with the page beside the fields. A folder in Files can be your inbox.",
+  "Filters, tags, rules and views keep things in order.",
+]
+de = [
+  "Jedes PDF, Bild und Office-Dokument an den Wörtern darin finden, auch in Scans und fotografierten Seiten.",
+  "Absender, Art, Datum, Betrag und Nummer werden aus dem Text vorgeschlagen. Du bestätigst oder änderst sie, und die App lernt daraus.",
+  "Neue Dokumente warten darauf, geprüft zu werden, mit der Seite neben den Feldern. Ein Ordner in Dateien kann dein Eingang sein.",
+  "Filter, Schlagwörter, Regeln und Ansichten halten Ordnung.",
+]

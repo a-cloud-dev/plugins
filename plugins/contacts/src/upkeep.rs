@@ -8,8 +8,9 @@ pub mod handlers {
     use crate::books::Books;
     use crate::deeds;
     use crate::events;
+    use crate::exchange::drive;
     use crate::exchange::export::{self, Wanted};
-    use crate::exchange::import;
+    use crate::exchange::import::{self, Way};
     use crate::history;
     use crate::inputs::*;
     use crate::journal::Step;
@@ -23,14 +24,15 @@ pub mod handlers {
     use crate::views::{self, Frame};
 
     #[get("/merge")]
-    fn suggestions(query: Query<PageQuery>) -> Result<Answer> {
+    fn suggestions(query: Query<MergeQuery>) -> Result<Answer> {
         let books = Books::load()?;
         let person = me()?.id;
         let page = usize::try_from(query.page).unwrap_or_default();
-        let suggestions = merge::suggestions(&books, &person, page)?;
+        let suggestions = merge::suggestions(&books, &person, page, &query.of)?;
         let faces = photos::faces(&merge::pictured(&suggestions.groups))?;
         let page = views::Merge {
             frame: Frame::load(&books, &person)?,
+            of: query.of.clone(),
             suggestions,
         };
         Ok(photos::with_faces(show(&page)?, &faces))
@@ -61,8 +63,11 @@ pub mod handlers {
     #[post("/merge/all")]
     fn merge_every(input: Json<AgainInput>) -> Result<Answer> {
         let step = Step::again("merged", &input.step)?;
-        let is_done = merge::merge_all(&Books::load()?, &step)?;
-        reached((!is_done).then_some(AgainInput { step: step.id }))
+        let is_done = merge::merge_all(&Books::load()?, &step, &input.of)?;
+        reached((!is_done).then(|| AgainInput {
+            step: step.id,
+            of: input.of.clone(),
+        }))
     }
 
     #[post("/merge/dismiss")]
@@ -79,37 +84,67 @@ pub mod handlers {
 
     #[get("/exchange")]
     fn exchange(query: Query<ExchangeQuery>) -> Result<Answer> {
+        exchanged(&query, String::new())
+    }
+
+    fn exchanged(query: &ExchangeQuery, problem: String) -> Result<Answer> {
         let books = Books::load()?;
         show(&views::Exchange {
             frame: Frame::load(&books, &me()?.id)?,
+            problem,
             label: query.label.clone(),
             book: query.book.clone(),
         })
     }
 
-    #[post("/import")]
-    fn begin_import(input: Json<ImportInput>) -> Result<Answer> {
-        let sent = files();
-        let Some(file) = sent.first() else {
-            let reason = refuse("Choose a file", "Wähle eine Datei");
-            return Ok(invalid("files", reason.message()));
-        };
-        match import::begin(&Books::load()?, file, &input.book, &input.label) {
+    fn looked_at(id: Result<Id>, refused: impl FnOnce(&str) -> Result<Answer>) -> Result<Answer> {
+        match id {
             Ok(id) => Ok(redirect(format!("/import/{id}"))),
-            Err(error) if error.kind() == acloud::ErrorKind::Invalid => {
-                Ok(invalid("files", error.message()))
-            }
+            Err(error) if error.kind() == acloud::ErrorKind::Invalid => refused(error.message()),
             Err(error) => Err(error),
         }
     }
 
-    #[get("/import/{id}")]
-    fn importing(id: Id) -> Result<Answer> {
+    #[post("/import")]
+    fn look(input: Json<ImportInput>) -> Result<Answer> {
         let books = Books::load()?;
+        let id = match files().first() {
+            Some(file) => import::look(&books, file),
+            None if input.file.is_empty() => Err(refuse("Choose a file", "Wähle eine Datei")),
+            None => drive::take(&input.file).and_then(|file| import::look(&books, &file)),
+        };
+        looked_at(id, |reason| Ok(invalid("files", reason)))
+    }
+
+    #[get("/open/{file}")]
+    fn open_file(file: String) -> Result<Answer> {
+        let books = Books::load()?;
+        let id = drive::take(&file).and_then(|file| import::look(&books, &file));
+        looked_at(id, |reason| {
+            exchanged(&ExchangeQuery::default(), reason.to_owned())
+        })
+    }
+
+    #[get("/import/{id}")]
+    fn importing(id: Id, query: Query<PageQuery>) -> Result<Answer> {
+        let books = Books::load()?;
+        let page = usize::try_from(query.page).unwrap_or_default();
         show(&views::Importing {
-            report: import::report(&books, id)?,
+            report: import::report(&books, id, page)?,
             frame: Frame::load(&books, &me()?.id)?,
         })
+    }
+
+    #[post("/import/{id}")]
+    fn begin_import(id: Id, input: Json<Way>) -> Result<Answer> {
+        import::begin(&Books::load()?, id, &input)?;
+        Ok(done())
+    }
+
+    #[delete("/import/{id}")]
+    fn forget_import(id: Id) -> Result<Answer> {
+        import::forget(id)?;
+        Ok(redirect("/exchange"))
     }
 
     #[post("/import/{id}/next")]
@@ -142,6 +177,17 @@ pub mod handlers {
     fn proceed_export(id: Id) -> Result<Answer> {
         export::proceed(&Books::load()?, id)?;
         Ok(done())
+    }
+
+    #[post("/export/{id}/save")]
+    fn save_export(id: Id, input: Json<FolderInput>) -> Result<Answer> {
+        match drive::save(id, &input.folder) {
+            Ok(saved) => data(&saved),
+            Err(error) if error.kind() == acloud::ErrorKind::Invalid => {
+                Ok(invalid("folder", error.message()))
+            }
+            Err(error) => Err(error),
+        }
     }
 
     #[get("/print")]
@@ -201,10 +247,10 @@ pub mod handlers {
     #[post("/undo")]
     fn undo(input: Json<StepInput>) -> Result<Answer> {
         let step = Step::again("undone", &input.again)?;
-        let found = history::undo(&Books::load()?, &step, &input.step, input.ids.as_deref())?;
+        let found = history::undo(&Books::load()?, &step, &input.step, &input.place)?;
         restored(
             &found,
-            |left| json!({"step": input.step, "again": step.id, "ids": left}),
+            |left| json!({"step": input.step, "again": step.id, "ids": left, "after": found.after}),
         )
     }
 
@@ -218,10 +264,10 @@ pub mod handlers {
     #[post("/restore/time")]
     fn restore_to(input: Json<TimeInput>) -> Result<Answer> {
         let step = Step::again("rolled_back", &input.step)?;
-        let found = history::restore_to(&Books::load()?, &step, input.at, input.ids.as_deref())?;
+        let found = history::restore_to(&Books::load()?, &step, input.at, &input.place)?;
         restored(
             &found,
-            |left| json!({"at": input.at, "step": step.id, "ids": left}),
+            |left| json!({"at": input.at, "step": step.id, "ids": left, "after": found.after}),
         )
     }
 

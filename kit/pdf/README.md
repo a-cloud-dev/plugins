@@ -5,14 +5,14 @@ Two modules with the same interface, built from the engine crates of [pdfcraft](
 | Folder | What |
 | --- | --- |
 | `view` | reading, drawing, searching; loads first |
-| `editor` | everything else; loads with the first change |
+| `editor` | everything else; loads after the first page of a file that may be changed, and takes over with the first change |
 | `pages` | what both share: the shape of the answers |
 | `signatures` | in place of `pdfcraft-sign`: finds signatures, has no keys |
 | `scripts` | in place of `pdfcraft-js`: scripts are never run |
-| `recognition` | in place of `pdfcraft-ocr`: no recogniser, no models |
-| `worker` | the worker around a module |
+| `recognition` | in place of `pdfcraft-ocr`: no recogniser, no models; the reader of scans below does that |
+| `worker` | the worker around a module, and the one that reads scans |
 
-The three replacements come in through `[patch]` in `Cargo.toml`; the engine itself is unchanged. The reasons are in [docs/replacements.md](docs/replacements.md). With them `rsa`, the script machine and the recogniser are not part of what ships. When the engine moves to a newer commit, change it in `Cargo.toml` and in `recognition/Cargo.toml`.
+The three replacements come in through `[patch]` in `Cargo.toml`; the engine itself is unchanged. The reasons are in [docs/replacements.md](docs/replacements.md). With them `rsa`, the script machine and the recogniser of pdfcraft are not part of what ships. When the engine moves to a newer commit, change it in `Cargo.toml` and in `recognition/Cargo.toml`.
 
 ```bash
 cargo test

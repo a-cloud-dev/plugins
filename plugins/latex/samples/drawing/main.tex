@@ -1,0 +1,32 @@
+\documentclass[tikz,border=4mm]{standalone}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{calc,decorations.pathmorphing,shapes.geometric,shadings,patterns,intersections}
+\usepackage{tikz-cd}
+\begin{document}
+\begin{tikzpicture}
+  \begin{axis}[width=11cm, height=7cm, xlabel={Hour}, ylabel={Ships}, grid=major, legend pos=north west]
+    \addplot+[smooth, domain=0:24, samples=120] {10 + 6*sin(deg(x/24*2*pi))};
+    \addlegendentry{Tide}
+    \addplot+[only marks] coordinates {(2,12) (6,17) (12,9) (18,4) (22,8)};
+    \addlegendentry{Counted}
+  \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+  \begin{axis}[view={35}{30}, colormap/viridis, width=10cm]
+    \addplot3[surf, domain=-3:3, samples=28] {exp(-(x^2+y^2)/4)*cos(deg(x*y))};
+  \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+  \shade[ball color=blue!60] (0,0) circle (1.2);
+  \draw[decorate, decoration={snake, amplitude=1mm}] (-3,-1.5) -- (3,-1.5);
+  \node[draw, diamond, pattern=north east lines] at (3,.6) {Buoy};
+  \path[name path=a] (-2,-1) -- (2,1.4);
+  \path[name path=b] (-2,1) -- (2,-1);
+  \draw[name intersections={of=a and b}] (-2,-1) -- (2,1.4) (-2,1) -- (2,-1) (intersection-1) circle (3pt);
+\end{tikzpicture}
+\begin{tikzcd}
+  A \arrow[r, "f"] \arrow[d, "g"'] & B \arrow[d, "h"] \\
+  C \arrow[r, "k"'] & D
+\end{tikzcd}
+\end{document}

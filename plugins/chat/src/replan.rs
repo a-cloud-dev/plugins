@@ -88,47 +88,75 @@ fn time_of(when: &WantedTime) -> Result<Moved<'_>> {
     })
 }
 
-fn guests(caller: &Caller, people: Vec<TeamPerson>) -> Result<Vec<String>> {
+struct Guests {
+    before: Vec<String>,
+    chosen: Vec<String>,
+    now: Vec<String>,
+}
+
+fn guests_of(caller: &Caller, people: Vec<TeamPerson>, before: Vec<String>) -> Result<Guests> {
     if people.len() > MOST_PEOPLE {
         return Err(Error::invalid("problem.state"));
     }
     let ids = people.into_iter().map(|person| person.id);
-    Ok(ids.filter(|id| *id != caller.id).collect())
+    let chosen: Vec<String> = ids.filter(|id| *id != caller.id).collect();
+    let shown = acloud::people(&before)?;
+    let is_shown = |id: &String| shown.iter().any(|person| person.id == *id);
+    let unseen = before
+        .iter()
+        .filter(|id| !chosen.contains(id) && !is_shown(id));
+    let now = chosen.iter().chain(unseen).cloned().collect();
+    Ok(Guests {
+        before,
+        chosen,
+        now,
+    })
 }
 
-fn seat(caller: &Caller, room: &str, before: &[String], now: &[String]) -> Result<()> {
+fn seat(caller: &Caller, room: &str, guests: &Guests) -> Result<()> {
     let inside: Vec<String> = chat::open(caller, room)?
         .members
         .into_iter()
         .map(|member| member.person)
         .collect();
-    let new = now.iter().filter(|id| !inside.contains(id)).cloned();
+    let new = guests
+        .chosen
+        .iter()
+        .filter(|id| !inside.contains(id))
+        .cloned();
     let new: Vec<String> = new.collect();
     if !new.is_empty() {
         members::invite(caller, room, &new, MembershipChange::Add)?;
     }
-    for person in before {
-        if !now.contains(person) && inside.contains(person) {
-            chat::change_membership(caller, room, person, MembershipChange::Remove)?;
-            crate::calls::shut_out(room, person)?;
-            crate::alarm::heard(person, &[room.to_owned()])?;
-            live::inbox_changed(person)?;
-        }
+    let left = guests.before.iter();
+    let left: Vec<&String> = left
+        .filter(|person| !guests.now.contains(person) && inside.contains(person))
+        .collect();
+    for person in &left {
+        chat::take_out(caller, room, person)?;
+        crate::calls::shut_out(room, person)?;
+        crate::alarm::heard(person, &[room.to_owned()])?;
+        live::inbox_changed(person)?;
     }
-    Ok(())
+    if left.is_empty() {
+        return Ok(());
+    }
+    chat::announce_all(&[room.to_owned()], None)
 }
 
 pub fn change(caller: &Caller, room: &str, wanted: WantedChange) -> Result<()> {
     let (meeting, before) = standing(caller, room)?;
     let title = wanted.title.as_deref().map(named).transpose()?;
-    let people = wanted.people.map(|people| guests(caller, people));
-    let people = people.transpose()?;
+    let guests = match wanted.people {
+        Some(people) => Some(guests_of(caller, people, before.guests)?),
+        None => None,
+    };
     let rework = Rework {
         title: title.clone(),
         text: wanted.about.map(|about| about.trim().to_owned()),
         when: wanted.when.as_ref().map(time_of).transpose()?,
         repeat: wanted.repeat.as_deref(),
-        guests: people.clone(),
+        guests: guests.as_ref().map(|guests| guests.now.clone()),
     };
     datebook::change(&meeting.uid, rework)?;
     if let Some(name) = &title {
@@ -138,8 +166,8 @@ pub fn change(caller: &Caller, room: &str, wanted: WantedChange) -> Result<()> {
         };
         chat::set_room(caller, room, &settings)?;
     }
-    if let Some(now) = &people {
-        seat(caller, room, &before.guests, now)?;
+    if let Some(guests) = &guests {
+        seat(caller, room, guests)?;
     }
     let (starts_at, ends_at) = match &wanted.when {
         Some(when) => (Some(when.starts_at), Some(when.ends_at)),
