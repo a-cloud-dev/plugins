@@ -58,6 +58,20 @@ en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
 de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
 
 [[changelog]]
+version = "next"
+date = "2027-01-01"
+
+[changelog.entries]
+en = [
+  "A file that comes back, for example from a folder that was closed for a while, keeps its star.",
+  "The folder for new files is remembered too.",
+]
+de = [
+  "Kommt eine Datei zurück, zum Beispiel aus einem vorübergehend gesperrten Ordner, behält sie ihren Stern.",
+  "Auch der Ordner für neue Dateien bleibt gemerkt.",
+]
+
+[[changelog]]
 version = "0.5.6"
 date = "2026-12-28"
 

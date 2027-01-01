@@ -61,6 +61,20 @@ en = "Search results with filters for space, label, time and person"
 de = "Suchtreffer mit Filtern für Bereich, Label, Zeit und Person"
 
 [[changelog]]
+version = "next"
+date = "2027-01-01"
+
+[changelog.entries]
+en = [
+  "When an account is deleted, its exports and imports are deleted at once.",
+  "Names are sorted the same on every server.",
+]
+de = [
+  "Wird ein Konto gelöscht, werden auch seine Exporte und Importe sofort gelöscht.",
+  "Namen sind auf jedem Server gleich sortiert.",
+]
+
+[[changelog]]
 version = "0.3.4"
 date = "2026-12-30"
 

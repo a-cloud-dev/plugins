@@ -73,6 +73,22 @@ en = 'The coming days as a list on a phone'
 de = 'Die nächsten Tage als Liste auf dem Telefon'
 
 [[changelog]]
+version = "next"
+date = "2027-01-01"
+
+[changelog.entries]
+en = [
+  "A shared calendar whose owner is deleted waits for a decision of the administrators instead of being lost.",
+  "Very many birthdays from Contacts are all shown.",
+  "A date outside the possible range opens the nearest one.",
+]
+de = [
+  "Ein geteilter Kalender, dessen Besitzer gelöscht wird, wartet auf eine Entscheidung der Verwaltung, statt verloren zu gehen.",
+  "Auch sehr viele Geburtstage aus den Kontakten werden alle angezeigt.",
+  "Ein Datum außerhalb des möglichen Bereichs öffnet das nächstliegende.",
+]
+
+[[changelog]]
 version = "3.11.0"
 date = "2026-12-30"
 

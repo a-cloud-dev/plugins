@@ -7,7 +7,7 @@ import tomllib
 from pathlib import Path
 
 APPS = ("calendar", "chat", "contacts", "documents", "forms", "latex", "mail", "office", "orgchart", "pdf", "photos", "projects", "whiteboard", "wiki")
-HELD = ("calendar", "chat", "contacts", "office", "pdf", "projects", "wiki")
+HELD = ()
 COMING = ()
 SHARED = ("sdk.commit", "build.sh", "rust-toolchain.toml", "clippy.toml", "tsconfig.app.json")
 PLAIN = {"en": "Small fixes and improvements.", "de": "Kleine Korrekturen und Verbesserungen."}

@@ -19,6 +19,24 @@
     { "type": "build", "section": "Build", "hidden": true }
   ],
   "packages": {
+    "plugins/calendar": {
+      "release-type": "simple",
+      "component": "calendar",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
+    "plugins/chat": {
+      "release-type": "simple",
+      "component": "chat",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
+    "plugins/contacts": {
+      "release-type": "simple",
+      "component": "contacts",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
     "plugins/documents": {
       "release-type": "simple",
       "component": "documents",
@@ -43,9 +61,21 @@
       "changelog-path": "CHANGELOG.md",
       "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
     },
+    "plugins/office": {
+      "release-type": "simple",
+      "component": "office",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
     "plugins/orgchart": {
       "release-type": "simple",
       "component": "orgchart",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
+    "plugins/pdf": {
+      "release-type": "simple",
+      "component": "pdf",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
     },
@@ -55,9 +85,21 @@
       "changelog-path": "CHANGELOG.md",
       "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
     },
+    "plugins/projects": {
+      "release-type": "simple",
+      "component": "projects",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
     "plugins/whiteboard": {
       "release-type": "simple",
       "component": "whiteboard",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
+    },
+    "plugins/wiki": {
+      "release-type": "simple",
+      "component": "wiki",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
     }

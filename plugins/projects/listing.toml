@@ -73,6 +73,20 @@ en = "A plan with the epics of three projects and their dependencies"
 de = "Ein Plan mit den Epics von drei Projekten und ihren Abhängigkeiten"
 
 [[changelog]]
+version = "next"
+date = "2027-01-01"
+
+[changelog.entries]
+en = [
+  "Subscriptions to filters stay when an account is switched off for a while.",
+  "Shared filters, dashboards and plans stay with the others when their owner is deleted.",
+]
+de = [
+  "Abonnierte Filter bleiben, wenn ein Konto vorübergehend gesperrt ist.",
+  "Geteilte Filter, Dashboards und Pläne bleiben den anderen, wenn ihr Besitzer gelöscht wird.",
+]
+
+[[changelog]]
 version = "3.9.0"
 date = "2026-12-30"
 

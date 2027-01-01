@@ -65,6 +65,18 @@ en = "A name is marked to be removed before a copy is given away"
 de = "Ein Name ist markiert und wird entfernt, bevor eine Kopie weitergegeben wird"
 
 [[changelog]]
+version = "next"
+date = "2027-01-01"
+
+[changelog.entries]
+en = [
+  "A file that comes back, for example from a folder that was closed for a while, keeps its star and the page you were on.",
+]
+de = [
+  "Kommt eine Datei zurück, zum Beispiel aus einem vorübergehend gesperrten Ordner, behält sie ihren Stern und die Seite, auf der du warst.",
+]
+
+[[changelog]]
 version = "0.3.3"
 date = "2026-12-28"
 

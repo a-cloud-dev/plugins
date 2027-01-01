@@ -47,6 +47,20 @@ en = "Activity in the dark look, with the place opened beside the list"
 de = "Die Aktivität in der dunklen Ansicht, daneben die geöffnete Stelle"
 
 [[changelog]]
+version = "next"
+date = "2027-01-01"
+
+[changelog.entries]
+en = [
+  "Somebody whose account is switched off for a while stays invited to meetings and keeps their devices for encrypted chats.",
+  "An account with thousands of chats can be deleted.",
+]
+de = [
+  "Wer vorübergehend gesperrt ist, bleibt zu Besprechungen eingeladen und behält seine Geräte für verschlüsselte Chats.",
+  "Auch ein Konto mit Tausenden Chats lässt sich löschen.",
+]
+
+[[changelog]]
 version = "0.3.9"
 date = "2026-12-30"
 
