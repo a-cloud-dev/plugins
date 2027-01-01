@@ -47,7 +47,7 @@ en = "Activity in the dark look, with the place opened beside the list"
 de = "Die Aktivität in der dunklen Ansicht, daneben die geöffnete Stelle"
 
 [[changelog]]
-version = "next"
+version = "0.3.10"
 date = "2027-01-01"
 
 [changelog.entries]

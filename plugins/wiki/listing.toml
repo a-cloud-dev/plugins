@@ -61,7 +61,7 @@ en = "Search results with filters for space, label, time and person"
 de = "Suchtreffer mit Filtern für Bereich, Label, Zeit und Person"
 
 [[changelog]]
-version = "next"
+version = "0.3.5"
 date = "2027-01-01"
 
 [changelog.entries]
