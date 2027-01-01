@@ -30,8 +30,8 @@ Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, wäh
 """
 
 [[changelog]]
-version = "next"
-date = "2026-12-30"
+version = "0.8.13"
+date = "2027-01-01"
 
 [changelog.entries]
 en = ["You can print a mail or a whole conversation.", "Attachments are saved to Files, all at once or one by one, and whole mails too. A file from Files can be sent as a link or as a copy.", "You can connect mailboxes at other providers, for example web.de, GMX or Posteo, and read, search, write and tidy up there from here. The administrator allows this first.", "Your mail is signed, so that other providers can tell it is really from you.", "Very long conversations are put away, deleted or labelled to the last mail. If that takes longer, Mail says that the rest follows.", "You can write to a group you belong to: Mail fills in its people.", "Spam is recognised sooner from what you mark. If mail from one of your contacts was taken for spam by mistake, it comes back to the inbox.", "For administrators: signed mail needs an entry in the DNS of your domain. Settings, Domains shows which one, and whether it is there."]
