@@ -1,12 +1,11 @@
-import type { SurfaceArea } from '@a-cloud/ui/surface'
-import type { SurfaceEntry } from '@a-cloud/ui/surface'
+import type { IconName, SurfaceArea } from '@a-cloud/ui/surface'
 import { ClipboardPaste, Copy, PaintBucket, Scissors, SquarePlus, Trash2, type LucideIcon } from 'lucide-react'
 import { createContext, use } from 'react'
 import { useWords, type Words } from '../core/words.ts'
 import { useHost } from './Control.tsx'
 import type { Entry } from './ribbon.ts'
 
-const ICONS: ReadonlyMap<LucideIcon | undefined, SurfaceEntry['icon']> = new Map([[Scissors, 'cut'], [Copy, 'copy'], [ClipboardPaste, 'paste'], [SquarePlus, 'slide'], [PaintBucket, 'fill'], [Trash2, 'trash']] as const)
+const ICONS: ReadonlyMap<LucideIcon | undefined, IconName> = new Map([[Scissors, 'cut'], [Copy, 'copy'], [ClipboardPaste, 'paste'], [SquarePlus, 'slide'], [PaintBucket, 'fill'], [Trash2, 'trash']] as const)
 
 export const AskContext = createContext<SurfaceArea['menu'] | null>(null)
 

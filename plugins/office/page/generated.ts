@@ -1,9 +1,9 @@
-export type Opened = { id: number; person: string; file: string; name: string; kind: string; seen: string; pinned: boolean }
-export type NewOpened = { person: string; file: string; name: string; kind: string; seen: string; pinned?: boolean }
+export type Opened = { id: number; person: string; file: string; name: string; kind: string; seen: string; pinned: boolean; lost: string | null }
+export type NewOpened = { person: string; file: string; name: string; kind: string; seen: string; pinned?: boolean; lost?: string | null }
 export type Options = { id: number; person: string; kind: string; content: string }
 export type NewOptions = { person: string; kind: string; content: string }
-export type Place = { id: number; person: string; folder: string }
-export type NewPlace = { person: string; folder: string }
+export type Place = { id: number; person: string; folder: string; lost: string | null }
+export type NewPlace = { person: string; folder: string; lost?: string | null }
 export type Editor = { file: string; name: string; kind: string; version: string; size: number; writable: boolean; person: string; options: string; words: string; at: string }
 export type Start = { kind: string | null; recent: Array<Recent>; more: boolean; folder: Folder | null }
 export type Recent = { file: string; name: string; kind: string; seen: string; pinned: boolean }
