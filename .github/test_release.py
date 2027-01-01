@@ -77,7 +77,9 @@ class Configuration(unittest.TestCase):
         packages = release.read_json(root / "release-please-config.json")["packages"]
         self.assertEqual(sorted(packages), sorted(f"plugins/{app}" for app in release.APPS if app not in release.HELD))
         for app in release.APPS:
-            self.assertEqual(manifest[f"plugins/{app}"], release.version(root / "plugins" / app), app)
+            released = manifest[f"plugins/{app}"]
+            first = "0.1.0" if released == "0.0.0" else released
+            self.assertEqual(first, release.version(root / "plugins" / app), app)
             if app not in release.HELD:
                 self.assertEqual(packages[f"plugins/{app}"]["component"], app)
         self.assertIn(f"apps=({' '.join(release.APPS)})", (root / "build.sh").read_text())

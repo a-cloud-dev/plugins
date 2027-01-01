@@ -19,33 +19,16 @@
     { "type": "build", "section": "Build", "hidden": true }
   ],
   "packages": {
-    "plugins/calendar": {
+    "plugins/latex": {
       "release-type": "simple",
-      "component": "calendar",
+      "component": "latex",
+      "release-as": "0.1.0",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
     },
-    "plugins/chat": {
+    "plugins/mail": {
       "release-type": "simple",
-      "component": "chat",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
-    },
-    "plugins/contacts": {
-      "release-type": "simple",
-      "component": "contacts",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
-    },
-    "plugins/projects": {
-      "release-type": "simple",
-      "component": "projects",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
-    },
-    "plugins/wiki": {
-      "release-type": "simple",
-      "component": "wiki",
+      "component": "mail",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [{ "type": "toml", "path": "Cargo.toml", "jsonpath": "$.package.version" }]
     }
