@@ -1,5 +1,83 @@
 # Changelog
 
+## [0.8.13](https://github.com/a-cloud-dev/plugins/compare/mail-v0.8.12...mail-v0.8.13) (2027-01-01)
+
+
+### Features
+
+* a connected mailbox is an owner of its own ([4afb5ea](https://github.com/a-cloud-dev/plugins/commit/4afb5ea52ced93c332ce093ab3750ef535368004))
+* a connected mailbox is copied, newest mails first ([24621a7](https://github.com/a-cloud-dev/plugins/commit/24621a72a9c90f084285a715c1ce381904692b74))
+* a connected mailbox is written from, the sender is always in sight, and a mail of unknown end asks the person ([f91238b](https://github.com/a-cloud-dev/plugins/commit/f91238b2dfb31fd59a0284edb858688f782123f6))
+* a mailbox at another provider is connected with address and password ([bfc78e4](https://github.com/a-cloud-dev/plugins/commit/bfc78e42036e54e86606d6284f685e917d0ff04b))
+* a mailbox is entered where a server asks for name and password apart, and a server without a way in is named ([5775152](https://github.com/a-cloud-dev/plugins/commit/57751527c5bd0e279b0f780e261609e104f056a1))
+* changes the provider refuses are told, and the texts say what happens there ([ffbbd63](https://github.com/a-cloud-dev/plugins/commit/ffbbd63c064f9209d24848794db2e256efe79cc0))
+* **chat:** checks and releases build the key library on the state of main ([cdf8424](https://github.com/a-cloud-dev/plugins/commit/cdf84246167759a9cb7cf04b1fb259599fc69437))
+* **documents:** the first version, without what is half done ([3018858](https://github.com/a-cloud-dev/plugins/commit/301885832345a1b769652cca986796500c8122f8))
+* groups as receivers, a reminder without an answer, copy first for strangers ([40bc5eb](https://github.com/a-cloud-dev/plugins/commit/40bc5eb2f18c4f56765b20f9202708b160070775))
+* mail of a connected mailbox goes out through its provider, once, and lies in Sent there once ([be5942f](https://github.com/a-cloud-dev/plugins/commit/be5942ffc7da3bd6541802eea9f42a0f2e37c6fa))
+* **mail:** administrators see that the mail server is not running, and what to look for ([e8ed48c](https://github.com/a-cloud-dev/plugins/commit/e8ed48c9995ad4698ee014911cdfd8adde657708))
+* **mail:** attachments and mails are saved to Files at once, files from there go as a link or a copy ([4eab6d3](https://github.com/a-cloud-dev/plugins/commit/4eab6d3ca642f6db2c758273d7a267b0e91f8dc7))
+* **mail:** outgoing mail is signed, and the administrator sees what the domain needs ([fc4dd8a](https://github.com/a-cloud-dev/plugins/commit/fc4dd8a4e1969ff29c95ef2149e51d0788d4ac96))
+* **mail:** print a mail or a whole conversation ([6381167](https://github.com/a-cloud-dev/plugins/commit/63811671157773a55a1e5cdf10b456e683c34b16))
+* **mail:** refusals in plain words, and several notices are one line ([9aa0c0b](https://github.com/a-cloud-dev/plugins/commit/9aa0c0b28073af7c71b081fdbe65650698c50d81))
+* **mail:** several notices are one card, and emptying the trash says what stays at the provider ([b6a61cd](https://github.com/a-cloud-dev/plugins/commit/b6a61cd2e2757d55ce75ef2a388c370afa57e921))
+* **mail:** signed mail, files from and to Files, printing, and words for what waits ([de431b3](https://github.com/a-cloud-dev/plugins/commit/de431b35f54e777a81bc1a60e0dfda450c69795f))
+* **mail:** the places seldom needed unfold under a line More ([4497282](https://github.com/a-cloud-dev/plugins/commit/4497282c4b6d14dabbbc49cd69e2dc2dd24979a4))
+* **mail:** when a person is gone, their mail goes to whom the administrator chose or is cleared ([a566fa4](https://github.com/a-cloud-dev/plugins/commit/a566fa48ff05cd5daa430aa1a6351bb8dd7ac709))
+* other mailboxes are connected in the settings and read like the own one ([ec1d15e](https://github.com/a-cloud-dev/plugins/commit/ec1d15eb423adc59ec7ee1e215a4a63de6f37429))
+* read a mailbox at another server, with limits of our own ([9eb34c9](https://github.com/a-cloud-dev/plugins/commit/9eb34c9a1095b0b13e18579b5b826e2b984265ee))
+* spam is recognised sooner and everyday words count less ([c0a9ace](https://github.com/a-cloud-dev/plugins/commit/c0a9ace1064a59426427b926f9594e31983f87fc))
+* the password dialog names the servers the password goes to ([cc9bcad](https://github.com/a-cloud-dev/plugins/commit/cc9bcad321c339ea80fec69e4df5e1a0eda970dd))
+* the reader of another mailbox finds folders and opens them only for reading ([68c0c98](https://github.com/a-cloud-dev/plugins/commit/68c0c98360c1f9ee97dcdcb5686505988cd2d6ff))
+* the settings of Mail have five tabs, and a connected mailbox has a name, a menu and no second form beside it ([1174ee0](https://github.com/a-cloud-dev/plugins/commit/1174ee0151c4a515101f707b2790e7eddde77e80))
+* what a person tidies up in a connected mailbox happens at the provider too ([7cbdc9c](https://github.com/a-cloud-dev/plugins/commit/7cbdc9cd009326c6a90b0cd81508546751fce14a))
+
+
+### Bug Fixes
+
+* a copy at the provider is made once, also in a folder that is new or numbered anew ([c0fc433](https://github.com/a-cloud-dev/plugins/commit/c0fc433bc0768ecdd2f08d6a7689b60491a0f416))
+* a copy whose answer was lost is looked for, and a target that vanished is made anew ([3153f00](https://github.com/a-cloud-dev/plugins/commit/3153f0083c78afe9c0c930a53348e1d2b5431998))
+* a deed reaches only the copies at the provider that it was meant for ([7be3a15](https://github.com/a-cloud-dev/plugins/commit/7be3a156e21a083ef6efaa0aca0e89ded934c839))
+* a person whose address looks like a group can be chosen ([a3f380b](https://github.com/a-cloud-dev/plugins/commit/a3f380b3e6364e70c54464334aa5b472ea809ee7))
+* a slow or odd mail server holds up nobody else, and its words at the sign-in are never shown ([b90e158](https://github.com/a-cloud-dev/plugins/commit/b90e1581329fb7ab4fc0b1b3a05a74f3319f8aa8))
+* mail of a connected mailbox is sorted once it is known whom the person wrote to ([e4b08fb](https://github.com/a-cloud-dev/plugins/commit/e4b08fbd8c02dde698fdceab3d3733719b7e0e37))
+* **mail:** a From line with quotes in coded words is refused, one bad look does not end the signing ([f9ed20c](https://github.com/a-cloud-dev/plugins/commit/f9ed20c6806b6b194a394b1ac9c42917e9e5a231))
+* **mail:** a mailbox with thousands of snoozed mails is handed on in steps ([04e5352](https://github.com/a-cloud-dev/plugins/commit/04e5352c9d3b864e181acd87f4713c68bff1623e))
+* **mail:** a server that drips its answers holds a poster for minutes, not for an hour ([5e90512](https://github.com/a-cloud-dev/plugins/commit/5e905126b341f741b9c9ec4168072d58632cf491))
+* **mail:** a server that stops reading is left after two minutes, and taking back leaves moved copies alone ([f75c450](https://github.com/a-cloud-dev/plugins/commit/f75c4509f94ba1bf5e67506981c733214095eea8))
+* **mail:** an heir answers as themselves, drafts are given to nobody, and a team folder locks the mail ([f030de7](https://github.com/a-cloud-dev/plugins/commit/f030de789e06b69af8d874ede0be75f9007a7240))
+* **mail:** an undone, lost or abandoned change leaves one whole mail at the provider ([0f7e495](https://github.com/a-cloud-dev/plugins/commit/0f7e495e183bb16b84b71cb62e47955a73464813))
+* **mail:** carry the licence texts of the IMAP packages ([d5528e6](https://github.com/a-cloud-dev/plugins/commit/d5528e6f4d69129f9f92fa3eb84607593071e556))
+* **mail:** drafts go at every handover, and a locked mailbox keeps its trash and spam ([9cd6c70](https://github.com/a-cloud-dev/plugins/commit/9cd6c70c889d905e9e8290e48fcdd8cdb80bd8de))
+* **mail:** each running round counts until its worker lets go, and taking back reads the folders first ([8d5d7bd](https://github.com/a-cloud-dev/plugins/commit/8d5d7bde07b6c7f01ec81265cbc5cbcccdd6757e))
+* **mail:** every name can be saved, one bad file does not stop the others, no Bcc in a saved mail ([a2c94bc](https://github.com/a-cloud-dev/plugins/commit/a2c94bc20e7f6de8062e8ee12753c6ab27592a4b))
+* **mail:** long conversations hide nothing, and spam is judged by the person who wrote ([4bf7201](https://github.com/a-cloud-dev/plugins/commit/4bf7201368ee2ea14854dabe4abb5e5e8988aa14))
+* **mail:** mail that waits for its signature is told and never leaves unsigned ([8e71a7a](https://github.com/a-cloud-dev/plugins/commit/8e71a7a213f4fb143ef73d819613c28bc74c54b7))
+* **mail:** mail waits for its signature, signing ends only after two bad checks, an exposed key ends at once ([7aafb79](https://github.com/a-cloud-dev/plugins/commit/7aafb79620eed5c4a1edb6a96b20d958d8628fd3))
+* **mail:** one person or one slow server holds only part of the fetchers ([f566f22](https://github.com/a-cloud-dev/plugins/commit/f566f222b8e69513f94c95210fe25e517fa34c4a))
+* **mail:** one slow server holds one poster at most, and a mail that waited for its turn is still tried ([d0c6200](https://github.com/a-cloud-dev/plugins/commit/d0c6200e65f62e92d5a72dbb1174a20896343854))
+* **mail:** only what was really deleted is deleted there, and a provider's words go with their notice ([f32b45d](https://github.com/a-cloud-dev/plugins/commit/f32b45d37c504b96782b8c0d160da092e476846a))
+* **mail:** printing waits for pictures, names missing ones and happens once ([2a3f3b2](https://github.com/a-cloud-dev/plugins/commit/2a3f3b21ab5aedcc73e5c386257917d767879403))
+* **mail:** settings of a mailbox that is gone do not stay registered ([47d5277](https://github.com/a-cloud-dev/plugins/commit/47d52773cb1c77c238187402f9afff99e2063fa0))
+* **mail:** tests expect that undo says whether all came back ([2646124](https://github.com/a-cloud-dev/plugins/commit/26461241b965dbf136c73ba7266a4b6f010ad3f0))
+* **mail:** tests fit the new kit and prove that only certain mail comes back ([93f4264](https://github.com/a-cloud-dev/plugins/commit/93f4264eab15f1e818f0dc0577107d3137d886c5))
+* **mail:** the counter of changes rests while the password is refused ([a937931](https://github.com/a-cloud-dev/plugins/commit/a9379314e7fc57c6b349dc190df93e99836f8714))
+* **mail:** the password goes to no server that the person has not seen ([da68c14](https://github.com/a-cloud-dev/plugins/commit/da68c1486e7e1b25f4857d575db9e2bc322d8581))
+* **mail:** the settings count along while a mailbox is copied, and a connected one shows no reply button ([0e62038](https://github.com/a-cloud-dev/plugins/commit/0e620387f6c36986332622c9d4e7c94b2203a2d9))
+* **mail:** the test of an absence sends and leaves in two steps, as the app does ([6c1b41c](https://github.com/a-cloud-dev/plugins/commit/6c1b41c46571beeb84afc1b1fcbbf7775ca28923))
+* **mail:** very long conversations are handled to their last mail ([329a7a2](https://github.com/a-cloud-dev/plugins/commit/329a7a2bfdf11d3ceebfcd98c445964c847e3e5d))
+* **mail:** visits, heads and tags of a removed person go at once ([e86190b](https://github.com/a-cloud-dev/plugins/commit/e86190b8ee712454e1317f15c6ce0b825df22b3d))
+* **mail:** what an heir set up in a mailbox ends with the heir, and handed over mail is forwarded to nobody ([f9dbad8](https://github.com/a-cloud-dev/plugins/commit/f9dbad8a9823736f2d6e7e06f88c970f549251b2))
+* **mail:** what follows a press touches only what was there at the press ([fe7b540](https://github.com/a-cloud-dev/plugins/commit/fe7b54065233cd057b58cbf35fa80ddc012ebe15))
+* nothing of a deleted account stays in Mail ([31d7897](https://github.com/a-cloud-dev/plugins/commit/31d789718bc8ccb1cc07f5f402db72c10048fc96))
+* spam learns from strangers only, reminders wait for a real answer, groups are complete ([d039276](https://github.com/a-cloud-dev/plugins/commit/d0392764ab65b60a0e8178b4783e7190a7bfb133))
+
+
+### Refactoring
+
+* **mail:** heights and moments are parts of the kit ([59495c7](https://github.com/a-cloud-dev/plugins/commit/59495c724143e39d6905c7cd602eeb521d290b8b))
+* **mail:** the rounds of the workers are written once ([812b52d](https://github.com/a-cloud-dev/plugins/commit/812b52dc040a2234ed5eb6460477ad198cf0b453))
+
 ## [0.8.12](https://github.com/a-cloud-dev/plugins/compare/mail-v0.8.11...mail-v0.8.12) (2026-12-28)
 
 
