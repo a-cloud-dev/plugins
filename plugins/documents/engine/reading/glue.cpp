@@ -14,7 +14,7 @@ void *reading_start(const char *model, int size) {
   setMsgSeverity(L_SEVERITY_NONE);
   auto api = std::make_unique<TessBaseAPI>();
   tesseract::hurry();
-  if (api->Init(model, size, "deu", tesseract::OEM_LSTM_ONLY, nullptr, 0, nullptr, nullptr, false, nullptr) != 0) return nullptr;
+  if (api->Init(model, size, "model", tesseract::OEM_LSTM_ONLY, nullptr, 0, nullptr, nullptr, false, nullptr) != 0) return nullptr;
   api->SetVariable("debug_file", "/dev/null");
   api->SetPageSegMode(tesseract::PSM_SINGLE_LINE);
   return api.release();

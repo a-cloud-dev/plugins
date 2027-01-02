@@ -1,9 +1,9 @@
 use acloud::db::statement;
-use acloud::files;
 use acloud::prelude::*;
 
+use crate::pieces::by_many;
 use crate::queue::Sure;
-use crate::source::fresh;
+use crate::source::{fresh, may_see, still};
 
 const SHOWN: i64 = 60_000;
 const DOUBT: u8 = 80;
@@ -34,8 +34,34 @@ pub fn paper_of(document: i64) -> Result<i64> {
     .bind(fresh())
     .one::<(i64, String)>()?;
     let (paper, file) = held.ok_or_else(Error::not_found)?;
-    files::get(&file)?;
-    Ok(paper)
+    if may_see(&file)? {
+        Ok(paper)
+    } else {
+        Err(Error::not_found())
+    }
+}
+
+pub fn open_ones(ids: &[i64]) -> Result<Vec<i64>> {
+    if ids.len() < 2 {
+        return Ok(ids.to_vec());
+    }
+    let held: Vec<(i64, String)> = by_many(ids, |ids| {
+        statement(
+            r#"SELECT d."id", w."file" FROM "document" d JOIN "place" p ON p."id" = abs(d."place")
+               JOIN "paper" w ON w."id" = d."paper"
+               WHERE d."person" = $2 AND p."person" = $2 AND (NOT p."mixed" OR p."checked" > $3)
+                 AND d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($1) AS e)
+               ORDER BY d."id""#,
+        )
+        .bind(Json(ids))
+        .bind(me()?.id)
+        .bind(fresh())
+        .rows()
+    })?;
+    let files: Vec<String> = held.iter().map(|(_, file)| file.clone()).collect();
+    let open = still(None, &files)?;
+    let held = held.into_iter().filter(|(_, file)| open.contains(file));
+    Ok(held.map(|(id, _)| id).collect())
 }
 
 pub fn text(document: i64, from: i64) -> Result<Text> {

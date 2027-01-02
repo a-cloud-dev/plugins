@@ -75,7 +75,13 @@ def tinted(fax):
     return paper
 
 
-def main(scan, folder):
+def french(letter, folder):
+    grey = Image.open(letter).convert("L")
+    grey.point(lambda dot: 255 if dot > 150 else 0).convert("1").save(Path(folder, "french.pdf"), resolution=200)
+
+
+def main(scan, folder, letter):
+    french(letter, folder)
     grey = Image.open(scan).convert("L")
     fax = grey.point(lambda dot: 255 if dot > 150 else 0).convert("1")
     colour = Image.merge("RGB", (grey, grey, grey.point(lambda dot: dot * 9 // 10)))

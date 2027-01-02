@@ -9,6 +9,7 @@ pub const MIXED: &[u8] = include_bytes!("../sheets/mixed.pdf");
 pub const FAX: &[u8] = include_bytes!("../sheets/fax.pdf");
 pub const KEPT: &[u8] = include_bytes!("../sheets/kept.pdf");
 pub const LOCKED: &[u8] = include_bytes!("../sheets/locked.pdf");
+pub const FRENCH: &[u8] = include_bytes!("../sheets/french.pdf");
 pub const EMPTY: &[u8] = include_bytes!("../sheets/empty.pdf");
 
 pub fn started() -> acloud::Result<TestApp> {

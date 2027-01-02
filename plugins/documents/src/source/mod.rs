@@ -1,7 +1,11 @@
+mod events;
 mod gone;
 mod heard;
 mod mine;
 mod out;
+mod reach;
+mod rest;
+mod sight;
 mod walk;
 
 use std::time::Duration;
@@ -15,9 +19,10 @@ use crate::format::{self, Format};
 use crate::parts;
 
 pub use gone::{is_gone, is_missing, lose, lose_file, tidy};
-pub use heard::{changed, person_gone, removed};
 pub use mine::{fresh, look};
 pub use out::take_out;
+pub use reach::{REACH, Reach, begin, reach};
+pub use sight::{may_see, opened, sight, still};
 pub use walk::{is_full, keep_all, next, put_off, soon, walk};
 
 pub const FOLDERS: &str = "folders";
@@ -58,7 +63,7 @@ pub fn add(folder: &str) -> Result<Added> {
         r#"INSERT INTO "source" ("person", "folder", "name", "run", "is_open", "due")
            VALUES ($1, $2, $3, 0, false, $4)
            ON CONFLICT ("person", "folder") DO UPDATE SET "is_out" = false, "is_open" = false,
-               "due" = excluded."due", "walked" = NULL
+               "due" = excluded."due", "walked" = NULL, "since" = NULL
            RETURNING "id", "run""#,
     )
     .bind(person.clone())
@@ -105,7 +110,9 @@ fn is_read(entry: &Entry) -> bool {
 
 fn keep_paper(entry: &Entry, person: &str) -> Result<Option<i64>> {
     let kept = statement(
-        r#"INSERT INTO "paper" ("file", "version", "name", "folded", "size", "changed",
+        r#"WITH "old" AS (UPDATE "document" SET "changed" = $8 FROM "paper" w
+               WHERE w."id" = "document"."paper" AND w."file" = $1 AND w."version" NOT IN ($2, ''))
+           INSERT INTO "paper" ("file", "version", "name", "folded", "size", "changed",
                                 "state", "turn", "due", "tries", "pages", "wordless")
            VALUES ($1, $2, $3, $4, $5, $6, 'waiting',
                    (SELECT count(*) FROM "document" d JOIN "paper" w ON w."id" = d."paper"

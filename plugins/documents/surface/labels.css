@@ -1,0 +1,68 @@
+body {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  margin: 0;
+  padding: 16px;
+}
+
+svg {
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(128 128 128 / 40%);
+  color: #000;
+  display: block;
+  max-width: 210mm;
+  width: 100%;
+}
+
+path,
+text {
+  fill: #000;
+}
+
+text {
+  dominant-baseline: central;
+  font-family: Inter, sans-serif;
+  font-weight: 600;
+}
+
+.edge {
+  fill: none;
+  stroke: #ccc;
+  stroke-dasharray: 0.8 0.8;
+  stroke-width: 0.15;
+}
+
+.used {
+  fill: #e4e4e4;
+}
+
+@page {
+  margin: 0;
+  size: 210mm 297mm;
+}
+
+@media print {
+  body {
+    display: block;
+    padding: 0;
+  }
+
+  svg {
+    box-shadow: none;
+    break-after: page;
+    break-inside: avoid;
+    height: 297mm;
+    max-width: none;
+    width: 210mm;
+  }
+
+  svg:last-child {
+    break-after: auto;
+  }
+
+  .edge,
+  .used {
+    display: none;
+  }
+}

@@ -1,6 +1,7 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
+use crate::history::{By, acting, noting};
 use crate::order::ORDER;
 use crate::parts;
 
@@ -9,6 +10,8 @@ use crate::parts;
 pub struct Before {
     pub settled: String,
     pub tags: Vec<i64>,
+    #[serde(default)]
+    pub taken: Vec<i64>,
 }
 
 pub fn set_aside(ids: Option<Vec<i64>>, is_on: bool) -> Result<i64> {
@@ -28,6 +31,13 @@ pub fn set_aside(ids: Option<Vec<i64>>, is_on: bool) -> Result<i64> {
 
 pub fn reopen(ids: &[i64]) -> Result<()> {
     let person = me()?.id;
+    acting(By::Undo, || {
+        noting(&person, ids, || open_again(&person, ids))
+    })?;
+    parts::tell(ORDER, "")
+}
+
+fn open_again(person: &str, ids: &[i64]) -> Result<()> {
     statement(
         r#"DELETE FROM "tagged" USING "document" d WHERE "tagged"."document" = d."id"
            AND d."person" = $1 AND d."before" IS NOT NULL
@@ -35,7 +45,17 @@ pub fn reopen(ids: &[i64]) -> Result<()> {
            AND "tagged"."label" IN
                (SELECT e::bigint FROM jsonb_array_elements_text(d."before"->'tags') AS e)"#,
     )
-    .bind(person.clone())
+    .bind(person.to_owned())
+    .bind(Json(ids.to_vec()))
+    .execute()?;
+    statement(
+        r#"INSERT INTO "tagged" ("document", "label")
+           SELECT d."id", l."id" FROM "document" d JOIN "label" l ON l."person" = d."person"
+           WHERE d."person" = $1 AND d."before"->'taken' @> to_jsonb(l."id")
+             AND d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)
+           ON CONFLICT ("document", "label") DO NOTHING"#,
+    )
+    .bind(person.to_owned())
     .bind(Json(ids.to_vec()))
     .execute()?;
     statement(
@@ -50,9 +70,9 @@ pub fn reopen(ids: &[i64]) -> Result<()> {
            WHERE "person" = $1 AND "before" IS NOT NULL
              AND "id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)"#,
     )
-    .bind(person)
+    .bind(person.to_owned())
     .bind(Json(ids.to_vec()))
     .bind(Timestamp::now())
-    .execute()?;
-    parts::tell(ORDER, "")
+    .execute()
+    .map(|_| ())
 }

@@ -12,7 +12,7 @@ use crate::format::media;
 use crate::shelf::{Group, Order, Show, Wanted, mine, state, views as kept};
 use crate::source::{fresh, look};
 
-const PLACES: [&str; 13] = [
+const PLACES: [&str; 14] = [
     "correspondents",
     "custom_fields",
     "document_types",
@@ -23,14 +23,20 @@ const PLACES: [&str; 13] = [
     "storage_paths",
     "tags",
     "tasks",
+    "trash",
     "ui_settings",
     "users",
     "workflows",
 ];
-const RIGHTS: [&str; 19] = [
+const RIGHTS: [&str; 24] = [
     "view_document",
     "add_document",
     "change_document",
+    "delete_document",
+    "view_note",
+    "add_note",
+    "delete_note",
+    "view_history",
     "view_correspondent",
     "add_correspondent",
     "change_correspondent",
@@ -125,7 +131,13 @@ pub fn rest(me: &Actor, place: &[&str]) -> Result<Response> {
 
 fn rules(wanted: &Wanted, labels: &Labels) -> Option<Vec<Value>> {
     let is_plain = matches!(wanted.show, None | Some(Show::All | Show::Open));
-    if !is_plain || wanted.place.is_some() || wanted.class.is_some() {
+    let is_without = [wanted.sender, wanted.kind, wanted.tag].contains(&Some(0));
+    if !is_plain
+        || is_without
+        || wanted.place.is_some()
+        || wanted.class.is_some()
+        || wanted.own.is_some()
+    {
         return None;
     }
     let mark = |id: Option<i64>| {

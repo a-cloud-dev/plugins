@@ -1,18 +1,23 @@
-use acloud::files;
+use std::collections::BTreeMap;
+
 use acloud::prelude::*;
 
-use super::Wanted;
 use super::about::{About, Field, about};
 use super::fields::is_day;
 use super::labels::{Named, groups};
-use super::list::{Hit, find_from};
+use super::list::{Hit, SHOWN, find_from};
 use super::passage::{Passage, passages};
+use super::{Show, Wanted};
+use crate::archive::{archive, numbered};
+use crate::due::dues;
 use crate::facts::Class;
 use crate::folded::folded;
-use crate::source::is_missing;
-use crate::words::Words;
+use crate::notes::notes;
+use crate::search::Search;
+use crate::source::still;
 
 const MOST: usize = 20;
+const MOST_WORDS: usize = 400;
 const MOST_NAMES: usize = 100;
 
 #[data]
@@ -25,6 +30,9 @@ pub struct Told {
     pub date: Option<String>,
     pub amount: Option<String>,
     pub number: Option<String>,
+    pub due: Option<String>,
+    pub archived: Option<String>,
+    pub notes: Option<String>,
     pub pages: i64,
     pub unconfirmed: Vec<Field>,
     pub hard_to_read: Vec<Field>,
@@ -90,28 +98,50 @@ pub fn asked(asked: Asked) -> Result<Wanted> {
     })
 }
 
+pub fn due_until(until: Option<String>) -> Result<Wanted> {
+    let until = day(until)?;
+    Ok(Wanted {
+        show: Some(Show::Due),
+        words: until.map(|day| format!("due:..{day}")).unwrap_or_default(),
+        ..Wanted::default()
+    })
+}
+
 fn visible(hits: Vec<Hit>, from: i64) -> Result<(Vec<Hit>, Option<i64>)> {
+    let files: Vec<String> = hits.iter().map(|hit| hit.file.clone()).collect();
+    let open = still(None, &files)?;
     let mut seen = Vec::new();
     for (hit, at) in hits.into_iter().zip(from..) {
-        match files::get(&hit.file) {
-            Ok(_) if seen.len() == MOST => return Ok((seen, Some(at))),
-            Ok(_) => seen.push(hit),
-            Err(error) if is_missing(&error) => {}
-            Err(error) => return Err(error),
+        if !open.contains(&hit.file) {
+            continue;
         }
+        if seen.len() == MOST {
+            return Ok((seen, Some(at)));
+        }
+        seen.push(hit);
     }
     Ok((seen, None))
 }
 
 pub fn told(wanted: &Wanted, from: i64) -> Result<(Vec<Told>, Option<i64>)> {
     let person = me()?.id;
-    let words = Words::of(&wanted.words);
+    let search = Search::wanted(&person, wanted)?;
     let from = from.clamp(0, 100_000);
-    let (hits, next) = visible(find_from(&person, wanted, &words, from)?, from)?;
+    let (hits, next) = visible(find_from(&person, wanted, &search, (from, SHOWN))?, from)?;
     let ids: Vec<i64> = hits.iter().map(|hit| hit.id).collect();
     let mut facts = about(&ids)?;
+    let mut dues = dues(&ids)?;
+    let archive = archive(&person)?;
+    let mut numbers = match &archive {
+        Some(archive) => numbered(archive, &ids)?,
+        None => BTreeMap::new(),
+    };
+    let mut noted: BTreeMap<i64, Vec<String>> = BTreeMap::new();
+    for (document, note) in notes(&ids)? {
+        noted.entry(document).or_default().push(note.text);
+    }
     let papers: Vec<i64> = hits.iter().map(|hit| hit.paper).collect();
-    let mut found = passages(&papers, &words)?;
+    let mut found = passages(&papers, &search.words)?;
     let names = groups(&person)?;
     let rows = hits.into_iter().map(|hit| {
         let about = facts.remove(&hit.id).unwrap_or_default();
@@ -122,7 +152,16 @@ pub fn told(wanted: &Wanted, from: i64) -> Result<(Vec<Told>, Option<i64>)> {
         };
         let sender = name(&names.senders, hit.sender);
         let kind = name(&names.kinds, hit.kind);
-        one(hit, about, (sender, kind), passage)
+        let due = dues.remove(&hit.id).filter(|due| !due.done);
+        let number = numbers.remove(&hit.id).and_then(|one| one.number);
+        let prefix = archive.as_ref().map_or("", |archive| &archive.prefix);
+        let notes = noted.remove(&hit.id).map(|notes| notes.join(" / "));
+        Told {
+            due: due.map(|due| due.day),
+            archived: number.map(|number| format!("{prefix}{number:05}")),
+            notes: notes.map(|notes| notes.chars().take(MOST_WORDS).collect()),
+            ..one(hit, about, (sender, kind), passage)
+        }
     });
     Ok((rows.collect(), next))
 }
@@ -148,6 +187,9 @@ fn one(
         date: about.dated.then_some(hit.date),
         amount: about.amount.map(|cents| money(cents).trim_end().to_owned()),
         number: about.number,
+        due: None,
+        archived: None,
+        notes: None,
         pages: hit.pages,
         unconfirmed: about.proposed,
         hard_to_read: about.doubted,

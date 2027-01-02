@@ -1,14 +1,12 @@
 use acloud::db::statement;
-use acloud::files;
 use acloud::prelude::*;
 use acloud::serde_json::to_value;
 
 use super::filter::Filter;
 use crate::format::parted;
-use crate::shelf::{mine, said};
-use crate::source::{fresh, is_gone, is_missing, lose};
-
-const MOST_WORDS: usize = 8;
+use crate::search::fits;
+use crate::shelf::mine;
+use crate::source::{fresh, lose, sight};
 
 macro_rules! held {
     () => {
@@ -53,34 +51,44 @@ macro_rules! chosen {
           AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements($5->'parts') AS e(pair)
                           WHERE CASE e.pair->>0 WHEN 'created' THEN m."day" WHEN 'added' THEN m."came"
                                 ELSE m."altered" END NOT LIKE e.pair->>1)
+          AND ($5->'numbers' IS NULL OR coalesce($5->'numbers' @> to_jsonb(m."archived"), false))
+          AND ($5->'is_numbered' IS NULL OR $5->'is_numbered' = to_jsonb(m."archived" IS NOT NULL))
+          AND ($5->>'least' IS NULL OR coalesce(m."archived" >= ($5->>'least')::bigint, false))
+          AND ($5->>'most' IS NULL OR coalesce(m."archived" <= ($5->>'most')::bigint, false))
           AND NOT ($5->>'is_empty')::boolean
-          AND ((SELECT count(*) FROM "word" WHERE "wanted") = 0 OR m."id" IN (SELECT "id"
-                   FROM "met" WHERE "many" = (SELECT count(*) FROM "word" WHERE "wanted")))
-          AND m."id" NOT IN (SELECT "id" FROM "said" WHERE NOT "wanted"))"#
+          AND m."id" IN (SELECT "id" FROM "fits"))"#
     };
 }
 
-const FOUND: &str = concat!(
-    mine!(),
-    said!(),
+macro_rules! found {
+    ($place:literal) => {
+        concat!(
+    mine!($place),
+    fits!(),
     held!(),
     chosen!(),
     r#", "sorted" AS (
         SELECT m.*, CASE $6 WHEN 'created' THEN m."day" WHEN 'added' THEN m."came"
                    WHEN 'modified' THEN m."altered" WHEN 'title' THEN m."folded"
                    WHEN 'page_count' THEN to_char(m."pages", 'FM000000000')
+                   WHEN 'archive_serial_number' THEN to_char(m."archived", 'FM000000000')
                    WHEN 'id' THEN to_char(m."mark", 'FM000000000000000000')
                    WHEN 'correspondent__name' THEN (SELECT l."folded" FROM "label" l WHERE l."id" = m."sender")
                    WHEN 'document_type__name' THEN (SELECT l."folded" FROM "label" l WHERE l."id" = m."kind")
                    END AS "key"
         FROM "chosen" m)
     SELECT m."id", m."mark", m."paper", m."file", m."name", m."day", m."came", m."altered",
-           m."sender", m."kind", m."pages", m."tags", count(*) OVER ()
+           m."sender", m."kind", m."pages", m."tags", count(*) OVER (), m."archived", m."left"
     FROM "sorted" m WHERE m."mark" IS NOT NULL
     ORDER BY CASE WHEN $7 THEN m."key" END DESC NULLS LAST,
              CASE WHEN NOT $7 THEN m."key" END NULLS LAST, m."mark" DESC
     LIMIT $8 OFFSET $9"#
-);
+        )
+    };
+}
+
+const FOUND: &str = found!(r#"d."place""#);
+const AWAY: &str = found!(r#"-d."place""#);
 
 const COUNTS: &str = concat!(
     mine!(),
@@ -104,6 +112,8 @@ pub struct Found {
     pub kind: Option<i64>,
     pub pages: i64,
     pub tags: Vec<i64>,
+    pub archived: Option<i64>,
+    pub left: Option<String>,
 }
 
 impl Found {
@@ -121,6 +131,7 @@ pub struct Wish<'a> {
     pub order: &'a str,
     pub many: i64,
     pub from: i64,
+    pub is_away: bool,
 }
 
 type Row = (
@@ -137,17 +148,18 @@ type Row = (
     i64,
     Json<Vec<i64>>,
     i64,
+    Option<i64>,
+    Option<String>,
 );
 
 pub fn found(person: &str, filter: &Filter, wish: Wish<'_>) -> Result<(Vec<Found>, i64)> {
     let first = wish.order.split(',').next().unwrap_or_default().trim();
-    let few = |words: &[String]| words.iter().take(MOST_WORDS).cloned().collect::<Vec<_>>();
     let asked = to_value(filter).unwrap_or_default();
-    let rows: Vec<Row> = statement(FOUND)
+    let rows: Vec<Row> = statement(if wish.is_away { AWAY } else { FOUND })
         .bind(person.to_owned())
         .bind(fresh())
-        .bind(Json(few(&filter.words.wanted)))
-        .bind(Json(few(&filter.words.unwanted)))
+        .bind(Json(filter.search.atoms.clone()))
+        .bind(filter.search.table.clone())
         .bind(Json(asked))
         .bind(first.trim_start_matches('-').to_owned())
         .bind(first.starts_with('-'))
@@ -156,7 +168,23 @@ pub fn found(person: &str, filter: &Filter, wish: Wish<'_>) -> Result<(Vec<Found
         .rows()?;
     let total = rows.first().map_or(0, |row| row.12);
     let found = rows.into_iter().map(|row| {
-        let (id, mark, paper, file, name, day, came, altered, sender, kind, pages, tags, _) = row;
+        let (
+            id,
+            mark,
+            paper,
+            file,
+            name,
+            day,
+            came,
+            altered,
+            sender,
+            kind,
+            pages,
+            tags,
+            _,
+            archived,
+            left,
+        ) = row;
         Found {
             id,
             mark,
@@ -170,22 +198,23 @@ pub fn found(person: &str, filter: &Filter, wish: Wish<'_>) -> Result<(Vec<Found
             kind,
             pages,
             tags: tags.0,
+            archived,
+            left,
         }
     });
     Ok((found.collect(), total))
 }
 
 pub fn still_there(found: Vec<Found>) -> Result<Vec<Found>> {
-    let mut gone = Vec::new();
-    let mut seen = Vec::new();
-    for one in found {
-        match files::get(&one.file) {
-            Ok(_) => seen.push(one),
-            Err(error) if is_gone(&error) => gone.push((one.id, one.file)),
-            Err(error) if is_missing(&error) => {}
-            Err(error) => return Err(error),
-        }
-    }
+    let files: Vec<String> = found.iter().map(|one| one.file.clone()).collect();
+    let sight = sight(&files)?;
+    let (seen, others): (Vec<Found>, Vec<Found>) = found
+        .into_iter()
+        .partition(|one| sight.open.contains(&one.file));
+    let others = others.into_iter().map(|one| (one.id, one.file));
+    let gone: Vec<(i64, String)> = others
+        .filter(|(_, file)| sight.gone.contains(file))
+        .collect();
     if !gone.is_empty() {
         lose(&gone)?;
     }

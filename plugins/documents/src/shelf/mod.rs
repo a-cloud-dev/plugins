@@ -1,9 +1,12 @@
 mod about;
+mod away;
 mod fields;
 mod labels;
 mod list;
+mod nested;
 mod passage;
 mod past;
+mod pointed;
 mod screen;
 mod text;
 #[cfg(feature = "assistants")]
@@ -15,18 +18,19 @@ use acloud::prelude::*;
 use crate::facts::Class;
 
 pub use about::{About, Field, about};
-pub use fields::{Fields, NewRule, confirm, keep_rule, put_tag, set_fields, tag};
-pub use labels::{Group, change_label, drop_label, label};
-pub use list::state;
-pub(crate) use list::{mine, said, worded};
-pub use passage::passages;
+pub use away::{Away, count_away, set_away};
+pub use fields::{Change, Fields, Tagging, confirm, is_day, put_tag, set_fields, tag};
+pub use labels::{Group, Groups, Named, change_label, drop_label, folded_names, groups, label};
+pub use list::{Hit, count, find, find_from, state};
+pub(crate) use list::{bare, mine, worded};
+pub use nested::{Shape, make_tag, shape_tag, with_inner};
+pub use passage::{Passage, passages};
 pub use past::{Was, bring_past, changed, keep_past};
+pub use pointed::{Pointed, pointed};
 pub use screen::{Shelf, screen};
+pub use text::{open_ones, paper_of, text};
 #[cfg(feature = "assistants")]
-pub(crate) use text::paper_of;
-pub use text::text;
-#[cfg(feature = "assistants")]
-pub use told::{Asked, Told, asked, names, told};
+pub use told::{Asked, Told, asked, due_until, names, told};
 pub use views::{drop_view, keep_view, views};
 
 #[data]
@@ -39,6 +43,8 @@ pub enum Show {
     Unread,
     Twice,
     Aside,
+    Due,
+    Away,
 }
 
 #[data]
@@ -49,6 +55,7 @@ pub enum Order {
     Oldest,
     Name,
     Added,
+    Due,
 }
 
 #[data]
@@ -66,4 +73,6 @@ pub struct Wanted {
     pub show: Option<Show>,
     pub order: Option<Order>,
     pub part: Option<i64>,
+    pub one: Option<i64>,
+    pub own: Option<String>,
 }

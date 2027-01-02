@@ -2,12 +2,26 @@ use acloud::db::statement;
 use acloud::files;
 use acloud::prelude::*;
 
-use super::drop_unheld;
+use super::reach::REACH;
 use super::walk::Found;
+use super::{drop_unheld, look_again};
 
 pub fn take_out(source: i64, person: &str) -> Result<()> {
     statement(
-        r#"DELETE FROM "document" USING "place" WHERE "place"."id" = "document"."place"
+        r#"UPDATE "document" SET "place" = 0, "lost" = $3
+           FROM "place" p JOIN "source" s ON s."id" = p."source", "paper" w, "source" r
+           WHERE p."id" IN ("document"."place", -"document"."place") AND w."id" = "document"."paper"
+             AND s."id" = $1 AND "document"."person" = $2 AND s."folder" <> $4
+             AND r."person" = $2 AND r."folder" = $4 AND NOT r."is_out"
+             AND right(lower(w."name"), 4) = '.pdf'"#,
+    )
+    .bind(source)
+    .bind(person.to_owned())
+    .bind(Timestamp::now())
+    .bind(REACH.to_owned())
+    .execute()?;
+    statement(
+        r#"DELETE FROM "document" USING "place" WHERE "place"."id" IN ("document"."place", -"document"."place")
            AND "place"."source" = $1 AND "document"."person" = $2"#,
     )
     .bind(source)
@@ -21,6 +35,7 @@ pub fn take_out(source: i64, person: &str) -> Result<()> {
     .bind(person.to_owned())
     .bind(Timestamp::now())
     .execute()?;
+    look_again()?;
     drop_unheld()
 }
 

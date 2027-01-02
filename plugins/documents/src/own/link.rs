@@ -1,0 +1,153 @@
+use acloud::db::statement;
+use acloud::prelude::*;
+
+use super::field::{Sort, one};
+use crate::search::Search;
+use crate::shelf::{Wanted, about, find};
+use crate::source::{fresh, may_see};
+
+const MOST: i64 = 50;
+const OFFERED: usize = 20;
+
+#[data]
+pub struct Linking {
+    pub id: i64,
+    pub field: i64,
+    pub other: i64,
+    pub on: bool,
+}
+
+#[data]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Linked {
+    pub field: i64,
+    pub id: i64,
+    pub name: String,
+    pub date: String,
+    pub sender: Option<i64>,
+    pub named: Option<String>,
+}
+
+pub fn own(person: &str, id: i64) -> Result<()> {
+    let found = statement(
+        r#"SELECT w."file" FROM "document" d JOIN "place" p ON p."id" = d."place"
+           JOIN "paper" w ON w."id" = d."paper"
+           WHERE d."id" = $1 AND d."person" = $2 AND p."person" = $2
+             AND (NOT p."mixed" OR p."checked" > $3)"#,
+    )
+    .bind(id)
+    .bind(person.to_owned())
+    .bind(fresh())
+    .one::<(String,)>()?;
+    match found {
+        Some((file,)) if may_see(&file)? => Ok(()),
+        _ => Err(Error::not_found()),
+    }
+}
+
+pub fn with_names(mut found: Vec<Linked>) -> Result<Vec<Linked>> {
+    let mut known = about(&found.iter().map(|one| one.id).collect::<Vec<_>>())?;
+    for one in &mut found {
+        one.named = known.remove(&one.id).and_then(|about| about.named);
+    }
+    Ok(found)
+}
+
+pub fn links(document: i64) -> Result<Vec<Linked>> {
+    let person = me()?.id;
+    own(&person, document)?;
+    let rows: Vec<(i64, i64, String, String, String, Option<i64>)> = statement(
+        r#"SELECT k."field", d."id", w."file", w."name",
+                  coalesce(CASE WHEN strpos(d."settled", 'd') > 0 THEN d."date" ELSE w."day" END,
+                           to_char(w."changed", 'YYYY-MM-DD')),
+                  CASE WHEN strpos(d."settled", 's') > 0 THEN d."sender" ELSE d."guessed_sender" END
+           FROM "link" k JOIN "document" d
+               ON d."id" = CASE WHEN k."document" = $1 THEN k."other" ELSE k."document" END
+           JOIN "place" p ON p."id" = d."place" JOIN "paper" w ON w."id" = d."paper"
+           WHERE (k."document" = $1 OR k."other" = $1) AND d."person" = $2 AND p."person" = $2
+             AND (NOT p."mixed" OR p."checked" > $3)
+           ORDER BY 5 DESC, d."id" LIMIT $4"#,
+    )
+    .bind(document)
+    .bind(person)
+    .bind(fresh())
+    .bind(MOST * 2)
+    .rows()?;
+    let mut links = Vec::new();
+    for (field, id, file, name, date, sender) in rows {
+        if may_see(&file)? {
+            links.push(Linked {
+                field,
+                id,
+                name,
+                date,
+                sender,
+                named: None,
+            });
+        }
+    }
+    with_names(links)
+}
+
+pub fn link(document: i64, field: i64, other: i64, is_on: bool) -> Result<()> {
+    let person = me()?.id;
+    if one(&person, field)?.sort != Sort::Link || document == other {
+        return Err(Error::invalid("this does not fit the field"));
+    }
+    own(&person, document)?;
+    own(&person, other)?;
+    let (low, high) = (document.min(other), document.max(other));
+    if !is_on {
+        return statement(
+            r#"DELETE FROM "link" WHERE "field" = $1 AND "document" = $2 AND "other" = $3"#,
+        )
+        .bind(field)
+        .bind(low)
+        .bind(high)
+        .execute()
+        .map(|_| ());
+    }
+    let many = statement(
+        r#"SELECT count(*) FROM "link" WHERE "document" IN ($1, $2) OR "other" IN ($1, $2)"#,
+    )
+    .bind(low)
+    .bind(high)
+    .one::<(i64,)>()?;
+    if many.is_some_and(|(many,)| many >= MOST) {
+        return Err(Error::invalid("there are 50 links already"));
+    }
+    statement(
+        r#"INSERT INTO "link" ("field", "document", "other") VALUES ($1, $2, $3)
+           ON CONFLICT ("field", "document", "other") DO NOTHING"#,
+    )
+    .bind(field)
+    .bind(low)
+    .bind(high)
+    .execute()
+    .map(|_| ())
+}
+
+pub fn linkable(document: i64, words: &str) -> Result<Vec<Linked>> {
+    let wanted = Wanted {
+        words: words.to_owned(),
+        ..Wanted::default()
+    };
+    let mut offered = Vec::new();
+    let person = me()?.id;
+    for hit in find(&person, &wanted, &Search::of(&person, words)?)? {
+        if offered.len() == OFFERED {
+            break;
+        }
+        if hit.id != document && may_see(&hit.file)? {
+            offered.push(Linked {
+                field: 0,
+                id: hit.id,
+                name: hit.name,
+                date: hit.date,
+                sender: hit.sender,
+                named: None,
+            });
+        }
+    }
+    with_names(offered)
+}

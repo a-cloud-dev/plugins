@@ -1,3 +1,4 @@
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use acloud::ErrorKind;
@@ -5,12 +6,17 @@ use acloud::db::statement;
 use acloud::files;
 use acloud::prelude::*;
 
+use super::reach::REACH;
+use super::rest::forget_lost;
+use super::sight::still;
 use super::{look_again, never};
 use crate::queue::release;
 
+const HOUR: Duration = Duration::from_secs(3_600);
 const DAY: Duration = Duration::from_secs(24 * 3_600);
 const KEPT: Duration = Duration::from_secs(365 * 24 * 3_600);
 const AT_ONCE: i64 = 200;
+pub const PLACES_AT_ONCE: i64 = 2_000;
 
 pub fn is_missing(error: &Error) -> bool {
     matches!(error.kind(), ErrorKind::NotFound | ErrorKind::Denied)
@@ -26,8 +32,16 @@ pub fn hide(source: i64) -> Result<()> {
     )
     .bind(source)
     .bind(never())
-    .execute()
-    .map(|_| ())
+    .execute()?;
+    look_within_an_hour(source)
+}
+
+pub fn look_within_an_hour(source: i64) -> Result<()> {
+    statement(r#"UPDATE "source" SET "due" = least("due", $2) WHERE "id" = $1"#)
+        .bind(source)
+        .bind(Timestamp::now().plus(HOUR))
+        .execute()
+        .map(|_| ())
 }
 
 fn put_away(documents: &[i64]) -> Result<()> {
@@ -43,28 +57,52 @@ fn put_away(documents: &[i64]) -> Result<()> {
 
 pub fn lose(documents: &[(i64, String)]) -> Result<()> {
     let mut gone = Vec::new();
-    let mut elsewhere = Vec::new();
-    for (document, file) in documents {
+    let mut is_elsewhere = false;
+    for (_, file) in documents {
         match files::get(file) {
-            Ok(_) => elsewhere.push(*document),
-            Err(error) if is_gone(&error) => gone.push((*document, file.clone())),
-            Err(error) if is_missing(&error) => elsewhere.push(*document),
-            Err(error) => return Err(error),
+            Err(error) if is_gone(&error) => gone.push(file.clone()),
+            Err(error) if !is_missing(&error) => return Err(error),
+            _ => is_elsewhere = true,
         }
     }
-    put_away(&elsewhere)?;
+    let read = read_by_consent(&gone)?;
+    gone.retain(|file| !read.contains(file));
     put_away(
-        &gone
+        &documents
             .iter()
             .map(|(document, _)| *document)
             .collect::<Vec<_>>(),
     )?;
-    forget_words(&gone.into_iter().map(|(_, file)| file).collect::<Vec<_>>())?;
-    if elsewhere.is_empty() {
-        Ok(())
-    } else {
+    forget_words(&gone)?;
+    if is_elsewhere || !read.is_empty() {
         look_again()
+    } else {
+        Ok(())
     }
+}
+
+fn read_by_consent(files: &[String]) -> Result<BTreeSet<String>> {
+    let pairs: Vec<(String, String)> = statement(
+        r#"SELECT d."person", w."file" FROM "document" d JOIN "paper" w ON w."id" = d."paper"
+           JOIN "source" s ON s."person" = d."person" AND s."folder" = $2 AND NOT s."is_out"
+           WHERE w."file" IN (SELECT jsonb_array_elements_text($1))"#,
+    )
+    .bind(Json(files.to_vec()))
+    .bind(REACH.to_owned())
+    .rows()?;
+    let mut asked: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (person, file) in pairs {
+        asked.entry(person).or_default().push(file);
+    }
+    let mut read = BTreeSet::new();
+    for (person, files) in asked {
+        match still(Some(&person), &files) {
+            Ok(files) => read.extend(files),
+            Err(error) if is_missing(&error) => read.extend(files),
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(read)
 }
 
 pub fn lose_file(file: &str) -> Result<()> {
@@ -75,7 +113,25 @@ pub fn lose_file(file: &str) -> Result<()> {
     .bind(file.to_owned())
     .bind(Timestamp::now())
     .execute()?;
-    forget_words(&[file.to_owned()])
+    forget_unread(vec![file.to_owned()])
+}
+
+pub fn lose_source(source: i64) -> Result<()> {
+    let mut after = 0;
+    loop {
+        let places: Vec<(i64,)> = statement(
+            r#"SELECT "id" FROM "place" WHERE "source" = $1 AND "id" > $2 ORDER BY "id" LIMIT $3"#,
+        )
+        .bind(source)
+        .bind(after)
+        .bind(PLACES_AT_ONCE)
+        .rows()?;
+        let Some((last,)) = places.last() else {
+            return Ok(());
+        };
+        after = *last;
+        lose_places(&places.into_iter().map(|(place,)| place).collect::<Vec<_>>())?;
+    }
 }
 
 pub fn lose_places(places: &[i64]) -> Result<()> {
@@ -88,15 +144,26 @@ pub fn lose_places(places: &[i64]) -> Result<()> {
            RETURNING w."file""#,
     );
     let lost: Vec<(String,)> = lost
-        .bind(Json(places.to_vec()))
+        .bind(Json(
+            places
+                .iter()
+                .flat_map(|place| [*place, -place])
+                .collect::<Vec<_>>(),
+        ))
         .bind(Timestamp::now())
         .bind(AT_ONCE)
         .rows()?;
     if lost.is_empty() {
         return Ok(());
     }
-    forget_words(&lost.into_iter().map(|(file,)| file).collect::<Vec<_>>())?;
+    forget_unread(lost.into_iter().map(|(file,)| file).collect())?;
     lose_places(places)
+}
+
+fn forget_unread(mut files: Vec<String>) -> Result<()> {
+    let read = read_by_consent(&files)?;
+    files.retain(|file| !read.contains(file));
+    forget_words(&files)
 }
 
 fn forget_words(files: &[String]) -> Result<()> {
@@ -137,9 +204,8 @@ fn empty(papers: Vec<(i64, Option<String>)>) -> Result<()> {
 }
 
 pub fn tidy() -> Result<()> {
-    statement(r#"DELETE FROM "document" WHERE "place" = 0 AND "lost" < $1"#)
-        .bind(Timestamp::now().minus(KEPT))
-        .execute()?;
+    crate::export::tidy()?;
+    forget_lost(Timestamp::now().minus(KEPT))?;
     let stale: Vec<(i64, Option<String>)> = statement(
         r#"SELECT w."id", w."picture" FROM "paper" w WHERE w."state" <> 'gone'
              AND EXISTS (SELECT 1 FROM "document" d WHERE d."paper" = w."id")

@@ -1,13 +1,13 @@
 use acloud::db::statement;
-use acloud::files;
 use acloud::prelude::*;
 
 use super::labels::{Group, built_in, label};
 use crate::facts::{Facts, typed};
+use crate::history::noting;
 use crate::inbox::Before;
-use crate::order::{ALL, ORDER, Rule, add_rule};
+use crate::order::{ALL, ORDER};
 use crate::parts;
-use crate::source::is_missing;
+use crate::source::still;
 
 const LONGEST: usize = 100;
 const AT_ONCE: usize = 200;
@@ -24,13 +24,16 @@ pub struct Fields {
 }
 
 #[data]
-#[derive(Clone, Debug, Default)]
-#[serde(default)]
-pub struct NewRule {
-    pub sender: String,
-    pub words: String,
-    pub kind: String,
+pub struct Change {
+    pub ids: Vec<i64>,
+    pub fields: Fields,
+}
+
+#[data]
+pub struct Tagging {
+    pub ids: Vec<i64>,
     pub tag: String,
+    pub on: bool,
 }
 
 #[derive(Default)]
@@ -72,7 +75,7 @@ fn settle(person: &str, ids: &[i64], settled: Settled) -> Result<()> {
                "settled" = (SELECT coalesce(string_agg(e.letter, ''), '')
                    FROM jsonb_array_elements_text('["d", "s", "k", "a", "n", "t"]'::jsonb) AS e(letter)
                    WHERE strpos("document"."settled", e.letter) > 0 OR strpos($3, e.letter) > 0),
-               "taught" = $10, "before" = NULL
+               "taught" = $10, "before" = NULL, "is_stale" = true
            WHERE "person" = $1
              AND "id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e)"#,
     )
@@ -99,15 +102,23 @@ fn written(text: &str) -> Result<Option<String>> {
 }
 
 impl Fields {
-    pub fn is_clearing(&self) -> bool {
-        let given = [
+    fn all(&self) -> [&Option<String>; 5] {
+        [
             &self.sender,
             &self.kind,
             &self.date,
             &self.amount,
             &self.number,
-        ];
-        given
+        ]
+    }
+
+    #[cfg(feature = "assistants")]
+    pub fn is_given(&self) -> bool {
+        self.all().into_iter().any(Option::is_some)
+    }
+
+    pub fn is_clearing(&self) -> bool {
+        self.all()
             .into_iter()
             .flatten()
             .any(|text| text.trim().is_empty())
@@ -145,7 +156,7 @@ pub fn set_fields(ids: &[i64], fields: &Fields) -> Result<()> {
         settled.letters.push('n');
         settled.number = written(number)?;
     }
-    settle(&person, ids, settled)?;
+    noting(&person, ids, || settle(&person, ids, settled))?;
     parts::tell(ORDER, "")
 }
 
@@ -175,13 +186,12 @@ pub fn confirm(ids: &[i64]) -> Result<()> {
     .bind(person.clone())
     .bind(Json(ids.to_vec()))
     .rows()?;
-    for row in rows {
-        match files::get(&row.2) {
-            Ok(_) => confirm_one(&person, row)?,
-            Err(error) if is_missing(&error) => {}
-            Err(error) => return Err(error),
-        }
-    }
+    let files: Vec<String> = rows.iter().map(|row| row.2.clone()).collect();
+    let seen = still(None, &files)?;
+    noting(&person, ids, || {
+        let mut rows = rows.into_iter().filter(|row| seen.contains(&row.2));
+        rows.try_for_each(|row| confirm_one(&person, row))
+    })?;
     parts::tell(ORDER, "")
 }
 
@@ -201,6 +211,7 @@ fn confirm_one(person: &str, row: Waiting) -> Result<()> {
     let held = Before {
         tags: put_tags(person, id, &tags.unwrap_or_default())?,
         settled: before.clone(),
+        taken: take_inbox_tag(person, id)?,
     };
     let settled = Settled {
         letters: ALL.chars().filter(|letter| is_open(*letter)).collect(),
@@ -230,6 +241,17 @@ fn put_tags(person: &str, document: i64, tags: &[i64]) -> Result<Vec<i64>> {
     Ok(put)
 }
 
+fn take_inbox_tag(person: &str, document: i64) -> Result<Vec<i64>> {
+    let taken: Vec<(i64,)> = statement(
+        r#"DELETE FROM "tagged" USING "label" l WHERE l."id" = "tagged"."label" AND l."is_inbox"
+           AND l."person" = $1 AND "tagged"."document" = $2 RETURNING "tagged"."label""#,
+    )
+    .bind(person.to_owned())
+    .bind(document)
+    .rows()?;
+    Ok(taken.into_iter().map(|(tag,)| tag).collect())
+}
+
 pub fn put_tag(person: &str, ids: &[i64], tag: i64) -> Result<u64> {
     statement(
         r#"INSERT INTO "tagged" ("document", "label")
@@ -249,9 +271,14 @@ pub fn tag(ids: &[i64], name: &str, is_on: bool) -> Result<()> {
     let Some(label) = label(&person, Group::Tag, name)? else {
         return Err(Error::invalid("a tag needs a name"));
     };
+    noting(&person, ids, || switch_tag(&person, ids, label, is_on))?;
+    parts::tell(ORDER, "")
+}
+
+fn switch_tag(person: &str, ids: &[i64], label: i64, is_on: bool) -> Result<()> {
     let mut settled = Settled::default();
     if is_on {
-        put_tag(&person, ids, label)?;
+        put_tag(person, ids, label)?;
     } else {
         settled.letters.push('t');
         statement(
@@ -259,23 +286,10 @@ pub fn tag(ids: &[i64], name: &str, is_on: bool) -> Result<()> {
                    SELECT d."id" FROM "document" d WHERE d."person" = $1
                      AND d."id" IN (SELECT e::bigint FROM jsonb_array_elements_text($2) AS e))"#,
         )
-        .bind(person.clone())
+        .bind(person.to_owned())
         .bind(Json(ids.to_vec()))
         .bind(label)
         .execute()?;
     }
-    settle(&person, ids, settled)?;
-    parts::tell(ORDER, "")
-}
-
-pub fn keep_rule(rule: &NewRule) -> Result<()> {
-    let person = me()?.id;
-    let rule = Rule {
-        id: 0,
-        sender: label(&person, Group::Sender, &rule.sender)?,
-        words: rule.words.clone(),
-        kind: label(&person, Group::Kind, &rule.kind)?,
-        tag: label(&person, Group::Tag, &rule.tag)?,
-    };
-    add_rule(&person, rule)
+    settle(person, ids, settled)
 }

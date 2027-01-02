@@ -9,6 +9,10 @@ export const nameOf = (names: Named[], id: number | null): string => names.find(
 
 export const frontOf = ({ file, version, look, state }: Row) => (state === 'failed' || look === 'words' ? { kind: 'sign' as const, icon: 'document' as const } : { kind: 'preview' as const, file, version })
 
+export const canUnlock = ({ look, reason }: Row): boolean => look === 'pages' && reason === 'locked'
+
+export const hasPages = ({ look, reason }: Row): boolean => look === 'pages' && !['locked', 'damaged', 'large'].includes(reason ?? '')
+
 export function useSaid() {
   const t = useT()
   return ({ state, reason }: Row): string => {
@@ -36,7 +40,7 @@ export function useKinds() {
     named: (kinds: Named[]): Named[] => kinds.map((kind) => (kind.code && !kind.name ? { ...kind, name: t(`class.${kind.code}`) } : kind)).sort(byName),
     offered: (kinds: Named[]): Named[] => {
       const missing = CLASSES.filter((code) => !kinds.some((kind) => kind.code === code))
-      return [...kinds, ...missing.map((code, at) => ({ id: -1 - at, name: t(`class.${code}`), code }))].sort(byName)
+      return [...kinds, ...missing.map((code, at) => ({ id: -1 - at, name: t(`class.${code}`), code, parent: null, colour: null, is_inbox: false }))].sort(byName)
     },
   }
 }

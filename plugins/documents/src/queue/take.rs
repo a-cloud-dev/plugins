@@ -3,7 +3,6 @@ use std::time::Duration;
 use acloud::ErrorKind;
 use acloud::blobs;
 use acloud::db::statement;
-use acloud::files;
 use acloud::prelude::*;
 
 use super::pages::{fail, forget_picture, whole};
@@ -12,12 +11,13 @@ use crate::opened::Opened;
 use crate::order;
 use crate::parts;
 use crate::pdf::Trouble;
-use crate::source::{PAPERS, is_gone, is_missing, lose_file};
+use crate::source::{PAPERS, is_gone, lose_file, opened, still};
 
 const CLAIM: Duration = Duration::from_secs(5 * 60);
 const MOST_TRIES: i64 = 3;
 const AGAIN_AT_ONCE: i64 = 200;
 const PAGES_AT_ONCE: i64 = 8;
+const LETTERS_AT_ONCE: i64 = 24_000;
 const LEAST_LETTERS: i64 = 20;
 const PAUSE: Duration = Duration::from_secs(5);
 const OUTAGE: Duration = Duration::from_secs(60);
@@ -56,7 +56,9 @@ pub fn take() -> Result<Option<Task>> {
             fail(paper, reason::STOPPED)?;
             return take();
         }
-        Work::Words { from: page, .. } | Work::Scan { page } => super::skip(paper, *page)?,
+        Work::Words { from: page, .. } | Work::Scan { page } | Work::Mark { page } => {
+            super::skip(paper, *page)?
+        }
         Work::Close => {}
     }
     Ok(Some(Task {
@@ -82,21 +84,32 @@ pub fn is_due_soon(within: Duration) -> Result<bool> {
     Ok(found.is_some())
 }
 
+fn at_once(tries: i64, letters: i64) -> i64 {
+    if tries > 1 {
+        return 1;
+    }
+    (LETTERS_AT_ONCE / letters.max(1)).clamp(1, PAGES_AT_ONCE)
+}
+
 fn next_work(paper: i64, (pages, tries): (i64, i64)) -> Result<Work> {
     let seen = statement(
-        r#"SELECT count(*), min("number") FILTER (WHERE "state" = 'scan')
+        r#"SELECT count(*), min("number") FILTER (WHERE "state" = 'scan'),
+                  min("number") FILTER (WHERE "state" = 'mark'),
+                  (SELECT length("text")::bigint FROM "sheet" WHERE "paper" = $1
+                   ORDER BY "number" DESC LIMIT 1)
            FROM "sheet" WHERE "paper" = $1"#,
     )
     .bind(paper)
-    .one::<(i64, Option<i64>)>()?;
-    let (seen, scan) = seen.unwrap_or_default();
-    Ok(match scan {
+    .one::<(i64, Option<i64>, Option<i64>, Option<i64>)>()?;
+    let (seen, scan, mark, letters) = seen.unwrap_or_default();
+    Ok(match (scan, mark) {
         _ if seen < pages => Work::Words {
             from: seen,
-            many: if tries > 1 { 1 } else { PAGES_AT_ONCE },
+            many: at_once(tries, letters.unwrap_or_default()),
         },
-        Some(page) => Work::Scan { page },
-        None => Work::Close,
+        (_, Some(page)) => Work::Mark { page },
+        (Some(page), None) => Work::Scan { page },
+        (None, None) => Work::Close,
     })
 }
 
@@ -112,7 +125,7 @@ pub fn open(paper: i64) -> Result<()> {
     statement(r#"DELETE FROM "sheet" WHERE "paper" = $1"#)
         .bind(paper)
         .execute()?;
-    let entry = match files::get(&file) {
+    let entry = match opened(&file) {
         Ok(entry) => entry,
         Err(error) if is_gone(&error) => return lose_file(&file),
         Err(error) => return Err(error),
@@ -120,7 +133,7 @@ pub fn open(paper: i64) -> Result<()> {
     if entry.size > MOST_BYTES {
         return fail(paper, reason::LARGE);
     }
-    let bytes = whole(&entry.open()?)?;
+    let bytes = whole(&entry.blob)?;
     let print = blake3::hash(&bytes).to_hex().to_string();
     let pages = match Opened::open(bytes).and_then(|opened| opened.pages()) {
         Ok(pages) => i64::try_from(pages).unwrap_or(MOST_PAGES),
@@ -149,7 +162,7 @@ pub fn is_out(paper: i64) -> Result<bool> {
     let held = statement(r#"SELECT "file" FROM "paper" WHERE "id" = $1"#)
         .bind(paper)
         .one::<(String,)>()?;
-    let asked = held.map(|(file,)| files::get(&file)?.open()?.read(0, 1));
+    let asked = held.map(|(file,)| opened(&file)?.blob.read(0, 1));
     Ok(asked.is_some_and(|asked| asked.is_err_and(|error| is_outage(&error))))
 }
 
@@ -177,14 +190,10 @@ pub fn read_again(ids: &[i64]) -> Result<()> {
     .bind(Json(ids.to_vec()))
     .bind(AGAIN_AT_ONCE)
     .rows()?;
-    let mut open = Vec::new();
-    for (paper, file) in papers {
-        match files::get(&file) {
-            Ok(_) => open.push(paper),
-            Err(error) if is_missing(&error) => {}
-            Err(error) => return Err(error),
-        }
-    }
+    let files: Vec<String> = papers.iter().map(|(_, file)| file.clone()).collect();
+    let seen = still(None, &files)?;
+    let open = papers.into_iter().filter(|(_, file)| seen.contains(file));
+    let open: Vec<i64> = open.map(|(paper, _)| paper).collect();
     statement(
         r#"UPDATE "paper" SET "state" = 'waiting', "reason" = NULL, "tries" = 0, "pages" = 0,
                "due" = $2
@@ -200,7 +209,7 @@ pub fn close(paper: i64) -> Result<()> {
     statement(
         r#"UPDATE "paper" SET "state" = $2, "due" = $3, "tries" = 0,
                "wordless" = "wordless" AND NOT EXISTS (SELECT 1 FROM "sheet"
-                   WHERE "paper" = $1 AND "state" = 'failed') AND coalesce((SELECT sum(length("text")) FROM "sheet"
+                   WHERE "paper" = $1 AND ("state" = 'failed' OR "codes" <> '')) AND coalesce((SELECT sum(length("text")) FROM "sheet"
                    WHERE "paper" = $1), 0) < $4,
                "reason" = (SELECT CASE WHEN count(*) FILTER (WHERE "state" = 'failed') = 0 THEN NULL
                    WHEN count(*) FILTER (WHERE "state" = 'failed') = count(*) THEN 'stopped'
@@ -224,6 +233,15 @@ pub fn release(blob: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dense_pages_are_read_one_by_one() {
+        let many = [(1, 0), (1, 2_500), (1, 6_000), (1, 16_500), (2, 0)];
+        assert_eq!(
+            many.map(|(tries, letters)| at_once(tries, letters)),
+            [8, 8, 4, 1, 1]
+        );
+    }
 
     #[test]
     fn only_an_outage_gives_the_try_back() {

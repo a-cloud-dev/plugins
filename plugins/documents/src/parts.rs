@@ -1,7 +1,6 @@
 #[acloud::service]
 mod service {
-    use std::future::{Future, poll_fn};
-    use std::pin::pin;
+    use std::future::IntoFuture as _;
     use std::time::Duration;
 
     use acloud::ErrorKind;
@@ -11,12 +10,14 @@ mod service {
     use base64::engine::general_purpose::STANDARD;
     use documents_engine::Reader;
 
-    use crate::order;
+    use crate::nudge::nudged;
     use crate::pdf::Unfolding;
-    use crate::queue::{self, Drawn, Sure, Task, Work};
+    use crate::queue::{self, Drawn, Said, Task, Work};
     use crate::reading::{self, Picture, Sheet};
-    use crate::recital::Recital;
-    use crate::source;
+    use crate::recital::{Recital, Trial, tried};
+    use crate::{languages, notices, order, rules, source};
+
+    type Readers = Vec<(String, Reader)>;
 
     const LONGEST: Duration = Duration::from_secs(60);
     const SHORT: Duration = Duration::from_secs(2);
@@ -67,13 +68,14 @@ mod service {
     }
 
     #[step]
-    fn draw_page(paper: i64, version: String, page: i64) -> Result<Option<Drawn>> {
-        queue::picture(paper, &version, page)
-    }
-
-    #[step]
-    fn find_photo(paper: i64, version: String, page: i64) -> Result<Option<Drawn>> {
-        queue::photo(paper, &version, page)
+    fn draw_page(paper: i64, at: (String, i64), is_photo: bool) -> Result<Option<Drawn>> {
+        let (version, page) = at;
+        let draw = if is_photo {
+            queue::photo
+        } else {
+            queue::picture
+        };
+        draw(paper, &version, page)
     }
 
     #[step]
@@ -82,8 +84,18 @@ mod service {
     }
 
     #[step]
-    fn keep_page(paper: i64, version: String, page: i64, text: String, sure: Sure) -> Result<()> {
-        queue::read(paper, &version, (page, &text, sure))
+    fn keep_page(paper: i64, version: String, page: i64, said: Said) -> Result<()> {
+        queue::read(paper, &version, page, said)
+    }
+
+    #[step]
+    fn chosen_languages() -> Result<Vec<String>> {
+        languages::chosen()
+    }
+
+    #[step]
+    fn piece_of_model(language: String, from: u64) -> Result<String> {
+        languages::piece(&language, from)
     }
 
     #[step]
@@ -128,7 +140,17 @@ mod service {
 
     #[step]
     fn has_lessons() -> Result<bool> {
-        order::is_waiting()
+        Ok(order::is_waiting()? || notices::is_waiting()?)
+    }
+
+    #[step]
+    fn wake_rules() -> Result<bool> {
+        rules::wake()
+    }
+
+    #[step]
+    fn tell_some() -> Result<bool> {
+        notices::tell_some()
     }
 
     #[step]
@@ -137,15 +159,7 @@ mod service {
     }
 
     async fn awake(news: &mut News, rest: Duration) -> Result<bool> {
-        let mut told = pin!(news.next(rest));
-        let mut nudge = pin!(breathe().into_future());
-        let mut is_nudged = false;
-        poll_fn(|context| {
-            let told = told.as_mut().poll(context);
-            is_nudged = is_nudged || nudge.as_mut().poll(context).is_ready();
-            told
-        })
-        .await
+        nudged(news.next(rest), breathe().into_future()).await
     }
 
     #[step]
@@ -170,11 +184,8 @@ mod service {
                     return Ok(());
                 }
             }
-            rest = if has_folder_soon().await? {
-                SHORT
-            } else {
-                LONGEST
-            };
+            let is_soon = has_folder_soon().await?;
+            rest = if is_soon { SHORT } else { LONGEST };
         }
         Ok(())
     }
@@ -183,12 +194,11 @@ mod service {
     async fn reading(mut news: News) -> Result<()> {
         news.listen(source::PAPERS)?;
         resume_papers().await?;
-        let mut reader = None;
-        let mut rest = SHORT;
+        let (mut readers, mut rest) = (Readers::new(), SHORT);
         while awake(&mut news, rest).await? {
             while let Some(task) = take_paper().await? {
                 let paper = task.paper;
-                if let Err(error) = work_on(task, &mut reader).await {
+                if let Err(error) = work_on(task, &mut readers).await {
                     acloud::log::warn!("a page is tried again: {:?}", error.kind());
                     let is_out = is_out(paper).await.unwrap_or(true);
                     try_again(paper, is_out).await?;
@@ -197,11 +207,8 @@ mod service {
                     return Ok(());
                 }
             }
-            rest = if has_paper_soon().await? {
-                SHORT
-            } else {
-                LONGEST / 6
-            };
+            let is_soon = has_paper_soon().await?;
+            rest = if is_soon { SHORT } else { LONGEST / 6 };
         }
         Ok(())
     }
@@ -216,63 +223,127 @@ mod service {
                     return Ok(());
                 }
             }
-            rest = if has_lessons().await? { SHORT } else { LONGEST };
+            let is_soon = has_lessons().await?;
+            rest = if is_soon { SHORT } else { LONGEST };
         }
         Ok(())
     }
 
     fn put_off(error: Error) -> bool {
-        acloud::log::warn!("proposals are made again later: {:?}", error.kind());
+        acloud::log::warn!(
+            "a part of the order is made again later: {:?}",
+            error.kind()
+        );
         false
     }
 
     async fn order_some() -> Result<bool> {
         while let Some(paper) = take_done().await? {
-            if let Err(error) = find_facts(paper).await {
-                acloud::log::warn!("a paper is looked at again: {:?}", error.kind());
-            }
+            find_facts(paper).await.map_or_else(put_off, |()| true);
         }
-        Ok(spread_lessons().await? | guess_some().await?)
+        Ok(spread_lessons().await?
+            | wake_rules().await?
+            | guess_some().await?
+            | tell_some().await?)
     }
 
-    async fn work_on(task: Task, reader: &mut Option<Reader>) -> Result<()> {
-        let Task {
-            paper,
-            version,
-            work,
-        } = task;
-        match work {
+    async fn work_on(task: Task, readers: &mut Readers) -> Result<()> {
+        let (paper, version) = (task.paper, task.version);
+        match task.work {
             Work::Open => open_paper(paper).await,
             Work::Words { from, many } => look_at_pages(paper, version, from, many).await,
-            Work::Scan { page } => scan(paper, &version, page, reader).await,
+            Work::Scan { page } => scan(paper, &version, page, readers).await,
+            Work::Mark { page } => mark(paper, &version, page).await,
             Work::Close => close_paper(paper).await,
         }
     }
 
-    async fn scan(paper: i64, version: &str, page: i64, reader: &mut Option<Reader>) -> Result<()> {
-        let drawn = match draw_page(paper, version.to_owned(), page).await {
-            Err(error) if error.kind() == ErrorKind::Unavailable => {
-                find_photo(paper, version.to_owned(), page).await?
-            }
-            drawn => drawn?,
+    async fn seen(paper: i64, version: &str, page: i64) -> Result<Option<Picture>> {
+        let mut drawn = draw_page(paper, (version.to_owned(), page), false).await;
+        if matches!(&drawn, Err(error) if error.kind() == ErrorKind::Unavailable) {
+            drawn = draw_page(paper, (version.to_owned(), page), true).await;
+        }
+        let Some(drawn) = drawn? else {
+            return Ok(None);
         };
-        let Some(drawn) = drawn else {
+        let picture = pictured(drawn).await?;
+        if picture.is_none() {
+            skip_page(paper, page).await?;
+        }
+        Ok(picture)
+    }
+
+    async fn mark(paper: i64, version: &str, page: i64) -> Result<()> {
+        let Some(picture) = seen(paper, version, page).await? else {
             return Ok(());
         };
-        let Some(picture) = pictured(drawn).await? else {
-            return skip_page(paper, page).await;
+        breathe().await?;
+        let said = Said {
+            codes: reading::labels(&picture),
+            ..Said::default()
         };
-        let started = reader.take().or_else(Reader::start);
-        let started = started.ok_or_else(|| Error::internal("the reader does not start"))?;
+        keep_page(paper, version.to_owned(), page, said).await
+    }
+
+    async fn scan(paper: i64, version: &str, page: i64, readers: &mut Readers) -> Result<()> {
+        let Some(picture) = seen(paper, version, page).await? else {
+            return Ok(());
+        };
+        breathe().await?;
+        let codes = reading::labels(&picture);
         let (picture, pieces) = prepared(picture).await?;
-        let mut recital = Recital::new(started, picture);
+        let languages = chosen_languages().await?;
+        load(readers, &languages).await?;
+        let mut trial = Trial::new(&pieces, readers.len());
+        while let Some((language, piece)) = trial.following() {
+            if let Some((_, reader)) = readers.get_mut(language) {
+                trial.note(language, piece, tried(reader, &picture, piece));
+            }
+            breathe().await?;
+        }
+        let (language, known) = trial.finished();
+        let Some((_, reader)) = readers.get_mut(language) else {
+            return Err(Error::internal("the reader does not start"));
+        };
+        let mut recital = Recital::new(reader, &picture, known);
         for piece in &pieces {
             recital.read(piece);
             breathe().await?;
         }
-        let (rested, text, sure) = recital.into_reader();
-        *reader = Some(rested);
-        keep_page(paper, version.to_owned(), page, text, sure).await
+        let said = Said {
+            text: recital.text,
+            sure: recital.sure,
+            languages,
+            codes,
+        };
+        keep_page(paper, version.to_owned(), page, said).await
+    }
+
+    fn unwrapped(piece: &str, to: &mut Vec<u8>) -> Result<()> {
+        let done = STANDARD.decode_vec(piece, to);
+        done.map_err(|_| Error::internal("a piece is broken"))
+    }
+
+    async fn load(readers: &mut Readers, languages: &[String]) -> Result<()> {
+        if readers.iter().map(|(language, _)| language).eq(languages) {
+            return Ok(());
+        }
+        readers.clear();
+        for language in languages {
+            let mut model = Vec::new();
+            loop {
+                let piece = piece_of_model(language.clone(), model.len() as u64).await?;
+                if piece.is_empty() {
+                    break;
+                }
+                unwrapped(&piece, &mut model)?;
+            }
+            let reader = Reader::start(&model);
+            let reader = reader.ok_or_else(|| Error::internal("the reader does not start"))?;
+            readers.push((language.clone(), reader));
+            breathe().await?;
+        }
+        Ok(())
     }
 
     async fn pictured(drawn: Drawn) -> Result<Option<Picture>> {
@@ -298,9 +369,7 @@ mod service {
         for number in 0.. {
             let piece = fetch_piece(drawn.picture.clone(), number).await?;
             let before = bytes.len();
-            STANDARD
-                .decode_vec(&piece, &mut bytes)
-                .map_err(|_| Error::internal("a piece of a page is broken"))?;
+            unwrapped(&piece, &mut bytes)?;
             if bytes.len() >= drawn.size || bytes.len() == before {
                 break;
             }

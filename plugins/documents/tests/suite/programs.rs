@@ -26,12 +26,12 @@ fn ask(app: &mut TestApp, (method, place): (&str, &str), body: Vec<u8>, kind: &s
         .unwrap_or_else(|error| Response::new(599, "text/plain", error.message().to_owned()))
 }
 
-fn read(app: &mut TestApp, place: &str) -> Value {
+pub fn read(app: &mut TestApp, place: &str) -> Value {
     let answer = ask(app, ("GET", place), Vec::new(), "");
     from_slice(&answer.body).unwrap_or_else(|_| json!(answer.status))
 }
 
-fn send(app: &mut TestApp, way: (&str, &str), body: &Value) -> (u16, Value) {
+pub fn send(app: &mut TestApp, way: (&str, &str), body: &Value) -> (u16, Value) {
     let body = to_vec(body).unwrap_or_default();
     let answer = ask(app, way, body, "application/json");
     (
@@ -40,7 +40,12 @@ fn send(app: &mut TestApp, way: (&str, &str), body: &Value) -> (u16, Value) {
     )
 }
 
-fn upload(app: &mut TestApp, name: &str, content: &[u8], fields: &[(&str, &str)]) -> (u16, Value) {
+pub fn upload(
+    app: &mut TestApp,
+    name: &str,
+    content: &[u8],
+    fields: &[(&str, &str)],
+) -> (u16, Value) {
     let mut body = Vec::new();
     for (field, value) in fields {
         let part = format!(
@@ -69,12 +74,27 @@ fn titles(answer: &Value) -> Vec<&str> {
     rows.filter_map(|row| row["title"].as_str()).collect()
 }
 
-fn desk(app: &mut TestApp, folder: &str) {
+pub fn desk(app: &mut TestApp, folder: &str) {
     app.visit(
         acloud::http::Method::Post,
         "/desk",
         &json!({ "folder": folder }),
     );
+}
+
+#[test]
+fn a_program_asks_for_similar_documents_and_for_one_of_two_words() -> acloud::Result<()> {
+    let mut app = started()?;
+    folder_with(&mut app, &[("letter.pdf", LETTER), ("mixed.pdf", MIXED)])?;
+    let found = read(&mut app, "documents/?query=%C3%9Cbersee");
+    let number = &found["results"][0]["id"];
+    let near = read(&mut app, &format!("documents/?more_like_id={number}"));
+    assert_eq!(near["count"], json!(1), "{near}");
+    let nobody = read(&mut app, "documents/?more_like_id=999");
+    assert_eq!(nobody["count"], json!(0));
+    let either = read(&mut app, "documents/?query=qqzz%20OR%20%C3%BCbersee");
+    assert_eq!(either["count"], found["count"], "{either}");
+    Ok(())
 }
 
 #[test]
@@ -220,10 +240,10 @@ fn removing_the_inbox_tag_confirms_and_fields_are_changed() -> acloud::Result<()
         &json!({ "remove_inbox_tags": true }),
     );
     let renamed = send(&mut app, ("PATCH", &place), &json!({ "title": "other" }));
-    let deleted = send(&mut app, ("DELETE", &place), &json!({}));
     let by_tag = read(&mut app, &format!("documents/?tags__id__all={}", tag["id"]));
     let inbox = read(&mut app, "documents/?tags__id__all=1");
     let senders = read(&mut app, "correspondents/");
+    let deleted = send(&mut app, ("DELETE", &place), &json!({}));
 
     assert_eq!((made, twice.0, changed), (201, 400, 200));
     assert_eq!(shown["tags"], json!([1]));
@@ -231,7 +251,7 @@ fn removing_the_inbox_tag_confirms_and_fields_are_changed() -> acloud::Result<()
     assert_eq!(open["created"], "2024-02-03");
     assert_eq!(open["tags"].as_array().map(Vec::len), Some(2), "{open}");
     assert_eq!(done["tags"], json!([tag["id"]]));
-    assert_eq!((renamed.0, deleted.0), (400, 403));
+    assert_eq!((renamed.0, deleted.0), (400, 204));
     assert_eq!(
         (titles(&by_tag), titles(&inbox)),
         (vec!["letter"], Vec::new())
@@ -269,7 +289,7 @@ fn several_documents_are_changed_at_once() -> acloud::Result<()> {
     let left = read(&mut app, "documents/?is_tagged=true");
     let foreign = json!({ "documents": [999], "method": "add_tag", "parameters": { "tag": 1 } });
     let foreign = send(&mut app, way, &foreign);
-    let gone = send(&mut app, way, &change("delete", json!({})));
+    let gone = send(&mut app, way, &change("rotate", json!({})));
 
     assert_eq!(on, (200, json!({ "result": "OK" })));
     assert_eq!((&tagged["count"], &left["count"]), (&json!(2), &json!(0)));

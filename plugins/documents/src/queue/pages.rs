@@ -1,6 +1,5 @@
 use acloud::blobs::{self, Blob};
 use acloud::db::statement;
-use acloud::files;
 use acloud::prelude::*;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
@@ -9,6 +8,7 @@ use super::take::release;
 use crate::folded::folded;
 use crate::opened::Opened;
 use crate::pdf::{Place, Sight, Trouble};
+use crate::source::opened;
 
 const PIECE: usize = 700 * 1024;
 const LONGEST: usize = 60_000;
@@ -47,12 +47,12 @@ fn document(paper: i64, version: &str) -> Result<Option<Opened>> {
     let Some((file,)) = held else {
         return Ok(None);
     };
-    let entry = files::get(&file)?;
+    let entry = opened(&file)?;
     if entry.version != version {
         start_again(paper)?;
         return Ok(None);
     }
-    let bytes = whole(&entry.open()?)?;
+    let bytes = whole(&entry.blob)?;
     Opened::open(bytes)
         .map(Some)
         .map_err(|trouble| Error::internal(format!("a paper opened before is {trouble:?}")))
@@ -81,14 +81,28 @@ fn shortened(text: &str) -> &str {
     &text[..text.floor_char_boundary(LONGEST)]
 }
 
-fn keep(paper: i64, page: i64, (state, text, sure): (&str, &str, Option<Sure>)) -> Result<()> {
+#[derive(Default)]
+struct Kept<'a> {
+    state: &'a str,
+    text: &'a str,
+    sure: Option<Sure>,
+    codes: Option<String>,
+}
+
+fn keep(paper: i64, page: i64, kept: Kept<'_>) -> Result<()> {
+    let Kept {
+        state,
+        text,
+        sure,
+        codes,
+    } = kept;
     let text = shortened(text);
     statement(
-        r#"INSERT INTO "sheet" ("paper", "number", "state", "text", "folded", "sure")
-           SELECT "id", $2, $3, $4, $5, $6 FROM "paper" WHERE "id" = $1
+        r#"INSERT INTO "sheet" ("paper", "number", "state", "text", "folded", "sure", "codes")
+           SELECT "id", $2, $3, $4, $5, $6, $7 FROM "paper" WHERE "id" = $1
            ON CONFLICT ("paper", "number") DO UPDATE SET "state" = excluded."state",
                "text" = excluded."text", "folded" = excluded."folded",
-               "sure" = excluded."sure""#,
+               "sure" = excluded."sure", "codes" = excluded."codes""#,
     )
     .bind(paper)
     .bind(page)
@@ -96,6 +110,7 @@ fn keep(paper: i64, page: i64, (state, text, sure): (&str, &str, Option<Sure>)) 
     .bind(text.to_owned())
     .bind(folded(text))
     .bind(sure.map(Json))
+    .bind(codes)
     .execute()
     .map(|_| ())
 }
@@ -108,11 +123,18 @@ pub fn words(paper: i64, version: &str, (from, many): (i64, i64)) -> Result<()> 
         let sight = usize::try_from(page)
             .ok()
             .and_then(|page| document.look(page));
-        match sight {
-            Some(Sight::Text(text)) => keep(paper, page, ("text", &text, None))?,
-            Some(Sight::Scan { text, .. }) => keep(paper, page, ("scan", &text, None))?,
+        let (state, text) = match sight {
+            Some(Sight::Both(text)) if page == 0 => ("mark", text),
+            Some(Sight::Text(text) | Sight::Both(text)) => ("text", text),
+            Some(Sight::Scan { text, .. }) => ("scan", text),
             None => break,
-        }
+        };
+        let kept = Kept {
+            state,
+            text: &text,
+            ..Kept::default()
+        };
+        keep(paper, page, kept)?;
     }
     went_on(paper)
 }
@@ -175,23 +197,64 @@ pub fn piece(picture: &str, number: u64) -> Result<String> {
     Ok(STANDARD.encode(bytes))
 }
 
-pub fn read(paper: i64, version: &str, (page, text, sure): (i64, &str, Sure)) -> Result<()> {
+#[data]
+#[derive(Clone, Debug, Default)]
+pub struct Said {
+    pub text: String,
+    pub sure: Sure,
+    pub languages: Vec<String>,
+    pub codes: Vec<String>,
+}
+
+pub fn read(paper: i64, version: &str, page: i64, said: Said) -> Result<()> {
     forget_picture(paper)?;
-    let is_same = statement(r#"SELECT "id" FROM "paper" WHERE "id" = $1 AND "version" = $2"#)
-        .bind(paper)
-        .bind(version.to_owned())
-        .one::<(i64,)>()?;
+    let is_same = statement(
+        r#"UPDATE "paper" SET "languages" = coalesce(nullif($3, ''), "languages") WHERE "id" = $1 AND "version" = $2 RETURNING "id""#,
+    )
+    .bind(paper)
+    .bind(version.to_owned())
+    .bind(said.languages.join(" "))
+    .one::<(i64,)>()?;
     if is_same.is_none() {
         return Ok(());
     }
-    keep(paper, page, ("read", text, Some(sure)))?;
+    let codes = said.codes.join(" ");
+    if mark(paper, page, codes.clone())? {
+        return went_on(paper);
+    }
+    let kept = Kept {
+        state: "read",
+        text: &said.text,
+        sure: Some(said.sure),
+        codes: Some(codes),
+    };
+    keep(paper, page, kept)?;
     went_on(paper)
 }
 
 pub fn skip(paper: i64, page: i64) -> Result<()> {
     forget_picture(paper)?;
-    keep(paper, page, ("failed", "", None))?;
+    if mark(paper, page, String::new())? {
+        return went_on(paper);
+    }
+    let kept = Kept {
+        state: "failed",
+        ..Kept::default()
+    };
+    keep(paper, page, kept)?;
     went_on(paper)
+}
+
+fn mark(paper: i64, page: i64, codes: String) -> Result<bool> {
+    let marked = statement(
+        r#"UPDATE "sheet" SET "state" = 'text', "codes" = $3
+           WHERE "paper" = $1 AND "number" = $2 AND "state" = 'mark'"#,
+    )
+    .bind(paper)
+    .bind(page)
+    .bind(codes)
+    .execute()?;
+    Ok(marked > 0)
 }
 
 pub fn forget_picture(paper: i64) -> Result<()> {

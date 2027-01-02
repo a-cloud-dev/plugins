@@ -1,6 +1,8 @@
 import { List, ListItem, useFormat, useT, type TrailMark } from '@a-cloud/ui'
 import type { Row, Shelf } from '../generated.ts'
+import { useDue } from './dues.ts'
 import { frontOf, nameOf, useFields, useMoney, useSaid } from './said.ts'
+import { signalOf } from './tags.ts'
 import type { Browsing } from './useShelf.ts'
 
 export function Rows({ shelf, browsing, tiles }: { shelf: Shelf; browsing: Browsing; tiles: boolean }) {
@@ -8,6 +10,7 @@ export function Rows({ shelf, browsing, tiles }: { shelf: Shelf; browsing: Brows
   const { fill, when } = useFormat()
   const said = useSaid()
   const money = useMoney()
+  const { saidOf, signalOf: dueSignal } = useDue()
   const { linesOf } = useFields(shelf)
   const { rows, total, shown, wanted, tags } = shelf
   const { chosen, setChosen, setOpen, open } = browsing
@@ -24,8 +27,9 @@ export function Rows({ shelf, browsing, tiles }: { shelf: Shelf; browsing: Brows
     const trouble = said(row)
     return [
       ...(trouble ? [{ kind: 'chip' as const, label: trouble, signal: row.state === 'failed' ? ('red' as const) : row.reason ? ('amber' as const) : ('gray' as const) }] : []),
+      ...(row.due && !row.due.done ? [{ kind: 'chip' as const, label: saidOf(row.due), signal: dueSignal(row.due) }] : []),
       ...(row.copies > 1 ? [{ kind: 'chip' as const, label: fill('copies', { count: String(row.copies) }), signal: 'violet' as const, hideOnNarrow: true }] : []),
-      ...row.tags.map((id) => ({ kind: 'tag' as const, label: nameOf(tags, id), hideOnNarrow: true })),
+      ...row.tags.map((id) => ({ kind: 'tag' as const, label: nameOf(tags, id), signal: signalOf(shelf, id), hideOnNarrow: true })),
       ...(row.about.proposed.length > 0 && !trouble && !isInbox ? [{ kind: 'chip' as const, label: t('proposed'), signal: 'indigo' as const }] : []),
       ...(isInbox ? [] : [{ kind: 'date' as const, value: row.date }]),
     ]

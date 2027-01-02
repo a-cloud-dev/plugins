@@ -8,7 +8,7 @@ use acloud::testing::TestApp;
 
 use super::world::{all_done, folder_with, give, names, settle, shelf, started, written};
 
-fn bill(from: &str, day: &str, number: &str, thing: &str) -> Vec<u8> {
+pub fn bill(from: &str, day: &str, number: &str, thing: &str) -> Vec<u8> {
     written(&[
         from,
         "Frau Käthe Süßmilch",
@@ -22,7 +22,7 @@ fn bill(from: &str, day: &str, number: &str, thing: &str) -> Vec<u8> {
     ])
 }
 
-fn three(app: &mut TestApp) -> acloud::Result<String> {
+pub fn three(app: &mut TestApp) -> acloud::Result<String> {
     let one = bill(
         "Hafenwerk GmbH",
         "18.08.2025",
@@ -49,7 +49,7 @@ fn three(app: &mut TestApp) -> acloud::Result<String> {
     folder_with(app, &files)
 }
 
-fn learnt(app: &mut TestApp) -> acloud::Result<()> {
+pub fn learnt(app: &mut TestApp) -> acloud::Result<()> {
     app.run(|| {
         statement(r#"UPDATE "document" SET "taught" = $1 WHERE "taught" IS NOT NULL"#)
             .bind(Timestamp::from_unix_seconds(0))
@@ -58,18 +58,18 @@ fn learnt(app: &mut TestApp) -> acloud::Result<()> {
     all_done(app)
 }
 
-fn row(app: &mut TestApp, name: &str) -> Value {
+pub fn row(app: &mut TestApp, name: &str) -> Value {
     let all = shelf(app, "");
     let rows = all["rows"].as_array().cloned().unwrap_or_default();
     let found = rows.into_iter().find(|row| row["name"] == name);
     found.unwrap_or_default()
 }
 
-fn post(app: &mut TestApp, path: &str, body: &Value) -> Answer {
+pub fn post(app: &mut TestApp, path: &str, body: &Value) -> Answer {
     app.visit(Method::Post, path, body)
 }
 
-fn confirm(app: &mut TestApp, name: &str) {
+pub fn confirm(app: &mut TestApp, name: &str) {
     let id = row(app, name)["id"].clone();
     post(app, "/confirmed", &json!({ "ids": [id] }));
 }

@@ -20,12 +20,40 @@ struct Label {
     mark: i64,
     group: Group,
     name: String,
+    parent: Option<i64>,
+    colour: &'static str,
 }
 
-type Row = (i64, Option<i64>, String, String, Option<String>);
+type Row = (
+    i64,
+    Option<i64>,
+    String,
+    String,
+    Option<String>,
+    Option<i64>,
+    Option<String>,
+);
 
 pub struct Labels {
     rows: Vec<Label>,
+}
+
+const HEXES: [(&str, &str); 10] = [
+    ("blue", "#93c5fd"),
+    ("teal", "#5eead4"),
+    ("green", "#86efac"),
+    ("amber", "#fcd34d"),
+    ("orange", "#fdba74"),
+    ("red", "#fca5a5"),
+    ("pink", "#f9a8d4"),
+    ("violet", "#c4b5fd"),
+    ("indigo", "#a5b4fc"),
+    ("gray", "#d1d5db"),
+];
+
+fn hex(colour: Option<&str>) -> &'static str {
+    let found = HEXES.iter().find(|(name, _)| Some(*name) == colour);
+    found.map_or(COLOUR, |(_, hex)| hex)
 }
 
 fn group_of(sort: &str) -> Group {
@@ -39,7 +67,7 @@ fn group_of(sort: &str) -> Group {
 impl Labels {
     pub fn of(person: &str, is_german: bool) -> Result<Self> {
         let rows: Vec<Row> = statement(
-            r#"SELECT "id", "mark", "sort", "name", "code" FROM "label"
+            r#"SELECT "id", "mark", "sort", "name", "code", "parent", "colour" FROM "label"
                WHERE "person" = $1 ORDER BY "folded""#,
         )
         .bind(person.to_owned())
@@ -50,17 +78,23 @@ impl Labels {
             mark: INBOX,
             group: Group::Tag,
             name: ["To check", "Zu prüfen"][language].to_owned(),
+            parent: None,
+            colour: INBOX_COLOUR,
         };
-        let rows = rows.into_iter().filter_map(|(id, mark, sort, name, code)| {
-            let class = code.as_deref().and_then(Class::coded);
-            let class = class.filter(|_| name.is_empty());
-            Some(Label {
-                id,
-                mark: mark?,
-                group: group_of(&sort),
-                name: class.map_or(name, |class| class.words()[language].to_owned()),
-            })
-        });
+        let rows = rows
+            .into_iter()
+            .filter_map(|(id, mark, sort, name, code, parent, colour)| {
+                let class = code.as_deref().and_then(Class::coded);
+                let class = class.filter(|_| name.is_empty());
+                Some(Label {
+                    id,
+                    mark: mark?,
+                    group: group_of(&sort),
+                    name: class.map_or(name, |class| class.words()[language].to_owned()),
+                    parent,
+                    colour: hex(colour.as_deref()),
+                })
+            });
         Ok(Self {
             rows: std::iter::once(inbox).chain(rows).collect(),
         })
@@ -99,7 +133,7 @@ fn slug(name: &str) -> String {
     parts.collect::<Vec<_>>().join("-")
 }
 
-fn shown(label: &Label, count: i64) -> Value {
+fn shown(labels: &Labels, label: &Label, count: i64) -> Value {
     let mut shown = json!({
         "id": label.mark,
         "slug": slug(&label.name),
@@ -112,11 +146,16 @@ fn shown(label: &Label, count: i64) -> Value {
         "user_can_change": label.id != 0,
     });
     if label.group == Group::Tag {
-        shown["color"] = json!(if label.id == 0 { INBOX_COLOUR } else { COLOUR });
+        shown["color"] = json!(label.colour);
         shown["text_color"] = json!("#000000");
         shown["is_inbox_tag"] = json!(label.id == 0);
-        shown["parent"] = Value::Null;
-        shown["children"] = json!([]);
+        let inner = labels
+            .rows
+            .iter()
+            .filter(|one| one.parent == Some(label.id));
+        let inner: Vec<i64> = inner.map(|one| one.mark).collect();
+        shown["parent"] = json!(label.parent.and_then(|parent| labels.mark(parent)));
+        shown["children"] = json!(inner);
     }
     shown
 }
@@ -135,7 +174,7 @@ fn list(person: &str, group: Group, labels: &Labels, asked: &Asked) -> Result<Re
     };
     let of = |id: i64| counts.iter().find(|(label, _)| *label == id);
     let rows = labels.in_group(group).filter(is_wanted);
-    let rows = rows.map(|label| shown(label, of(label.id).map_or(0, |(_, count)| *count)));
+    let rows = rows.map(|label| shown(labels, label, of(label.id).map_or(0, |(_, count)| *count)));
     Ok(answer(200, &whole(rows.collect())))
 }
 
@@ -146,7 +185,7 @@ fn one(person: &str, group: Group, labels: &Labels, mark: i64) -> Result<Respons
     let count = counts.iter().find(|(id, _)| *id == label.id);
     Ok(answer(
         200,
-        &shown(label, count.map_or(0, |(_, count)| *count)),
+        &shown(labels, label, count.map_or(0, |(_, count)| *count)),
     ))
 }
 
@@ -160,7 +199,7 @@ fn refused(sent: &Map<String, Value>, group: Group) -> Option<Response> {
     if group == Group::Tag && (is_nested || is_inbox) {
         return Some(no(
             "is_inbox_tag",
-            "There is one inbox tag, and no tags inside tags yet.",
+            "The inbox tag and tags inside tags are set in Documents itself.",
         ));
     }
     None
@@ -188,7 +227,10 @@ fn make(
     mark(person)?;
     let labels = Labels::of(person, is_german)?;
     let made = labels.rows.iter().find(|label| label.id == made);
-    Ok(answer(201, &shown(made.ok_or_else(Error::not_found)?, 0)))
+    Ok(answer(
+        201,
+        &shown(&labels, made.ok_or_else(Error::not_found)?, 0),
+    ))
 }
 
 pub fn labels(

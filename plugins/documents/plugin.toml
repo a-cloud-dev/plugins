@@ -1,0 +1,93 @@
+package_files = "models"
+
+[[serves]]
+path = "/documents"
+name = { en = "Documents in programs made for paperless-ngx", de = "Dokumente in Programmen, die für paperless-ngx gemacht sind" }
+
+[[reads_all]]
+kinds = ["application/pdf"]
+why = { en = "Finds each of your PDFs by the words in it and sorts them by sender, kind and date", de = "Findet jede deiner PDFs an den Wörtern darin und ordnet sie nach Absender, Art und Datum" }
+
+[notifications.due_over]
+en = "The deadline for {title} has passed"
+de = "Die Frist für {title} ist vorbei"
+
+[notifications.due_today]
+en = "{title} is due today"
+de = "{title} ist heute fällig"
+
+[notifications.due_tomorrow]
+en = "{title} is due tomorrow"
+de = "{title} ist morgen fällig"
+
+[notifications.due_soon]
+en = "{title} is due in {days} days"
+de = "{title} ist in {days} Tagen fällig"
+
+[notifications.due_many]
+en = "{count} documents have a deadline coming up"
+de = "{count} Dokumente haben bald eine Frist"
+
+[notifications.fits]
+en = "{title} fits one of your rules"
+de = "{title} passt zu einer deiner Regeln"
+
+[notifications.fits_note]
+en = "{note}: {title}"
+de = "{note}: {title}"
+
+[notifications.fits_many]
+en = "{count} documents fit one of your rules"
+de = "{count} Dokumente passen zu einer deiner Regeln"
+
+[notifications.fits_many_note]
+en = "{note}: {count} documents"
+de = "{note}: {count} Dokumente"
+
+[notifications.told]
+en = "{person} points you to {title}"
+de = "{person} weist dich auf {title} hin"
+
+[notifications.told_note]
+en = "{person} points you to {title}: {note}"
+de = "{person} weist dich auf {title} hin: {note}"
+
+[notifications.told_many]
+en = "{person} points you to {count} documents"
+de = "{person} weist dich auf {count} Dokumente hin"
+
+[notifications.told_many_note]
+en = "{person} points you to {count} documents: {note}"
+de = "{person} weist dich auf {count} Dokumente hin: {note}"
+
+[settings.german]
+name = { en = "German and English", de = "Deutsch und Englisch" }
+hint = { en = "Reads scans in German and English, also when no language is on.", de = "Liest Scans auf Deutsch und Englisch, auch wenn keine Sprache an ist." }
+
+[settings.french]
+name = { en = "French", de = "Französisch" }
+hint = { en = "Reads scans in French. Every further language makes reading slower.", de = "Liest Scans auf Französisch. Jede weitere Sprache macht das Lesen langsamer." }
+
+[settings.italian]
+name = { en = "Italian", de = "Italienisch" }
+hint = { en = "Reads scans in Italian. Every further language makes reading slower.", de = "Liest Scans auf Italienisch. Jede weitere Sprache macht das Lesen langsamer." }
+
+[settings.spanish]
+name = { en = "Spanish", de = "Spanisch" }
+hint = { en = "Reads scans in Spanish. Every further language makes reading slower.", de = "Liest Scans auf Spanisch. Jede weitere Sprache macht das Lesen langsamer." }
+
+[settings.portuguese]
+name = { en = "Portuguese", de = "Portugiesisch" }
+hint = { en = "Reads scans in Portuguese. Every further language makes reading slower.", de = "Liest Scans auf Portugiesisch. Jede weitere Sprache macht das Lesen langsamer." }
+
+[settings.dutch]
+name = { en = "Dutch", de = "Niederländisch" }
+hint = { en = "Reads scans in Dutch. Every further language makes reading slower.", de = "Liest Scans auf Niederländisch. Jede weitere Sprache macht das Lesen langsamer." }
+
+[settings.polish]
+name = { en = "Polish", de = "Polnisch" }
+hint = { en = "Reads scans in Polish. Every further language makes reading slower.", de = "Liest Scans auf Polnisch. Jede weitere Sprache macht das Lesen langsamer." }
+
+[settings.turkish]
+name = { en = "Turkish", de = "Türkisch" }
+hint = { en = "Reads scans in Turkish. Every further language makes reading slower.", de = "Liest Scans auf Türkisch. Jede weitere Sprache macht das Lesen langsamer." }

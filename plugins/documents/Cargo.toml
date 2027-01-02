@@ -9,22 +9,14 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 assistants = []
-programs = []
 
 [dependencies]
 acloud = { path = "../../.sdk/crates/acloud" }
 base64 = { version = "0.22", default-features = false, features = ["alloc"] }
 blake3 = { version = "1", default-features = false, features = ["wasm32_simd"] }
 documents-engine = { path = "engine" }
-image-webp = { version = "0.2", default-features = false }
-hayro-interpret = { version = "0.10.0", default-features = false, features = ["embed-fonts"] }
-miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
-quick-xml = { version = "0.41", default-features = false }
 serde = { version = "1", features = ["derive"] }
-tiff = { version = "0.11", default-features = false, features = ["deflate", "fax", "lzw"] }
-unicode-normalization = { version = "0.1", default-features = false }
-rawzip = "0.5"
-zune-jpeg = { version = "0.5", default-features = false, features = ["std"] }
+documents-reader = { path = "reader" }
 
 [dev-dependencies]
 acloud = { path = "../../.sdk/crates/acloud", features = ["testing"] }
@@ -46,48 +38,99 @@ await_holding_lock = "deny"
 allow_attributes = "deny"
 too_many_lines = "deny"
 cognitive_complexity = "deny"
+duplicated_attributes = "allow"
 
 [profile.release]
 panic = "abort"
-opt-level = 3
+opt-level = "z"
 lto = true
 codegen-units = 1
 strip = "symbols"
 
-[profile.release.package.acloud]
-opt-level = "s"
+[profile.release.package.adler2]
+opt-level = 3
 
-[profile.release.package.hayro-cmap]
-opt-level = "s"
+[profile.release.package.blake3]
+opt-level = 3
 
-[profile.release.package.hayro-font]
-opt-level = "s"
+[profile.release.package.bytemuck]
+opt-level = 3
 
-[profile.release.package.hayro-interpret]
-opt-level = "s"
+[profile.release.package.crc32fast]
+opt-level = 3
 
-[profile.release.package.hayro-postscript]
-opt-level = "s"
+[profile.release.package.documents-engine]
+opt-level = 3
+
+[profile.release.package.documents-reader]
+opt-level = 3
+
+[profile.release.package.fax]
+opt-level = 3
+
+[profile.release.package.fearless_simd]
+opt-level = 3
+
+[profile.release.package.flate2]
+opt-level = 3
+
+[profile.release.package.half]
+opt-level = 3
+
+[profile.release.package.hayro-ccitt]
+opt-level = 3
+
+[profile.release.package.hayro-jbig2]
+opt-level = 3
+
+[profile.release.package.hayro-jpeg2000]
+opt-level = 3
+
+[profile.release.package.image-webp]
+opt-level = 3
 
 [profile.release.package.hayro-syntax]
-opt-level = "s"
+opt-level = 3
 
-[profile.release.package.serde_json]
-opt-level = "s"
+[profile.release.package.kurbo]
+opt-level = 3
 
-[profile.release.package.tiff]
-opt-level = "s"
+[profile.release.package.memchr]
+opt-level = 3
 
-[profile.release.package.quick-xml]
-opt-level = "s"
+[profile.release.package.miniz_oxide]
+opt-level = 3
 
-[profile.release.package.weezl]
-opt-level = "s"
+[profile.release.package.moxcms]
+opt-level = 3
 
-[profile.release.package.rawzip]
-opt-level = "s"
+[profile.release.package.num-traits]
+opt-level = 3
 
-[profile.release.package.zmij]
-opt-level = "s"
+[profile.release.package.pxfm]
+opt-level = 3
+
+[profile.release.package.simd-adler32]
+opt-level = 3
+
+[profile.release.package.smallvec]
+opt-level = 3
+
+[profile.release.package.tinyvec]
+opt-level = 3
+
+[profile.release.package.unicode-normalization]
+opt-level = 3
+
+[profile.release.package.zlib-rs]
+opt-level = 3
+
+[profile.release.package.zune-core]
+opt-level = 3
+
+[profile.release.package.zune-jpeg]
+opt-level = 3
 
 [workspace]
+members = ["engine", "reader"]
+default-members = [".", "reader"]

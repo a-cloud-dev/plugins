@@ -114,10 +114,10 @@ test('a rule is made from a document', async () => {
   await page.fire(page.find('ListItem'), 'press', null)
   await page.fire(page.find('Button', 'Make a rule of it'), 'press', null)
   expect(page.find('Dialog', 'Add a rule').props.confirm).toMatchObject({ disabled: true })
-  await page.fire(page.find('MultiSelectField', 'this tag'), 'change', ['4'])
+  await page.fire(page.find('MultiSelectField', 'Give a tag'), 'change', ['4'])
   await page.fire(page.find('Dialog', 'Add a rule'), 'confirm', null)
 
-  expect(page.visits.findLast(({ method }) => method === 'post')).toMatchObject({ path: '/rules', data: { sender: 'Hafenwerk', words: '', kind: '', tag: 'Tax' } })
+  expect(page.visits.findLast(({ method }) => method === 'post')).toMatchObject({ path: '/rules', data: { moment: 'fits', sender: 'Hafenwerk', words: '', kind: '', tag: 'Tax', people: [], days: 0 } })
   page.close()
 })
 
@@ -133,7 +133,7 @@ test('a folder is taken out only after the question', async () => {
 })
 
 test('while documents are waiting the page says how many are done', async () => {
-  const page = await open(shelf({ state: { all: 10, waiting: 4, unread: 0, twice: 0, open: 0, aside: 0, looking: false, ordering: false } }))
+  const page = await open(shelf({ state: { all: 10, waiting: 4, unread: 0, twice: 0, open: 0, aside: 0, due: 0, away: 0, looking: false, ordering: false } }))
 
   expect(page.find('ProgressBar').props).toMatchObject({ value: 0.6, label: '6 of 10 documents read' })
   page.close()
@@ -144,7 +144,7 @@ test('the address holds what is asked for and nothing else', () => {
   expect(addressOf({ ...NOTHING, words: 'a & b', tag: 4 })).toBe('/?words=a%20%26%20b&tag=4')
 })
 
-const inbox = (more: Partial<Shelf> = {}) => shelf({ wanted: { ...NOTHING, show: 'open' }, rows: [row(1, { about: PROPOSED }), row(2, { about: PROPOSED }), row(3)], total: 3, state: { all: 3, waiting: 0, unread: 0, twice: 0, open: 3, aside: 0, looking: false, ordering: false }, ...more })
+const inbox = (more: Partial<Shelf> = {}) => shelf({ wanted: { ...NOTHING, show: 'open' }, rows: [row(1, { about: PROPOSED }), row(2, { about: PROPOSED }), row(3)], total: 3, state: { all: 3, waiting: 0, unread: 0, twice: 0, open: 3, aside: 0, due: 0, away: 0, looking: false, ordering: false }, ...more })
 type Opened = Awaited<ReturnType<typeof open>>
 const press = (page: Opened, keys: string) => {
   const key = page.all('Hotkey').find(({ props }) => props.keys === keys)
@@ -194,7 +194,7 @@ test('with several chosen the keys work on all of them', async () => {
 })
 
 test('a letter leads to a field, and a built-in kind has the word of the reader', async () => {
-  const page = await open(inbox({ kinds: [{ id: 8, name: '', code: 'reminder' }] }))
+  const page = await open(inbox({ kinds: [{ id: 8, name: '', code: 'reminder', parent: null, colour: null, is_inbox: false }] }))
 
   await press(page, 'y')
   const options = page.find('CommandPicker').props.options
@@ -250,18 +250,28 @@ test('a document shows where it would go only when filing is set up', async () =
   page.close()
 })
 
-test('filing is not offered as long as nothing can be moved', async () => {
-  const page = await open(shelf())
+test('filing is set up with a folder and words of the own language', async () => {
+  const visit = ({ path }: { path: string }) => (path === '/filing/folder' ? { value: 'Documents' } : path === '/filing/tried' ? { value: [GOES] } : {})
+  const page = await openPage({ view: 'Shelf', data: shelf({ senders: [], rows: [row(1, { sender: 3 })] }), locale: 'de', visit })
+  await page.fire(page.find('NavAction'), 'choose', 'filing')
+  const pattern = page.find('TextField', 'Ordner und Name')
+  expect(pattern.props.value).toBe('{Absender}/{Jahr}/{Datum} {Art} {Nummer}')
+  expect(page.find('Dialog', 'Ablage in Dateien').props.confirm).toMatchObject({ disabled: true })
 
-  const items = page.find('NavAction').props.items ?? []
-  expect(items.map(({ id }) => id)).toEqual(['upload', 'camera', 'folder', 'desk'])
+  await page.fire(page.find('FilePicker', 'Ordner wählen'), 'choose', { id: 12, write: true })
+  await page.fire(page.find('TextField', 'Ordner und Name'), 'change', '{Absender}/{Quatsch}')
+  expect(page.find('TextField', 'Ordner und Name').props.error).toContain('Klammern')
+  await page.fire(page.find('TextField', 'Ordner und Name'), 'change', '{absender}/{Datum}')
+  await page.fire(page.find('Dialog', 'Ablage in Dateien'), 'confirm', null)
+
+  expect(page.visits.find(({ method }) => method === 'post')).toMatchObject({ path: '/filing', data: { folder: '12', pattern: '{sender}/{day}', language: 'de' } })
   page.close()
 })
 
 test('several documents show their places in one list', async () => {
   const page = await open(shelf({ filing: FILING, rows: [row(1, { filing: GOES }), row(2, { filing: { ...GOES, standing: 'missing', folders: [], name: '', missing: ['date'] } })] }))
   await page.fire(page.find('List'), 'select', ['1', '2'])
-  await page.fire(page.find('IconButton', 'Proposed place'), 'press', null)
+  await page.fire(page.find('Menu', 'More'), 'choose', 'filing')
 
   expect(textsOf(page)).toEqual(expect.arrayContaining(['Letter 1.pdf', 'No place found, missing: Date']))
   page.close()
