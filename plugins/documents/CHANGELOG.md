@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/a-cloud-dev/plugins/compare/documents-v0.1.0...documents-v0.1.1) (2027-01-02)
+
+
+### Features
+
+* **documents:** notes, history, deadlines, own fields, pages and a better search ([8fec1cc](https://github.com/a-cloud-dev/plugins/commit/8fec1cc1f95c856c429048e4584c20162b73a289))
+
 ## 0.1.0 (2027-01-01)
 
 
