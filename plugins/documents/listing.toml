@@ -47,8 +47,8 @@ en = "Documents as tiles with a preview of the first page, in the dark look"
 de = "Dokumente als Kacheln mit Vorschau der ersten Seite, in der dunklen Ansicht"
 
 [[changelog]]
-version = "next"
-date = "2027-01-01"
+version = "0.1.1"
+date = "2027-01-02"
 
 [changelog.entries]
 en = [
